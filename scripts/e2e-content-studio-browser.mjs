@@ -114,6 +114,40 @@ async function setValue(command, selector, value, label, expectedTag = 'INPUT') 
   if (await evaluate(command, expression, label) !== true) throw new Error(label + ' field was unavailable.');
 }
 
+async function setLabeledField(command, fieldLabel, suffix) {
+  const encodedLabel = JSON.stringify(fieldLabel);
+  const expression = `(() => {
+    const field = [...document.querySelectorAll('.studio-world-detail label.studio-field')]
+      .find((label) => label.querySelector(':scope > span')?.textContent.trim().startsWith(${encodedLabel}))
+      ?.querySelector('input, textarea');
+    if (!field) return false;
+    const prototype = field.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    const setter = Object.getOwnPropertyDescriptor(prototype, 'value').set;
+    setter.call(field, field.value + ${JSON.stringify(suffix)});
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`;
+  if (await evaluate(command, expression, 'edit ' + fieldLabel) !== true) throw new Error('Structured field was unavailable: ' + fieldLabel);
+  const expected = await waitFor(command, `(() => {
+    const field = [...document.querySelectorAll('.studio-world-detail label.studio-field')]
+      .find((label) => label.querySelector(':scope > span')?.textContent.trim().startsWith(${encodedLabel}))
+      ?.querySelector('input, textarea');
+    return field?.value ?? null;
+  })()`, (fieldValue) => typeof fieldValue === 'string' && fieldValue.endsWith(suffix), fieldLabel + ' controlled value');
+  return expected;
+}
+
+async function selectFirstType(command, type) {
+  const selected = await evaluate(command, `(() => {
+    const row = [...document.querySelectorAll('.studio-world-list button')].find((item) => item.querySelector('i')?.textContent.trim() === ${JSON.stringify(type)});
+    if (!row) return false;
+    row.click();
+    return true;
+  })()`, 'select ' + type + ' authoring editor');
+  if (!selected) throw new Error('No editable world found for type ' + type + '.');
+}
+
 async function clickText(command, selector, text, label) {
   const expression = `(() => {
     const element = [...document.querySelectorAll(${JSON.stringify(selector)})].find((item) => item.textContent.trim().includes(${JSON.stringify(text)}));
@@ -348,21 +382,44 @@ try {
   }
   checks.push('complete campaign imports and all six structured authoring editors open');
 
-  const adventureSelect = `(() => {
-    const row = [...document.querySelectorAll('.studio-world-list button')].find((item) => item.querySelector('i')?.textContent.trim() === '战役');
-    row?.click();
-    return Boolean(row);
-  })()`;
-  if (await evaluate(command, adventureSelect, 'open adventure authoring') !== true) throw new Error('Adventure authoring editor was unavailable.');
+  await selectFirstType(command, '战役');
   await waitFor(command, "Boolean(document.querySelector('.studio-reference-editor'))", Boolean, 'cross-play route editor');
-  const objective = await evaluate(command, "document.querySelector('.studio-world-detail .studio-clinic-editor-grid textarea')?.value ?? null", 'read adventure objective');
-  if (typeof objective !== 'string' || objective.length < 4) throw new Error('Adventure authoring brief was not editable.');
-  const editedObjective = objective + '（UI 隔离验收修改）';
-  await setValue(command, '.studio-world-detail .studio-clinic-editor-grid textarea', editedObjective, 'edit adventure objective', 'TEXTAREA');
+  const adventureSuffix = '（冒险编辑验收）';
+  await setLabeledField(command, '玩家任务简报', adventureSuffix);
   await waitFor(command,
-    "document.querySelector('.studio-preview')?.innerText.includes('UI 隔离验收修改') ?? false",
+    `document.querySelector('.studio-preview')?.innerText.includes(${JSON.stringify(adventureSuffix)}) ?? false`,
     Boolean, 'player-facing adventure preview updates');
-  checks.push('adventure mission edit updates its in-editor player preview');
+
+  await selectFirstType(command, '门诊');
+  await setLabeledField(command, '病例简报', '（病例编辑验收）');
+  await waitFor(command,
+    "document.querySelector('.studio-clinic-preview > p')?.textContent.includes('病例编辑验收') ?? false",
+    Boolean, 'clinic player preview updates');
+
+  await selectFirstType(command, '装机');
+  await setLabeledField(command, '玩家任务简报', '（装机编辑验收）');
+  await waitFor(command,
+    "document.querySelector('.studio-preview p')?.textContent.includes('装机编辑验收') ?? false",
+    Boolean, 'builder player preview updates');
+
+  await selectFirstType(command, '竞技');
+  await setLabeledField(command, '场景标题', ' · UI 编辑验收');
+  await waitFor(command,
+    "document.querySelector('.studio-preview strong')?.textContent.includes('UI 编辑验收') ?? false",
+    Boolean, 'arena player preview updates');
+
+  await selectFirstType(command, '防线');
+  await setLabeledField(command, '波次名称', ' · UI 编辑验收');
+  await waitFor(command,
+    "document.querySelector('.studio-world-detail .studio-clinic-authoring-group .studio-clinic-authoring-heading strong')?.textContent.includes('UI 编辑验收') ?? false",
+    Boolean, 'tower defense wave title updates');
+
+  await selectFirstType(command, '密室');
+  await setLabeledField(command, '关键判断问题', '（密室编辑验收）');
+  await waitFor(command,
+    "[...document.querySelectorAll('.studio-world-detail label.studio-field textarea')].some((field) => field.value.includes('密室编辑验收'))",
+    Boolean, 'boot escape checkpoint question updates');
+  checks.push('all six structured editors modify a field and refresh the relevant player preview or checkpoint');
 
   const versions = ['a', 'b', 'reject'].map((suffix) => `ui-e2e-${randomUUID().replaceAll('-', '').slice(0, 16)}-${suffix}`);
   const [versionA, versionB, versionRejected] = versions;
