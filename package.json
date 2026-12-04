@@ -25,6 +25,7 @@
     "verify:indexeddb": "node scripts/verify-indexeddb-migration.mjs",
     "e2e:save-recovery-browser": "node scripts/e2e-save-recovery-browser.mjs",
     "e2e:admin-ui-browser": "node scripts/e2e-admin-ui-browser.mjs",
+    "e2e:content-studio-browser": "node scripts/e2e-content-studio-browser.mjs",
     "verify:art-assets": "node scripts/verify-art-assets.mjs",
     "verify:adventure-runs": "node --experimental-strip-types scripts/verify-adventure-runs.mjs",
     "lint": "oxlint",
