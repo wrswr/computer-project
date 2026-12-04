@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-089",
+  "gameCase": {
+    "id": "PC-089",
+    "name": "显存不足为什么拖慢整台电脑？",
+    "headline": [
+      "高分辨率纹理卡顿",
+      "系统内存也告急"
+    ],
+    "description": "GPU 负载和系统内存同时升高。判断画面数据从显卡显存溢出后发生了什么。",
+    "symptom": "切到高分辨率纹理后卡顿，其他应用也变慢",
+    "targetFps": 72,
+    "seed": 89089,
+    "rootCause": "gpu",
+    "componentConditions": {
+      "gpu": "root",
+      "memory": "complication",
+      "cpu": "normal"
+    },
+    "initialMetrics": {
+      "fps": 27,
+      "cpuUtilization": 54,
+      "cpuTemperature": 69,
+      "cpuThrottle": 0,
+      "gpuUtilization": 99,
+      "memoryUtilization": 96
+    },
+    "repairedMetrics": {
+      "fps": 78,
+      "cpuUtilization": 59,
+      "cpuTemperature": 68,
+      "cpuThrottle": 0,
+      "gpuUtilization": 76,
+      "memoryUtilization": 64
+    },
+    "partReadings": {
+      "gpu": {
+        "role": "并行渲染画面，并用独立显存保存纹理和帧缓冲",
+        "initial": "8 GB 显存已用 8.6 GB · 纹理驻留超限",
+        "pending": "纹理质量已调整 · 等待复测",
+        "repaired": "显存使用 6.2 GB / 8 GB · 渲染队列恢复",
+        "status": {
+          "initial": "显存压力 · 根因",
+          "pending": "等待复测",
+          "repaired": "容量余量恢复"
+        },
+        "currentConfiguration": "独立显卡 · 8 GB 显存 · 当前纹理工作集 8.6 GB",
+        "normalReference": "显存工作集不超过容量，渲染队列能按目标帧时间处理",
+        "causeExplanation": "高分辨率纹理工作集超过 8 GB 显存容量 → 纹理数据被挤出显存并通过共享路径访问 → 系统内存与数据传输队列随之承压",
+        "treatmentAdvice": "降低虚拟纹理等级，不把 GPU 显存和系统内存当成可直接互换的容量"
+      },
+      "memory": {
+        "role": "保存系统与应用工作集；不等同于显卡显存",
+        "initial": "16 GB · 占用 96% · 正接收显存溢出的共享数据",
+        "pending": "系统内存配置未变 · 等待复测",
+        "repaired": "占用 64% · 共享传输回落",
+        "status": {
+          "initial": "受到显存溢出连带影响",
+          "pending": "等待复测",
+          "repaired": "压力缓解"
+        },
+        "currentConfiguration": "16 GB DDR5 · 正接收显存溢出数据",
+        "normalReference": "工作集留有余量，不持续换页或挤占系统资源",
+        "causeExplanation": "GPU 是本案病根；该部件的异常属于被连带影响的结果。",
+        "treatmentAdvice": "先处理 GPU 全部病根，再复测该部件；不要只治疗并发症。"
+      },
+      "cpu": {
+        "role": "组织渲染指令并向 GPU 提交工作",
+        "initial": "占用 54% · 温度 69°C · 没有供给瓶颈",
+        "pending": "状态正常 · 等待复测",
+        "repaired": "占用 59% · 温度 68°C",
+        "status": {
+          "initial": "对照正常",
+          "pending": "对照正常",
+          "repaired": "运行正常"
+        },
+        "currentConfiguration": "6 核 12 线程桌面处理器 · 教学型号",
+        "normalReference": "任务队列可在目标时间内完成，且温度与占用不过载",
+        "causeExplanation": "当前读数用于和异常部件对照，没有发现与本案相关的故障。",
+        "treatmentAdvice": "不需要更换或维修；保留为本案正常参照。"
+      }
+    },
+    "choices": [
+      {
+        "id": "gpu",
+        "label": "GPU 显存容量被超过",
+        "clue": "纹理工作集大于显卡可驻留容量"
+      },
+      {
+        "id": "memory",
+        "label": "系统内存容量不足",
+        "clue": "系统内存升高可能是显存溢出的后果"
+      },
+      {
+        "id": "cpu",
+        "label": "CPU 提交任务太慢",
+        "clue": "CPU 有余量，GPU 正在处理超量图形资源"
+      }
+    ],
+    "wrongFeedback": {
+      "memory": "系统内存确实紧张，但读数显示它在接收显存溢出数据。先处理 GPU 的超量纹理工作集。",
+      "cpu": "CPU 占用有余量。GPU 显存超限和渲染队列才是上游线索。"
+    },
+    "causeChain": {
+      "initial": [
+        "高分辨率纹理工作集超过 8 GB 显存容量",
+        "纹理数据被挤出显存并通过共享路径访问",
+        "系统内存与数据传输队列随之承压",
+        "GPU 等待资源，帧时间抖动并拖慢其他应用"
+      ],
+      "repaired": [
+        "降低虚拟纹理等级，使工作集回到显存容量内",
+        "纹理驻留恢复，跨总线共享访问减少",
+        "系统内存占用从 96% 降至 64%",
+        "渲染帧率和其他应用响应恢复"
+      ]
+    },
+    "repair": {
+      "title": "把纹理工作集控制在显存范围内",
+      "detail": "降低虚拟纹理等级，不把 GPU 显存和系统内存当成可直接互换的容量",
+      "time": "约 30 秒",
+      "confirmation": "纹理工作集回到显存容量内。系统内存不再承接大量溢出数据。",
+      "pendingStatus": "纹理工作集已调整，等待复测",
+      "repairedStatus": "显存与系统内存压力恢复"
+    },
+    "completionMessage": "显存属于显卡，系统内存属于整机。显存溢出可能借用系统内存，但共享访问更慢，也会挤占其他应用空间。",
+    "hint": "同一时刻 GPU 显存超过容量、系统内存也上升时，判断哪一个先超出自身上限。"
+  }
+}

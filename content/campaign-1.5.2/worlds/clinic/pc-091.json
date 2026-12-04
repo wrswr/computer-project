@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-091",
+  "gameCase": {
+    "id": "PC-091",
+    "name": "高性能显卡为什么一直在等？",
+    "headline": [
+      "独立显卡利用率很低",
+      "帧率瓶颈在哪里？"
+    ],
+    "description": "高档显卡没有跑满，帧率仍达不到目标。比较处理器档位、占用和显卡队列，找出上游限制。",
+    "symptom": "高画质游戏帧率低，显卡风扇转得不快",
+    "targetFps": 90,
+    "seed": 91091,
+    "rootCause": "cpu",
+    "componentConditions": {
+      "cpu": "root",
+      "gpu": "complication",
+      "cooling": "normal"
+    },
+    "initialMetrics": {
+      "fps": 50.3,
+      "cpuUtilization": 100,
+      "cpuTemperature": 74.4,
+      "cpuThrottle": 0,
+      "gpuUtilization": 27.1
+    },
+    "repairedMetrics": {
+      "fps": 120.8,
+      "cpuUtilization": 80,
+      "cpuTemperature": 64.6,
+      "cpuThrottle": 0,
+      "gpuUtilization": 65
+    },
+    "partReadings": {
+      "cpu": {
+        "role": "处理游戏逻辑并持续向显卡提交画面任务",
+        "initial": "入门档位 · 占用 100% · 74.4°C · 未触发热降频",
+        "pending": "兼容处理器已安装 · 等待复测",
+        "repaired": "6 核 12 线程 · 占用 80% · 队列恢复",
+        "status": {
+          "initial": "处理能力不足 · 根因",
+          "pending": "等待复测",
+          "repaired": "有持续余量"
+        },
+        "currentConfiguration": "LGA1700 平台 · 4 核 8 线程入门处理器 · 游戏负载下队列饱和",
+        "normalReference": "任务队列可在目标时间内完成，且温度与占用不过载",
+        "causeExplanation": "入门处理器的持续处理能力低于游戏逻辑负载 → CPU 占用达到 100%，温度仍在安全区 → 处理器无法及时向高档显卡提交新帧",
+        "treatmentAdvice": "为游戏逻辑与高档显卡的提交队列留出持续处理余量"
+      },
+      "gpu": {
+        "role": "并行完成画面计算并使用独立显存",
+        "initial": "高档独立显卡 · 利用率仅 27.1% · 等待 CPU 提交工作",
+        "pending": "显卡配置未变 · 等待上游任务恢复",
+        "repaired": "利用率 65% · 连续渲染",
+        "status": {
+          "initial": "受到供给影响",
+          "pending": "等待复测",
+          "repaired": "渲染恢复"
+        },
+        "currentConfiguration": "高性能独立显卡 · 12 GB 显存 · 当前正在等 CPU 任务",
+        "normalReference": "显存工作集不超过容量，渲染队列能按目标帧时间处理",
+        "causeExplanation": "CPU 是本案病根；该部件的异常属于被连带影响的结果。",
+        "treatmentAdvice": "先处理 CPU 全部病根，再复测该部件；不要只治疗并发症。"
+      },
+      "cooling": {
+        "role": "把处理器产生的热量带离核心区域",
+        "initial": "74.4°C · 降频 0% · 温度在正常范围",
+        "pending": "散热状态未变 · 等待复测",
+        "repaired": "64.6°C · 未触发降频",
+        "status": {
+          "initial": "对照正常",
+          "pending": "对照正常",
+          "repaired": "运行正常"
+        },
+        "currentConfiguration": "双风扇塔式风冷 · 教学型号",
+        "normalReference": "持续负载温度低于教学阈值，CPU 不降频",
+        "causeExplanation": "当前读数用于和异常部件对照，没有发现与本案相关的故障。",
+        "treatmentAdvice": "不需要更换或维修；保留为本案正常参照。"
+      }
+    },
+    "choices": [
+      {
+        "id": "cpu",
+        "label": "处理器档位不足",
+        "clue": "CPU 已满载但没有热降频，显卡利用率却偏低"
+      },
+      {
+        "id": "gpu",
+        "label": "显卡渲染能力不足",
+        "clue": "若 GPU 接近满载，图形队列可能是上限"
+      },
+      {
+        "id": "cooling",
+        "label": "散热器无法带走热量",
+        "clue": "温度升高或降频会限制处理器持续工作"
+      }
+    ],
+    "wrongFeedback": {
+      "gpu": "GPU 只有 27.1% 利用率，还在等画面任务；检查谁没能及时提交工作。",
+      "cooling": "CPU 只有 74.4°C 且降频为 0%。它是能力档位不足，不是散热保护。"
+    },
+    "causeChain": {
+      "initial": [
+        "入门处理器的持续处理能力低于游戏逻辑负载",
+        "CPU 占用达到 100%，温度仍在安全区",
+        "处理器无法及时向高档显卡提交新帧",
+        "GPU 利用率只有 27.1%，大部分时间在等待",
+        "帧率停在 50.3 FPS，低于本关目标"
+      ],
+      "repaired": [
+        "把教学处理器升级到能持续承接该负载的档位",
+        "CPU 仍在工作，但占用降到 80% 并留出余量",
+        "显卡获得连续的画面任务，利用率升至 65%",
+        "CPU 与 GPU 帧队列重新衔接",
+        "帧率升到 120.8 FPS 并通过复测"
+      ]
+    },
+    "repair": {
+      "title": "升级教学处理器档位",
+      "detail": "为游戏逻辑与高档显卡的提交队列留出持续处理余量",
+      "time": "约 2 分钟",
+      "confirmation": "虚拟处理器档位已提升。显卡现在能连续收到待渲染帧。",
+      "pendingStatus": "处理器档位已提升，等待复测",
+      "repairedStatus": "CPU/GPU 供给恢复",
+      "workflow": "hardware-bench"
+    },
+    "completionMessage": "高档显卡利用率低时，可能是上游 CPU 处理能力不足；先确认温度正常，才能区分性能档位与热降频。",
+    "hint": "GPU 满载和 GPU 空等对应不同上游。结合 CPU 占用、温度与显卡队列判断。",
+    "replacementPlan": {
+      "category": "cpu",
+      "optionPartIds": [
+        "cpu-i5-12400f",
+        "cpu-r5-7500f"
+      ],
+      "compatiblePartIds": [
+        "cpu-i5-12400f"
+      ],
+      "rejectionReasons": {
+        "cpu-r5-7500f": "当前平台使用 LGA1700 主板，AM5 处理器无法安装。改用 AM5 还需更换主板并重新检查内存代际。"
+      }
+    }
+  }
+}

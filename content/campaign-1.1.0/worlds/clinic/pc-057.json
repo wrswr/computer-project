@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-057",
+  "gameCase": {
+    "id": "PC-057",
+    "name": "地图载入慢，升级内存有用吗？",
+    "headline": [
+      "地图载入很慢",
+      "瓶颈藏在存储里"
+    ],
+    "description": "容量还有余量，处理器也不忙，但地图和贴图载入明显拖慢。",
+    "symptom": "进入地图要等很久，载入期间画面停顿",
+    "targetFps": 75,
+    "seed": 57057,
+    "rootCause": "storage",
+    "componentConditions": {
+      "storage": "root",
+      "memory": "normal",
+      "cpu": "normal"
+    },
+    "replacementPlan": {
+      "category": "storage",
+      "optionPartIds": [
+        "storage-sata-1tb",
+        "storage-nvme-512",
+        "storage-nvme-1tb",
+        "storage-nvme-2tb"
+      ],
+      "compatiblePartIds": [
+        "storage-nvme-1tb",
+        "storage-nvme-2tb"
+      ],
+      "rejectionReasons": {
+        "storage-sata-1tb": "容量足够，但 SATA 随机读取速度达不到本案的载入目标。",
+        "storage-nvme-512": "读取速度足够，但 512 GB 低于本案需要的游戏空间。"
+      }
+    },
+    "initialMetrics": {
+      "fps": 41,
+      "cpuUtilization": 38,
+      "cpuTemperature": 65,
+      "cpuThrottle": 0,
+      "gpuUtilization": 42,
+      "memoryUtilization": 59,
+      "storageActivity": 99
+    },
+    "repairedMetrics": {
+      "fps": 78,
+      "cpuUtilization": 54,
+      "cpuTemperature": 67,
+      "cpuThrottle": 0,
+      "gpuUtilization": 81,
+      "memoryUtilization": 64,
+      "storageActivity": 34
+    },
+    "partReadings": {
+      "storage": {
+        "role": "长期保存游戏文件，并把地图资源送入内存",
+        "initial": "机械硬盘随机读取延迟 42 ms · 持续忙碌",
+        "pending": "游戏已迁移 · 等待复测",
+        "repaired": "NVMe 随机读取延迟约 1.2 ms",
+        "status": {
+          "initial": "读取瓶颈",
+          "pending": "等待复测",
+          "repaired": "运行正常"
+        },
+        "currentConfiguration": "512 GB SATA SSD · 随机读取延迟偏高",
+        "normalReference": "保留至少 15% 可用空间，队列延迟处于教学正常区间",
+        "causeExplanation": "地图资源保存在延迟较高的机械硬盘 → 大量随机读取让磁盘活动率接近 100% → 地图贴图无法及时载入内存",
+        "treatmentAdvice": "用低延迟存储读取地图与贴图资源"
+      },
+      "memory": {
+        "role": "暂存已载入的地图和贴图资源",
+        "initial": "已用 59% · 容量有余量",
+        "pending": "容量不变 · 等待复测",
+        "repaired": "已用 64% · 数据载入正常",
+        "status": {
+          "initial": "容量充足",
+          "pending": "等待复测",
+          "repaired": "运行正常"
+        },
+        "currentConfiguration": "16 GB DDR5 双通道 · 教学配置",
+        "normalReference": "工作集留有余量，不持续换页或挤占系统资源",
+        "causeExplanation": "当前读数用于和异常部件对照，没有发现与本案相关的故障。",
+        "treatmentAdvice": "不需要更换或维修；保留为本案正常参照。"
+      },
+      "cpu": {
+        "role": "解压地图资源并处理游戏逻辑",
+        "initial": "占用率 38% · 等待磁盘数据",
+        "pending": "数据读取加快 · 等待复测",
+        "repaired": "占用率 54% · 任务流畅",
+        "status": {
+          "initial": "等待数据",
+          "pending": "等待复测",
+          "repaired": "运行正常"
+        },
+        "currentConfiguration": "6 核 12 线程桌面处理器 · 教学型号",
+        "normalReference": "任务队列可在目标时间内完成，且温度与占用不过载",
+        "causeExplanation": "当前读数用于和异常部件对照，没有发现与本案相关的故障。",
+        "treatmentAdvice": "不需要更换或维修；保留为本案正常参照。"
+      }
+    },
+    "choices": [
+      {
+        "id": "storage",
+        "label": "存储随机读取太慢",
+        "clue": "磁盘一直忙，处理器和内存却有余量"
+      },
+      {
+        "id": "memory",
+        "label": "运行内存不足",
+        "clue": "游戏可能因内存不够而频繁换页"
+      },
+      {
+        "id": "cpu",
+        "label": "处理器解压能力不足",
+        "clue": "处理器可能无法及时处理地图资源"
+      }
+    ],
+    "wrongFeedback": {
+      "memory": "内存只有 59% 使用率，还有余量；磁盘活动率才是接近 100% 的读数。",
+      "cpu": "处理器只用了 38%，它正在等地图数据到达。请沿读取链继续向前找。"
+    },
+    "causeChain": {
+      "initial": [
+        "地图资源保存在延迟较高的机械硬盘",
+        "大量随机读取让磁盘活动率接近 100%",
+        "地图贴图无法及时载入内存",
+        "处理器与显卡等待新的场景数据",
+        "进入地图耗时，帧率降到 41 FPS"
+      ],
+      "repaired": [
+        "把常玩的游戏迁移到 NVMe 固态硬盘",
+        "随机读取延迟从 42 ms 降到约 1.2 ms",
+        "地图资源更快进入内存",
+        "处理器与显卡不再等待磁盘",
+        "载入和帧率恢复到稳定水平"
+      ]
+    },
+    "repair": {
+      "title": "把游戏迁移到 NVMe 固态硬盘",
+      "detail": "用低延迟存储读取地图与贴图资源",
+      "time": "约 3 分钟",
+      "confirmation": "游戏资源已迁移。磁盘现在能及时提供地图数据。",
+      "pendingStatus": "游戏已迁移到 NVMe，等待复测",
+      "repairedStatus": "读取速度正常"
+    },
+    "completionMessage": "内存和处理器都有余量，真正拖慢地图载入的是存储随机读取延迟。",
+    "hint": "若内存有余量、处理器占用不高，但磁盘长期满载，先检查存储响应速度。"
+  }
+}

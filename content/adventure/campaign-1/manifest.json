@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "contentVersion": "campaign-1.0.0",
+  "simulationVersion": "pc-world-sim-1",
+  "releaseNotes": "Initial 13-world PC WORLD campaign with versioned simulation mission configs.",
+  "worlds": [
+    {
+      "id": "cpu",
+      "type": "adventure",
+      "title": "把工作交付给处理器",
+      "objective": "核心负载失控，守住工作站的帧率航线并夺回处理器控制权。",
+      "contentFile": "worlds/cpu.json",
+      "sha256": "ed9f96d2d8a54a9df60f1abd9b86ddbc39831d94f1eb3118f249135ef2aefafa"
+    },
+    {
+      "id": "gpu",
+      "type": "adventure",
+      "title": "追踪图形渲染上限",
+      "objective": "渲染风暴压向显卡阵地，在画面崩溃前稳住图形输出。",
+      "contentFile": "worlds/gpu.json",
+      "sha256": "8d6cbc7f77dbcca6430772316aca133681ae637d300483a0c7a1e78bc710d6bf"
+    },
+    {
+      "id": "memory",
+      "type": "adventure",
+      "title": "工作集挤出内存",
+      "objective": "战场数据暴涨，清出被占满的内存通道，避免整机陷入换页泥沼。",
+      "contentFile": "worlds/memory.json",
+      "sha256": "f2f2e59a7631452cf5ec9f7f501a9591ae86ce48c325c7a5578cbc8251151e4b"
+    },
+    {
+      "id": "storage",
+      "type": "adventure",
+      "title": "追踪存储队列",
+      "objective": "打通堵塞的存储队列，让补给数据重新抵达前线。",
+      "contentFile": "worlds/storage.json",
+      "sha256": "37f297aeff5628568d33ae81461178cc137b8d6c93b6273872a88870cf654d2f"
+    },
+    {
+      "id": "cooling",
+      "type": "adventure",
+      "title": "热量堆积与保护降频",
+      "objective": "热浪席卷核心区，重启冷却塔，在保护停机前压住温度。",
+      "contentFile": "worlds/cooling.json",
+      "sha256": "da3a0dbd32c3a7913ed198a8b3336fd4698e31e0d8b8270daf0d06340f8ec960"
+    },
+    {
+      "id": "psu",
+      "type": "adventure",
+      "title": "供电余量不足",
+      "objective": "电力中继站濒临过载，恢复供能余量，避免整条战线断电。",
+      "contentFile": "worlds/psu.json",
+      "sha256": "86e412a86febab7c4d688c0dee6c9788b59e20e73eed786f2b18aa99dbd0d556"
+    },
+    {
+      "id": "motherboard",
+      "type": "adventure",
+      "title": "平台自检失败",
+      "objective": "启动中枢无法通过自检，沿平台信号链找到失联节点。",
+      "contentFile": "worlds/motherboard.json",
+      "sha256": "67de1f35533293e8eda9ccae594896f9f1eda9a30b60c12a3a2405a05c2470aa"
+    },
+    {
+      "id": "case",
+      "type": "adventure",
+      "title": "机箱风道受阻",
+      "objective": "打开被堵塞的风道，为过热的整机恢复散热通路。",
+      "contentFile": "worlds/case.json",
+      "sha256": "16666384a02038e6d324d3b3131ffe38e87eacb8d901f06527efbc479bd5692e"
+    },
+    {
+      "id": "network",
+      "type": "adventure",
+      "title": "延迟与丢包",
+      "objective": "清除链路上的干扰信标，让远端队友的指令准时抵达。",
+      "contentFile": "worlds/network.json",
+      "sha256": "31da6047316f3373dc7a87a3ea87760d7cbce55d3351e8701b9251da8040b685"
+    },
+    {
+      "id": "firmware",
+      "type": "adventure",
+      "title": "固件阶段无法继续",
+      "objective": "固件守门节点拒绝放行，找回启动序列并打开下一道闸门。",
+      "contentFile": "worlds/firmware.json",
+      "sha256": "04f5da6edeb3c0ffe666308cc223dc8cd9c570926ea05f9c903ab8bf5ea10d3b"
+    },
+    {
+      "id": "operating-system",
+      "type": "adventure",
+      "title": "系统映像无法载入",
+      "objective": "启动中枢已越过自检，却被损坏的系统映像挡在最后一步。",
+      "contentFile": "worlds/operating-system.json",
+      "sha256": "5f6c8a92cc575ba4c256181b68505efcb6eccd62f9effc9115d88a86b35f3ab0"
+    },
+    {
+      "id": "driver",
+      "type": "adventure",
+      "title": "设备驱动未就绪",
+      "objective": "唤醒沉睡的设备节点，打通系统与硬件之间的最后一段链路。",
+      "contentFile": "worlds/driver.json",
+      "sha256": "184089b7be8d03f28ab0748f1a0cfddd8a17417b63c9d7781fcda0c155082f6f"
+    },
+    {
+      "id": "display",
+      "type": "adventure",
+      "title": "输出设备限制刷新率",
+      "objective": "解除显示前哨的刷新封锁，让战场画面重新跟上节奏。",
+      "contentFile": "worlds/display.json",
+      "sha256": "6ab108bfb541e51bee2cd893774798384037ff05faa966c23f3ce53f3af5c1d0"
+    }
+  ],
+  "assets": []
+}

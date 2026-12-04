@@ -1,0 +1,1994 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "id": "PC-014",
+      "name": "高端显卡为什么还掉帧？",
+      "headline": [
+        "高端显卡",
+        "为什么还掉帧？"
+      ],
+      "description": "游戏画面不连贯。先找出真正原因，再修复并运行同一项测试。",
+      "symptom": "画面卡顿，风扇很响",
+      "targetFps": 80,
+      "seed": 14027,
+      "rootCause": "cooling",
+      "componentConditions": {
+        "cooling": "root",
+        "cpu": "complication",
+        "gpu": "complication"
+      },
+      "initialMetrics": {
+        "fps": 38,
+        "cpuUtilization": 58,
+        "cpuTemperature": 96,
+        "cpuThrottle": 58,
+        "gpuUtilization": 43
+      },
+      "repairedMetrics": {
+        "fps": 86,
+        "cpuUtilization": 64,
+        "cpuTemperature": 72,
+        "cpuThrottle": 0,
+        "gpuUtilization": 86
+      },
+      "partReadings": {
+        "cooling": {
+          "role": "把处理器产生的热量带离核心区域",
+          "initial": "风道效率 38% · 散热受阻",
+          "pending": "风道已清理 · 等待复测",
+          "repaired": "风道效率 88% · 散热恢复",
+          "status": {
+            "initial": "需要检查",
+            "pending": "等待复测",
+            "repaired": "运行正常"
+          },
+          "currentConfiguration": "双风扇塔式风冷 · 风道效率 38%",
+          "normalReference": "持续负载温度低于教学阈值，CPU 不降频",
+          "causeExplanation": "散热效率不足，热量在机箱内积累 → CPU 温度升到 96°C → 保护机制让 CPU 降频",
+          "treatmentAdvice": "移除进风口与鳍片间的积尘"
+        },
+        "cpu": {
+          "role": "按顺序处理游戏逻辑并向显卡提交画面任务",
+          "initial": "96°C · 降频 58%",
+          "pending": "当前读数保留 · 等待复测",
+          "repaired": "72°C · 未触发降频",
+          "status": {
+            "initial": "受到影响",
+            "pending": "等待复测",
+            "repaired": "性能恢复"
+          },
+          "currentConfiguration": "6 核 12 线程桌面处理器 · 教学型号",
+          "normalReference": "任务队列可在目标时间内完成，且温度与占用不过载",
+          "causeExplanation": "散热系统 是本案病根；该部件的异常属于被连带影响的结果。",
+          "treatmentAdvice": "先处理 散热系统 全部病根，再复测该部件；不要只治疗并发症。"
+        },
+        "gpu": {
+          "role": "并行完成画面计算与渲染",
+          "initial": "利用率 43% · 正在等待任务",
+          "pending": "当前读数保留 · 等待复测",
+          "repaired": "利用率 86% · 任务恢复",
+          "status": {
+            "initial": "受到影响",
+            "pending": "等待复测",
+            "repaired": "运行正常"
+          },
+          "currentConfiguration": "独立显卡 · 8 GB 显存 · 教学型号",
+          "normalReference": "显存工作集不超过容量，渲染队列能按目标帧时间处理",
+          "causeExplanation": "散热系统 是本案病根；该部件的异常属于被连带影响的结果。",
+          "treatmentAdvice": "先处理 散热系统 全部病根，再复测该部件；不要只治疗并发症。"
+        }
+      },
+      "choices": [
+        {
+          "id": "cooling",
+          "label": "散热效率不足",
+          "clue": "热量无法及时排出"
+        },
+        {
+          "id": "cpu",
+          "label": "CPU 性能不足",
+          "clue": "处理器无法及时提交任务"
+        },
+        {
+          "id": "gpu",
+          "label": "显卡性能不足",
+          "clue": "图形计算能力不够"
+        }
+      ],
+      "wrongFeedback": {
+        "cpu": "CPU 正在降频，但它是受影响部件。继续沿热量变化找源头。",
+        "gpu": "GPU 利用率偏低是连带现象。检查是谁让 CPU 无法持续供给任务。"
+      },
+      "causeChain": {
+        "initial": [
+          "散热效率不足，热量在机箱内积累",
+          "CPU 温度升到 96°C",
+          "保护机制让 CPU 降频",
+          "GPU 等待 CPU 提交画面任务",
+          "帧率下降到 38 FPS"
+        ],
+        "repaired": [
+          "风道恢复，散热效率回到正常范围",
+          "CPU 温度稳定在安全区间",
+          "CPU 持续性能恢复",
+          "GPU 获得连续任务，不再等待",
+          "帧率回升到稳定水平"
+        ]
+      },
+      "repair": {
+        "title": "清理散热风道",
+        "detail": "移除进风口与鳍片间的积尘",
+        "time": "约 1 分钟",
+        "confirmation": "风道已清理。冷空气可以通过散热器带走热量。",
+        "pendingStatus": "风道已清理，等待复测",
+        "repairedStatus": "风道正常",
+        "workflow": "hardware-bench"
+      },
+      "completionMessage": "沿着证据链找到散热问题，CPU 恢复持续性能，显卡也能正常工作。",
+      "hint": "先比较 CPU 温度与 GPU 利用率。显卡利用率偏低时，原因可能来自上游供给。"
+    },
+    {
+      "id": "PC-021",
+      "name": "显卡占用 99%，帧率仍很低",
+      "headline": [
+        "显卡占用 99%",
+        "帧率为何仍很低？"
+      ],
+      "description": "CPU 温度正常，但画面帧率上不去。判断渲染队列卡在哪里。",
+      "symptom": "高画质下画面迟滞，显卡风扇满转",
+      "targetFps": 80,
+      "seed": 21021,
+      "rootCause": "gpu",
+      "componentConditions": {
+        "gpu": "root",
+        "cpu": "normal",
+        "cooling": "normal"
+      },
+      "initialMetrics": {
+        "fps": 42,
+        "cpuUtilization": 46,
+        "cpuTemperature": 68,
+        "cpuThrottle": 0,
+        "gpuUtilization": 99
+      },
+      "repairedMetrics": {
+        "fps": 84,
+        "cpuUtilization": 52,
+        "cpuTemperature": 66,
+        "cpuThrottle": 0,
+        "gpuUtilization": 78
+      },
+      "partReadings": {
+        "cooling": {
+          "role": "把处理器产生的热量带离核心区域",
+          "initial": "风道效率 90% · 温度正常",
+          "pending": "风道正常 · 等待复测",
+          "repaired": "风道效率 90% · 温度正常",
+          "status": {
+            "initial": "运行正常",
+            "pending": "运行正常",
+            "repaired": "运行正常"
+          },
+          "currentConfiguration": "双风扇塔式风冷 · 教学型号",
+          "normalReference": "持续负载温度低于教学阈值，CPU 不降频",
+          "causeExplanation": "当前读数用于和异常部件对照，没有发现与本案相关的故障。",
+          "treatmentAdvice": "不需要更换或维修；保留为本案正常参照。"
+        },
+        "cpu": {
+          "role": "按顺序处理游戏逻辑并向显卡提交画面任务",
+          "initial": "68°C · 占用率 46%",
+          "pending": "CPU 有余量 · 等待复测",
+          "repaired": "66°C · 占用率 52%",
+          "status": {
+            "initial": "有性能余量",
+            "pending": "状态待确认",
+            "repaired": "运行正常"
+          },
+          "currentConfiguration": "6 核 12 线程桌面处理器 · 教学型号",
+          "normalReference": "任务队列可在目标时间内完成，且温度与占用不过载",
+          "causeExplanation": "当前读数用于和异常部件对照，没有发现与本案相关的故障。",
+          "treatmentAdvice": "不需要更换或维修；保留为本案正常参照。"
+        },
+        "gpu": {
+          "role": "并行完成画面计算与渲染",
+          "initial": "利用率 99% · 渲染队列已满",
+          "pending": "画质已调整 · 等待复测",
+          "repaired": "利用率 78% · 帧率稳定",
+          "status": {
+            "initial": "持续满载",
+            "pending": "等待复测",
+            "repaired": "负载恢复"
+          },
+          "currentConfiguration": "独立显卡 · 8 GB 显存 · 1080p 高画质负载",
+          "normalReference": "显存工作集不超过容量，渲染队列能按目标帧时间处理",
+          "causeExplanation": "高画质设置压满 GPU 渲染队列 → GPU 利用率持续接近 100% → CPU 温度与占用仍在正常范围",
+          "treatmentAdvice": "降低阴影质量与渲染比例"
+        }
+      },
+      "choices": [
+        {
+          "id": "cooling",
+          "label": "散热系统堵塞",
+          "clue": "处理器温度可能异常升高"
+        },
+        {
+          "id": "cpu",
+          "label": "CPU 供给不足",
+          "clue": "处理器可能无法提交画面任务"
+        },
+        {
+          "id": "gpu",
+          "label": "GPU 渲染负载过高",
+          "clue": "图形计算队列可能被画质设置压满"
+        }
+      ],
+      "wrongFeedback": {
+        "cooling": "CPU 温度只有 68°C，风道没有过热迹象。继续查看 GPU 的持续满载读数。",
+        "cpu": "CPU 占用不到一半，仍有余量。真正排队的是接近 100% 的 GPU。"
+      },
+      "causeChain": {
+        "initial": [
+          "高画质设置压满 GPU 渲染队列",
+          "GPU 利用率持续接近 100%",
+          "CPU 温度与占用仍在正常范围",
+          "每帧渲染时间被拉长",
+          "帧率停在 42 FPS"
+        ],
+        "repaired": [
+          "降低阴影质量与渲染比例",
+          "GPU 渲染负载回到可持续区间",
+          "CPU 与 GPU 的帧队列重新协调",
+          "每帧渲染时间缩短",
+          "帧率稳定在 84 FPS"
+        ]
+      },
+      "repair": {
+        "title": "调整图形画质",
+        "detail": "降低阴影质量与渲染比例",
+        "time": "约 30 秒",
+        "confirmation": "画质设置已调整。GPU 渲染队列现在可以完成每一帧。",
+        "pendingStatus": "画质已调整，等待复测",
+        "repairedStatus": "GPU 负载恢复",
+        "workflow": "system-console"
+      },
+      "completionMessage": "找到 GPU 满载的根因，调整画质后帧率恢复稳定。",
+      "hint": "如果 CPU 有余量，而 GPU 长时间接近 100%，瓶颈通常在图形渲染一侧。"
+    },
+    {
+      "id": "PC-032",
+      "name": "配置没过热，游戏却越玩越卡",
+      "headline": [
+        "没有过热",
+        "CPU 为什么一直忙？"
+      ],
+      "description": "温度安全，显卡也没跑满。找出是谁占住了处理器时间。",
+      "symptom": "打开多个程序后，游戏越来越不流畅",
+      "targetFps": 80,
+      "seed": 32032,
+      "rootCause": "cpu",
+      "componentConditions": {
+        "cpu": "root",
+        "gpu": "complication",
+        "cooling": "normal"
+      },
+      "initialMetrics": {
+        "fps": 36,
+        "cpuUtilization": 96,
+        "cpuTemperature": 74,
+        "cpuThrottle": 0,
+        "gpuUtilization": 40
+      },
+      "repairedMetrics": {
+        "fps": 83,
+        "cpuUtilization": 43,
+        "cpuTemperature": 67,
+        "cpuThrottle": 0,
+        "gpuUtilization": 82
+      },
+      "partReadings": {
+        "cooling": {
+          "role": "把处理器产生的热量带离核心区域",
+          "initial": "风道效率 88% · 温度正常",
+          "pending": "风道正常 · 等待复测",
+          "repaired": "风道效率 88% · 温度正常",
+          "status": {
+            "initial": "运行正常",
+            "pending": "运行正常",
+            "repaired": "运行正常"
+          },
+          "currentConfiguration": "双风扇塔式风冷 · 教学型号",
+          "normalReference": "持续负载温度低于教学阈值，CPU 不降频",
+          "causeExplanation": "当前读数用于和异常部件对照，没有发现与本案相关的故障。",
+          "treatmentAdvice": "不需要更换或维修；保留为本案正常参照。"
+        },
+        "cpu": {
+          "role": "按顺序处理游戏逻辑并向显卡提交画面任务",
+          "initial": "占用率 96% · 温度 74°C",
+          "pending": "后台任务已暂停 · 等待复测",
+          "repaired": "占用率 43% · 温度 67°C",
+          "status": {
+            "initial": "任务拥堵",
+            "pending": "等待复测",
+            "repaired": "负载恢复"
+          },
+          "currentConfiguration": "6 核 12 线程桌面处理器 · 多个后台任务并行",
+          "normalReference": "任务队列可在目标时间内完成，且温度与占用不过载",
+          "causeExplanation": "模拟后台任务持续占用 CPU 时间 → CPU 占用升到 96%，但温度保持安全 → 游戏逻辑拿不到足够的处理器时间",
+          "treatmentAdvice": "释放被其他程序占用的处理器时间"
+        },
+        "gpu": {
+          "role": "并行完成画面计算与渲染",
+          "initial": "利用率 40% · 正在等待 CPU",
+          "pending": "等待 CPU 任务恢复",
+          "repaired": "利用率 82% · 任务恢复",
+          "status": {
+            "initial": "受到影响",
+            "pending": "等待复测",
+            "repaired": "运行正常"
+          },
+          "currentConfiguration": "独立显卡 · 8 GB 显存 · 教学型号",
+          "normalReference": "显存工作集不超过容量，渲染队列能按目标帧时间处理",
+          "causeExplanation": "CPU 是本案病根；该部件的异常属于被连带影响的结果。",
+          "treatmentAdvice": "先处理 CPU 全部病根，再复测该部件；不要只治疗并发症。"
+        }
+      },
+      "choices": [
+        {
+          "id": "cooling",
+          "label": "散热效率不足",
+          "clue": "处理器可能因过热而降频"
+        },
+        {
+          "id": "cpu",
+          "label": "后台任务占满 CPU",
+          "clue": "处理器时间可能被其他任务占用"
+        },
+        {
+          "id": "gpu",
+          "label": "显卡性能不足",
+          "clue": "图形计算能力可能不够"
+        }
+      ],
+      "wrongFeedback": {
+        "cooling": "CPU 温度只有 74°C 且没有降频，散热不是这次的上游原因。",
+        "gpu": "GPU 只有 40% 利用率，它在等待 CPU 提交更多画面任务。"
+      },
+      "causeChain": {
+        "initial": [
+          "模拟后台任务持续占用 CPU 时间",
+          "CPU 占用升到 96%，但温度保持安全",
+          "游戏逻辑拿不到足够的处理器时间",
+          "GPU 等待 CPU 提交画面任务",
+          "帧率下降到 36 FPS"
+        ],
+        "repaired": [
+          "暂停占用处理器的模拟后台任务",
+          "CPU 时间重新分配给游戏逻辑",
+          "处理器稳定提交画面任务",
+          "GPU 获得连续的渲染工作",
+          "帧率回升到 83 FPS"
+        ]
+      },
+      "repair": {
+        "title": "暂停模拟后台任务",
+        "detail": "释放被其他程序占用的处理器时间",
+        "time": "约 20 秒",
+        "confirmation": "模拟后台任务已暂停，CPU 时间重新分配给游戏。",
+        "pendingStatus": "后台任务已暂停，等待复测",
+        "repairedStatus": "CPU 负载恢复",
+        "workflow": "system-console"
+      },
+      "completionMessage": "识别出后台任务争抢 CPU 时间，暂停任务后游戏和 GPU 都恢复供给。",
+      "hint": "温度安全不代表 CPU 空闲。比较 CPU 占用率与 GPU 利用率，看看谁在等待谁。"
+    },
+    {
+      "id": "PC-044",
+      "name": "打开游戏后电脑越来越慢",
+      "headline": [
+        "游戏越开越慢",
+        "内存还是处理器？"
+      ],
+      "description": "游戏、浏览器和语音程序同时运行后开始卡顿。检查内存、处理器与磁盘活动。",
+      "symptom": "切换窗口时卡住，游戏贴图迟迟加载",
+      "targetFps": 75,
+      "seed": 44044,
+      "rootCause": "memory",
+      "componentConditions": {
+        "memory": "root",
+        "storage": "complication",
+        "gpu": "complication"
+      },
+      "replacementPlan": {
+        "category": "memory",
+        "optionPartIds": [
+          "memory-ddr5-16",
+          "memory-ddr5-32",
+          "memory-ddr4-32"
+        ],
+        "compatiblePartIds": [
+          "memory-ddr5-32"
+        ],
+        "rejectionReasons": {
+          "memory-ddr5-16": "16 GB 仍无法给同时运行的游戏和后台程序留出足够空间。",
+          "memory-ddr4-32": "当前主板使用 DDR5 插槽，DDR4 内存无法安装。"
+        }
+      },
+      "initialMetrics": {
+        "fps": 30,
+        "cpuUtilization": 84,
+        "cpuTemperature": 77,
+        "cpuThrottle": 0,
+        "gpuUtilization": 37,
+        "memoryUtilization": 98,
+        "storageActivity": 92
+      },
+      "repairedMetrics": {
+        "fps": 79,
+        "cpuUtilization": 63,
+        "cpuTemperature": 71,
+        "cpuThrottle": 0,
+        "gpuUtilization": 82,
+        "memoryUtilization": 69,
+        "storageActivity": 18
+      },
+      "partReadings": {
+        "memory": {
+          "role": "临时存放正在运行的游戏与程序数据",
+          "initial": "16 GB 已用 98% · 可用空间不足",
+          "pending": "容量已扩展 · 等待复测",
+          "repaired": "32 GB 已用 69% · 仍有余量",
+          "status": {
+            "initial": "容量不足",
+            "pending": "等待复测",
+            "repaired": "运行正常"
+          },
+          "currentConfiguration": "8 GB DDR5 单通道 · 当前工作集 12 GB",
+          "normalReference": "工作集留有余量，不持续换页或挤占系统资源",
+          "causeExplanation": "游戏、浏览器和语音程序同时占用内存 → 16 GB 内存使用率升到 98% → 系统频繁把暂时不用的数据交换到磁盘",
+          "treatmentAdvice": "增加可供游戏和后台程序使用的运行内存"
+        },
+        "cpu": {
+          "role": "处理游戏逻辑并为显卡准备画面数据",
+          "initial": "占用率 84% · 等待内存数据",
+          "pending": "页面调入减少 · 等待复测",
+          "repaired": "占用率 63% · 任务流畅",
+          "status": {
+            "initial": "受到拖慢",
+            "pending": "等待复测",
+            "repaired": "运行正常"
+          },
+          "currentConfiguration": "6 核 12 线程桌面处理器 · 教学型号",
+          "normalReference": "任务队列可在目标时间内完成，且温度与占用不过载",
+          "causeExplanation": "当前读数用于和异常部件对照，没有发现与本案相关的故障。",
+          "treatmentAdvice": "不需要更换或维修；保留为本案正常参照。"
+        },
+        "storage": {
+          "role": "长期保存程序，并在内存紧张时临时交换数据",
+          "initial": "页面文件活动 92% · 频繁换页",
+          "pending": "交换活动下降 · 等待复测",
+          "repaired": "页面文件活动 18% · 负载恢复",
+          "status": {
+            "initial": "被迫繁忙",
+            "pending": "等待复测",
+            "repaired": "运行正常"
+          },
+          "currentConfiguration": "1 TB NVMe SSD · 教学配置",
+          "normalReference": "保留至少 15% 可用空间，队列延迟处于教学正常区间",
+          "causeExplanation": "内存 是本案病根；该部件的异常属于被连带影响的结果。",
+          "treatmentAdvice": "先处理 内存 全部病根，再复测该部件；不要只治疗并发症。"
+        },
+        "gpu": {
+          "role": "并行处理图形任务，并使用独立显存暂存纹理",
+          "initial": "扫描发现异常信号，需结合整机读数判断",
+          "pending": "维修操作已执行 · 等待同一任务复测",
+          "repaired": "修复后应回到正常参照范围",
+          "status": {
+            "initial": "受到连带影响",
+            "pending": "等待复测",
+            "repaired": "等待复测确认"
+          },
+          "currentConfiguration": "独立显卡 · 8 GB 显存 · 教学型号",
+          "normalReference": "显存工作集不超过容量，渲染队列能按目标帧时间处理",
+          "causeExplanation": "内存 是本案病根；该部件的异常属于被连带影响的结果。",
+          "treatmentAdvice": "先处理 内存 全部病根，再复测该部件；不要只治疗并发症。"
+        }
+      },
+      "choices": [
+        {
+          "id": "memory",
+          "label": "运行内存容量不足",
+          "clue": "已用内存接近上限，磁盘页面文件活动很高"
+        },
+        {
+          "id": "cpu",
+          "label": "处理器性能不足",
+          "clue": "CPU 占用率升高，但温度没有触发降频"
+        },
+        {
+          "id": "storage",
+          "label": "固态硬盘速度太慢",
+          "clue": "磁盘很忙，可能在等待程序数据"
+        }
+      ],
+      "wrongFeedback": {
+        "cpu": "CPU 正在等待数据，温度也没有降频。先找出为什么运行数据被频繁换出内存。",
+        "storage": "磁盘繁忙是内存不足后页面文件频繁交换的结果；先处理内存容量。"
+      },
+      "causeChain": {
+        "initial": [
+          "游戏、浏览器和语音程序同时占用内存",
+          "16 GB 内存使用率升到 98%",
+          "系统频繁把暂时不用的数据交换到磁盘",
+          "游戏和处理器等待数据重新载入",
+          "画面掉到 30 FPS，切换窗口卡顿"
+        ],
+        "repaired": [
+          "把运行内存扩展到 32 GB",
+          "常用游戏数据可以留在内存中",
+          "页面文件活动降到低水平",
+          "处理器和显卡连续获得游戏数据",
+          "帧率稳定在 79 FPS"
+        ]
+      },
+      "repair": {
+        "title": "把内存扩展到 32 GB",
+        "detail": "增加可供游戏和后台程序使用的运行内存",
+        "time": "约 2 分钟",
+        "confirmation": "内存容量已扩展，多程序运行时还有足够的工作空间。",
+        "pendingStatus": "内存容量已扩展，等待复测",
+        "repairedStatus": "内存容量充足",
+        "workflow": "hardware-bench"
+      },
+      "completionMessage": "找到内存不足这个上游原因。增加内存后，磁盘换页和游戏等待都减少了。",
+      "hint": "磁盘活动很高不一定是硬盘故障。先看内存是否接近用满。"
+    },
+    {
+      "id": "PC-057",
+      "name": "地图载入慢，升级内存有用吗？",
+      "headline": [
+        "地图载入很慢",
+        "瓶颈藏在存储里"
+      ],
+      "description": "容量还有余量，处理器也不忙，但地图和贴图载入明显拖慢。",
+      "symptom": "进入地图要等很久，载入期间画面停顿",
+      "targetFps": 75,
+      "seed": 57057,
+      "rootCause": "storage",
+      "componentConditions": {
+        "storage": "root",
+        "memory": "normal",
+        "cpu": "normal"
+      },
+      "replacementPlan": {
+        "category": "storage",
+        "optionPartIds": [
+          "storage-sata-1tb",
+          "storage-nvme-512",
+          "storage-nvme-1tb",
+          "storage-nvme-2tb"
+        ],
+        "compatiblePartIds": [
+          "storage-nvme-1tb",
+          "storage-nvme-2tb"
+        ],
+        "rejectionReasons": {
+          "storage-sata-1tb": "容量足够，但 SATA 随机读取速度达不到本案的载入目标。",
+          "storage-nvme-512": "读取速度足够，但 512 GB 低于本案需要的游戏空间。"
+        }
+      },
+      "initialMetrics": {
+        "fps": 41,
+        "cpuUtilization": 38,
+        "cpuTemperature": 65,
+        "cpuThrottle": 0,
+        "gpuUtilization": 42,
+        "memoryUtilization": 59,
+        "storageActivity": 99
+      },
+      "repairedMetrics": {
+        "fps": 78,
+        "cpuUtilization": 54,
+        "cpuTemperature": 67,
+        "cpuThrottle": 0,
+        "gpuUtilization": 81,
+        "memoryUtilization": 64,
+        "storageActivity": 34
+      },
+      "partReadings": {
+        "storage": {
+          "role": "长期保存游戏文件，并把地图资源送入内存",
+          "initial": "机械硬盘随机读取延迟 42 ms · 持续忙碌",
+          "pending": "游戏已迁移 · 等待复测",
+          "repaired": "NVMe 随机读取延迟约 1.2 ms",
+          "status": {
+            "initial": "读取瓶颈",
+            "pending": "等待复测",
+            "repaired": "运行正常"
+          },
+          "currentConfiguration": "512 GB SATA SSD · 随机读取延迟偏高",
+          "normalReference": "保留至少 15% 可用空间，队列延迟处于教学正常区间",
+          "causeExplanation": "地图资源保存在延迟较高的机械硬盘 → 大量随机读取让磁盘活动率接近 100% → 地图贴图无法及时载入内存",
+          "treatmentAdvice": "用低延迟存储读取地图与贴图资源"
+        },
+        "memory": {
+          "role": "暂存已载入的地图和贴图资源",
+          "initial": "已用 59% · 容量有余量",
+          "pending": "容量不变 · 等待复测",
+          "repaired": "已用 64% · 数据载入正常",
+          "status": {
+            "initial": "容量充足",
+            "pending": "等待复测",
+            "repaired": "运行正常"
+          },
+          "currentConfiguration": "16 GB DDR5 双通道 · 教学配置",
+          "normalReference": "工作集留有余量，不持续换页或挤占系统资源",
+          "causeExplanation": "当前读数用于和异常部件对照，没有发现与本案相关的故障。",
+          "treatmentAdvice": "不需要更换或维修；保留为本案正常参照。"
+        },
+        "cpu": {
+          "role": "解压地图资源并处理游戏逻辑",
+          "initial": "占用率 38% · 等待磁盘数据",
+          "pending": "数据读取加快 · 等待复测",
+          "repaired": "占用率 54% · 任务流畅",
+          "status": {
+            "initial": "等待数据",
+            "pending": "等待复测",
+            "repaired": "运行正常"
+          },
+          "currentConfiguration": "6 核 12 线程桌面处理器 · 教学型号",
+          "normalReference": "任务队列可在目标时间内完成，且温度与占用不过载",
+          "causeExplanation": "当前读数用于和异常部件对照，没有发现与本案相关的故障。",
+          "treatmentAdvice": "不需要更换或维修；保留为本案正常参照。"
+        }
+      },
+      "choices": [
+        {
+          "id": "storage",
+          "label": "存储随机读取太慢",
+          "clue": "磁盘一直忙，处理器和内存却有余量"
+        },
+        {
+          "id": "memory",
+          "label": "运行内存不足",
+          "clue": "游戏可能因内存不够而频繁换页"
+        },
+        {
+          "id": "cpu",
+          "label": "处理器解压能力不足",
+          "clue": "处理器可能无法及时处理地图资源"
+        }
+      ],
+      "wrongFeedback": {
+        "memory": "内存只有 59% 使用率，还有余量；磁盘活动率才是接近 100% 的读数。",
+        "cpu": "处理器只用了 38%，它正在等地图数据到达。请沿读取链继续向前找。"
+      },
+      "causeChain": {
+        "initial": [
+          "地图资源保存在延迟较高的机械硬盘",
+          "大量随机读取让磁盘活动率接近 100%",
+          "地图贴图无法及时载入内存",
+          "处理器与显卡等待新的场景数据",
+          "进入地图耗时，帧率降到 41 FPS"
+        ],
+        "repaired": [
+          "把常玩的游戏迁移到 NVMe 固态硬盘",
+          "随机读取延迟从 42 ms 降到约 1.2 ms",
+          "地图资源更快进入内存",
+          "处理器与显卡不再等待磁盘",
+          "载入和帧率恢复到稳定水平"
+        ]
+      },
+      "repair": {
+        "title": "把游戏迁移到 NVMe 固态硬盘",
+        "detail": "用低延迟存储读取地图与贴图资源",
+        "time": "约 3 分钟",
+        "confirmation": "游戏资源已迁移。磁盘现在能及时提供地图数据。",
+        "pendingStatus": "游戏已迁移到 NVMe，等待复测",
+        "repairedStatus": "读取速度正常",
+        "workflow": "hardware-bench"
+      },
+      "completionMessage": "内存和处理器都有余量，真正拖慢地图载入的是存储随机读取延迟。",
+      "hint": "若内存有余量、处理器占用不高，但磁盘长期满载，先检查存储响应速度。"
+    },
+    {
+      "id": "PC-066",
+      "name": "显卡温度正常却突然掉速",
+      "headline": [
+        "显卡没有过热",
+        "为什么仍被限制？"
+      ],
+      "description": "GPU 温度正常却无法保持性能。检查供电规格和功率限制读数。",
+      "symptom": "大型场景帧率忽高忽低，显卡温度并不高",
+      "targetFps": 75,
+      "seed": 66066,
+      "rootCause": "psu",
+      "componentConditions": {
+        "psu": "root",
+        "gpu": "complication",
+        "cooling": "normal"
+      },
+      "replacementPlan": {
+        "category": "psu",
+        "optionPartIds": [
+          "psu-450",
+          "psu-650"
+        ],
+        "compatiblePartIds": [
+          "psu-650"
+        ],
+        "rejectionReasons": {
+          "psu-450": "450 W 仍低于这张显卡的供电建议，负载时会继续触发功率限制。"
+        }
+      },
+      "initialMetrics": {
+        "fps": 34,
+        "cpuUtilization": 44,
+        "cpuTemperature": 66,
+        "cpuThrottle": 0,
+        "gpuUtilization": 91,
+        "gpuPowerLimit": 42
+      },
+      "repairedMetrics": {
+        "fps": 82,
+        "cpuUtilization": 56,
+        "cpuTemperature": 68,
+        "cpuThrottle": 0,
+        "gpuUtilization": 89,
+        "gpuPowerLimit": 0
+      },
+      "partReadings": {
+        "psu": {
+          "role": "为显卡和其他部件提供稳定且足额的电力",
+          "initial": "额定 450 W · 低于显卡建议的 550 W",
+          "pending": "额定功率已升级 · 等待复测",
+          "repaired": "额定 650 W · 供电余量充足",
+          "status": {
+            "initial": "功率不足",
+            "pending": "等待复测",
+            "repaired": "运行正常"
+          },
+          "currentConfiguration": "额定 450 W 电源 · 高负载需求超过可持续余量",
+          "normalReference": "持续需求低于额定功率，并为瞬时负载留出余量",
+          "causeExplanation": "显卡进入高负载渲染场景 → 450 W 电源低于显卡建议的 550 W → 显卡功率限制被触发以保持供电稳定",
+          "treatmentAdvice": "匹配显卡建议功率，并确认供电接口可用"
+        },
+        "gpu": {
+          "role": "并行完成图形计算和画面渲染",
+          "initial": "温度 69°C · 功率限制 42%",
+          "pending": "供电已更换 · 等待复测",
+          "repaired": "温度 71°C · 功率限制已解除",
+          "status": {
+            "initial": "受到供电限制",
+            "pending": "等待复测",
+            "repaired": "性能恢复"
+          },
+          "currentConfiguration": "独立显卡 · 8 GB 显存 · 教学型号",
+          "normalReference": "显存工作集不超过容量，渲染队列能按目标帧时间处理",
+          "causeExplanation": "电源 是本案病根；该部件的异常属于被连带影响的结果。",
+          "treatmentAdvice": "先处理 电源 全部病根，再复测该部件；不要只治疗并发症。"
+        },
+        "cooling": {
+          "role": "将处理器热量传导到机箱风道",
+          "initial": "CPU 温度 66°C · 无过热降频",
+          "pending": "散热状态不变 · 等待复测",
+          "repaired": "CPU 温度 68°C · 散热正常",
+          "status": {
+            "initial": "运行正常",
+            "pending": "运行正常",
+            "repaired": "运行正常"
+          },
+          "currentConfiguration": "双风扇塔式风冷 · 教学型号",
+          "normalReference": "持续负载温度低于教学阈值，CPU 不降频",
+          "causeExplanation": "当前读数用于和异常部件对照，没有发现与本案相关的故障。",
+          "treatmentAdvice": "不需要更换或维修；保留为本案正常参照。"
+        }
+      },
+      "choices": [
+        {
+          "id": "psu",
+          "label": "电源供电能力不足",
+          "clue": "电源额定功率低于显卡建议值"
+        },
+        {
+          "id": "gpu",
+          "label": "显卡温度过高",
+          "clue": "温度过高会触发显卡热降频"
+        },
+        {
+          "id": "cooling",
+          "label": "CPU 散热堵塞",
+          "clue": "处理器过热会影响提交渲染任务"
+        }
+      ],
+      "wrongFeedback": {
+        "gpu": "GPU 温度只有 69°C，没有热降频。查看功率限制读数和电源额定功率。",
+        "cooling": "CPU 温度是 66°C 且没有降频，问题不在处理器散热。"
+      },
+      "causeChain": {
+        "initial": [
+          "显卡进入高负载渲染场景",
+          "450 W 电源低于显卡建议的 550 W",
+          "显卡功率限制被触发以保持供电稳定",
+          "GPU 温度正常但无法提升工作频率",
+          "渲染速度下降到 34 FPS"
+        ],
+        "repaired": [
+          "更换为额定 650 W 的合适电源",
+          "电源为显卡提供所需接口与功率余量",
+          "GPU 功率限制解除",
+          "显卡在正常温度下恢复持续性能",
+          "帧率稳定在 82 FPS"
+        ]
+      },
+      "repair": {
+        "title": "更换额定 650 W 电源",
+        "detail": "匹配显卡建议功率，并确认供电接口可用",
+        "time": "约 4 分钟",
+        "confirmation": "供电规格已升级。显卡可以在温度正常时持续工作。",
+        "pendingStatus": "额定功率已升级，等待复测",
+        "repairedStatus": "供电能力充足",
+        "workflow": "hardware-bench"
+      },
+      "completionMessage": "显卡温度并不高，真正的性能限制来自供电功率不足。",
+      "hint": "把显卡温度、功率限制和电源额定功率放在一起比较。"
+    },
+    {
+      "id": "PC-078",
+      "name": "换了新处理器后无法启动",
+      "headline": [
+        "换了新处理器",
+        "电脑为什么无法启动？"
+      ],
+      "description": "处理器插槽吻合，但更新后电脑反复重启。对照主板固件和部件状态找出无法通过自检的原因。",
+      "symptom": "风扇转动几秒后重启，显示器没有画面",
+      "targetFps": 60,
+      "seed": 78078,
+      "rootCause": "motherboard",
+      "componentConditions": {
+        "motherboard": "root",
+        "cpu": "complication",
+        "memory": "normal"
+      },
+      "initialMetrics": {
+        "fps": 0,
+        "cpuUtilization": 0,
+        "cpuTemperature": 42,
+        "cpuThrottle": 0,
+        "gpuUtilization": 0,
+        "bootStatus": "POST 未通过"
+      },
+      "repairedMetrics": {
+        "fps": 82,
+        "cpuUtilization": 48,
+        "cpuTemperature": 65,
+        "cpuThrottle": 0,
+        "gpuUtilization": 84,
+        "bootStatus": "POST 通过"
+      },
+      "partReadings": {
+        "motherboard": {
+          "role": "主板连接部件，并通过固件初始化处理器和内存",
+          "initial": "BIOS 版本早于该处理器的支持版本",
+          "pending": "固件已更新 · 等待重新自检",
+          "repaired": "固件识别新处理器 · 自检通过",
+          "status": {
+            "initial": "初始化失败",
+            "pending": "等待复测",
+            "repaired": "运行正常"
+          },
+          "currentConfiguration": "AM5 教学主板 · 当前固件未识别新一代处理器",
+          "normalReference": "CPU、内存与扩展设备通过平台和固件自检",
+          "causeExplanation": "安装了新一代 AM5 处理器，插槽规格匹配 → 主板现有 BIOS 版本不包含这颗处理器的初始化支持 → 处理器无法通过上电自检，电脑进入重启循环",
+          "treatmentAdvice": "核对主板型号与固件支持列表，再按维护流程完成更新"
+        },
+        "cpu": {
+          "role": "执行系统和游戏逻辑",
+          "initial": "AM5 插槽匹配 · 固件未识别",
+          "pending": "处理器未更换 · 等待重新自检",
+          "repaired": "处理器初始化完成",
+          "status": {
+            "initial": "无法初始化",
+            "pending": "等待复测",
+            "repaired": "运行正常"
+          },
+          "currentConfiguration": "6 核 12 线程桌面处理器 · 教学型号",
+          "normalReference": "任务队列可在目标时间内完成，且温度与占用不过载",
+          "causeExplanation": "主板 是本案病根；该部件的异常属于被连带影响的结果。",
+          "treatmentAdvice": "先处理 主板 全部病根，再复测该部件；不要只治疗并发症。"
+        },
+        "memory": {
+          "role": "为系统启动和运行程序提供工作空间",
+          "initial": "内存训练指示灯通过",
+          "pending": "内存状态不变 · 等待自检",
+          "repaired": "内存训练完成",
+          "status": {
+            "initial": "运行正常",
+            "pending": "运行正常",
+            "repaired": "运行正常"
+          },
+          "currentConfiguration": "16 GB DDR5 双通道 · 教学配置",
+          "normalReference": "工作集留有余量，不持续换页或挤占系统资源",
+          "causeExplanation": "当前读数用于和异常部件对照，没有发现与本案相关的故障。",
+          "treatmentAdvice": "不需要更换或维修；保留为本案正常参照。"
+        }
+      },
+      "choices": [
+        {
+          "id": "motherboard",
+          "label": "主板固件不支持新处理器",
+          "clue": "插槽匹配，但更新后仍无法完成硬件自检"
+        },
+        {
+          "id": "cpu",
+          "label": "处理器散热不足",
+          "clue": "启动温度正常，没有过热或降频读数"
+        },
+        {
+          "id": "memory",
+          "label": "内存训练失败",
+          "clue": "内存指示灯已通过，启动循环仍然存在"
+        }
+      ],
+      "wrongFeedback": {
+        "cpu": "处理器温度只有 42°C，问题发生在系统启动前；检查固件是否认识这颗 CPU。",
+        "memory": "内存训练指示灯已经通过。继续看主板初始化处理器时的状态。"
+      },
+      "causeChain": {
+        "initial": [
+          "安装了新一代 AM5 处理器，插槽规格匹配",
+          "主板现有 BIOS 版本不包含这颗处理器的初始化支持",
+          "处理器无法通过上电自检，电脑进入重启循环",
+          "系统没有启动，因此无法进入游戏或生成画面"
+        ],
+        "repaired": [
+          "使用受支持的维护流程更新主板固件",
+          "固件识别处理器并完成内存训练",
+          "电脑通过上电自检并进入系统",
+          "处理器和显卡开始正常处理游戏任务"
+        ]
+      },
+      "repair": {
+        "title": "更新到支持该处理器的主板固件",
+        "detail": "核对主板型号与固件支持列表，再按维护流程完成更新",
+        "time": "约 5 分钟",
+        "confirmation": "主板固件已切换到支持版本，系统可以重新初始化处理器。",
+        "pendingStatus": "固件更新完成，等待启动自检",
+        "repairedStatus": "系统启动正常",
+        "workflow": "system-console"
+      },
+      "completionMessage": "CPU 插槽相同不代表固件一定支持。主板固件也要包含处理器的初始化支持。",
+      "hint": "先看 CPU 温度和内存自检状态，再检查主板能否识别新处理器。"
+    },
+    {
+      "id": "PC-083",
+      "name": "机箱风道让温度越玩越高",
+      "headline": [
+        "温度逐渐升高",
+        "散热器其实没坏"
+      ],
+      "description": "长时间运行后处理器开始降频。散热器接触正常，检查冷空气能否进入机箱。",
+      "symptom": "游戏开始流畅，十几分钟后帧率持续下降",
+      "targetFps": 75,
+      "seed": 83083,
+      "rootCause": "case",
+      "componentConditions": {
+        "case": "root",
+        "cpu": "complication",
+        "cooling": "normal"
+      },
+      "initialMetrics": {
+        "fps": 43,
+        "cpuUtilization": 72,
+        "cpuTemperature": 94,
+        "cpuThrottle": 31,
+        "gpuUtilization": 81
+      },
+      "repairedMetrics": {
+        "fps": 82,
+        "cpuUtilization": 74,
+        "cpuTemperature": 75,
+        "cpuThrottle": 0,
+        "gpuUtilization": 92
+      },
+      "partReadings": {
+        "case": {
+          "role": "机箱为部件提供安装空间，并组织整机进出风路径",
+          "initial": "前面板进风被遮挡 · 机内积热明显",
+          "pending": "进风口已疏通 · 等待长时间负载复测",
+          "repaired": "前进后出风道恢复 · 热空气顺利排出",
+          "status": {
+            "initial": "进风受阻",
+            "pending": "等待复测",
+            "repaired": "风道正常"
+          },
+          "currentConfiguration": "中塔 Mesh 机箱 · 前面板进风受遮挡",
+          "normalReference": "前部冷空气可进入，热空气有明确排出路径",
+          "causeExplanation": "机箱前部进风被遮挡，冷空气流量不足 → 显卡和处理器的热量持续留在机箱内部 → CPU 温度升至 94°C 后触发保护性降频",
+          "treatmentAdvice": "移开遮挡物并清理滤网，确认风扇形成前进后出的气流"
+        },
+        "cooling": {
+          "role": "把处理器产生的热量传到机箱空气中",
+          "initial": "散热器安装正常 · 鳍片无堵塞",
+          "pending": "散热器状态不变 · 等待复测",
+          "repaired": "散热器正常 · 机箱空气温度下降",
+          "status": {
+            "initial": "运行正常",
+            "pending": "运行正常",
+            "repaired": "运行正常"
+          },
+          "currentConfiguration": "双风扇塔式风冷 · 教学型号",
+          "normalReference": "持续负载温度低于教学阈值，CPU 不降频",
+          "causeExplanation": "当前读数用于和异常部件对照，没有发现与本案相关的故障。",
+          "treatmentAdvice": "不需要更换或维修；保留为本案正常参照。"
+        },
+        "cpu": {
+          "role": "持续执行游戏逻辑并向显卡提交画面任务",
+          "initial": "94°C · 降频 31%",
+          "pending": "机箱风道已调整 · 等待复测",
+          "repaired": "75°C · 未触发降频",
+          "status": {
+            "initial": "受到影响",
+            "pending": "等待复测",
+            "repaired": "性能恢复"
+          },
+          "currentConfiguration": "6 核 12 线程桌面处理器 · 教学型号",
+          "normalReference": "任务队列可在目标时间内完成，且温度与占用不过载",
+          "causeExplanation": "机箱 是本案病根；该部件的异常属于被连带影响的结果。",
+          "treatmentAdvice": "先处理 机箱 全部病根，再复测该部件；不要只治疗并发症。"
+        }
+      },
+      "choices": [
+        {
+          "id": "case",
+          "label": "机箱进风路径受阻",
+          "clue": "热量不断累积，前面板附近没有足够冷空气"
+        },
+        {
+          "id": "cooling",
+          "label": "处理器散热器故障",
+          "clue": "散热器安装与鳍片状态正常"
+        },
+        {
+          "id": "cpu",
+          "label": "处理器性能不足",
+          "clue": "性能下降随机内温度升高而出现"
+        }
+      ],
+      "wrongFeedback": {
+        "cooling": "散热器本身安装正常。它把热量传进机箱后，热空气仍然无法排出。",
+        "cpu": "处理器在温度升高后才降频。检查机箱进风与排风是否形成通路。"
+      },
+      "causeChain": {
+        "initial": [
+          "机箱前部进风被遮挡，冷空气流量不足",
+          "显卡和处理器的热量持续留在机箱内部",
+          "CPU 温度升至 94°C 后触发保护性降频",
+          "即使散热器正常，处理器也无法持续工作",
+          "游戏帧率逐渐降到 43 FPS"
+        ],
+        "repaired": [
+          "疏通前面板进风并确认后部排风方向",
+          "冷空气进入机箱，热空气及时排出",
+          "处理器温度稳定在 75°C 左右",
+          "降频解除，帧率回到稳定水平"
+        ]
+      },
+      "repair": {
+        "title": "恢复机箱进风和排风路径",
+        "detail": "移开遮挡物并清理滤网，确认风扇形成前进后出的气流",
+        "time": "约 2 分钟",
+        "confirmation": "机箱风道已恢复。散热器排出的热量可以离开机箱。",
+        "pendingStatus": "风道已疏通，等待复测",
+        "repairedStatus": "整机气流正常",
+        "workflow": "in-place-service"
+      },
+      "completionMessage": "散热器正常也不代表整机散热正常。机箱进风不足会让所有部件周围的空气越来越热。",
+      "hint": "散热器读数正常，但机内温度持续上升。沿热空气离开机箱的路径检查。"
+    },
+    {
+      "id": "PC-088",
+      "name": "明明有内存，文件为什么存不上？",
+      "headline": [
+        "文件保存失败",
+        "内存真的不够吗？"
+      ],
+      "description": "应用提示内存不足，但需要沿写入链检查虚拟系统盘，而不是只看症状文字。",
+      "symptom": "文件无法保存，多个应用提示资源不足",
+      "targetFps": 72,
+      "seed": 88088,
+      "rootCause": "storage",
+      "componentConditions": {
+        "storage": "root",
+        "memory": "complication",
+        "cpu": "normal"
+      },
+      "initialMetrics": {
+        "fps": 24,
+        "cpuUtilization": 62,
+        "cpuTemperature": 71,
+        "cpuThrottle": 0,
+        "gpuUtilization": 22,
+        "memoryUtilization": 94,
+        "storageActivity": 100
+      },
+      "repairedMetrics": {
+        "fps": 76,
+        "cpuUtilization": 48,
+        "cpuTemperature": 65,
+        "cpuThrottle": 0,
+        "gpuUtilization": 32,
+        "memoryUtilization": 62,
+        "storageActivity": 28
+      },
+      "partReadings": {
+        "storage": {
+          "role": "长期保存文件，并承接系统页面文件与临时写入",
+          "initial": "系统分区仅剩 1 GB / 100 GB · 写入队列饱和",
+          "pending": "虚拟系统盘已安全清理 · 等待复测",
+          "repaired": "剩余空间 24 GB / 100 GB · 写入队列恢复",
+          "status": {
+            "initial": "空间不足 · 根因",
+            "pending": "等待复测",
+            "repaired": "写入正常"
+          },
+          "currentConfiguration": "100 GB 虚拟系统分区 · 仅剩 1 GB 可用空间",
+          "normalReference": "保留至少 15% 可用空间，队列延迟处于教学正常区间",
+          "causeExplanation": "系统分区只剩 1 GB，临时写入空间耗尽 → 页面文件扩展与应用缓存写入失败 → 内存压力无法通过页面文件缓解",
+          "treatmentAdvice": "只移除可重建的缓存与临时文件，保留用户文件和系统启动文件"
+        },
+        "memory": {
+          "role": "暂存正在运行的应用数据；压力过高时会借助页面文件",
+          "initial": "16 GB · 占用 94% · 分页写入受磁盘空间限制",
+          "pending": "内存配置未变 · 等待根因修复后复测",
+          "repaired": "占用 62% · 页面文件可正常读写",
+          "status": {
+            "initial": "受到影响",
+            "pending": "等待复测",
+            "repaired": "压力缓解"
+          },
+          "currentConfiguration": "16 GB DDR5 · 页面文件需要系统盘空间",
+          "normalReference": "工作集留有余量，不持续换页或挤占系统资源",
+          "causeExplanation": "存储设备 是本案病根；该部件的异常属于被连带影响的结果。",
+          "treatmentAdvice": "先处理 存储设备 全部病根，再复测该部件；不要只治疗并发症。"
+        },
+        "cpu": {
+          "role": "处理应用任务与文件写入请求",
+          "initial": "占用 62% · 温度 71°C · 仍有余量",
+          "pending": "状态正常 · 等待复测",
+          "repaired": "占用 48% · 温度 65°C",
+          "status": {
+            "initial": "对照正常",
+            "pending": "对照正常",
+            "repaired": "运行正常"
+          },
+          "currentConfiguration": "6 核 12 线程桌面处理器 · 教学型号",
+          "normalReference": "任务队列可在目标时间内完成，且温度与占用不过载",
+          "causeExplanation": "当前读数用于和异常部件对照，没有发现与本案相关的故障。",
+          "treatmentAdvice": "不需要更换或维修；保留为本案正常参照。"
+        }
+      },
+      "choices": [
+        {
+          "id": "storage",
+          "label": "系统盘空间耗尽",
+          "clue": "临时文件和页面文件没有可用写入空间"
+        },
+        {
+          "id": "memory",
+          "label": "物理内存容量不足",
+          "clue": "应用确实提示资源不足，但要确认分页链是否畅通"
+        },
+        {
+          "id": "cpu",
+          "label": "处理器性能不足",
+          "clue": "处理器有余量，保存失败发生在写入阶段"
+        }
+      ],
+      "wrongFeedback": {
+        "memory": "内存占用很高，但它不是唯一线索。页面文件依赖系统盘空间；先查磁盘是否还有写入余量。",
+        "cpu": "CPU 占用只有 62%，温度也正常。失败集中在文件写入链。"
+      },
+      "causeChain": {
+        "initial": [
+          "系统分区只剩 1 GB，临时写入空间耗尽",
+          "页面文件扩展与应用缓存写入失败",
+          "内存压力无法通过页面文件缓解",
+          "应用把资源不足表现为保存失败和内存提示"
+        ],
+        "repaired": [
+          "清理虚拟系统盘中的可丢弃缓存，保留用户文件",
+          "系统盘恢复 24 GB 可用空间",
+          "页面文件和应用临时写入恢复",
+          "内存压力下降，文件保存通过复测"
+        ]
+      },
+      "repair": {
+        "title": "安全清理虚拟系统盘",
+        "detail": "只移除可重建的缓存与临时文件，保留用户文件和系统启动文件",
+        "time": "约 1 分钟",
+        "confirmation": "系统盘空间已恢复。页面文件和应用缓存现在可以正常写入。",
+        "pendingStatus": "虚拟系统盘已清理，等待复测",
+        "repairedStatus": "写入空间充足",
+        "workflow": "system-console"
+      },
+      "completionMessage": "应用提示内存不足并不总是内存条的故障。系统盘爆满会阻断页面文件与临时写入，产生相似症状。",
+      "hint": "比较内存占用与系统盘剩余空间。若分页和缓存无法写入，先追查长期存储。"
+    },
+    {
+      "id": "PC-089",
+      "name": "显存不足为什么拖慢整台电脑？",
+      "headline": [
+        "高分辨率纹理卡顿",
+        "系统内存也告急"
+      ],
+      "description": "GPU 负载和系统内存同时升高。判断画面数据从显卡显存溢出后发生了什么。",
+      "symptom": "切到高分辨率纹理后卡顿，其他应用也变慢",
+      "targetFps": 72,
+      "seed": 89089,
+      "rootCause": "gpu",
+      "componentConditions": {
+        "gpu": "root",
+        "memory": "complication",
+        "cpu": "normal"
+      },
+      "initialMetrics": {
+        "fps": 27,
+        "cpuUtilization": 54,
+        "cpuTemperature": 69,
+        "cpuThrottle": 0,
+        "gpuUtilization": 99,
+        "memoryUtilization": 96
+      },
+      "repairedMetrics": {
+        "fps": 78,
+        "cpuUtilization": 59,
+        "cpuTemperature": 68,
+        "cpuThrottle": 0,
+        "gpuUtilization": 76,
+        "memoryUtilization": 64
+      },
+      "partReadings": {
+        "gpu": {
+          "role": "并行渲染画面，并用独立显存保存纹理和帧缓冲",
+          "initial": "8 GB 显存已用 8.6 GB · 纹理驻留超限",
+          "pending": "纹理质量已调整 · 等待复测",
+          "repaired": "显存使用 6.2 GB / 8 GB · 渲染队列恢复",
+          "status": {
+            "initial": "显存压力 · 根因",
+            "pending": "等待复测",
+            "repaired": "容量余量恢复"
+          },
+          "currentConfiguration": "独立显卡 · 8 GB 显存 · 当前纹理工作集 8.6 GB",
+          "normalReference": "显存工作集不超过容量，渲染队列能按目标帧时间处理",
+          "causeExplanation": "高分辨率纹理工作集超过 8 GB 显存容量 → 纹理数据被挤出显存并通过共享路径访问 → 系统内存与数据传输队列随之承压",
+          "treatmentAdvice": "降低虚拟纹理等级，不把 GPU 显存和系统内存当成可直接互换的容量"
+        },
+        "memory": {
+          "role": "保存系统与应用工作集；不等同于显卡显存",
+          "initial": "16 GB · 占用 96% · 正接收显存溢出的共享数据",
+          "pending": "系统内存配置未变 · 等待复测",
+          "repaired": "占用 64% · 共享传输回落",
+          "status": {
+            "initial": "受到显存溢出连带影响",
+            "pending": "等待复测",
+            "repaired": "压力缓解"
+          },
+          "currentConfiguration": "16 GB DDR5 · 正接收显存溢出数据",
+          "normalReference": "工作集留有余量，不持续换页或挤占系统资源",
+          "causeExplanation": "GPU 是本案病根；该部件的异常属于被连带影响的结果。",
+          "treatmentAdvice": "先处理 GPU 全部病根，再复测该部件；不要只治疗并发症。"
+        },
+        "cpu": {
+          "role": "组织渲染指令并向 GPU 提交工作",
+          "initial": "占用 54% · 温度 69°C · 没有供给瓶颈",
+          "pending": "状态正常 · 等待复测",
+          "repaired": "占用 59% · 温度 68°C",
+          "status": {
+            "initial": "对照正常",
+            "pending": "对照正常",
+            "repaired": "运行正常"
+          },
+          "currentConfiguration": "6 核 12 线程桌面处理器 · 教学型号",
+          "normalReference": "任务队列可在目标时间内完成，且温度与占用不过载",
+          "causeExplanation": "当前读数用于和异常部件对照，没有发现与本案相关的故障。",
+          "treatmentAdvice": "不需要更换或维修；保留为本案正常参照。"
+        }
+      },
+      "choices": [
+        {
+          "id": "gpu",
+          "label": "GPU 显存容量被超过",
+          "clue": "纹理工作集大于显卡可驻留容量"
+        },
+        {
+          "id": "memory",
+          "label": "系统内存容量不足",
+          "clue": "系统内存升高可能是显存溢出的后果"
+        },
+        {
+          "id": "cpu",
+          "label": "CPU 提交任务太慢",
+          "clue": "CPU 有余量，GPU 正在处理超量图形资源"
+        }
+      ],
+      "wrongFeedback": {
+        "memory": "系统内存确实紧张，但读数显示它在接收显存溢出数据。先处理 GPU 的超量纹理工作集。",
+        "cpu": "CPU 占用有余量。GPU 显存超限和渲染队列才是上游线索。"
+      },
+      "causeChain": {
+        "initial": [
+          "高分辨率纹理工作集超过 8 GB 显存容量",
+          "纹理数据被挤出显存并通过共享路径访问",
+          "系统内存与数据传输队列随之承压",
+          "GPU 等待资源，帧时间抖动并拖慢其他应用"
+        ],
+        "repaired": [
+          "降低虚拟纹理等级，使工作集回到显存容量内",
+          "纹理驻留恢复，跨总线共享访问减少",
+          "系统内存占用从 96% 降至 64%",
+          "渲染帧率和其他应用响应恢复"
+        ]
+      },
+      "repair": {
+        "title": "把纹理工作集控制在显存范围内",
+        "detail": "降低虚拟纹理等级，不把 GPU 显存和系统内存当成可直接互换的容量",
+        "time": "约 30 秒",
+        "confirmation": "纹理工作集回到显存容量内。系统内存不再承接大量溢出数据。",
+        "pendingStatus": "纹理工作集已调整，等待复测",
+        "repairedStatus": "显存与系统内存压力恢复",
+        "workflow": "system-console"
+      },
+      "completionMessage": "显存属于显卡，系统内存属于整机。显存溢出可能借用系统内存，但共享访问更慢，也会挤占其他应用空间。",
+      "hint": "同一时刻 GPU 显存超过容量、系统内存也上升时，判断哪一个先超出自身上限。"
+    },
+    {
+      "id": "PC-091",
+      "name": "高性能显卡为什么一直在等？",
+      "headline": [
+        "独立显卡利用率很低",
+        "帧率瓶颈在哪里？"
+      ],
+      "description": "高档显卡没有跑满，帧率仍达不到目标。比较处理器档位、占用和显卡队列，找出上游限制。",
+      "symptom": "高画质游戏帧率低，显卡风扇转得不快",
+      "targetFps": 90,
+      "seed": 91091,
+      "rootCause": "cpu",
+      "componentConditions": {
+        "cpu": "root",
+        "gpu": "complication",
+        "cooling": "normal"
+      },
+      "initialMetrics": {
+        "fps": 50.3,
+        "cpuUtilization": 100,
+        "cpuTemperature": 74.4,
+        "cpuThrottle": 0,
+        "gpuUtilization": 27.1
+      },
+      "repairedMetrics": {
+        "fps": 120.8,
+        "cpuUtilization": 80,
+        "cpuTemperature": 64.6,
+        "cpuThrottle": 0,
+        "gpuUtilization": 65
+      },
+      "partReadings": {
+        "cpu": {
+          "role": "处理游戏逻辑并持续向显卡提交画面任务",
+          "initial": "入门档位 · 占用 100% · 74.4°C · 未触发热降频",
+          "pending": "兼容处理器已安装 · 等待复测",
+          "repaired": "6 核 12 线程 · 占用 80% · 队列恢复",
+          "status": {
+            "initial": "处理能力不足 · 根因",
+            "pending": "等待复测",
+            "repaired": "有持续余量"
+          },
+          "currentConfiguration": "LGA1700 平台 · 4 核 8 线程入门处理器 · 游戏负载下队列饱和",
+          "normalReference": "任务队列可在目标时间内完成，且温度与占用不过载",
+          "causeExplanation": "入门处理器的持续处理能力低于游戏逻辑负载 → CPU 占用达到 100%，温度仍在安全区 → 处理器无法及时向高档显卡提交新帧",
+          "treatmentAdvice": "为游戏逻辑与高档显卡的提交队列留出持续处理余量"
+        },
+        "gpu": {
+          "role": "并行完成画面计算并使用独立显存",
+          "initial": "高档独立显卡 · 利用率仅 27.1% · 等待 CPU 提交工作",
+          "pending": "显卡配置未变 · 等待上游任务恢复",
+          "repaired": "利用率 65% · 连续渲染",
+          "status": {
+            "initial": "受到供给影响",
+            "pending": "等待复测",
+            "repaired": "渲染恢复"
+          },
+          "currentConfiguration": "高性能独立显卡 · 12 GB 显存 · 当前正在等 CPU 任务",
+          "normalReference": "显存工作集不超过容量，渲染队列能按目标帧时间处理",
+          "causeExplanation": "CPU 是本案病根；该部件的异常属于被连带影响的结果。",
+          "treatmentAdvice": "先处理 CPU 全部病根，再复测该部件；不要只治疗并发症。"
+        },
+        "cooling": {
+          "role": "把处理器产生的热量带离核心区域",
+          "initial": "74.4°C · 降频 0% · 温度在正常范围",
+          "pending": "散热状态未变 · 等待复测",
+          "repaired": "64.6°C · 未触发降频",
+          "status": {
+            "initial": "对照正常",
+            "pending": "对照正常",
+            "repaired": "运行正常"
+          },
+          "currentConfiguration": "双风扇塔式风冷 · 教学型号",
+          "normalReference": "持续负载温度低于教学阈值，CPU 不降频",
+          "causeExplanation": "当前读数用于和异常部件对照，没有发现与本案相关的故障。",
+          "treatmentAdvice": "不需要更换或维修；保留为本案正常参照。"
+        }
+      },
+      "choices": [
+        {
+          "id": "cpu",
+          "label": "处理器档位不足",
+          "clue": "CPU 已满载但没有热降频，显卡利用率却偏低"
+        },
+        {
+          "id": "gpu",
+          "label": "显卡渲染能力不足",
+          "clue": "若 GPU 接近满载，图形队列可能是上限"
+        },
+        {
+          "id": "cooling",
+          "label": "散热器无法带走热量",
+          "clue": "温度升高或降频会限制处理器持续工作"
+        }
+      ],
+      "wrongFeedback": {
+        "gpu": "GPU 只有 27.1% 利用率，还在等画面任务；检查谁没能及时提交工作。",
+        "cooling": "CPU 只有 74.4°C 且降频为 0%。它是能力档位不足，不是散热保护。"
+      },
+      "causeChain": {
+        "initial": [
+          "入门处理器的持续处理能力低于游戏逻辑负载",
+          "CPU 占用达到 100%，温度仍在安全区",
+          "处理器无法及时向高档显卡提交新帧",
+          "GPU 利用率只有 27.1%，大部分时间在等待",
+          "帧率停在 50.3 FPS，低于本关目标"
+        ],
+        "repaired": [
+          "把教学处理器升级到能持续承接该负载的档位",
+          "CPU 仍在工作，但占用降到 80% 并留出余量",
+          "显卡获得连续的画面任务，利用率升至 65%",
+          "CPU 与 GPU 帧队列重新衔接",
+          "帧率升到 120.8 FPS 并通过复测"
+        ]
+      },
+      "repair": {
+        "title": "升级教学处理器档位",
+        "detail": "为游戏逻辑与高档显卡的提交队列留出持续处理余量",
+        "time": "约 2 分钟",
+        "confirmation": "虚拟处理器档位已提升。显卡现在能连续收到待渲染帧。",
+        "pendingStatus": "处理器档位已提升，等待复测",
+        "repairedStatus": "CPU/GPU 供给恢复",
+        "workflow": "hardware-bench"
+      },
+      "completionMessage": "高档显卡利用率低时，可能是上游 CPU 处理能力不足；先确认温度正常，才能区分性能档位与热降频。",
+      "hint": "GPU 满载和 GPU 空等对应不同上游。结合 CPU 占用、温度与显卡队列判断。",
+      "replacementPlan": {
+        "category": "cpu",
+        "optionPartIds": [
+          "cpu-i5-12400f",
+          "cpu-r5-7500f"
+        ],
+        "compatiblePartIds": [
+          "cpu-i5-12400f"
+        ],
+        "rejectionReasons": {
+          "cpu-r5-7500f": "当前平台使用 LGA1700 主板，AM5 处理器无法安装。改用 AM5 还需更换主板并重新检查内存代际。"
+        }
+      }
+    },
+    {
+      "id": "PC-101",
+      "name": "内存告急，系统盘也满了",
+      "headline": [
+        "应用频繁卡住",
+        "文件也无法保存"
+      ],
+      "description": "两个独立故障同时挤压数据链。分别找出内存容量和系统盘余量的病根，不能只修好其中一个。",
+      "symptom": "多开应用后卡顿，文件保存失败，页面文件任务排队",
+      "targetFps": 80,
+      "seed": 101101,
+      "rootCause": "memory",
+      "rootCauses": [
+        "memory",
+        "storage"
+      ],
+      "rootCauseExplanations": {
+        "memory": "16 GB 应用工作集超过 4 GB 内存容量，换页请求持续增加。",
+        "storage": "系统盘只剩 1 GB，无法稳定承接页面文件写入和用户保存任务。"
+      },
+      "componentConditions": {
+        "memory": "root",
+        "storage": "root",
+        "cpu": "complication",
+        "gpu": "normal",
+        "cooling": "normal"
+      },
+      "initialMetrics": {
+        "fps": 32,
+        "cpuUtilization": 86,
+        "cpuTemperature": 73,
+        "cpuThrottle": 0,
+        "gpuUtilization": 31,
+        "memoryUtilization": 98,
+        "storageActivity": 99
+      },
+      "repairedMetrics": {
+        "fps": 108,
+        "cpuUtilization": 68,
+        "cpuTemperature": 66,
+        "cpuThrottle": 0,
+        "gpuUtilization": 70,
+        "memoryUtilization": 58,
+        "storageActivity": 14
+      },
+      "partReadings": {
+        "memory": {
+          "role": "暂存正在运行的应用工作集",
+          "initial": "4 GB · 工作集 16 GB · 内存压力 98%",
+          "pending": "容量已扩展 · 等待复测",
+          "repaired": "24 GB · 工作集有余量",
+          "status": {
+            "initial": "病根之一",
+            "pending": "等待复测",
+            "repaired": "恢复正常"
+          },
+          "currentConfiguration": "16 GB DDR5 双通道 · 教学配置",
+          "normalReference": "工作集留有余量，不持续换页或挤占系统资源",
+          "causeExplanation": "16 GB 应用工作集超过 4 GB 内存容量，换页请求持续增加。",
+          "treatmentAdvice": "扩展工作集容量并释放虚拟系统盘空间，复测两条数据链"
+        },
+        "storage": {
+          "role": "保存系统与文件，也承接页面文件读写",
+          "initial": "系统盘仅余 1 GB · 写入失败",
+          "pending": "空间已释放 · 等待复测",
+          "repaired": "系统盘余量 160 GB · 写入正常",
+          "status": {
+            "initial": "病根之一",
+            "pending": "等待复测",
+            "repaired": "恢复正常"
+          },
+          "currentConfiguration": "1 TB NVMe SSD · 教学配置",
+          "normalReference": "保留至少 15% 可用空间，队列延迟处于教学正常区间",
+          "causeExplanation": "系统盘只剩 1 GB，无法稳定承接页面文件写入和用户保存任务。",
+          "treatmentAdvice": "扩展工作集容量并释放虚拟系统盘空间，复测两条数据链"
+        },
+        "cpu": {
+          "role": "处理应用任务并向显卡提交工作",
+          "initial": "扫描发现异常信号，需结合整机读数判断",
+          "pending": "维修操作已执行 · 等待同一任务复测",
+          "repaired": "修复后应回到正常参照范围",
+          "status": {
+            "initial": "受到连带影响",
+            "pending": "等待复测",
+            "repaired": "等待复测确认"
+          },
+          "currentConfiguration": "6 核 12 线程桌面处理器 · 教学型号",
+          "normalReference": "任务队列可在目标时间内完成，且温度与占用不过载",
+          "causeExplanation": "内存、存储设备 是本案病根；该部件的异常属于被连带影响的结果。",
+          "treatmentAdvice": "先处理 内存、存储设备 全部病根，再复测该部件；不要只治疗并发症。"
+        },
+        "gpu": {
+          "role": "并行处理图形任务，并使用独立显存暂存纹理",
+          "initial": "初始观测未发现异常信号",
+          "pending": "维修操作已执行 · 等待同一任务复测",
+          "repaired": "对照部件保持正常",
+          "status": {
+            "initial": "对照正常",
+            "pending": "等待复测",
+            "repaired": "保持正常"
+          },
+          "currentConfiguration": "独立显卡 · 8 GB 显存 · 教学型号",
+          "normalReference": "显存工作集不超过容量，渲染队列能按目标帧时间处理",
+          "causeExplanation": "当前读数用于和异常部件对照，没有发现与本案相关的故障。",
+          "treatmentAdvice": "不需要更换或维修；保留为本案正常参照。"
+        },
+        "cooling": {
+          "role": "把处理器与显卡产生的热量传到机箱空气中",
+          "initial": "初始观测未发现异常信号",
+          "pending": "维修操作已执行 · 等待同一任务复测",
+          "repaired": "对照部件保持正常",
+          "status": {
+            "initial": "对照正常",
+            "pending": "等待复测",
+            "repaired": "保持正常"
+          },
+          "currentConfiguration": "双风扇塔式风冷 · 教学型号",
+          "normalReference": "持续负载温度低于教学阈值，CPU 不降频",
+          "causeExplanation": "当前读数用于和异常部件对照，没有发现与本案相关的故障。",
+          "treatmentAdvice": "不需要更换或维修；保留为本案正常参照。"
+        }
+      },
+      "choices": [
+        {
+          "id": "memory",
+          "label": "内存容量不足",
+          "clue": "工作集超过容量，页面文件请求增加"
+        },
+        {
+          "id": "storage",
+          "label": "系统盘可用空间不足",
+          "clue": "空余空间太少，页面文件与保存任务无法落盘"
+        },
+        {
+          "id": "cpu",
+          "label": "处理器性能不足",
+          "clue": "CPU 可能忙于等待数据，也可能是任务能力不足"
+        },
+        {
+          "id": "gpu",
+          "label": "显卡算力不足",
+          "clue": "对照显卡队列，确认画面计算是否真的达到上限"
+        }
+      ],
+      "wrongFeedback": {
+        "cpu": "处理器占用升高是数据等待后的表现之一；检查工作集和系统盘读写条件。",
+        "gpu": "显卡利用率偏低，没有达到图形算力上限。继续沿数据读写链追踪。"
+      },
+      "causeChain": {
+        "initial": [
+          "应用工作集达到 16 GB，超过 4 GB 内存容量",
+          "页面文件读写开始挤占系统盘队列",
+          "系统盘只余 1 GB，写入与换页同时失败",
+          "多个应用卡顿，文件也无法保存"
+        ],
+        "repaired": [
+          "扩展虚拟内存容量并释放系统盘空间",
+          "页面文件请求恢复，写入队列不再饱和",
+          "应用拥有稳定工作集，文件保存成功",
+          "同一任务复测达到目标帧率"
+        ]
+      },
+      "repair": {
+        "title": "同时恢复内存与系统盘余量",
+        "detail": "扩展工作集容量并释放虚拟系统盘空间，复测两条数据链",
+        "time": "约 3 分钟",
+        "confirmation": "内存容量和系统盘余量均已修复，等待检查换页与写入链。",
+        "pendingStatus": "两项根因已处理，等待复测",
+        "repairedStatus": "内存与存储链均恢复",
+        "workflow": "system-console"
+      },
+      "completionMessage": "一个症状可能同时有多个独立病根。内存不足会增加页面文件访问，系统盘空间不足又会让换页和文件写入失败；两项都要修好才算结案。",
+      "hint": "同时检查工作集是否超过内存容量，以及系统盘是否有足够空间承接换页和文件写入。"
+    },
+    {
+      "id": "PC-102",
+      "name": "高负载下黑屏重启",
+      "headline": [
+        "温度冲上警戒线",
+        "供电余量也见底"
+      ],
+      "description": "散热受阻与电源余量不足同时存在。修复一个之后，另一个仍会让整机无法稳定运行。",
+      "symptom": "游戏或渲染时温度升高并触发供电保护，轻负载时看似正常",
+      "targetFps": 80,
+      "seed": 102102,
+      "rootCause": "cooling",
+      "rootCauses": [
+        "cooling",
+        "psu"
+      ],
+      "rootCauseExplanations": {
+        "cooling": "散热健康度只有 18%，CPU 到达 101°C 后触发保护性降频。",
+        "psu": "250 W 供电余量不足，GPU 读数显示 38% 的电力限制。"
+      },
+      "componentConditions": {
+        "cooling": "root",
+        "psu": "root",
+        "cpu": "complication",
+        "gpu": "complication",
+        "motherboard": "normal"
+      },
+      "initialMetrics": {
+        "fps": 28,
+        "cpuUtilization": 94,
+        "cpuTemperature": 101,
+        "cpuThrottle": 64,
+        "gpuUtilization": 42,
+        "gpuPowerLimit": 38
+      },
+      "repairedMetrics": {
+        "fps": 112,
+        "cpuUtilization": 76,
+        "cpuTemperature": 72,
+        "cpuThrottle": 0,
+        "gpuUtilization": 82,
+        "gpuPowerLimit": 0
+      },
+      "partReadings": {
+        "cooling": {
+          "role": "把处理器与显卡产生的热量带离机箱",
+          "initial": "散热健康 18% · CPU 101°C · 保护性降频",
+          "pending": "散热路径恢复 · 等待复测",
+          "repaired": "CPU 72°C · 未触发热降频",
+          "status": {
+            "initial": "病根之一",
+            "pending": "等待复测",
+            "repaired": "恢复正常"
+          },
+          "currentConfiguration": "双风扇塔式风冷 · 教学型号",
+          "normalReference": "持续负载温度低于教学阈值，CPU 不降频",
+          "causeExplanation": "散热健康度只有 18%，CPU 到达 101°C 后触发保护性降频。",
+          "treatmentAdvice": "分别修复热量排出路径与整机电力预算，不能只清理风道"
+        },
+        "psu": {
+          "role": "在高负载下为整机提供稳定电力",
+          "initial": "额定 250 W · GPU 供电限制 38%",
+          "pending": "电源余量已恢复 · 等待复测",
+          "repaired": "额定 750 W · 供电限制解除",
+          "status": {
+            "initial": "病根之一",
+            "pending": "等待复测",
+            "repaired": "恢复正常"
+          },
+          "currentConfiguration": "额定 650 W · 教学配置",
+          "normalReference": "持续需求低于额定功率，并为瞬时负载留出余量",
+          "causeExplanation": "250 W 供电余量不足，GPU 读数显示 38% 的电力限制。",
+          "treatmentAdvice": "分别修复热量排出路径与整机电力预算，不能只清理风道"
+        },
+        "cpu": {
+          "role": "处理应用任务并向显卡提交工作",
+          "initial": "扫描发现异常信号，需结合整机读数判断",
+          "pending": "维修操作已执行 · 等待同一任务复测",
+          "repaired": "修复后应回到正常参照范围",
+          "status": {
+            "initial": "受到连带影响",
+            "pending": "等待复测",
+            "repaired": "等待复测确认"
+          },
+          "currentConfiguration": "6 核 12 线程桌面处理器 · 教学型号",
+          "normalReference": "任务队列可在目标时间内完成，且温度与占用不过载",
+          "causeExplanation": "散热系统、电源 是本案病根；该部件的异常属于被连带影响的结果。",
+          "treatmentAdvice": "先处理 散热系统、电源 全部病根，再复测该部件；不要只治疗并发症。"
+        },
+        "gpu": {
+          "role": "并行处理图形任务，并使用独立显存暂存纹理",
+          "initial": "扫描发现异常信号，需结合整机读数判断",
+          "pending": "维修操作已执行 · 等待同一任务复测",
+          "repaired": "修复后应回到正常参照范围",
+          "status": {
+            "initial": "受到连带影响",
+            "pending": "等待复测",
+            "repaired": "等待复测确认"
+          },
+          "currentConfiguration": "独立显卡 · 8 GB 显存 · 教学型号",
+          "normalReference": "显存工作集不超过容量，渲染队列能按目标帧时间处理",
+          "causeExplanation": "散热系统、电源 是本案病根；该部件的异常属于被连带影响的结果。",
+          "treatmentAdvice": "先处理 散热系统、电源 全部病根，再复测该部件；不要只治疗并发症。"
+        },
+        "motherboard": {
+          "role": "连接处理器、内存、显卡与存储设备",
+          "initial": "初始观测未发现异常信号",
+          "pending": "维修操作已执行 · 等待同一任务复测",
+          "repaired": "对照部件保持正常",
+          "status": {
+            "initial": "对照正常",
+            "pending": "等待复测",
+            "repaired": "保持正常"
+          },
+          "currentConfiguration": "ATX 主板 · 教学平台",
+          "normalReference": "CPU、内存与扩展设备通过平台和固件自检",
+          "causeExplanation": "当前读数用于和异常部件对照，没有发现与本案相关的故障。",
+          "treatmentAdvice": "不需要更换或维修；保留为本案正常参照。"
+        }
+      },
+      "choices": [
+        {
+          "id": "cooling",
+          "label": "散热能力不足",
+          "clue": "温度升高并出现保护性降频"
+        },
+        {
+          "id": "psu",
+          "label": "电源余量不足",
+          "clue": "整机功率需求超过供电能力，GPU 已受到限制"
+        },
+        {
+          "id": "cpu",
+          "label": "处理器本身故障",
+          "clue": "CPU 降频也可能是过热或供电保护的结果"
+        },
+        {
+          "id": "gpu",
+          "label": "显卡本身故障",
+          "clue": "显卡受限要继续检查温度与供电来源"
+        },
+        {
+          "id": "motherboard",
+          "label": "主板平台故障",
+          "clue": "对照启动与平台健康信号再判断"
+        }
+      ],
+      "wrongFeedback": {
+        "cpu": "CPU 正在受热与供电影响，不是唯一的上游病根。",
+        "gpu": "显卡供电限制说明它受整机电力预算影响，继续查电源与散热。",
+        "motherboard": "主板自检正常。当前异常来自持续负载下的散热与供电条件。"
+      },
+      "causeChain": {
+        "initial": [
+          "散热健康度只有 18%，热量无法离开核心区域",
+          "CPU 温度达到 101°C 并触发保护性降频",
+          "整机功率需求同时超过 250 W 电源余量",
+          "GPU 受到供电限制，负载继续上升时可能触发保护重启"
+        ],
+        "repaired": [
+          "恢复散热路径并换用足额电源余量",
+          "CPU 温度稳定在安全范围且不再降频",
+          "GPU 供电限制解除，整机持续负载稳定",
+          "同一高负载任务复测通过"
+        ]
+      },
+      "repair": {
+        "title": "恢复散热并补足供电余量",
+        "detail": "分别修复热量排出路径与整机电力预算，不能只清理风道",
+        "time": "约 3 分钟",
+        "confirmation": "散热和供电两条故障链均已处理，等待满载复测。",
+        "pendingStatus": "双故障源已处理，等待复测",
+        "repairedStatus": "温度与供电余量恢复",
+        "workflow": "hardware-bench"
+      },
+      "completionMessage": "高负载下黑屏可能同时由热保护和供电不足造成。只修散热会留下电源瓶颈，只换电源也无法解除过热降频。",
+      "hint": "对照 CPU 温度/降频与 GPU 供电限制；两组信号可以来自不同的独立病根。"
+    },
+    {
+      "id": "PC-103",
+      "name": "高端显卡为何又等又卡？",
+      "headline": [
+        "CPU 提交队列堵塞",
+        "显存工作集也溢出了"
+      ],
+      "description": "处理器档位不足和显存超载并行发生。找出两条独立瓶颈，再分别处理并观察系统内存如何恢复。",
+      "symptom": "高画质游戏帧率低，系统内存占用同时升高",
+      "targetFps": 80,
+      "seed": 103103,
+      "rootCause": "cpu",
+      "rootCauses": [
+        "cpu",
+        "gpu"
+      ],
+      "rootCauseExplanations": {
+        "cpu": "CPU 持续满载但温度正常，说明是处理能力不足，帧提交速度跟不上。",
+        "gpu": "纹理工作集超出独立显存容量，溢出数据挤占系统内存并拖慢渲染。"
+      },
+      "componentConditions": {
+        "cpu": "root",
+        "gpu": "root",
+        "memory": "complication",
+        "cooling": "normal"
+      },
+      "initialMetrics": {
+        "fps": 36,
+        "cpuUtilization": 100,
+        "cpuTemperature": 76,
+        "cpuThrottle": 0,
+        "gpuUtilization": 49,
+        "memoryUtilization": 94
+      },
+      "repairedMetrics": {
+        "fps": 116,
+        "cpuUtilization": 79,
+        "cpuTemperature": 66,
+        "cpuThrottle": 0,
+        "gpuUtilization": 83,
+        "memoryUtilization": 61
+      },
+      "partReadings": {
+        "cpu": {
+          "role": "处理游戏逻辑并持续向显卡提交画面任务",
+          "initial": "入门档位 · 占用 100% · 温度正常",
+          "pending": "处理能力已提升 · 等待复测",
+          "repaired": "占用 79% · 任务提交稳定",
+          "status": {
+            "initial": "病根之一",
+            "pending": "等待复测",
+            "repaired": "恢复正常"
+          },
+          "currentConfiguration": "6 核 12 线程桌面处理器 · 教学型号",
+          "normalReference": "任务队列可在目标时间内完成，且温度与占用不过载",
+          "causeExplanation": "CPU 持续满载但温度正常，说明是处理能力不足，帧提交速度跟不上。",
+          "treatmentAdvice": "提升处理器持续余量，同时让纹理数据回到独立显存容量内"
+        },
+        "gpu": {
+          "role": "并行渲染画面并使用独立显存",
+          "initial": "纹理工作集超过显存容量 · 显存溢出",
+          "pending": "纹理驻留已调整 · 等待复测",
+          "repaired": "工作集留在显存内 · 渲染队列稳定",
+          "status": {
+            "initial": "病根之一",
+            "pending": "等待复测",
+            "repaired": "恢复正常"
+          },
+          "currentConfiguration": "独立显卡 · 8 GB 显存 · 教学型号",
+          "normalReference": "显存工作集不超过容量，渲染队列能按目标帧时间处理",
+          "causeExplanation": "纹理工作集超出独立显存容量，溢出数据挤占系统内存并拖慢渲染。",
+          "treatmentAdvice": "提升处理器持续余量，同时让纹理数据回到独立显存容量内"
+        },
+        "memory": {
+          "role": "保存运行中的应用工作集",
+          "initial": "显存溢出借用系统内存 · 使用率 94%",
+          "pending": "溢出数据减少 · 等待复测",
+          "repaired": "系统内存压力回到正常范围",
+          "status": {
+            "initial": "受到显存溢出连带影响",
+            "pending": "等待复测",
+            "repaired": "恢复正常"
+          },
+          "currentConfiguration": "16 GB DDR5 双通道 · 教学配置",
+          "normalReference": "工作集留有余量，不持续换页或挤占系统资源",
+          "causeExplanation": "CPU、GPU 是本案病根；该部件的异常属于被连带影响的结果。",
+          "treatmentAdvice": "先处理 CPU、GPU 全部病根，再复测该部件；不要只治疗并发症。"
+        },
+        "cooling": {
+          "role": "把处理器与显卡产生的热量传到机箱空气中",
+          "initial": "初始观测未发现异常信号",
+          "pending": "维修操作已执行 · 等待同一任务复测",
+          "repaired": "对照部件保持正常",
+          "status": {
+            "initial": "对照正常",
+            "pending": "等待复测",
+            "repaired": "保持正常"
+          },
+          "currentConfiguration": "双风扇塔式风冷 · 教学型号",
+          "normalReference": "持续负载温度低于教学阈值，CPU 不降频",
+          "causeExplanation": "当前读数用于和异常部件对照，没有发现与本案相关的故障。",
+          "treatmentAdvice": "不需要更换或维修；保留为本案正常参照。"
+        }
+      },
+      "choices": [
+        {
+          "id": "cpu",
+          "label": "CPU 档位不足",
+          "clue": "处理器持续满载，温度正常但无法及时提交帧任务"
+        },
+        {
+          "id": "gpu",
+          "label": "显存工作集超出容量",
+          "clue": "独立显存不足会把部分数据溢出到系统内存"
+        },
+        {
+          "id": "memory",
+          "label": "系统内存容量不足",
+          "clue": "内存占用升高可能是显存溢出造成的连带现象"
+        },
+        {
+          "id": "cooling",
+          "label": "散热保护降频",
+          "clue": "检查温度与降频读数是否支持过热判断"
+        }
+      ],
+      "wrongFeedback": {
+        "memory": "系统内存升高是显存溢出后的连带压力；还要检查是哪一块显存工作集超限。",
+        "cooling": "CPU 温度正常且降频为 0%，处理器瓶颈来自档位而非散热保护。"
+      },
+      "causeChain": {
+        "initial": [
+          "入门 CPU 满载，无法持续向高性能 GPU 提交新帧",
+          "大型纹理工作集超过独立显存容量",
+          "溢出数据占用系统内存，其他应用也开始受挤压",
+          "CPU 队列堵塞与显存溢出共同拉低帧率"
+        ],
+        "repaired": [
+          "提升 CPU 持续处理档位，恢复画面提交",
+          "调整虚拟纹理工作集使其留在独立显存内",
+          "系统内存不再替显存承接溢出数据",
+          "两条瓶颈均解除，同一负载复测通过"
+        ]
+      },
+      "repair": {
+        "title": "恢复 CPU 供给并控制显存工作集",
+        "detail": "提升处理器持续余量，同时让纹理数据回到独立显存容量内",
+        "time": "约 3 分钟",
+        "confirmation": "CPU 队列和显存工作集均已调整，等待同一游戏负载复测。",
+        "pendingStatus": "双瓶颈已处理，等待复测",
+        "repairedStatus": "帧队列与显存压力恢复",
+        "workflow": "system-console"
+      },
+      "completionMessage": "CPU 瓶颈与显存溢出可以同时存在。显存借用系统内存不等于两者可以互换，CPU/GPU 两条链都要验证。",
+      "hint": "先用温度区分 CPU 档位与热降频，再看 GPU 显存是否溢出、系统内存是否受到连带影响。"
+    }
+  ]
+}

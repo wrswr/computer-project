@@ -1,0 +1,20 @@
+.ops-account-search { display: grid; gap: 8px; padding: 14px; margin-bottom: 14px; border: 1px solid rgba(129, 179, 163, .13); border-radius: 7px; background: rgba(7, 17, 20, .34); }
+.ops-account-search label { color: #91aaa4; font-size: 10px; }
+.ops-account-search > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.ops-account-search input { min-width: 0; min-height: 40px; padding: 0 11px; border: 1px solid rgba(144, 177, 167, .19); border-radius: 4px; outline: 0; color: #d7e5dd; background: rgba(5, 13, 17, .58); font-size: 11px; }
+.ops-account-search input:focus { border-color: rgba(105, 208, 186, .55); box-shadow: 0 0 0 2px rgba(105, 208, 186, .09); }
+.ops-account-search button { min-width: 98px; padding: 0 14px; border: 1px solid rgba(221, 145, 90, .4); border-radius: 5px; color: #f1d2b2; background: linear-gradient(115deg, rgba(157, 83, 44, .38), rgba(38, 103, 93, .32)); font: inherit; font-size: 10px; cursor: pointer; }
+.ops-account-search button:disabled { opacity: .5; cursor: wait; }
+.ops-account-search > small { color: #728986; font-size: 9px; line-height: 1.6; }
+.ops-support-account-list { display: grid; }
+.ops-support-account { padding: 14px 2px; border-top: 1px solid rgba(136, 167, 161, .1); }
+.ops-support-account-heading { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.ops-support-account-heading > div { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 9px; align-items: center; min-width: 0; }
+.ops-support-account-heading strong { color: #d9e4dd; font-size: 11px; overflow-wrap: anywhere; }
+.ops-support-account-heading small { grid-column: 2; color: #758d87; font-size: 9px; overflow-wrap: anywhere; }
+.ops-account-created { color: #718985; font-size: 9px; text-align: right; }
+.ops-account-metadata { display: flex; flex-wrap: wrap; gap: 7px 18px; margin: 10px 0; color: #78918a; font-size: 9px; }
+.ops-account-actions { display: flex; justify-content: flex-end; }
+.ops-account-restore { min-height: 34px; padding: 0 11px; border: 1px solid rgba(105, 208, 186, .26); border-radius: 4px; color: #9cd4bd; background: rgba(29, 94, 72, .16); font: inherit; font-size: 9px; cursor: pointer; }
+.ops-account-restore:disabled { opacity: .45; cursor: wait; }
+@media (max-width: 620px) { .ops-account-search > div { grid-template-columns: 1fr; }.ops-account-search button { min-height: 40px; }.ops-support-account-heading { flex-direction: column; }.ops-account-created { text-align: left; }.ops-support-account-heading > div { grid-template-columns: auto minmax(0, 1fr); } }

@@ -1,0 +1,1124 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  advanceSimulation,
+  applySimulationCommand,
+  createComputerState,
+  type ComputerState,
+  type SimulationCommand,
+  type SimulationComponentId,
+  type TimedSimulationCommand,
+  replaySimulationFrom,
+  simulationFingerprint,
+} from '../simulation/engine';
+import { AdventureMapScene } from '../scene/GameStages';
+import { droneMovePosition, nextDronePosition } from '../game/adventure-flight';
+import type { MissionReplayAction, WorldMissionReplay } from '../game/mission-replay';
+import { fetchLatestAdventureMissions } from '../storage/content-release';
+import { ApiError, completeAdventureRun, createAdventureRun } from '../storage/cloud-progress';
+import { adventureMissions as missions } from '../game/adventure-mission';
+import type { AdventureFollowUp } from '../game/adventure-mission';
+import type { AdventureMission as Mission, AdventureMissionCopies } from '../game/adventure-mission';
+import { adventureDispatch, chapterForWorld } from '../game/adventure-story';
+import {
+  droneMoveTicks,
+  droneMovesAlongRoute,
+  evaluateMissionContract,
+  fieldPatchTicks,
+  fullRepairTicks,
+  identifyMissionCause,
+  missionApproachCommands,
+  missionSignalsCleared,
+  missionWindowTicksForRoute,
+  scanBeaconPosition,
+  scanCandidates,
+  scanInteractionRadius,
+  simulationStepTicks,
+  startAdventureMission,
+  readMissionScan,
+  scoreAdventureMission,
+  type RepairApproach,
+} from '../game/adventure-rules';
+
+const componentNames: Record<SimulationComponentId, string> = {
+  cooling: '散热', cpu: 'CPU', gpu: 'GPU', memory: '内存', storage: '存储', psu: '电源',
+  motherboard: '主板', case: '机箱', network: '网络', firmware: 'BIOS/UEFI',
+  operatingSystem: '操作系统', driver: '驱动', display: '显示器',
+};
+const missionByWorld = Object.fromEntries(missions.map((mission) => [mission.world, mission])) as Record<Mission['world'], Mission>;
+const emptyMissionCopies: AdventureMissionCopies = {};
+const BUILTIN_ADVENTURE_CONTENT_VERSION = 'builtin-adventure-v1';
+const predictionOptions = ['CPU', 'GPU', '内存', '存储', '散热', '供电', '网络', '显示器', '主板', 'BIOS/UEFI', '操作系统', '驱动', '没有明显瓶颈'];
+const predictionChoicesByWorld: Record<Mission['world'], string[]> = {
+  cpu: ['GPU', 'CPU', '散热', '内存'],
+  gpu: ['供电', '显示器', 'GPU', 'CPU'],
+  memory: ['存储', '操作系统', '内存', 'CPU'],
+  storage: ['操作系统', '存储', '内存', '驱动'],
+  cooling: ['CPU', '散热', '供电', '机箱'],
+  psu: ['供电', '主板', 'GPU', '散热'],
+  motherboard: ['BIOS/UEFI', '主板', '供电', '操作系统'],
+  case: ['CPU', '机箱', '散热', '供电'],
+  network: ['驱动', '操作系统', '网络', '主板'],
+  firmware: ['BIOS/UEFI', '主板', '操作系统', '存储'],
+  operatingSystem: ['存储', '驱动', '操作系统', 'BIOS/UEFI'],
+  driver: ['操作系统', '驱动', 'GPU', '显示器'],
+  display: ['显示器', 'GPU', '驱动', 'CPU'],
+};
+function predictionGlyph(target: string): string {
+  const glyphs: Record<string, string> = { CPU: '⬡', GPU: '◉', 内存: '▤', 存储: '▱', 散热: '❄', 供电: 'ϟ', 网络: '⌘', 显示器: '▭', 主板: '▦', 'BIOS/UEFI': '◈', 操作系统: '▧', 驱动: '✳', '没有明显瓶颈': '✓' };
+  return glyphs[target] ?? '◇';
+}
+
+function radarPercent(position: number): string {
+  return Math.max(8, Math.min(92, 50 + (position / 0.72) * 50)).toFixed(1) + '%';
+}
+
+function approachDescription(mission: Mission, approach: RepairApproach): string {
+  if (mission.world === 'gpu') return approach === 'full' ? '2 秒 · 维持 1.0×画质 · 不扣分' : '1 秒 · 降至 0.85×画质 · -8 分';
+  if (mission.world === 'memory') return approach === 'full' ? '2 秒 · 工作集压至 12 GB · 不扣分' : '1 秒 · 快速收缩至 8 GB · -8 分';
+  if (mission.world === 'storage') return approach === 'full' ? '2 秒 · 恢复存储后继续游戏负载' : '1 秒 · 暂停创作负载 · -8 分';
+  if (mission.world === 'network' && approach === 'field-patch') return '1 秒 · 临时接管链路 · 保留 5% 磨损 · -8 分';
+  if (mission.world === 'case' && approach === 'field-patch') return '1 秒 · 清理风道并保留 5% 结构磨损 · -8 分';
+  if (approach === 'full') return '2 秒 · 节点恢复至 100%';
+  return '1 秒 · 保留 ' + (mission.patchWear ?? 15) + '% 节点磨损 · -8 分';
+}
+
+function approachOutcome(mission: Mission, approach: RepairApproach): string {
+  if (mission.world === 'gpu') return approach === 'full' ? '维持标准画质' : '降低渲染画质抢回帧率';
+  if (mission.world === 'memory') return approach === 'full' ? '释放至 12 GB 工作集' : '紧急裁切至 8 GB 工作集';
+  if (mission.world === 'storage') return approach === 'full' ? '更换存储后恢复游戏负载' : '退回桌面负载并保留存储磨损';
+  if (mission.world === 'case' && approach === 'field-patch') return '清理堵塞风道并保留 5% 结构磨损';
+  if (approach === 'full') return '核心节点完全修复';
+  return '核心节点临时修复，保留 ' + (mission.patchWear ?? 15) + '% 磨损';
+}
+
+function canonicalFingerprintValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonicalFingerprintValue);
+  if (value !== null && typeof value === 'object') {
+    const record = value as Record<string, unknown>;
+    return Object.fromEntries(Object.keys(record).sort().map((key) => [key, canonicalFingerprintValue(record[key])]));
+  }
+  return value;
+}
+
+function fingerprintsMatch(left: string, right: string): boolean {
+  try {
+    return JSON.stringify(canonicalFingerprintValue(JSON.parse(left))) ===
+      JSON.stringify(canonicalFingerprintValue(JSON.parse(right)));
+  } catch {
+    return false;
+  }
+}
+
+function rankForScore(score: number): string {
+  return score >= 95 ? 'S' : score >= 80 ? 'A' : score >= 60 ? 'B' : score > 0 ? 'C' : '';
+}
+
+function nextRankTargetForScore(score: number): number {
+  return score >= 95 ? 100 : score >= 80 ? 95 : score >= 60 ? 80 : 60;
+}
+
+function rankProgressForScore(score: number): number {
+  const target = nextRankTargetForScore(score);
+  const floor = score >= 95 ? 95 : score >= 80 ? 80 : score >= 60 ? 60 : 0;
+  return Math.max(0, Math.min(100, Math.round((score - floor) / Math.max(1, target - floor) * 100)));
+}
+
+function missionLearningNote(world: Mission['world']): string {
+  const notes: Record<Mission['world'], string> = {
+    cpu: 'CPU 来不及处理游戏主线程时，GPU 可能仍有余量，但帧率已经被 CPU 卡住；先比对两者负载再决定是否动显卡画质。',
+    gpu: '提高渲染分辨率会增加 GPU 像素处理量；降低渲染比例能换回帧率，但会牺牲画面清晰度。',
+    memory: '工作集超过可用内存后，系统会把部分数据换到存储设备；内存压力与磁盘活动需要一起判断。',
+    storage: '存储队列繁忙会拖慢加载与写入；磁盘活动度反映忙碌程度，剩余空间则是另一项指标。',
+    cooling: 'CPU 温度过高会触发保护性降频；修复散热后要同时复测温度和降频，不能只看一个读数。',
+    psu: '供电余量不足会限制高负载部件；总功耗、剩余余量和功率限制要结合起来看。',
+    motherboard: '主板负责让处理器、内存和设备完成上电自检；POST 未通过时，系统还没进入操作系统启动阶段。',
+    case: '机箱风道决定冷空气能否进入、热空气能否排出；风道受阻会把整机温度一起推高。',
+    network: '延迟是数据往返所需时间，丢包是数据没有成功抵达；两者都会影响联机，但成因和处理方式不同。',
+    firmware: 'BIOS/UEFI 在操作系统之前初始化硬件并交接启动控制权；启动链要按阶段逐个定位。',
+    operatingSystem: '固件通过后才会载入操作系统映像；启动失败要区分“硬件自检失败”和“系统文件无法载入”。',
+    driver: '驱动负责把操作系统指令转成设备能执行的操作；设备已被系统发现，不代表驱动初始化已经成功。',
+    display: 'FPS 是显卡每秒生成的画面数，刷新率是显示器每秒更新上限；提高 FPS 不会突破屏幕刷新上限。',
+  };
+  return notes[world];
+}
+
+function missionIsUnlocked(index: number, completedMissionIds: string[], world: Mission['world']): boolean {
+  return completedMissionIds.includes(world) || index === 0 || completedMissionIds.includes(missions[index - 1].world);
+}
+
+type ScanReceipt = { component: SimulationComponentId; health: number; tick: number; reading: string };
+type MissionAttemptSummary = {
+  seed: number;
+  passed: boolean;
+  score: number | null;
+  approach: RepairApproach;
+  approachApplied: boolean;
+  wrongPredictions: number;
+  observations: number;
+  extraScans: number;
+  failureIntel: string | null;
+};
+
+function attemptApproachLabel(attempt: MissionAttemptSummary): string {
+  if (!attempt.approachApplied) return '未进入维修';
+  return attempt.approach === 'field-patch' ? '抢时' : '稳态';
+}
+
+function attemptOutcomeLabel(attempt: MissionAttemptSummary): string {
+  return attempt.passed && attempt.score !== null
+    ? `${attempt.score} 分 · ${rankForScore(attempt.score)} 级`
+    : '未突破';
+}
+
+function failureIntelHeadline(intel: string | null): string {
+  if (!intel) return '本次行动未能达成目标；检查现场线索后调整部署。';
+  const headline = intel.split(/[；;。！？]/u).map((part) => part.trim()).find(Boolean);
+  return headline ? headline + (/[。！？.!?]$/u.test(headline) ? '' : '。') : '本次行动未能守住目标节点。';
+}
+
+function attemptComparisonReason(previous: MissionAttemptSummary, current: MissionAttemptSummary): string {
+  if (previous.score === null || current.score === null) {
+    if (previous.failureIntel) return `上局失败线索：${failureIntelHeadline(previous.failureIntel)}`;
+    if (current.failureIntel) return `本局失败线索：${failureIntelHeadline(current.failureIntel)}`;
+    return '已记录同一工况的两次战报。';
+  }
+
+  const factors = [
+    { label: '误判', previous: previous.wrongPredictions * 18, current: current.wrongPredictions * 18 },
+    { label: '多余推演', previous: Math.max(0, previous.observations - 1) * 6, current: Math.max(0, current.observations - 1) * 6 },
+    { label: '额外扫描', previous: previous.extraScans * 5, current: current.extraScans * 5 },
+    { label: '抢时代价', previous: previous.approachApplied && previous.approach === 'field-patch' ? 8 : 0, current: current.approachApplied && current.approach === 'field-patch' ? 8 : 0 },
+  ];
+  const changes = factors.flatMap((factor) => {
+    const scoreImpact = factor.previous - factor.current;
+    if (scoreImpact === 0) return [];
+    return [`${factor.label}${scoreImpact > 0 ? '少扣' : '多扣'} ${Math.abs(scoreImpact)} 分`];
+  });
+  const difference = current.score - previous.score;
+  return changes.length > 0
+    ? `分差 ${difference > 0 ? '+' : ''}${difference} 分 · ${changes.join(' · ')}`
+    : '分数持平 · 两局的计分因素相同';
+}
+
+type AdventureWorldProps = {
+  computer: ComputerState;
+  completedMissionIds: string[];
+  bestScores: Record<string, number>;
+  worldMissionReplays: Partial<Record<string, WorldMissionReplay>>;
+  unlockedClinicWorldIds: string[];
+  unlockedBuilderWorldIds: string[];
+  onComputerChange: (state: ComputerState) => void;
+  onMissionComplete: (missionId: string, score: number, replay: WorldMissionReplay) => void;
+  onRequireLogin: () => void;
+  onOpenBuilder: () => void;
+  onOpenRelatedMode: (followUp: AdventureFollowUp) => void;
+};
+
+export function AdventureWorld({ computer, completedMissionIds, bestScores, worldMissionReplays, unlockedClinicWorldIds, unlockedBuilderWorldIds, onComputerChange, onMissionComplete, onRequireLogin, onOpenBuilder, onOpenRelatedMode }: AdventureWorldProps) {
+  const initialWorld = computer.activeWorld === 'overview' ? 'cpu' : computer.activeWorld;
+  const initialMissionIndex = missions.findIndex((item) => item.world === initialWorld);
+  const startingWorld = missionIsUnlocked(initialMissionIndex, completedMissionIds, initialWorld) ? initialWorld : missions[0].world;
+  const [selectedWorld, setSelectedWorld] = useState<Mission['world']>(startingWorld);
+  const [prediction, setPrediction] = useState('');
+  const [predictionLocked, setPredictionLocked] = useState(false);
+  const [predictionResult, setPredictionResult] = useState<string | null>(null);
+  const [prepared, setPrepared] = useState(false);
+  const [activeMission, setActiveMission] = useState<Mission | null>(null);
+  const [repairComplete, setRepairComplete] = useState(false);
+  const [baseline, setBaseline] = useState<ComputerState | null>(null);
+  const [missionBase, setMissionBase] = useState<ComputerState | null>(null);
+  const [observationCount, setObservationCount] = useState(0);
+  const [wrongPredictionCount, setWrongPredictionCount] = useState(0);
+  const [scanTarget, setScanTarget] = useState<SimulationComponentId>(missionByWorld[startingWorld].component);
+  const [scanReceipts, setScanReceipts] = useState<ScanReceipt[]>([]);
+  const [scanPulseId, setScanPulseId] = useState(0);
+  const [dronePosition, setDronePosition] = useState<[number, number]>([0, 0]);
+  const [missionFailed, setMissionFailed] = useState(false);
+  const [failureIntel, setFailureIntel] = useState<string | null>(null);
+  const [finalScore, setFinalScore] = useState<number | null>(null);
+  const [repairAttempted, setRepairAttempted] = useState(false);
+  const [comparisonAttempt, setComparisonAttempt] = useState<MissionAttemptSummary | null>(null);
+  const previousAttemptByWorld = useRef<Partial<Record<Mission['world'], MissionAttemptSummary>>>({});
+  const [repairApproach, setRepairApproach] = useState<RepairApproach>('full');
+  const [previousBestScore, setPreviousBestScore] = useState(0);
+  const [rankedRunId, setRankedRunId] = useState<string | null>(null);
+  const [rankedStatus, setRankedStatus] = useState('');
+  const [rankedSubmitting, setRankedSubmitting] = useState(false);
+  const [rankedVerified, setRankedVerified] = useState(false);
+  const [hasPendingRankedReplay, setHasPendingRankedReplay] = useState(false);
+  const pendingRankedReplay = useRef<WorldMissionReplay | null>(null);
+  const replayCommands = useRef<TimedSimulationCommand[]>([]);
+  const replayActions = useRef<MissionReplayAction[]>([]);
+  const [replayOpen, setReplayOpen] = useState(false);
+  const [replayTick, setReplayTick] = useState(0);
+  const [replayPlaying, setReplayPlaying] = useState(false);
+  const [publishedCatalog, setPublishedCatalog] = useState<{ contentVersion: string; missions: AdventureMissionCopies; followUps: Partial<Record<string, AdventureFollowUp[]>> } | null>(null);
+  const publishedMissionCopies = publishedCatalog?.missions ?? emptyMissionCopies;
+  const activeContentVersion = useRef(BUILTIN_ADVENTURE_CONTENT_VERSION);
+  const followUps = publishedCatalog?.followUps[selectedWorld] ?? [];
+  const relationLabel: Record<AdventureFollowUp['relation'], string> = {
+    practice: '精准擂台', diagnosis: '门诊', assembly: '整机挑战', defense: '硬件防线', 'boot-recovery': '启动密室',
+  };
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetchLatestAdventureMissions(missions.map((item) => item.world), controller.signal).then((catalog) => {
+      if (catalog && !controller.signal.aborted) setPublishedCatalog(catalog);
+    });
+    return () => controller.abort();
+  }, []);
+  const candidateMission = useMemo(
+    () => ({ ...missionByWorld[selectedWorld], ...(publishedMissionCopies[selectedWorld] ?? {}) }),
+    [publishedMissionCopies, selectedWorld],
+  );
+  const mission = prepared && activeMission ? activeMission : candidateMission;
+  const tacticalChoices = useMemo(() => {
+    const choices = predictionChoicesByWorld[mission.world] ?? predictionOptions;
+    return choices.includes(mission.expected) ? choices : [mission.expected, ...choices.filter((choice) => choice !== mission.expected).slice(0, 3)];
+  }, [mission]);
+  const missionTitleFor = (item: Mission) => prepared && activeMission?.world === item.world ? activeMission.name : publishedMissionCopies[item.world]?.name ?? item.name;
+  const missionObjectiveFor = (item: Mission) => prepared && activeMission?.world === item.world ? activeMission.focus : publishedMissionCopies[item.world]?.focus ?? item.focus;
+  const missionTitle = missionTitleFor(mission);
+  const missionObjective = missionObjectiveFor(mission);
+  const activeBeaconPosition = useMemo(() => scanBeaconPosition(scanTarget), [scanTarget]);
+  const savedReplay = worldMissionReplays[selectedWorld];
+  const replayedComputer = useMemo(() => replayOpen && savedReplay
+    ? replaySimulationFrom(savedReplay.initialState, savedReplay.commands, replayTick).state
+    : null, [replayOpen, replayTick, savedReplay]);
+  const replayAction = useMemo(() => savedReplay
+    ? savedReplay.actions.reduce<MissionReplayAction | null>((latest, action) => action.atTick <= replayTick ? action : latest, null)
+    : null, [savedReplay, replayTick]);
+  const replayDronePosition = useMemo<readonly [number, number]>(() => {
+    if (!savedReplay) return [0, 0];
+    const lastMove = savedReplay.actions.reduce<Extract<MissionReplayAction, { kind: 'move' }> | null>(
+      (latest, action) => action.kind === 'move' && action.atTick <= replayTick ? action : latest, null,
+    );
+    return lastMove ? [lastMove.x, lastMove.z] : [0, 0];
+  }, [savedReplay, replayTick]);
+  const replayBeaconPosition = useMemo(() => {
+    if (!savedReplay) return activeBeaconPosition;
+    const upcomingScan = savedReplay.actions.find((action) => action.kind === 'scan' && action.atTick > replayTick);
+    const lastScan = savedReplay.actions.reduce<Extract<MissionReplayAction, { kind: 'scan' }> | null>(
+      (latest, action) => action.kind === 'scan' && action.atTick <= replayTick ? action : latest, null,
+    );
+    const component = upcomingScan?.kind === 'scan' ? upcomingScan.component : lastScan?.component;
+    return component ? scanBeaconPosition(component) : activeBeaconPosition;
+  }, [savedReplay, replayTick, activeBeaconPosition]);
+  const replayDescription = replayAction ? replayAction.kind === 'move'
+    ? '维修无人机正在穿越信号航线。'
+    : replayAction.kind === 'scan' ? '扫描 ' + componentNames[replayAction.component] + '：' + replayAction.reading
+      : replayAction.kind === 'lock' ? '锁定突入节点：' + replayAction.target
+        : replayAction.kind === 'observation' ? '战场推演：' + replayAction.cause + (replayAction.correct ? '，信号匹配' : '，判断偏离')
+          : '执行' + (replayAction.approach === 'full' ? '稳态修复' : '抢时抢修') + '方案。'
+    : '行动开始，等待无人机部署。';
+  const scanRoute = useMemo(() => mission.scanRoute ?? [mission.component], [mission]);
+  const missionWindowTicks = missionWindowTicksForRoute(scanRoute);
+  const remainingTicks = baseline ? Math.max(0, missionWindowTicks - (computer.tick - baseline.tick)) : missionWindowTicks;
+  const predictionCorrect = predictionLocked && predictionResult === mission.expected && prediction === mission.expected;
+  const repairTicks = repairApproach === 'field-patch' ? fieldPatchTicks : fullRepairTicks;
+  const hasWindowForAction = !missionFailed && !repairComplete && remainingTicks >= simulationStepTicks * 2;
+  const canRepair = predictionCorrect && !missionFailed && remainingTicks >= repairTicks;
+  const beaconDistance = Math.hypot(dronePosition[0] - activeBeaconPosition[0], dronePosition[1] - activeBeaconPosition[1]);
+  const remainingScanRoute = useMemo(() => scanReceipts.length < scanRoute.length ? scanRoute.slice(scanReceipts.length) : [scanTarget], [scanRoute, scanReceipts.length, scanTarget]);
+  const scanPathSteps = droneMovesAlongRoute(dronePosition, remainingScanRoute);
+  const remainingRequiredScans = Math.max(0, scanRoute.length - scanReceipts.length);
+  const scanWindowReserve = simulationStepTicks * 2 + fieldPatchTicks + remainingRequiredScans * simulationStepTicks + scanPathSteps * droneMoveTicks;
+  const canMoveDrone = prepared && !predictionLocked && !missionFailed && !repairComplete && remainingTicks >= scanWindowReserve + droneMoveTicks && scanPathSteps > 0;
+  const canApproachScan = prepared && !predictionLocked && !missionFailed && !repairComplete && remainingTicks >= simulationStepTicks * 3;
+  const [scanNotice, setScanNotice] = useState('');
+  const mapLabels = useRef<Partial<Record<Mission['world'], HTMLButtonElement>>>({});
+  const availableScanTargets = scanCandidates.filter((component) => !scanReceipts.some((receipt) => receipt.component === component));
+  const bestMissionScore = bestScores['world:' + selectedWorld] ?? 0;
+  const nextRankTarget = nextRankTargetForScore(bestMissionScore);
+  const pointsToNextRank = Math.max(0, nextRankTarget - bestMissionScore);
+  const firstRankFloor = nextRankTargetForScore(0);
+  const firstSprintTarget = nextRankTargetForScore(firstRankFloor);
+  const firstSprintRank = rankForScore(firstSprintTarget);
+  const rankProgress = rankProgressForScore(bestMissionScore);
+  const projectedScore = scoreAdventureMission(repairApproach, wrongPredictionCount, observationCount, scanReceipts.length - scanRoute.length);
+  const missionContract = evaluateMissionContract(mission, computer);
+  const encounterActive = prepared && !missionFailed && !repairComplete;
+  const currentAttempt: MissionAttemptSummary = {
+    seed: baseline?.seed ?? computer.seed,
+    passed: repairComplete,
+    score: repairComplete ? finalScore : null,
+    approach: repairApproach,
+    approachApplied: repairAttempted,
+    wrongPredictions: wrongPredictionCount,
+    observations: observationCount,
+    extraScans: Math.max(0, scanReceipts.length - scanRoute.length),
+    failureIntel,
+  };
+
+  const recordMissionAttempt = useCallback((passed: boolean, score: number | null, intel: string | null, approachApplied: boolean, errors = wrongPredictionCount) => {
+    if (!baseline) return;
+    const previous = previousAttemptByWorld.current[selectedWorld];
+    setComparisonAttempt(previous?.seed === baseline.seed ? previous : null);
+    previousAttemptByWorld.current[selectedWorld] = {
+      seed: baseline.seed,
+      passed,
+      score,
+      approach: repairApproach,
+      approachApplied,
+      wrongPredictions: errors,
+      observations: observationCount,
+      extraScans: Math.max(0, scanReceipts.length - scanRoute.length),
+      failureIntel: intel,
+    };
+  }, [baseline, observationCount, repairApproach, scanReceipts.length, scanRoute.length, selectedWorld, wrongPredictionCount]);
+
+  function dispatch(command: SimulationCommand) {
+    const result = applySimulationCommand(computer, command);
+    onComputerChange(result.state);
+  }
+
+  const moveDrone = useCallback((dx: number, dz: number) => {
+    if (!canMoveDrone) return;
+    const destination = droneMovePosition(dronePosition, dx, dz);
+    setDronePosition(destination);
+    const advanced = advanceSimulation(computer, droneMoveTicks);
+    replayActions.current.push({ kind: 'move', atTick: advanced.tick, x: destination[0], z: destination[1] });
+    onComputerChange(advanced);
+    if (baseline) {
+      const ticksRemainingAfterMove = missionWindowTicks - (advanced.tick - baseline.tick);
+      const movesStillNeeded = droneMovesAlongRoute(destination, remainingScanRoute);
+      const scansStillNeeded = Math.max(0, scanRoute.length - scanReceipts.length);
+      const minimumClearTime = simulationStepTicks * 2 + fieldPatchTicks + scansStillNeeded * simulationStepTicks + movesStillNeeded * droneMoveTicks;
+      if (ticksRemainingAfterMove <= 0 || (scansStillNeeded > 0 && ticksRemainingAfterMove < minimumClearTime)) {
+        const remainingSeconds = Math.max(0, Math.ceil(ticksRemainingAfterMove / 10));
+        const minimumSeconds = Math.ceil(minimumClearTime / 10);
+        const intel = scansStillNeeded > 0
+          ? '侦察路线超出时间预算：还需扫描 ' + scansStillNeeded + ' 个信标并移动 ' + movesStillNeeded + ' 段，至少需要 ' + minimumSeconds + ' 秒；移动后只剩 ' + remainingSeconds + ' 秒。复仇时沿信标航线直走，扫描完再锁定。'
+          : '行动窗口已耗尽：移动后只剩 ' + remainingSeconds + ' 秒，不足以完成判断与复测。复仇时少绕路，并为突入和复测留出时间。';
+        setFailureIntel(intel);
+        setMissionFailed(true);
+        recordMissionAttempt(false, null, intel, false);
+      }
+    }
+  }, [canMoveDrone, dronePosition, computer, onComputerChange, baseline, scanRoute, remainingScanRoute, missionWindowTicks, scanReceipts.length, recordMissionAttempt]);
+
+  function selectWorld(world: Mission['world']) {
+    setReplayOpen(false);
+    setReplayPlaying(false);
+    setRankedRunId(null);
+    setRankedStatus('');
+    setRankedVerified(false);
+    pendingRankedReplay.current = null;
+    setHasPendingRankedReplay(false);
+    const targetIndex = missions.findIndex((item) => item.world === world);
+    if (targetIndex < 0 || !missionIsUnlocked(targetIndex, completedMissionIds, world)) return;
+    setSelectedWorld(world);
+    setActiveMission(null);
+    setPrediction('');
+    setScanNotice('');
+    setPredictionLocked(false);
+    setPredictionResult(null);
+    setPrepared(false);
+    setRepairComplete(false);
+    setBaseline(null);
+    setMissionBase(null);
+    setObservationCount(0);
+    setWrongPredictionCount(0);
+    setScanTarget((missionByWorld[world].scanRoute ?? [missionByWorld[world].component])[0]);
+    setScanReceipts([]);
+    setMissionFailed(false);
+    setFailureIntel(null);
+    setFinalScore(null);
+    setRepairAttempted(false);
+    setComparisonAttempt(null);
+    setRepairApproach('full');
+    dispatch({ type: 'switch-world', world });
+  }
+
+  function startMission(source: ComputerState, missionToStart: Mission = mission, contentVersion = publishedCatalog?.contentVersion ?? BUILTIN_ADVENTURE_CONTENT_VERSION) {
+    setActiveMission(missionToStart);
+    activeContentVersion.current = contentVersion;
+    replayCommands.current = [];
+    replayActions.current = [];
+    setReplayOpen(false);
+    setReplayPlaying(false);
+    const next = startAdventureMission(source, missionToStart);
+    onComputerChange(next);
+    setDronePosition([0, 0]);
+    setPrepared(true);
+    setRepairComplete(false);
+    setPrediction('');
+    setScanNotice('');
+    setPredictionLocked(false);
+    setPredictionResult(null);
+    setBaseline(next);
+    setObservationCount(0);
+    setWrongPredictionCount(0);
+    setScanTarget((missionToStart.scanRoute ?? [missionToStart.component])[0]);
+    setScanReceipts([]);
+    setMissionFailed(false);
+    setFailureIntel(null);
+    setFinalScore(null);
+    setRepairAttempted(false);
+    setComparisonAttempt(previousAttemptByWorld.current[missionToStart.world]?.seed === next.seed ? previousAttemptByWorld.current[missionToStart.world] ?? null : null);
+    setRepairApproach('full');
+    setPreviousBestScore(bestScores['world:' + selectedWorld] ?? 0);
+  }
+
+  function prepareMission() {
+    setRankedRunId(null);
+    setRankedStatus('');
+    setRankedVerified(false);
+    pendingRankedReplay.current = null;
+    setHasPendingRankedReplay(false);
+    setMissionBase(computer);
+    startMission(computer);
+  }
+
+  async function prepareRankedMission() {
+    setRankedStatus('正在向赛季服务器申请正式挑战…');
+    try {
+      const run = await createAdventureRun(selectedWorld);
+      if (run.worldId !== selectedWorld || run.mission.world !== selectedWorld) throw new Error('服务器挑战区域与当前航线不一致');
+      const base = createComputerState(run.seed, 'game-1080p');
+      setRankedRunId(run.id);
+      setRankedVerified(false);
+      pendingRankedReplay.current = null;
+    setHasPendingRankedReplay(false);
+      setMissionBase(base);
+      setRankedStatus('正式排位已开始 · 本局操作将在服务器复算');
+      startMission(base, run.mission, run.contentVersion);
+    } catch (error) {
+      setRankedStatus(error instanceof ApiError && error.status === 401 ? '排位需要登录账号。' : '无法创建正式排位：' + (error instanceof Error ? error.message : '服务暂不可用'));
+      if (error instanceof ApiError && error.status === 401) onRequireLogin();
+    }
+  }
+
+  async function submitRankedResult() {
+    const runId = rankedRunId;
+    const replay = pendingRankedReplay.current;
+    if (!runId || !replay || rankedSubmitting) return;
+    setRankedSubmitting(true);
+    setRankedStatus('正在复算本局操作并提交赛季榜…');
+    try {
+      const verified = await completeAdventureRun(runId, replay.actions);
+      if (!verified.verified || verified.score !== replay.score ||
+          verified.finalTick !== replay.finalTick || !fingerprintsMatch(verified.finalFingerprint, replay.finalFingerprint)) {
+        throw new Error('服务器复算结果与本机战报不一致，成绩未计入榜单');
+      }
+      onMissionComplete(replay.missionId, verified.score, {
+        ...replay,
+        score: verified.score,
+        finalTick: verified.finalTick,
+        finalFingerprint: verified.finalFingerprint,
+      });
+      setRankedStatus('✓ 服务器验分通过 · 已计入赛季排行榜');
+      setRankedVerified(true);
+      setRankedRunId(null);
+      pendingRankedReplay.current = null;
+    setHasPendingRankedReplay(false);
+    } catch (error) {
+      setRankedStatus('正式成绩暂未确认：' + (error instanceof Error ? error.message : '网络错误') + '。可重试提交。');
+      if (error instanceof ApiError && error.status === 401) onRequireLogin();
+    } finally {
+      setRankedSubmitting(false);
+    }
+  }
+
+  function restartMission() {
+    const source = missionBase ?? computer;
+    onComputerChange(source);
+    startMission(source, activeMission ?? mission, activeContentVersion.current);
+  }
+
+  function scanComponent() {
+    if (!baseline || !canApproachScan || scanReceipts.some((receipt) => receipt.component === scanTarget)) return;
+    if (remainingRequiredScans > 0 && scanTarget !== remainingScanRoute[0]) return;
+    let position = dronePosition;
+    let state = computer;
+    const flight: Array<{ kind: 'move'; atTick: number; x: number; z: number }> = [];
+    while (Math.hypot(position[0] - activeBeaconPosition[0], position[1] - activeBeaconPosition[1]) > scanInteractionRadius) {
+      const remaining = missionWindowTicks - (state.tick - baseline.tick);
+      const reserve = simulationStepTicks * 2 + fieldPatchTicks + remainingRequiredScans * simulationStepTicks + droneMovesAlongRoute(position, remainingScanRoute) * droneMoveTicks;
+      if (remaining < simulationStepTicks * 3 + droneMoveTicks || (remainingRequiredScans > 0 && remaining < reserve + droneMoveTicks)) {
+        setScanNotice('剩余时间不足，无法飞抵并扫描。');
+        return;
+      }
+      const destination = nextDronePosition(position, activeBeaconPosition);
+      if (!destination) {
+        setScanNotice('无人机未能抵达信标，请手动调整位置。');
+        return;
+      }
+      position = destination;
+      state = advanceSimulation(state, droneMoveTicks);
+      flight.push({ kind: 'move', atTick: state.tick, x: position[0], z: position[1] });
+    }
+    setScanNotice('');
+    setDronePosition(position);
+    replayActions.current.push(...flight);
+    const advanced = advanceSimulation(state, simulationStepTicks);
+    const inspectCommand: SimulationCommand = { type: 'inspect', component: scanTarget };
+    replayCommands.current.push({ atTick: advanced.tick, command: inspectCommand });
+    const next = applySimulationCommand(advanced, inspectCommand).state;
+    const reading = readMissionScan(scanTarget, next);
+    replayActions.current.push({ kind: 'scan', atTick: next.tick, component: scanTarget, reading });
+    setScanPulseId((pulseId) => pulseId + 1);
+    onComputerChange(next);
+    setScanReceipts((receipts) => [...receipts, {
+      component: scanTarget,
+      health: next.components[scanTarget].health,
+      tick: next.tick,
+      reading,
+    }]);
+    const routeTarget = scanRoute[scanReceipts.length + 1];
+    const nextTarget = routeTarget ?? availableScanTargets.find((component) => component !== scanTarget);
+    if (nextTarget) setScanTarget(nextTarget);
+  }
+
+  function runObservation(prediction: string) {
+    if (!baseline || !prepared || predictionLocked || !scansComplete || !hasWindowForAction) return;
+    setPrediction(prediction);
+    setPredictionLocked(true);
+    replayActions.current.push({ kind: 'lock', atTick: computer.tick, target: prediction });
+    const next = advanceSimulation(computer, simulationStepTicks);
+    onComputerChange(next);
+    const cause = identifyMissionCause(next);
+    const nextObservationCount = observationCount + 1;
+    const correct = prediction === mission.expected && cause === mission.expected;
+    replayActions.current.push({ kind: 'observation', atTick: next.tick, cause, correct });
+    const ticksRemainingAfterScan = Math.max(0, missionWindowTicks - (next.tick - baseline.tick));
+    setObservationCount(nextObservationCount);
+    setPredictionResult(cause);
+    if (!correct) {
+      setWrongPredictionCount((count) => count + 1);
+      setPredictionLocked(false);
+      if (ticksRemainingAfterScan < simulationStepTicks * 2) {
+        const intel = '突入判断偏离：你锁定了 ' + prediction + '，但现场信号指向 ' + cause + '；窗口只剩 ' + Math.max(0, Math.ceil(ticksRemainingAfterScan / 10)) + ' 秒，不足以继续修复。复仇时先对照已扫描证据，再锁定目标。';
+        setFailureIntel(intel);
+        setMissionFailed(true);
+        recordMissionAttempt(false, null, intel, false, wrongPredictionCount + 1);
+      }
+    } else if (ticksRemainingAfterScan < fieldPatchTicks) {
+      const intel = '根因判断正确，但只剩 ' + Math.max(0, Math.ceil(ticksRemainingAfterScan / 10)) + ' 秒，连抢时维修和固定工况复测都无法完成。复仇时少推进一步，为修复留足时间。';
+      setFailureIntel(intel);
+      setMissionFailed(true);
+      recordMissionAttempt(false, null, intel, false);
+    }
+  }
+
+  function repairAndRetest() {
+    if (!canRepair || !baseline) return;
+    setRepairAttempted(true);
+    const repairCommands = missionApproachCommands(mission, repairApproach);
+    let repaired = computer;
+    for (const command of repairCommands) {
+      replayCommands.current.push({ atTick: repaired.tick, command });
+      repaired = applySimulationCommand(repaired, command).state;
+    }
+    replayActions.current.push({ kind: 'repair', atTick: computer.tick, approach: repairApproach });
+    const next = advanceSimulation(repaired, repairTicks);
+    onComputerChange(next);
+    const signalsCleared = missionSignalsCleared(next);
+    const contractAfterRepair = evaluateMissionContract(mission, next);
+    const passed = signalsCleared && contractAfterRepair.passed;
+    setRepairComplete(passed);
+    if (!passed) {
+      const intel = !signalsCleared
+        ? '修复复测仍有异常信号：' + identifyMissionCause(next) + '。复仇时先排除这条根因，再执行复测。'
+        : '异常信号已清除，但通关契约“' + contractAfterRepair.title + '”未达成：当前 ' + contractAfterRepair.current + '，目标 ' + contractAfterRepair.target + '。复仇时先盯住契约读数再修复。';
+      setFailureIntel(intel);
+      setMissionFailed(true);
+      recordMissionAttempt(false, null, intel, true);
+      return;
+    }
+    const score = scoreAdventureMission(repairApproach, wrongPredictionCount, observationCount, scanReceipts.length - scanRoute.length);
+    setFinalScore(score);
+    recordMissionAttempt(true, score, null, true);
+    const replay: WorldMissionReplay = {
+      missionId: selectedWorld,
+      contentVersion: activeContentVersion.current,
+      missionSnapshot: activeMission ?? mission,
+      score,
+      approach: repairApproach,
+      initialState: baseline,
+      commands: [...replayCommands.current],
+      actions: [...replayActions.current],
+      finalTick: next.tick,
+      finalFingerprint: simulationFingerprint(next),
+      createdAt: Date.now(),
+    };
+    if (rankedRunId) {
+      pendingRankedReplay.current = replay;
+      setHasPendingRankedReplay(true);
+      void submitRankedResult();
+      return;
+    }
+    onMissionComplete(selectedWorld, score, replay);
+  }
+
+  function resetComputer() {
+    onComputerChange(createComputerState(51029, 'game-1080p'));
+    setSelectedWorld('cpu');
+    setActiveMission(null);
+    setPrediction('');
+    setScanNotice('');
+    setPredictionLocked(false);
+    setPredictionResult(null);
+    setPrepared(false);
+    setRepairComplete(false);
+    setBaseline(null);
+    setMissionBase(null);
+    setObservationCount(0);
+    setWrongPredictionCount(0);
+    setScanTarget('cpu');
+    setScanReceipts([]);
+    setMissionFailed(false);
+    setFailureIntel(null);
+    setFinalScore(null);
+    setRepairApproach('full');
+    setRankedRunId(null);
+    setRankedStatus('');
+    setRankedVerified(false);
+    pendingRankedReplay.current = null;
+    setHasPendingRankedReplay(false);
+  }
+
+  const events = computer.events.slice(-4).reverse();
+  const selectedMissionIndex = missions.findIndex((item) => item.world === selectedWorld);
+  const nextMission = missions[selectedMissionIndex + 1];
+  const isCampaignFinale = repairComplete && !nextMission && missions.every((item) => completedMissionIds.includes(item.world) || item.world === selectedWorld);
+  const currentChapter = chapterForWorld(selectedWorld);
+  const campaignRadioLine = missionFailed
+    ? '小麦：失守情报已回传。把这次的扫描记录带上，换一条行动路线再来。'
+    : repairComplete
+      ? isCampaignFinale
+        ? '小麦：十三座信标全部点亮——噪潮巨鳐失去了寄生的链路，正在撤出主板群岛。'
+        : '小麦：信标重新亮起来了，岛与岛之间的航线已接通。下一站坐标同步完成。'
+      : completedMissionIds.includes(selectedWorld)
+        ? '小麦：本区航线已经归队。想刷新段位的话，换一套行动节奏再战。'
+        : adventureDispatch[selectedWorld];
+
+  useEffect(() => {
+    if (!replayOpen || !replayPlaying || !savedReplay) return;
+    const timer = window.setInterval(() => {
+      setReplayTick((tick) => {
+        if (tick >= savedReplay.finalTick) {
+          setReplayPlaying(false);
+          return tick;
+        }
+        return Math.min(savedReplay.finalTick, tick + 10);
+      });
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [replayOpen, replayPlaying, savedReplay]);
+
+  useEffect(() => {
+    if (!encounterActive) return;
+    const directions: Record<string, [number, number]> = {
+      ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1],
+      ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0],
+    };
+    function handleKeyDown(event: KeyboardEvent) {
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || target.closest('input, select, textarea'))) return;
+      const direction = directions[event.key] ?? directions[event.key.toLowerCase()];
+      if (!direction) return;
+      event.preventDefault();
+      moveDrone(direction[0], direction[1]);
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [encounterActive, moveDrone]);
+  const scansComplete = scanReceipts.length >= scanRoute.length;
+  const currentMissionGuide = (() => {
+    if (!scansComplete) {
+      return {
+        title: `步骤 1/3 · 扫描故障线索（${scanReceipts.length}/${scanRoute.length}）`,
+        body: `点击发光信标，让无人机飞去扫描${componentNames[scanTarget]}。`,
+      };
+    }
+    if (predictionResult !== null && !predictionCorrect && !predictionLocked) {
+      const observedCause = componentNames[predictionResult as SimulationComponentId] ?? predictionResult;
+      return { title: '判断未匹配 · 返回第 2 步', body: `模拟指向${observedCause}。改选目标后再验证。` };
+    }
+    if (!predictionLocked) {
+      return { title: '步骤 2/3 · 判断故障部件', body: '对照证据选择故障部件，系统会立即推演。' };
+    }
+    if (!canRepair) {
+      return {
+        title: '剩余时间不足',
+        body: remainingTicks < fieldPatchTicks
+          ? '行动窗口不足，重新部署并减少绕路与误判。'
+          : '剩余时间不够稳态维修，切换抢时方案。',
+      };
+    }
+    return {
+      title: '步骤 3/3 · 维修并复测',
+      body: `选择${repairApproach === 'full' ? '稳态' : '抢时'}方案，完成维修复测。`,
+    };
+  })();
+  const droneControlPanel = (
+    <div className="adventure-drone-controls" aria-label="维修无人机移动控制">
+              <span>移动 · WASD/方向键</span>
+              <button type="button" aria-label="无人机向上移动" onClick={() => moveDrone(0, -1)} disabled={!canMoveDrone}>W</button>
+              <button type="button" aria-label="无人机向左移动" onClick={() => moveDrone(-1, 0)} disabled={!canMoveDrone}>A</button>
+              <button type="button" aria-label="无人机向下移动" onClick={() => moveDrone(0, 1)} disabled={!canMoveDrone}>S</button>
+              <button type="button" aria-label="无人机向右移动" onClick={() => moveDrone(1, 0)} disabled={!canMoveDrone}>D</button>
+              <span role="status" aria-live="polite">{beaconDistance <= scanInteractionRadius ? '已到达扫描点' : '距扫描点 ' + beaconDistance.toFixed(1) + ' m'}</span>
+            </div>
+  );
+
+  return (
+    <section className={'adventure-page' + (encounterActive ? ' adventure-page-combat' : '')} aria-labelledby="adventure-title">
+      <header className="adventure-header">
+        <div>
+          <div className="eyebrow"><span className="eyebrow-line" /> 硬件远征 · 第{currentChapter.number}章</div>
+          <h1 id="adventure-title">主板群岛</h1>
+          <p>航线被异常信号切断。带领维修小队登岛，在危机扩散前夺回核心节点。</p>
+        </div>
+        <button className="text-button" onClick={resetComputer}>重整初始战区</button>
+      </header>
+
+      <section className="adventure-map-shell" aria-label={missionFailed ? `主板群岛战役地图，${missionTitle}岛屿行动失败，已出现红色断流告警。` : "主板群岛战役地图"}>
+        {missionFailed && <span className="sr-only" role="status">{missionTitle}岛屿上局失守；地图已标出故障线路。立即复仇后故障标记清除。</span>}
+        <div className={"adventure-map-toolbar" + (encounterActive ? " adventure-map-toolbar-encounter" : "")}>
+          <div><span>PC WORLD · 主板群岛</span><strong>{completedMissionIds.length} / {missions.length} 个岛屿已夺回</strong></div>
+          <div className="adventure-map-progress"><i style={{ width: (completedMissionIds.length / missions.length * 100) + '%' }} /></div>
+          <span className="adventure-map-chapter">第 {currentChapter.number} 章 · {currentChapter.title}</span>
+        </div>
+        <div className={'adventure-map-art' + (encounterActive ? ' adventure-map-art-encounter' : '')}>
+          <AdventureMapScene selected={selectedWorld} completed={completedMissionIds} failedWorld={missionFailed ? selectedWorld : null} repairApproach={replayOpen && savedReplay ? savedReplay.approach : repairApproach} onSelect={selectWorld} focus={encounterActive || replayOpen} dronePosition={replayOpen ? replayDronePosition : dronePosition} beaconPosition={replayOpen ? replayBeaconPosition : activeBeaconPosition} scanPulseId={scanPulseId} scannedBeaconPosition={!replayOpen && scanReceipts.length > 0 ? scanBeaconPosition(scanReceipts[scanReceipts.length - 1].component) : undefined} labels={mapLabels} onScanBeacon={encounterActive && !scansComplete && !replayOpen && canApproachScan ? scanComponent : undefined} />
+          {!encounterActive && !replayOpen && <div className="adventure-map-label">
+            {missions.map((item, index) => {
+              const unlocked = missionIsUnlocked(index, completedMissionIds, item.world);
+              if (!unlocked) return null;
+              const bestScore = bestScores['world:' + item.world] ?? 0;
+              const rank = rankForScore(bestScore);
+              return (
+                <button key={item.world} type="button" className={'adventure-map-marker' + (selectedWorld === item.world ? ' adventure-map-marker-active' : '') + (completedMissionIds.includes(item.world) ? ' adventure-map-marker-complete' : '') + (missionFailed && selectedWorld === item.world ? ' adventure-map-marker-failed' : '')} ref={(element) => { if (element) mapLabels.current[item.world] = element; else delete mapLabels.current[item.world]; }} onClick={() => selectWorld(item.world)} aria-label={missionTitleFor(item) + (rank ? '，最佳评级 ' + rank : '') + (missionFailed && selectedWorld === item.world ? '，上局行动失败' : '')}>
+                  <span>{completedMissionIds.includes(item.world) ? '✓' : String(index + 1).padStart(2, '0')}</span>
+                  {rank && <i className="adventure-map-rank" aria-hidden="true">{rank}</i>}
+                  <small>{componentNames[item.component]}</small>
+                </button>
+              );
+            })}
+          </div>}
+          <div className={'adventure-map-objective' + (encounterActive ? ' adventure-map-objective-encounter' : '') + (missionFailed ? ' adventure-map-objective-failed' : '') + (repairComplete ? ' adventure-map-objective-clear' : '') + (isCampaignFinale ? ' adventure-map-objective-finale' : '')}>
+            <div className="adventure-objective-ribbon"><span>{encounterActive ? '战区交火 · 抢修中' : missionFailed ? '行动失败 · 复仇情报' : repairComplete || completedMissionIds.includes(selectedWorld) ? '领地已夺回 · 可再战' : '战区警报 · 等待部署'}</span><b>{String(missions.findIndex((item) => item.world === selectedWorld) + 1).padStart(2, '0')} / 13</b></div>
+            <h2>{missionTitle}</h2>
+            <p>{missionObjective}</p>
+            {!encounterActive && <div className="adventure-radio-comms" aria-live="polite" aria-atomic="true">
+              <span className="adventure-radio-avatar" aria-hidden="true">小</span>
+              <div><b>小麦 · 远征电台</b><p>{campaignRadioLine}</p></div>
+            </div>}
+            <div className="adventure-objective-howto"><span>玩法步骤</span><b>扫描线索 → 判断根因 → 修复复测</b></div>
+            <div className="adventure-objective-meta"><span>{componentNames[mission.component]}战区</span><span>个人纪录 {bestMissionScore ? bestMissionScore + ' · ' + rankForScore(bestMissionScore) + '级' : '暂无'}</span></div>
+          {missionFailed && <div className="adventure-revenge-brief" aria-label="失败情报与复仇目标">
+            <div className="adventure-revenge-heading"><span>DEFEAT INTEL · 失败复盘</span><b>{bestMissionScore > 0 ? '最佳 ' + bestMissionScore + ' 分' : '首战行动'}</b></div>
+            <p>{failureIntelHeadline(failureIntel)}</p>
+            {failureIntel && <details className="adventure-failure-detail"><summary>查看完整失守原因</summary><p>{failureIntel}</p></details>}
+            <div className="adventure-revenge-target"><span>下一局目标</span><strong>{bestMissionScore >= 100 ? '守住 100 分 S 级' : bestMissionScore > 0 ? '冲击 ' + nextRankTarget + ' 分 · ' + rankForScore(nextRankTarget) + ' 级' : '拿下 60 分 · 获得 B 级'}</strong></div>
+            <small>{bestMissionScore > 0 ? '改变一项关键配置，再回来打破自己的纪录。' : '带着这条情报立即返场，先完成第一次突围。'}</small>
+          </div>}
+            {!prepared && <div className={"adventure-rank-chase" + (completedMissionIds.length === 0 ? " adventure-rank-chase-first-run" : "")} aria-label="个人段位冲分目标">
+              <div><span>{bestMissionScore >= 100 ? '满分纪录' : bestMissionScore > 0 ? '段位冲分' : '首战目标'}</span><strong>{bestMissionScore >= 100 ? '守住 100 分' : bestMissionScore > 0 ? '再赢 ' + pointsToNextRank + ' 分，冲 ' + rankForScore(nextRankTarget) + ' 级' : firstRankFloor + ' 分保底 ' + rankForScore(firstRankFloor) + ' · ' + firstSprintTarget + ' 分冲刺 ' + firstSprintRank}</strong></div>
+              <div className="adventure-rank-track" role="progressbar" aria-label="距离下一段位" aria-valuemin={0} aria-valuemax={100} aria-valuenow={rankProgress}><i style={{ width: rankProgress + '%' }} /></div>
+              <small>{bestMissionScore > 0 ? '个人最佳 ' + bestMissionScore + ' · 下一档 ' + nextRankTarget : '扫描更准、少走一步，把本区战绩推上新段位'}</small>
+            </div>}
+            {!prepared && <button className="primary-button" onClick={prepareMission}>开始任务 <span aria-hidden="true">⚔</span></button>}
+            {!prepared && completedMissionIds.length > 0 && <button type="button" className="adventure-ranked-button" onClick={() => void prepareRankedMission()}>🏆 赛季排位 · 正式计分</button>}
+            {!prepared && rankedStatus && <small className="adventure-ranked-status" role="status">{rankedStatus}</small>}
+            {!prepared && savedReplay && <button type="button" className="adventure-replay-trigger adventure-replay-trigger-idle" onClick={() => { setReplayTick(savedReplay.initialState.tick); setReplayOpen(true); setReplayPlaying(false); }}>回放最佳成绩 <span>▶</span></button>}
+
+            {missionFailed && <button className="primary-button adventure-redeploy" onClick={restartMission}>立即复仇 <span aria-hidden="true">↻</span></button>}
+            {repairComplete ? (
+              <>
+                <div className="adventure-clear-scroll">
+                  {isCampaignFinale && <section className="adventure-campaign-finale" aria-label="主板群岛战役终章">
+                    <div className="adventure-campaign-finale-copy">
+                      <span>CAMPAIGN CLEAR · 13 / 13</span>
+                      <h3>噪潮巨鳐，撤离群岛</h3>
+                      <p>小麦：“十三座信标重新连成整网。你把散落的硬件航线接回了一台完整的电脑。”</p>
+                      <small>终章已完成。先完成基础整机合同，即可解锁陌生用途终局挑战。</small>
+                    </div>
+                    <img src="/art/pcw-glitch-leviathan.png" alt="噪潮巨鳐的信号正在消散" draggable={false} />
+                  </section>}
+                  {finalScore !== null && <div className="adventure-clear-result" role="status" aria-live="polite">
+                    <div className={'adventure-clear-seal adventure-clear-seal-' + rankForScore(finalScore).toLowerCase()}>{rankForScore(finalScore)}</div>
+                    <div className="adventure-clear-summary">
+                      <span>区域突破 · 行动评级</span>
+                      <strong>{finalScore}<small> / 100</small></strong>
+                      <em>{rankedRunId ? '排位结果等待服务器复算' : finalScore > previousBestScore ? '新纪录 +' + (finalScore - previousBestScore) + ' 分 · 航线已推进' : finalScore === previousBestScore ? '追平个人纪录 · 再冲下一档' : '距个人纪录还差 ' + (previousBestScore - finalScore) + ' 分 · 再战可追'}</em>
+                    </div>
+                    <div className="adventure-clear-stats"><span>扫描 <b>{scanReceipts.length}</b></span><span>误判 <b>{wrongPredictionCount}</b></span><span>{repairApproach === 'field-patch' ? '抢时方案' : '稳态方案'}</span></div>
+                    {rankedRunId && hasPendingRankedReplay && <div className="adventure-ranked-settlement"><span role="status">{rankedStatus}</span><button type="button" className="secondary-button" onClick={() => void submitRankedResult()} disabled={rankedSubmitting}>{rankedSubmitting ? "正在验分…" : "提交 / 重试正式结算"}</button></div>}
+                    {rankedVerified && <div className="adventure-ranked-confirmed" role="status">{rankedStatus}</div>}
+                    {savedReplay && <button type="button" className="adventure-replay-trigger" onClick={() => { setReplayTick(savedReplay.initialState.tick); setReplayOpen(true); setReplayPlaying(false); }}>回放最佳成绩 <span>▶</span></button>}
+                  </div>}
+                  {comparisonAttempt && comparisonAttempt.seed === currentAttempt.seed && <div className="adventure-attempt-comparison" aria-label="同工况战术对比" role="status">
+                    <div className="adventure-attempt-comparison-heading"><span>同工况 · 前后战报</span><b>上局 → 本局</b></div>
+                    <strong>{attemptOutcomeLabel(comparisonAttempt)} · {attemptApproachLabel(comparisonAttempt)} <i>→</i> {attemptOutcomeLabel(currentAttempt)} · {attemptApproachLabel(currentAttempt)}</strong>
+                    <p>{attemptComparisonReason(comparisonAttempt, currentAttempt)}</p>
+                  </div>}
+                  <details className="adventure-debrief">
+                    <summary><span>战术复盘 · 这场仗学到了什么</span><b>＋</b></summary>
+                    <div className="adventure-debrief-body">
+                      <p>{missionLearningNote(mission.world)}</p>
+                      <div><span>你捕捉到的情报</span><strong>{scanReceipts.map((receipt) => componentNames[receipt.component] + '：' + receipt.reading).join(' · ')}</strong></div>
+                      <div><span>本局战术与结果</span><strong>{approachOutcome(mission, repairApproach)} · {missionContract.title}达成（{missionContract.current}）</strong></div>
+                    </div>
+                  </details>
+                </div>
+                <div className="adventure-clear-actions">
+                  {isCampaignFinale ? (
+                    <button type="button" className="primary-button adventure-redeploy" onClick={onOpenBuilder}>继续整机挑战 <span aria-hidden="true">→</span></button>
+                  ) : (
+                    <>
+                      <button type="button" className="secondary-button adventure-rematch" onClick={restartMission}>↻ 同工况再战 · 换一种维修方案</button>
+                      {nextMission && (!rankedRunId || rankedVerified) && <button className="primary-button adventure-redeploy" onClick={() => selectWorld(nextMission.world)}>追击 · 前往{componentNames[nextMission.component]}战区</button>}
+                    </>
+                  )}
+                  {followUps.length > 0 && <details className="adventure-follow-up-list">
+                    <summary><span>解锁关联战术路线</span><b>{followUps.length} 项　＋</b></summary>
+                    <div>{followUps.map((followUp) => {
+                      const locked = followUp.relation === 'diagnosis' && !unlockedClinicWorldIds.includes(followUp.worldId) ||
+                        followUp.relation === 'assembly' && !unlockedBuilderWorldIds.includes(followUp.worldId);
+                      return (
+                        <button key={followUp.relation + ':' + followUp.worldId} type="button" disabled={locked} title={locked ? '完成前置门诊或装机挑战后解锁' : undefined} onClick={() => onOpenRelatedMode(followUp)}>
+                          <span>{relationLabel[followUp.relation]}{locked ? ' · 未解锁' : ''}</span><strong>{followUp.title}</strong><i aria-hidden="true">{locked ? '🔒' : '→'}</i>
+                        </button>
+                      );
+                    })}</div>
+                  </details>}
+                </div>
+              </>
+            ) : missionFailed && comparisonAttempt && comparisonAttempt.seed === currentAttempt.seed ? (
+              <details className="adventure-attempt-comparison adventure-attempt-comparison-collapsible" aria-label="同工况战术对比">
+                <summary className="adventure-attempt-comparison-heading"><span>同工况 · 前后战报</span><b>上局 → 本局</b></summary>
+                <strong>{attemptOutcomeLabel(comparisonAttempt)} · {attemptApproachLabel(comparisonAttempt)} <i>→</i> {attemptOutcomeLabel(currentAttempt)} · {attemptApproachLabel(currentAttempt)}</strong>
+                <p>{attemptComparisonReason(comparisonAttempt, currentAttempt)}</p>
+              </details>
+            ) : null}
+          </div>
+          {encounterActive && <>
+            <div className="adventure-bridge-readout" aria-label="实时硬件战况">
+              <div className="adventure-bridge-heading"><span>PCW // LIVE TELEMETRY</span><b>战区链路已接通</b></div>
+              <div className="adventure-bridge-stability"><span>整机稳定性</span><strong>{Math.round(computer.metrics.stabilityScore)}<small>%</small></strong></div>
+              <i className="adventure-bridge-stability-bar"><b style={{ width: computer.metrics.stabilityScore + '%' }} /></i>
+              <div className="adventure-bridge-loads">
+                <span><b>CPU</b><i><em style={{ width: computer.metrics.cpuUtilization + '%' }} /></i><strong>{Math.round(computer.metrics.cpuUtilization)}%</strong></span>
+                <span><b>GPU</b><i><em style={{ width: computer.metrics.gpuUtilization + '%' }} /></i><strong>{Math.round(computer.metrics.gpuUtilization)}%</strong></span>
+                <span className="adventure-bridge-fps"><b>{Math.round(computer.metrics.fps)}</b><small>FPS</small></span>
+              </div>
+            </div>
+            <div className={"adventure-sonar-panel" + (scansComplete ? " adventure-sonar-panel-locked" : "")} aria-label={scansComplete ? "扫描完成，目标定位已锁定" : "扫描信标与维修无人机声呐位置"}>
+              <div className="adventure-sonar-heading"><span>SONAR // 信号定位</span><b>{componentNames[scanTarget]}</b></div>
+              <div className="adventure-sonar-screen" aria-hidden="true">
+                <i className="adventure-sonar-sweep" />
+                <span className="adventure-sonar-center" />
+                <span className="adventure-sonar-beacon" style={{ left: radarPercent(activeBeaconPosition[0]), top: radarPercent(activeBeaconPosition[1]) }} />
+                <span className="adventure-sonar-drone" style={{ left: radarPercent(dronePosition[0]), top: radarPercent(dronePosition[1]) }} />
+                <small>N</small><small>E</small><small>S</small><small>W</small>
+              </div>
+              <div className="adventure-sonar-legend"><span><i />目标信标</span><span><i />维修无人机</span></div>
+            </div>
+          </>}
+          {encounterActive && <div className={"adventure-combat-hud" + (predictionCorrect ? " adventure-combat-hud-repair" : "")} aria-label="战区行动控制">
+            <div className="adventure-console-heading"><div><span>任务操作台 // {selectedWorld.toUpperCase()}</span><strong aria-live="polite">{currentMissionGuide.title}</strong></div><b>{scanReceipts.length >= scanRoute.length ? '线索已采集' : '等待扫描'}</b><span className="adventure-mobile-score" aria-live="polite">预估 {projectedScore} · {rankForScore(projectedScore)}级</span></div>
+            <div className="adventure-tactical-steps" aria-label="任务步骤">
+              <span className={scanReceipts.length >= scanRoute.length ? 'is-complete' : 'is-active'}><b>01</b> 扫描线索</span>
+              <span className={predictionLocked ? 'is-complete' : scanReceipts.length >= scanRoute.length ? 'is-active' : ''}><b>02</b> 判断故障</span>
+              <span className={repairComplete ? 'is-complete' : predictionCorrect ? 'is-active' : ''}><b>03</b> 修复复测</span>
+            </div>
+            <div className="adventure-combat-instruction" role="status" aria-live="polite">
+              <span>{currentMissionGuide.body}</span>
+            </div>
+            <div className="adventure-console-columns">
+              <div className="adventure-console-column adventure-console-left">
+                <div className={"adventure-combat-window" + (remainingTicks <= simulationStepTicks * 2 ? " adventure-combat-window-urgent" : "")} aria-label={`剩余 ${Math.ceil(remainingTicks / 10)} 秒，总时限 ${Math.ceil(missionWindowTicks / 10)} 秒`}>
+                  <div><span>行动剩余</span><strong>{Math.ceil(remainingTicks / 10)}<small> 秒</small></strong><small className="adventure-window-total">总时限 {Math.ceil(missionWindowTicks / 10)} 秒</small></div>
+                  <i role="progressbar" aria-label="行动窗口" aria-valuemin={0} aria-valuemax={missionWindowTicks} aria-valuenow={remainingTicks}><b style={{ width: (remainingTicks / missionWindowTicks * 100) + '%' }} /></i>
+                </div>
+                <div className="adventure-live-score" aria-live="polite">
+                  <div><span>本局预估分</span><strong>{projectedScore}<small> / 100 · {rankForScore(projectedScore)}级预估</small></strong></div>
+                  <details className="adventure-score-breakdown"><summary>查看扣分明细</summary><div><span>误判 −{wrongPredictionCount * 18}</span><span>多推演 −{Math.max(0, observationCount - 1) * 6}</span><span>抢时 −{repairApproach === 'field-patch' ? 8 : 0}</span><span>额外扫描 −{Math.max(0, scanReceipts.length - scanRoute.length) * 5}</span></div></details>
+                </div>
+                {!scansComplete ? (
+                  <>
+                    <div className="adventure-required-scan">
+                      <div><span>当前扫描目标</span><strong>{componentNames[scanTarget]} · 健康 {computer.components[scanTarget].health}%</strong></div>
+                      <button className="secondary-button" onClick={scanComponent} disabled={!canApproachScan || !availableScanTargets.includes(scanTarget)}>
+                        {`扫描${componentNames[scanTarget]}`}
+                      </button>
+                    </div>
+                    <details><summary>手动驾驶</summary>{droneControlPanel}</details>
+                  </>
+                ) : (
+                  <details className="adventure-extra-scan">
+                    <summary>额外扫描（可选，可能扣分）</summary>
+                    <div className="adventure-combat-scan">
+                      <select aria-label="选择额外扫描部件" value={scanTarget} onChange={(event) => setScanTarget(event.target.value as SimulationComponentId)} disabled={predictionLocked || missionFailed || repairComplete}>
+                        {scanCandidates.map((component) => <option key={component} value={component}>{componentNames[component]} · {computer.components[component].health}%</option>)}
+                      </select>
+                      <button className="secondary-button" onClick={scanComponent} disabled={!canApproachScan || !availableScanTargets.includes(scanTarget)}>额外扫描</button>
+                    </div>
+                    {droneControlPanel}
+                  </details>
+                )}
+                {scanNotice && <p role="status">{scanNotice}</p>}
+                {scanReceipts.length > 0 && <div className="adventure-combat-evidence"><b>扫描结果</b><span>{scanReceipts[scanReceipts.length - 1].reading}</span></div>}
+              </div>
+              <div className={"adventure-console-column adventure-console-right" + (!scansComplete ? " adventure-console-right-hidden" : "")}>
+            {scansComplete && !predictionCorrect && (
+<div className="adventure-combat-options" aria-label="选择故障部件">
+              {tacticalChoices.map((answer) => (
+                <button key={answer} type="button" aria-pressed={prediction === answer} className={prediction === answer ? 'adventure-answer adventure-answer-active' : 'adventure-answer'} onClick={() => runObservation(answer)} disabled={predictionLocked || !hasWindowForAction}>
+                  <span className="adventure-target-glyph" aria-hidden="true">{predictionGlyph(answer)}</span><span>{answer}</span>
+                </button>
+              ))}
+            </div>
+            )}
+
+            {predictionResult !== null && <div className={predictionCorrect ? 'adventure-combat-feedback adventure-combat-feedback-good' : 'adventure-combat-feedback'} role="status">
+              {predictionCorrect ? `✓ 目标锁定：${componentNames[predictionResult as SimulationComponentId] ?? predictionResult}` : `判断不匹配 · 模拟结果指向 ${componentNames[predictionResult as SimulationComponentId] ?? predictionResult}`}
+            </div>}
+            {predictionCorrect && <div className="adventure-repair-plans" role="group" aria-label="选择本区维修方案">
+              <span>选择维修方案</span>
+              <div>
+                <button type="button" aria-pressed={repairApproach === 'full'} className={repairApproach === 'full' ? 'adventure-repair-plan adventure-repair-plan-active' : 'adventure-repair-plan'} onClick={() => setRepairApproach('full')}>
+                  标准维修 <small>{approachDescription(mission, 'full')}</small>
+                </button>
+                <button type="button" aria-pressed={repairApproach === 'field-patch'} className={repairApproach === 'field-patch' ? 'adventure-repair-plan adventure-repair-plan-active' : 'adventure-repair-plan'} onClick={() => setRepairApproach('field-patch')}>
+                  快速维修 <small>{approachDescription(mission, 'field-patch')}</small>
+                </button>
+              </div>
+            </div>}
+            <div className="adventure-combat-actions">
+              {predictionCorrect && <button className="primary-button" onClick={repairAndRetest} disabled={!canRepair}>{repairApproach === 'field-patch' ? '执行快速维修并复测' : '执行标准维修并复测'}</button>}
+            </div>
+              </div>
+            </div>
+          </div>}
+          {!encounterActive && <div className="adventure-map-compass">N<br />↑</div>}
+        </div>
+        <div className="adventure-map-footer"><span>点击已连通岛屿，选择下一处突入航线</span><span>{missions.filter((item, index) => missionIsUnlocked(index, completedMissionIds, item.world)).length} / {missions.length} 可探索</span></div>
+      </section>
+
+      <div className="adventure-map" aria-label="选择硬件世界">
+        {missions.map((item, index) => (
+          <button key={item.world} className={'adventure-world' + (selectedWorld === item.world ? ' adventure-world-active' : '') + (completedMissionIds.includes(item.world) ? ' adventure-world-complete' : '')} onClick={() => selectWorld(item.world)}>
+            <span>{completedMissionIds.includes(item.world) ? '✓ 已通关' : String(index + 1).padStart(2, '0')}</span><strong>{componentNames[item.component]}</strong><small>{missionTitleFor(item)}</small>
+          </button>
+        ))}
+      </div>
+
+      {!encounterActive && <details className="adventure-intel">
+        <summary><span>战区情报</span><small>展开整机状态、事件记录与任务规则</small><b>＋</b></summary>
+        <div className="adventure-grid">
+        <main className="adventure-mission-card">
+          <div className="card-kicker">WORLD MISSION · {selectedWorld.toUpperCase()}</div>
+          <h2>{missionTitle}</h2>
+          <p>{missionObjective}</p>
+          <div className="adventure-mission-facts">
+            <div><span>本区部件</span><strong>{componentNames[mission.component]}</strong></div>
+            <div><span>当前工作负载</span><strong>{mission.workload}</strong></div>
+            <div><span>共享虚拟世界</span><strong>{computer.activeWorld === 'overview' ? '整机总览' : componentNames[computer.activeWorld]}</strong></div>
+          </div>
+          <div className={'adventure-contract' + (repairComplete ? ' adventure-contract-passed' : missionFailed ? ' adventure-contract-failed' : '')}>
+            <div><span>本区通关契约 · CLEAR CONDITION</span><strong>{missionContract.title}</strong></div>
+            <div className="adventure-contract-values"><span>目标 <b>{missionContract.target}</b></span>{prepared && <span>当前 <b>{missionContract.current}</b></span>}</div>
+            {repairComplete && <small>契约达成 · 区域航线已开放</small>}
+          </div>
+          {!prepared ? (
+            <button className="primary-button adventure-primary" onClick={prepareMission}>准备本区任务 <span>→</span></button>
+          ) : (
+            <div className="adventure-step-card">
+              <span className="card-kicker">MISSION WINDOW · {Math.ceil(missionWindowTicks / 10)} SEC</span>
+              <div className="adventure-window-meter" aria-label={'剩余稳定窗口 ' + Math.ceil(remainingTicks / 10) + ' 秒'}>
+                <div><span>剩余任务时间</span><strong>{Math.ceil(remainingTicks / 10)} / {Math.ceil(missionWindowTicks / 10)} 秒</strong></div>
+                <i><b style={{ width: (remainingTicks / missionWindowTicks * 100) + '%' }} /></i>
+                <small>每次推进模拟消耗 1 秒；修复后的复测也消耗 1 秒。</small>
+              </div>
+              <p>挑选部件做战术扫描，寻找异常线索。每次扫描或推进战局都会消耗 1 秒，至少留出 2 秒用于判断与复测。</p>
+              <div className="adventure-action-row">
+                <select className="adventure-scan-select" aria-label="选择扫描部件" value={scanTarget} onChange={(event) => setScanTarget(event.target.value as SimulationComponentId)} disabled={predictionLocked || missionFailed || repairComplete}>
+                  {scanCandidates.map((component) => <option key={component} value={component}>{scanReceipts.some((receipt) => receipt.component === component) ? '已扫描 · ' : ''}{componentNames[component]} · {computer.components[component].health}%</option>)}
+                </select>
+                <button className="secondary-button" onClick={scanComponent} disabled={!canApproachScan || !availableScanTargets.includes(scanTarget)}>扫描部件 · 1 秒</button>
+                <span>已取证 {scanReceipts.length} 次</span>
+              </div>
+              {scanReceipts.length > 0 && <div className="adventure-scan-log" aria-label="扫描证据">
+                {scanReceipts.slice(-3).reverse().map((receipt) => <div key={receipt.tick + ':' + receipt.component}><span>STEP {receipt.tick} · {componentNames[receipt.component]}</span><strong>{receipt.reading}</strong></div>)}
+              </div>}
+            </div>
+          )}
+          {prepared && (
+            <div className="adventure-step-card">
+              <span className="card-kicker">TARGET LOCK · 锁定突入节点</span>
+              <p>根据现场信号选择突入节点，立即推演。误判会消耗行动窗口。</p>
+              <div className="adventure-answer-options">
+                {tacticalChoices.map((answer) => (
+                  <button key={answer} type="button" aria-pressed={prediction === answer} className={prediction === answer ? 'adventure-answer adventure-answer-active' : 'adventure-answer'} onClick={() => runObservation(answer)} disabled={predictionLocked || !hasWindowForAction}>
+                  <span className="adventure-target-glyph" aria-hidden="true">{predictionGlyph(answer)}</span><span>{answer}</span>
+                </button>
+                ))}
+              </div>
+              {!predictionLocked ? (
+                <>
+                  {predictionResult !== null && <div className="adventure-result" role="status"><strong>突入受阻 · 信号偏向 {predictionResult}</strong><span>更换突入节点后重新锁定。交火期间稳定窗口持续消耗。</span></div>}
+                </>
+              ) : (
+                <div className={predictionCorrect ? 'adventure-result adventure-result-good' : 'adventure-result'}>
+                  <strong>{predictionResult === null ? `突入节点：${prediction}` : predictionCorrect ? '信号对齐 · 维修小队可以行动' : '节点未接通 · 重新部署目标'}</strong>
+                  {predictionResult !== null && <span>模拟信号：{predictionResult} · 任务目标：{mission.expected}</span>}
+                  {baseline && <small>实验开始于第 {baseline.tick} 步，当前第 {computer.tick} 步。</small>}
+                </div>
+              )}
+              <div className="adventure-action-row">
+                {predictionCorrect && !repairComplete && <button className="secondary-button" onClick={repairAndRetest} disabled={!canRepair}>{repairApproach === 'field-patch' ? '执行快速维修并复测' : '执行稳态维修并复测'}</button>}
+              </div>
+              {missionFailed && <div className="adventure-result adventure-result-fail" role="status"><strong>契约未达成 · 本次行动失败</strong><span>{failureIntel ?? '行动窗口内未能满足本区通关目标。'} 返回战区目标面板，查看复仇目标并再次部署。</span></div>}
+              {repairComplete && <div className="adventure-result adventure-result-good" role="status"><strong>区域突破 · {finalScore !== null && finalScore >= 95 ? 'S' : finalScore !== null && finalScore >= 80 ? 'A' : finalScore !== null && finalScore >= 60 ? 'B' : 'C'} 级</strong><span>{repairApproach === 'field-patch' ? '抢时方案' : '稳态方案'} · {approachOutcome(mission, repairApproach)} · {missionContract.title}：{missionContract.current} · 通关评分 {finalScore} · 扫描 {scanReceipts.length} 次 · 错误判断 {wrongPredictionCount} 次 · 模拟推进 {observationCount} 次。下一处航线已开放。</span></div>}
+            </div>
+          )}
+        </main>
+
+        <aside className="adventure-observation-card">
+          <div className="lab-card-heading"><div><span className="card-kicker">WHOLE SYSTEM SNAPSHOT</span><h2>整机状态</h2></div><span className="lab-chip">第 {computer.tick} 步</span></div>
+          <div className="adventure-metrics">
+            <div><span>帧率</span><strong>{computer.metrics.fps} FPS</strong></div>
+            <div><span>CPU</span><strong>{computer.metrics.cpuUtilization}% · {computer.metrics.cpuTemperature}°C</strong></div>
+            <div><span>GPU</span><strong>{computer.metrics.gpuUtilization}%</strong></div>
+            <div><span>内存</span><strong>{computer.metrics.memoryUtilization}%</strong></div>
+            <div><span>存储</span><strong>{computer.metrics.storageActivity}%</strong></div>
+            <div><span>启动链</span><strong>{computer.metrics.bootStatus}</strong></div>
+          </div>
+          <div className="adventure-cause-list">
+            <span className="card-kicker">战区事件 · FIELD LOG</span>
+            {events.length ? events.map((item) => <p key={item.id}><b>STEP {item.tick}</b>{item.message}</p>) : <p>尚无新因果事件。开始一个世界任务后，变化会记录在这里。</p>}
+          </div>
+          <button className="secondary-button adventure-lab-link" onClick={() => { const next = applySimulationCommand(computer, { type: 'switch-world', world: 'overview' }).state; onComputerChange(next); }}>返回整机总览</button>
+        </aside>
+        </div>
+      </details>}
+      {replayOpen && savedReplay && replayedComputer && <div className="adventure-replay-shade" role="dialog" aria-modal="true" aria-labelledby="adventure-replay-title">
+        <div className="adventure-replay-panel">
+          <header><div><span>MISSION REPLAY · 最佳突围{savedReplay.contentVersion ? ` · ${savedReplay.contentVersion}` : ' · 旧版记录'}</span><h2 id="adventure-replay-title">{savedReplay.missionSnapshot?.name ?? missionTitle}</h2></div><button type="button" aria-label="关闭回放" onClick={() => { setReplayOpen(false); setReplayPlaying(false); }}>×</button></header>
+          <p className="adventure-replay-narration">{replayDescription}</p>
+          <div className="adventure-replay-metrics">
+            <span>帧率 <b>{replayedComputer.metrics.fps} FPS</b></span>
+            <span>温度 <b>{replayedComputer.metrics.cpuTemperature}°C</b></span>
+            <span>启动链 <b>{replayedComputer.metrics.bootStatus}</b></span>
+          </div>
+          <label className="adventure-replay-timeline"><span>行动进度</span><input type="range" min={savedReplay.initialState.tick} max={savedReplay.finalTick} value={Math.min(savedReplay.finalTick, Math.max(savedReplay.initialState.tick, replayTick))} onChange={(event) => { setReplayPlaying(false); setReplayTick(Number(event.target.value)); }} /><b>{Math.max(0, replayTick - savedReplay.initialState.tick)} / {savedReplay.finalTick - savedReplay.initialState.tick} 步</b></label>
+          <div className="adventure-replay-actions">
+            <button type="button" className="primary-button" onClick={() => {
+              if (replayTick >= savedReplay.finalTick) setReplayTick(savedReplay.initialState.tick);
+              setReplayPlaying((playing) => !playing || replayTick >= savedReplay.finalTick);
+            }}>{replayPlaying ? '暂停回放' : replayTick >= savedReplay.finalTick ? '从头播放' : '继续播放'} <span>{replayPlaying ? 'Ⅱ' : '▶'}</span></button>
+            <button type="button" className="secondary-button" onClick={() => { setReplayPlaying(false); setReplayTick(savedReplay.initialState.tick); }}>回到开场</button>
+          </div>
+          {replayTick >= savedReplay.finalTick && <div className={'adventure-replay-verification' + (simulationFingerprint(replayedComputer) === savedReplay.finalFingerprint ? ' is-verified' : ' is-mismatch')} role="status">
+            {simulationFingerprint(replayedComputer) === savedReplay.finalFingerprint ? '✓ 终局状态校验通过 · ' : '⚠ 终局状态与存档记录不一致 · '}{replayAction?.kind === 'repair' ? replayAction.approach === 'full' ? '稳态方案' : '抢时方案' : '最佳行动'} · {savedReplay.score} 分
+          </div>}
+          <small>回放不会改动当前战区状态。</small>
+        </div>
+      </div>}
+    </section>
+  );
+}
+

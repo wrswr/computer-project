@@ -1,0 +1,226 @@
+name: pcworld-prod
+
+x-base-server-environment: &base-server-environment
+  NODE_ENV: production
+  DATABASE_URL: "postgresql://pcworld:${POSTGRES_PASSWORD:?Set a 64-character hexadecimal POSTGRES_PASSWORD}@db:5432/pcworld"
+  WEB_ORIGIN: "${WEB_ORIGIN:-https://${PUBLIC_HOSTNAME:?Set PUBLIC_HOSTNAME to your public hostname}}"
+  PG_POOL_MAX: ${PG_POOL_MAX:-10}
+  REQUIRE_VERIFIED_EMAIL: "true"
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.production
+      target: web
+      args:
+        NODE_IMAGE: ${NODE_IMAGE:-node:24-bookworm-slim}
+        CADDY_IMAGE: ${CADDY_IMAGE:-caddy:2.11.9-alpine}
+    environment:
+      PUBLIC_HOSTNAME: ${PUBLIC_HOSTNAME:?Set PUBLIC_HOSTNAME to your public hostname}
+    ports:
+      - "${PUBLIC_BIND_ADDRESS:-0.0.0.0}:${PUBLIC_HTTP_PORT:-80}:80"
+      - "${PUBLIC_BIND_ADDRESS:-0.0.0.0}:${PUBLIC_HTTPS_PORT:-443}:443"
+      - "${PUBLIC_BIND_ADDRESS:-0.0.0.0}:${PUBLIC_HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      api:
+        condition: service_healthy
+      realtime:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "caddy", "validate", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - edge
+      - gateway
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.production
+      target: app-runtime
+      args:
+        NODE_IMAGE: ${NODE_IMAGE:-node:24-bookworm-slim}
+    command: ["node", "--experimental-strip-types", "apps/api/server.mjs"]
+    init: true
+    environment:
+      <<: *base-server-environment
+      TRUST_PROXY: "true"
+      AUTH_EMAIL_MODE: resend
+      RESEND_API_KEY: ${RESEND_API_KEY:?Set RESEND_API_KEY from Resend}
+      AUTH_EMAIL_FROM: ${AUTH_EMAIL_FROM:?Set AUTH_EMAIL_FROM to a verified sender}
+      PUBLIC_WEB_URL: "${PUBLIC_WEB_URL:-https://${PUBLIC_HOSTNAME:?Set PUBLIC_HOSTNAME to your public hostname}}"
+      ADMIN_API_TOKEN: ${ADMIN_API_TOKEN:?Set a unique break-glass ADMIN_API_TOKEN of at least 32 characters}
+      CONTENT_READ_TOKEN: ${CONTENT_READ_TOKEN:-}
+      CONTENT_PUBLISH_TOKEN: ${CONTENT_PUBLISH_TOKEN:-}
+      CONTENT_ROLLBACK_TOKEN: ${CONTENT_ROLLBACK_TOKEN:-}
+      OPS_READ_TOKEN: ${OPS_READ_TOKEN:-}
+      OPS_MANAGE_TOKEN: ${OPS_MANAGE_TOKEN:-}
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+    networks:
+      - gateway
+      - data
+      - api_egress
+
+  realtime:
+    build:
+      context: .
+      dockerfile: Dockerfile.production
+      target: app-runtime
+      args:
+        NODE_IMAGE: ${NODE_IMAGE:-node:24-bookworm-slim}
+    command: ["node", "--experimental-strip-types", "apps/realtime/server.mjs"]
+    init: true
+    environment: *base-server-environment
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      db:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3100/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+    networks:
+      - gateway
+      - data
+
+  db:
+    image: ${POSTGRES_IMAGE:-postgres:18-alpine}
+    environment:
+      POSTGRES_DB: pcworld
+      POSTGRES_USER: pcworld
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a 64-character hexadecimal POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pcworld -d pcworld"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+      start_period: 15s
+    restart: unless-stopped
+    networks:
+      - data
+
+  prometheus:
+    image: ${PROMETHEUS_IMAGE:-prom/prometheus:v3.13.6-distroless}
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+      - --web.enable-lifecycle
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./deploy/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      api:
+        condition: service_healthy
+      realtime:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - gateway
+      - monitoring
+      - observability
+
+  grafana:
+    image: ${GRAFANA_IMAGE:-grafana/grafana:13.3.2-slim}
+    environment:
+      GF_SECURITY_ADMIN_USER: ops
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set a unique GRAFANA_ADMIN_PASSWORD of at least 24 characters}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3001}:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./deploy/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+    networks:
+      - monitoring
+      - observability
+
+volumes:
+  caddy_data:
+  caddy_config:
+  postgres_data:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  edge: {}
+  gateway:
+    internal: true
+  data:
+    internal: true
+  api_egress: {}
+  monitoring:
+    internal: true
+  observability:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false"

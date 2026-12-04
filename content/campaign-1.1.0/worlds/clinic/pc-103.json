@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-103",
+  "gameCase": {
+    "id": "PC-103",
+    "name": "高端显卡为何又等又卡？",
+    "headline": [
+      "CPU 提交队列堵塞",
+      "显存工作集也溢出了"
+    ],
+    "description": "处理器档位不足和显存超载并行发生。找出两条独立瓶颈，再分别处理并观察系统内存如何恢复。",
+    "symptom": "高画质游戏帧率低，系统内存占用同时升高",
+    "targetFps": 80,
+    "seed": 103103,
+    "rootCause": "cpu",
+    "rootCauses": [
+      "cpu",
+      "gpu"
+    ],
+    "rootCauseExplanations": {
+      "cpu": "CPU 持续满载但温度正常，说明是处理能力不足，帧提交速度跟不上。",
+      "gpu": "纹理工作集超出独立显存容量，溢出数据挤占系统内存并拖慢渲染。"
+    },
+    "componentConditions": {
+      "cpu": "root",
+      "gpu": "root",
+      "memory": "complication",
+      "cooling": "normal"
+    },
+    "initialMetrics": {
+      "fps": 36,
+      "cpuUtilization": 100,
+      "cpuTemperature": 76,
+      "cpuThrottle": 0,
+      "gpuUtilization": 49,
+      "memoryUtilization": 94
+    },
+    "repairedMetrics": {
+      "fps": 116,
+      "cpuUtilization": 79,
+      "cpuTemperature": 66,
+      "cpuThrottle": 0,
+      "gpuUtilization": 83,
+      "memoryUtilization": 61
+    },
+    "partReadings": {
+      "cpu": {
+        "role": "处理游戏逻辑并持续向显卡提交画面任务",
+        "initial": "入门档位 · 占用 100% · 温度正常",
+        "pending": "处理能力已提升 · 等待复测",
+        "repaired": "占用 79% · 任务提交稳定",
+        "status": {
+          "initial": "病根之一",
+          "pending": "等待复测",
+          "repaired": "恢复正常"
+        },
+        "currentConfiguration": "6 核 12 线程桌面处理器 · 教学型号",
+        "normalReference": "任务队列可在目标时间内完成，且温度与占用不过载",
+        "causeExplanation": "CPU 持续满载但温度正常，说明是处理能力不足，帧提交速度跟不上。",
+        "treatmentAdvice": "提升处理器持续余量，同时让纹理数据回到独立显存容量内"
+      },
+      "gpu": {
+        "role": "并行渲染画面并使用独立显存",
+        "initial": "纹理工作集超过显存容量 · 显存溢出",
+        "pending": "纹理驻留已调整 · 等待复测",
+        "repaired": "工作集留在显存内 · 渲染队列稳定",
+        "status": {
+          "initial": "病根之一",
+          "pending": "等待复测",
+          "repaired": "恢复正常"
+        },
+        "currentConfiguration": "独立显卡 · 8 GB 显存 · 教学型号",
+        "normalReference": "显存工作集不超过容量，渲染队列能按目标帧时间处理",
+        "causeExplanation": "纹理工作集超出独立显存容量，溢出数据挤占系统内存并拖慢渲染。",
+        "treatmentAdvice": "提升处理器持续余量，同时让纹理数据回到独立显存容量内"
+      },
+      "memory": {
+        "role": "保存运行中的应用工作集",
+        "initial": "显存溢出借用系统内存 · 使用率 94%",
+        "pending": "溢出数据减少 · 等待复测",
+        "repaired": "系统内存压力回到正常范围",
+        "status": {
+          "initial": "受到显存溢出连带影响",
+          "pending": "等待复测",
+          "repaired": "恢复正常"
+        },
+        "currentConfiguration": "16 GB DDR5 双通道 · 教学配置",
+        "normalReference": "工作集留有余量，不持续换页或挤占系统资源",
+        "causeExplanation": "CPU、GPU 是本案病根；该部件的异常属于被连带影响的结果。",
+        "treatmentAdvice": "先处理 CPU、GPU 全部病根，再复测该部件；不要只治疗并发症。"
+      },
+      "cooling": {
+        "role": "把处理器与显卡产生的热量传到机箱空气中",
+        "initial": "初始观测未发现异常信号",
+        "pending": "维修操作已执行 · 等待同一任务复测",
+        "repaired": "对照部件保持正常",
+        "status": {
+          "initial": "对照正常",
+          "pending": "等待复测",
+          "repaired": "保持正常"
+        },
+        "currentConfiguration": "双风扇塔式风冷 · 教学型号",
+        "normalReference": "持续负载温度低于教学阈值，CPU 不降频",
+        "causeExplanation": "当前读数用于和异常部件对照，没有发现与本案相关的故障。",
+        "treatmentAdvice": "不需要更换或维修；保留为本案正常参照。"
+      }
+    },
+    "choices": [
+      {
+        "id": "cpu",
+        "label": "CPU 档位不足",
+        "clue": "处理器持续满载，温度正常但无法及时提交帧任务"
+      },
+      {
+        "id": "gpu",
+        "label": "显存工作集超出容量",
+        "clue": "独立显存不足会把部分数据溢出到系统内存"
+      },
+      {
+        "id": "memory",
+        "label": "系统内存容量不足",
+        "clue": "内存占用升高可能是显存溢出造成的连带现象"
+      },
+      {
+        "id": "cooling",
+        "label": "散热保护降频",
+        "clue": "检查温度与降频读数是否支持过热判断"
+      }
+    ],
+    "wrongFeedback": {
+      "memory": "系统内存升高是显存溢出后的连带压力；还要检查是哪一块显存工作集超限。",
+      "cooling": "CPU 温度正常且降频为 0%，处理器瓶颈来自档位而非散热保护。"
+    },
+    "causeChain": {
+      "initial": [
+        "入门 CPU 满载，无法持续向高性能 GPU 提交新帧",
+        "大型纹理工作集超过独立显存容量",
+        "溢出数据占用系统内存，其他应用也开始受挤压",
+        "CPU 队列堵塞与显存溢出共同拉低帧率"
+      ],
+      "repaired": [
+        "提升 CPU 持续处理档位，恢复画面提交",
+        "调整虚拟纹理工作集使其留在独立显存内",
+        "系统内存不再替显存承接溢出数据",
+        "两条瓶颈均解除，同一负载复测通过"
+      ]
+    },
+    "repair": {
+      "title": "恢复 CPU 供给并控制显存工作集",
+      "detail": "提升处理器持续余量，同时让纹理数据回到独立显存容量内",
+      "time": "约 3 分钟",
+      "confirmation": "CPU 队列和显存工作集均已调整，等待同一游戏负载复测。",
+      "pendingStatus": "双瓶颈已处理，等待复测",
+      "repairedStatus": "帧队列与显存压力恢复"
+    },
+    "completionMessage": "CPU 瓶颈与显存溢出可以同时存在。显存借用系统内存不等于两者可以互换，CPU/GPU 两条链都要验证。",
+    "hint": "先用温度区分 CPU 档位与热降频，再看 GPU 显存是否溢出、系统内存是否受到连带影响。"
+  }
+}

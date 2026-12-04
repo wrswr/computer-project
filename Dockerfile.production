@@ -1,0 +1,31 @@
+ARG NODE_IMAGE=node:24-bookworm-slim
+ARG CADDY_IMAGE=caddy:2.11.9-alpine
+
+FROM ${NODE_IMAGE} AS web-build
+WORKDIR /app
+ENV PNPM_HOME=/pnpm
+ENV PATH=/pnpm:$PATH
+RUN npm install --global pnpm@11.19.0
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
+COPY . .
+RUN pnpm build
+
+FROM ${NODE_IMAGE} AS app-runtime
+WORKDIR /app
+ENV NODE_ENV=production
+RUN npm install --global pnpm@11.19.0
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --prod --frozen-lockfile
+COPY apps/api ./apps/api
+COPY apps/realtime ./apps/realtime
+COPY src ./src
+RUN chown -R node:node /app
+USER node
+EXPOSE 3000 3100
+CMD ["node", "--experimental-strip-types", "apps/api/server.mjs"]
+
+FROM ${CADDY_IMAGE} AS web
+COPY deploy/Caddyfile /etc/caddy/Caddyfile
+COPY --from=web-build /app/dist /srv
+EXPOSE 80 443 443/udp

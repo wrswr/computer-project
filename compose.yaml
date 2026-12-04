@@ -1,0 +1,163 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["sh", "docker-dev-init.sh", "pnpm", "dev", "--host", "0.0.0.0", "--port", "5174", "--strictPort"]
+    init: true
+    working_dir: /workspace
+    ports:
+      - "127.0.0.1:${PCWORLD_WEB_HOST_PORT:-5174}:5174"
+    environment:
+      NODE_ENV: development
+      CHOKIDAR_USEPOLLING: "true"
+      API_PROXY_TARGET: http://api:3000
+      REALTIME_PROXY_TARGET: http://realtime:3100
+      PNPM_HOME: /pnpm
+      PNPM_STORE_DIR: /pnpm/store
+    volumes:
+      - .:/workspace
+      - node_modules:/workspace/node_modules
+      - pnpm_store:/pnpm/store
+    restart: unless-stopped
+
+  preview:
+    image: computerstudy-web
+    profiles: ["preview"]
+    command: ["sh", "-lc", "pnpm build && pnpm preview --host 0.0.0.0 --port 4173 --strictPort"]
+    init: true
+    working_dir: /workspace
+    ports:
+      - "127.0.0.1:${PCWORLD_PREVIEW_HOST_PORT:-5175}:4173"
+    environment:
+      NODE_ENV: production
+      API_PROXY_TARGET: http://api:3000
+      REALTIME_PROXY_TARGET: http://realtime:3100
+      PNPM_HOME: /pnpm
+      PNPM_STORE_DIR: /pnpm/store
+    volumes:
+      - .:/workspace
+      - node_modules:/workspace/node_modules
+      - pnpm_store:/pnpm/store
+    depends_on:
+      api:
+        condition: service_healthy
+      realtime:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4173/').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    command: ["sh", "docker-dev-init.sh", "pnpm", "dev:api"]
+    init: true
+    working_dir: /workspace
+    ports:
+      - "127.0.0.1:${PCWORLD_API_HOST_PORT:-3000}:3000"
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      DATABASE_URL: postgresql://pcworld:${POSTGRES_PASSWORD:-pcworld-dev-only}@db:5432/pcworld
+      WEB_ORIGIN: http://localhost:5174
+      WEB_ORIGINS: ${WEB_ORIGINS:-http://localhost:5174,http://127.0.0.1:5174,http://localhost:5175,http://127.0.0.1:5175,http://localhost:5176,http://127.0.0.1:5176}
+      PG_POOL_MAX: 10
+      REQUIRE_VERIFIED_EMAIL: ${REQUIRE_VERIFIED_EMAIL:-false}
+      AUTH_EMAIL_MODE: ${AUTH_EMAIL_MODE:-console}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      AUTH_EMAIL_FROM: ${AUTH_EMAIL_FROM:-}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_REQUIRE_TLS: ${SMTP_REQUIRE_TLS:-false}
+      PUBLIC_WEB_URL: ${PUBLIC_WEB_URL:-http://localhost:5174}
+      ADMIN_API_TOKEN: ${ADMIN_API_TOKEN:-}
+      CONTENT_READ_TOKEN: ${CONTENT_READ_TOKEN:-}
+      CONTENT_PUBLISH_TOKEN: ${CONTENT_PUBLISH_TOKEN:-}
+      CONTENT_ROLLBACK_TOKEN: ${CONTENT_ROLLBACK_TOKEN:-}
+      OPS_READ_TOKEN: ${OPS_READ_TOKEN:-}
+      OPS_MANAGE_TOKEN: ${OPS_MANAGE_TOKEN:-}
+      PNPM_HOME: /pnpm
+      PNPM_STORE_DIR: /pnpm/store
+    volumes:
+      - .:/workspace
+      - node_modules:/workspace/node_modules
+      - pnpm_store:/pnpm/store
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  realtime:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    command: ["sh", "docker-dev-init.sh", "pnpm", "dev:realtime"]
+    init: true
+    working_dir: /workspace
+    ports:
+      - "127.0.0.1:${PCWORLD_REALTIME_HOST_PORT:-3100}:3100"
+    environment:
+      NODE_ENV: development
+      PORT: 3100
+      DATABASE_URL: postgresql://pcworld:${POSTGRES_PASSWORD:-pcworld-dev-only}@db:5432/pcworld
+      WEB_ORIGIN: http://localhost:5174
+      WEB_ORIGINS: ${WEB_ORIGINS:-http://localhost:5174,http://127.0.0.1:5174,http://localhost:5175,http://127.0.0.1:5175,http://localhost:5176,http://127.0.0.1:5176}
+      PG_POOL_MAX: 10
+      REQUIRE_VERIFIED_EMAIL: ${REQUIRE_VERIFIED_EMAIL:-false}
+      PNPM_HOME: /pnpm
+      PNPM_STORE_DIR: /pnpm/store
+    volumes:
+      - .:/workspace
+      - node_modules:/workspace/node_modules
+      - pnpm_store:/pnpm/store
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3100/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: pcworld
+      POSTGRES_USER: pcworld
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pcworld-dev-only}
+    ports:
+      - "127.0.0.1:${PCWORLD_DB_HOST_PORT:-5432}:5432"
+    volumes:
+      - postgres_data_v18:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pcworld -d pcworld"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:v1.33.0
+    profiles: ["email-test"]
+    ports:
+      - "127.0.0.1:${PCWORLD_MAILPIT_UI_HOST_PORT:-8025}:8025"
+    restart: unless-stopped
+
+volumes:
+  node_modules:
+  pnpm_store:
+  postgres_data_v18:

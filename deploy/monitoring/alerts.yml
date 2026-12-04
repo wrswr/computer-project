@@ -1,0 +1,49 @@
+groups:
+  - name: pcworld-availability
+    rules:
+      - alert: PCWorldAPIDown
+        expr: up{job="pcworld-api"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: PC WORLD API is unavailable
+          description: Prometheus has not been able to scrape the API for two minutes.
+
+      - alert: PCWorldRealtimeDown
+        expr: up{job="pcworld-realtime"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: PC WORLD realtime service is unavailable
+          description: Prometheus has not been able to scrape the realtime service for two minutes.
+
+      - alert: PCWorldDatabaseUnavailable
+        expr: pcworld_database_available == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: A PC WORLD service cannot reach PostgreSQL
+          description: A service health check has failed to query the database for at least one minute.
+
+      - alert: PCWorldElevatedServerErrors
+        expr: |
+          sum by (service) (rate(pcworld_http_requests_total{status=~"5.."}[5m]))
+          / clamp_min(sum by (service) (rate(pcworld_http_requests_total[5m])), 0.001) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: PC WORLD server error rate is above 5%
+          description: The {{ $labels.service }} service has returned elevated HTTP 5xx responses for five minutes.
+
+      - alert: PCWorldSlowRequests
+        expr: histogram_quantile(0.95, sum by (service, le) (rate(pcworld_http_request_duration_seconds_bucket[5m]))) > 1.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: PC WORLD request latency is elevated
+          description: The {{ $labels.service }} 95th percentile request latency has exceeded 1.5 seconds for five minutes.

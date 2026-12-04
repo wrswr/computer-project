@@ -1,0 +1,146 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-066",
+  "gameCase": {
+    "id": "PC-066",
+    "name": "显卡温度正常却突然掉速",
+    "headline": [
+      "显卡没有过热",
+      "为什么仍被限制？"
+    ],
+    "description": "GPU 温度正常却无法保持性能。检查供电规格和功率限制读数。",
+    "symptom": "大型场景帧率忽高忽低，显卡温度并不高",
+    "targetFps": 75,
+    "seed": 66066,
+    "rootCause": "psu",
+    "componentConditions": {
+      "psu": "root",
+      "gpu": "complication",
+      "cooling": "normal"
+    },
+    "replacementPlan": {
+      "category": "psu",
+      "optionPartIds": [
+        "psu-450",
+        "psu-650"
+      ],
+      "compatiblePartIds": [
+        "psu-650"
+      ],
+      "rejectionReasons": {
+        "psu-450": "450 W 仍低于这张显卡的供电建议，负载时会继续触发功率限制。"
+      }
+    },
+    "initialMetrics": {
+      "fps": 34,
+      "cpuUtilization": 44,
+      "cpuTemperature": 66,
+      "cpuThrottle": 0,
+      "gpuUtilization": 91,
+      "gpuPowerLimit": 42
+    },
+    "repairedMetrics": {
+      "fps": 82,
+      "cpuUtilization": 56,
+      "cpuTemperature": 68,
+      "cpuThrottle": 0,
+      "gpuUtilization": 89,
+      "gpuPowerLimit": 0
+    },
+    "partReadings": {
+      "psu": {
+        "role": "为显卡和其他部件提供稳定且足额的电力",
+        "initial": "额定 450 W · 低于显卡建议的 550 W",
+        "pending": "额定功率已升级 · 等待复测",
+        "repaired": "额定 650 W · 供电余量充足",
+        "status": {
+          "initial": "功率不足",
+          "pending": "等待复测",
+          "repaired": "运行正常"
+        },
+        "currentConfiguration": "额定 450 W 电源 · 高负载需求超过可持续余量",
+        "normalReference": "持续需求低于额定功率，并为瞬时负载留出余量",
+        "causeExplanation": "显卡进入高负载渲染场景 → 450 W 电源低于显卡建议的 550 W → 显卡功率限制被触发以保持供电稳定",
+        "treatmentAdvice": "匹配显卡建议功率，并确认供电接口可用"
+      },
+      "gpu": {
+        "role": "并行完成图形计算和画面渲染",
+        "initial": "温度 69°C · 功率限制 42%",
+        "pending": "供电已更换 · 等待复测",
+        "repaired": "温度 71°C · 功率限制已解除",
+        "status": {
+          "initial": "受到供电限制",
+          "pending": "等待复测",
+          "repaired": "性能恢复"
+        },
+        "currentConfiguration": "独立显卡 · 8 GB 显存 · 教学型号",
+        "normalReference": "显存工作集不超过容量，渲染队列能按目标帧时间处理",
+        "causeExplanation": "电源 是本案病根；该部件的异常属于被连带影响的结果。",
+        "treatmentAdvice": "先处理 电源 全部病根，再复测该部件；不要只治疗并发症。"
+      },
+      "cooling": {
+        "role": "将处理器热量传导到机箱风道",
+        "initial": "CPU 温度 66°C · 无过热降频",
+        "pending": "散热状态不变 · 等待复测",
+        "repaired": "CPU 温度 68°C · 散热正常",
+        "status": {
+          "initial": "运行正常",
+          "pending": "运行正常",
+          "repaired": "运行正常"
+        },
+        "currentConfiguration": "双风扇塔式风冷 · 教学型号",
+        "normalReference": "持续负载温度低于教学阈值，CPU 不降频",
+        "causeExplanation": "当前读数用于和异常部件对照，没有发现与本案相关的故障。",
+        "treatmentAdvice": "不需要更换或维修；保留为本案正常参照。"
+      }
+    },
+    "choices": [
+      {
+        "id": "psu",
+        "label": "电源供电能力不足",
+        "clue": "电源额定功率低于显卡建议值"
+      },
+      {
+        "id": "gpu",
+        "label": "显卡温度过高",
+        "clue": "温度过高会触发显卡热降频"
+      },
+      {
+        "id": "cooling",
+        "label": "CPU 散热堵塞",
+        "clue": "处理器过热会影响提交渲染任务"
+      }
+    ],
+    "wrongFeedback": {
+      "gpu": "GPU 温度只有 69°C，没有热降频。查看功率限制读数和电源额定功率。",
+      "cooling": "CPU 温度是 66°C 且没有降频，问题不在处理器散热。"
+    },
+    "causeChain": {
+      "initial": [
+        "显卡进入高负载渲染场景",
+        "450 W 电源低于显卡建议的 550 W",
+        "显卡功率限制被触发以保持供电稳定",
+        "GPU 温度正常但无法提升工作频率",
+        "渲染速度下降到 34 FPS"
+      ],
+      "repaired": [
+        "更换为额定 650 W 的合适电源",
+        "电源为显卡提供所需接口与功率余量",
+        "GPU 功率限制解除",
+        "显卡在正常温度下恢复持续性能",
+        "帧率稳定在 82 FPS"
+      ]
+    },
+    "repair": {
+      "title": "更换额定 650 W 电源",
+      "detail": "匹配显卡建议功率，并确认供电接口可用",
+      "time": "约 4 分钟",
+      "confirmation": "供电规格已升级。显卡可以在温度正常时持续工作。",
+      "pendingStatus": "额定功率已升级，等待复测",
+      "repairedStatus": "供电能力充足",
+      "workflow": "hardware-bench"
+    },
+    "completionMessage": "显卡温度并不高，真正的性能限制来自供电功率不足。",
+    "hint": "把显卡温度、功率限制和电源额定功率放在一起比较。"
+  }
+}

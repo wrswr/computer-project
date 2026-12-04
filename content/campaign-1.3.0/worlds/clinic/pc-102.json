@@ -1,0 +1,181 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-102",
+  "gameCase": {
+    "id": "PC-102",
+    "name": "高负载下黑屏重启",
+    "headline": [
+      "温度冲上警戒线",
+      "供电余量也见底"
+    ],
+    "description": "散热受阻与电源余量不足同时存在。修复一个之后，另一个仍会让整机无法稳定运行。",
+    "symptom": "游戏或渲染时温度升高并触发供电保护，轻负载时看似正常",
+    "targetFps": 80,
+    "seed": 102102,
+    "rootCause": "cooling",
+    "rootCauses": [
+      "cooling",
+      "psu"
+    ],
+    "rootCauseExplanations": {
+      "cooling": "散热健康度只有 18%，CPU 到达 101°C 后触发保护性降频。",
+      "psu": "250 W 供电余量不足，GPU 读数显示 38% 的电力限制。"
+    },
+    "componentConditions": {
+      "cooling": "root",
+      "psu": "root",
+      "cpu": "complication",
+      "gpu": "complication",
+      "motherboard": "normal"
+    },
+    "initialMetrics": {
+      "fps": 28,
+      "cpuUtilization": 94,
+      "cpuTemperature": 101,
+      "cpuThrottle": 64,
+      "gpuUtilization": 42,
+      "gpuPowerLimit": 38
+    },
+    "repairedMetrics": {
+      "fps": 112,
+      "cpuUtilization": 76,
+      "cpuTemperature": 72,
+      "cpuThrottle": 0,
+      "gpuUtilization": 82,
+      "gpuPowerLimit": 0
+    },
+    "partReadings": {
+      "cooling": {
+        "role": "把处理器与显卡产生的热量带离机箱",
+        "initial": "散热健康 18% · CPU 101°C · 保护性降频",
+        "pending": "散热路径恢复 · 等待复测",
+        "repaired": "CPU 72°C · 未触发热降频",
+        "status": {
+          "initial": "病根之一",
+          "pending": "等待复测",
+          "repaired": "恢复正常"
+        },
+        "currentConfiguration": "双风扇塔式风冷 · 教学型号",
+        "normalReference": "持续负载温度低于教学阈值，CPU 不降频",
+        "causeExplanation": "散热健康度只有 18%，CPU 到达 101°C 后触发保护性降频。",
+        "treatmentAdvice": "分别修复热量排出路径与整机电力预算，不能只清理风道"
+      },
+      "psu": {
+        "role": "在高负载下为整机提供稳定电力",
+        "initial": "额定 250 W · GPU 供电限制 38%",
+        "pending": "电源余量已恢复 · 等待复测",
+        "repaired": "额定 750 W · 供电限制解除",
+        "status": {
+          "initial": "病根之一",
+          "pending": "等待复测",
+          "repaired": "恢复正常"
+        },
+        "currentConfiguration": "额定 650 W · 教学配置",
+        "normalReference": "持续需求低于额定功率，并为瞬时负载留出余量",
+        "causeExplanation": "250 W 供电余量不足，GPU 读数显示 38% 的电力限制。",
+        "treatmentAdvice": "分别修复热量排出路径与整机电力预算，不能只清理风道"
+      },
+      "cpu": {
+        "role": "处理应用任务并向显卡提交工作",
+        "initial": "扫描发现异常信号，需结合整机读数判断",
+        "pending": "维修操作已执行 · 等待同一任务复测",
+        "repaired": "修复后应回到正常参照范围",
+        "status": {
+          "initial": "受到连带影响",
+          "pending": "等待复测",
+          "repaired": "等待复测确认"
+        },
+        "currentConfiguration": "6 核 12 线程桌面处理器 · 教学型号",
+        "normalReference": "任务队列可在目标时间内完成，且温度与占用不过载",
+        "causeExplanation": "散热系统、电源 是本案病根；该部件的异常属于被连带影响的结果。",
+        "treatmentAdvice": "先处理 散热系统、电源 全部病根，再复测该部件；不要只治疗并发症。"
+      },
+      "gpu": {
+        "role": "并行处理图形任务，并使用独立显存暂存纹理",
+        "initial": "扫描发现异常信号，需结合整机读数判断",
+        "pending": "维修操作已执行 · 等待同一任务复测",
+        "repaired": "修复后应回到正常参照范围",
+        "status": {
+          "initial": "受到连带影响",
+          "pending": "等待复测",
+          "repaired": "等待复测确认"
+        },
+        "currentConfiguration": "独立显卡 · 8 GB 显存 · 教学型号",
+        "normalReference": "显存工作集不超过容量，渲染队列能按目标帧时间处理",
+        "causeExplanation": "散热系统、电源 是本案病根；该部件的异常属于被连带影响的结果。",
+        "treatmentAdvice": "先处理 散热系统、电源 全部病根，再复测该部件；不要只治疗并发症。"
+      },
+      "motherboard": {
+        "role": "连接处理器、内存、显卡与存储设备",
+        "initial": "初始观测未发现异常信号",
+        "pending": "维修操作已执行 · 等待同一任务复测",
+        "repaired": "对照部件保持正常",
+        "status": {
+          "initial": "对照正常",
+          "pending": "等待复测",
+          "repaired": "保持正常"
+        },
+        "currentConfiguration": "ATX 主板 · 教学平台",
+        "normalReference": "CPU、内存与扩展设备通过平台和固件自检",
+        "causeExplanation": "当前读数用于和异常部件对照，没有发现与本案相关的故障。",
+        "treatmentAdvice": "不需要更换或维修；保留为本案正常参照。"
+      }
+    },
+    "choices": [
+      {
+        "id": "cooling",
+        "label": "散热能力不足",
+        "clue": "温度升高并出现保护性降频"
+      },
+      {
+        "id": "psu",
+        "label": "电源余量不足",
+        "clue": "整机功率需求超过供电能力，GPU 已受到限制"
+      },
+      {
+        "id": "cpu",
+        "label": "处理器本身故障",
+        "clue": "CPU 降频也可能是过热或供电保护的结果"
+      },
+      {
+        "id": "gpu",
+        "label": "显卡本身故障",
+        "clue": "显卡受限要继续检查温度与供电来源"
+      },
+      {
+        "id": "motherboard",
+        "label": "主板平台故障",
+        "clue": "对照启动与平台健康信号再判断"
+      }
+    ],
+    "wrongFeedback": {
+      "cpu": "CPU 正在受热与供电影响，不是唯一的上游病根。",
+      "gpu": "显卡供电限制说明它受整机电力预算影响，继续查电源与散热。",
+      "motherboard": "主板自检正常。当前异常来自持续负载下的散热与供电条件。"
+    },
+    "causeChain": {
+      "initial": [
+        "散热健康度只有 18%，热量无法离开核心区域",
+        "CPU 温度达到 101°C 并触发保护性降频",
+        "整机功率需求同时超过 250 W 电源余量",
+        "GPU 受到供电限制，负载继续上升时可能触发保护重启"
+      ],
+      "repaired": [
+        "恢复散热路径并换用足额电源余量",
+        "CPU 温度稳定在安全范围且不再降频",
+        "GPU 供电限制解除，整机持续负载稳定",
+        "同一高负载任务复测通过"
+      ]
+    },
+    "repair": {
+      "title": "恢复散热并补足供电余量",
+      "detail": "分别修复热量排出路径与整机电力预算，不能只清理风道",
+      "time": "约 3 分钟",
+      "confirmation": "散热和供电两条故障链均已处理，等待满载复测。",
+      "pendingStatus": "双故障源已处理，等待复测",
+      "repairedStatus": "温度与供电余量恢复"
+    },
+    "completionMessage": "高负载下黑屏可能同时由热保护和供电不足造成。只修散热会留下电源瓶颈，只换电源也无法解除过热降频。",
+    "hint": "对照 CPU 温度/降频与 GPU 供电限制；两组信号可以来自不同的独立病根。"
+  }
+}

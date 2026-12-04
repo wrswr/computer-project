@@ -1,0 +1,164 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-044",
+  "gameCase": {
+    "id": "PC-044",
+    "name": "打开游戏后电脑越来越慢",
+    "headline": [
+      "游戏越开越慢",
+      "内存还是处理器？"
+    ],
+    "description": "游戏、浏览器和语音程序同时运行后开始卡顿。检查内存、处理器与磁盘活动。",
+    "symptom": "切换窗口时卡住，游戏贴图迟迟加载",
+    "targetFps": 75,
+    "seed": 44044,
+    "rootCause": "memory",
+    "componentConditions": {
+      "memory": "root",
+      "storage": "complication",
+      "gpu": "complication"
+    },
+    "replacementPlan": {
+      "category": "memory",
+      "optionPartIds": [
+        "memory-ddr5-16",
+        "memory-ddr5-32",
+        "memory-ddr4-32"
+      ],
+      "compatiblePartIds": [
+        "memory-ddr5-32"
+      ],
+      "rejectionReasons": {
+        "memory-ddr5-16": "16 GB 仍无法给同时运行的游戏和后台程序留出足够空间。",
+        "memory-ddr4-32": "当前主板使用 DDR5 插槽，DDR4 内存无法安装。"
+      }
+    },
+    "initialMetrics": {
+      "fps": 30,
+      "cpuUtilization": 84,
+      "cpuTemperature": 77,
+      "cpuThrottle": 0,
+      "gpuUtilization": 37,
+      "memoryUtilization": 98,
+      "storageActivity": 92
+    },
+    "repairedMetrics": {
+      "fps": 79,
+      "cpuUtilization": 63,
+      "cpuTemperature": 71,
+      "cpuThrottle": 0,
+      "gpuUtilization": 82,
+      "memoryUtilization": 69,
+      "storageActivity": 18
+    },
+    "partReadings": {
+      "memory": {
+        "role": "临时存放正在运行的游戏与程序数据",
+        "initial": "16 GB 已用 98% · 可用空间不足",
+        "pending": "容量已扩展 · 等待复测",
+        "repaired": "32 GB 已用 69% · 仍有余量",
+        "status": {
+          "initial": "容量不足",
+          "pending": "等待复测",
+          "repaired": "运行正常"
+        },
+        "currentConfiguration": "8 GB DDR5 单通道 · 当前工作集 12 GB",
+        "normalReference": "工作集留有余量，不持续换页或挤占系统资源",
+        "causeExplanation": "游戏、浏览器和语音程序同时占用内存 → 16 GB 内存使用率升到 98% → 系统频繁把暂时不用的数据交换到磁盘",
+        "treatmentAdvice": "增加可供游戏和后台程序使用的运行内存"
+      },
+      "cpu": {
+        "role": "处理游戏逻辑并为显卡准备画面数据",
+        "initial": "占用率 84% · 等待内存数据",
+        "pending": "页面调入减少 · 等待复测",
+        "repaired": "占用率 63% · 任务流畅",
+        "status": {
+          "initial": "受到拖慢",
+          "pending": "等待复测",
+          "repaired": "运行正常"
+        },
+        "currentConfiguration": "6 核 12 线程桌面处理器 · 教学型号",
+        "normalReference": "任务队列可在目标时间内完成，且温度与占用不过载",
+        "causeExplanation": "当前读数用于和异常部件对照，没有发现与本案相关的故障。",
+        "treatmentAdvice": "不需要更换或维修；保留为本案正常参照。"
+      },
+      "storage": {
+        "role": "长期保存程序，并在内存紧张时临时交换数据",
+        "initial": "页面文件活动 92% · 频繁换页",
+        "pending": "交换活动下降 · 等待复测",
+        "repaired": "页面文件活动 18% · 负载恢复",
+        "status": {
+          "initial": "被迫繁忙",
+          "pending": "等待复测",
+          "repaired": "运行正常"
+        },
+        "currentConfiguration": "1 TB NVMe SSD · 教学配置",
+        "normalReference": "保留至少 15% 可用空间，队列延迟处于教学正常区间",
+        "causeExplanation": "内存 是本案病根；该部件的异常属于被连带影响的结果。",
+        "treatmentAdvice": "先处理 内存 全部病根，再复测该部件；不要只治疗并发症。"
+      },
+      "gpu": {
+        "role": "并行处理图形任务，并使用独立显存暂存纹理",
+        "initial": "扫描发现异常信号，需结合整机读数判断",
+        "pending": "维修操作已执行 · 等待同一任务复测",
+        "repaired": "修复后应回到正常参照范围",
+        "status": {
+          "initial": "受到连带影响",
+          "pending": "等待复测",
+          "repaired": "等待复测确认"
+        },
+        "currentConfiguration": "独立显卡 · 8 GB 显存 · 教学型号",
+        "normalReference": "显存工作集不超过容量，渲染队列能按目标帧时间处理",
+        "causeExplanation": "内存 是本案病根；该部件的异常属于被连带影响的结果。",
+        "treatmentAdvice": "先处理 内存 全部病根，再复测该部件；不要只治疗并发症。"
+      }
+    },
+    "choices": [
+      {
+        "id": "memory",
+        "label": "运行内存容量不足",
+        "clue": "已用内存接近上限，磁盘页面文件活动很高"
+      },
+      {
+        "id": "cpu",
+        "label": "处理器性能不足",
+        "clue": "CPU 占用率升高，但温度没有触发降频"
+      },
+      {
+        "id": "storage",
+        "label": "固态硬盘速度太慢",
+        "clue": "磁盘很忙，可能在等待程序数据"
+      }
+    ],
+    "wrongFeedback": {
+      "cpu": "CPU 正在等待数据，温度也没有降频。先找出为什么运行数据被频繁换出内存。",
+      "storage": "磁盘繁忙是内存不足后页面文件频繁交换的结果；先处理内存容量。"
+    },
+    "causeChain": {
+      "initial": [
+        "游戏、浏览器和语音程序同时占用内存",
+        "16 GB 内存使用率升到 98%",
+        "系统频繁把暂时不用的数据交换到磁盘",
+        "游戏和处理器等待数据重新载入",
+        "画面掉到 30 FPS，切换窗口卡顿"
+      ],
+      "repaired": [
+        "把运行内存扩展到 32 GB",
+        "常用游戏数据可以留在内存中",
+        "页面文件活动降到低水平",
+        "处理器和显卡连续获得游戏数据",
+        "帧率稳定在 79 FPS"
+      ]
+    },
+    "repair": {
+      "title": "把内存扩展到 32 GB",
+      "detail": "增加可供游戏和后台程序使用的运行内存",
+      "time": "约 2 分钟",
+      "confirmation": "内存容量已扩展，多程序运行时还有足够的工作空间。",
+      "pendingStatus": "内存容量已扩展，等待复测",
+      "repairedStatus": "内存容量充足"
+    },
+    "completionMessage": "找到内存不足这个上游原因。增加内存后，磁盘换页和游戏等待都减少了。",
+    "hint": "磁盘活动很高不一定是硬盘故障。先看内存是否接近用满。"
+  }
+}

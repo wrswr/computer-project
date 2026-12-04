@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-083",
+  "gameCase": {
+    "id": "PC-083",
+    "name": "机箱风道让温度越玩越高",
+    "headline": [
+      "温度逐渐升高",
+      "散热器其实没坏"
+    ],
+    "description": "长时间运行后处理器开始降频。散热器接触正常，检查冷空气能否进入机箱。",
+    "symptom": "游戏开始流畅，十几分钟后帧率持续下降",
+    "targetFps": 75,
+    "seed": 83083,
+    "rootCause": "case",
+    "componentConditions": {
+      "case": "root",
+      "cpu": "complication",
+      "cooling": "normal"
+    },
+    "initialMetrics": {
+      "fps": 43,
+      "cpuUtilization": 72,
+      "cpuTemperature": 94,
+      "cpuThrottle": 31,
+      "gpuUtilization": 81
+    },
+    "repairedMetrics": {
+      "fps": 82,
+      "cpuUtilization": 74,
+      "cpuTemperature": 75,
+      "cpuThrottle": 0,
+      "gpuUtilization": 92
+    },
+    "partReadings": {
+      "case": {
+        "role": "机箱为部件提供安装空间，并组织整机进出风路径",
+        "initial": "前面板进风被遮挡 · 机内积热明显",
+        "pending": "进风口已疏通 · 等待长时间负载复测",
+        "repaired": "前进后出风道恢复 · 热空气顺利排出",
+        "status": {
+          "initial": "进风受阻",
+          "pending": "等待复测",
+          "repaired": "风道正常"
+        },
+        "currentConfiguration": "中塔 Mesh 机箱 · 前面板进风受遮挡",
+        "normalReference": "前部冷空气可进入，热空气有明确排出路径",
+        "causeExplanation": "机箱前部进风被遮挡，冷空气流量不足 → 显卡和处理器的热量持续留在机箱内部 → CPU 温度升至 94°C 后触发保护性降频",
+        "treatmentAdvice": "移开遮挡物并清理滤网，确认风扇形成前进后出的气流"
+      },
+      "cooling": {
+        "role": "把处理器产生的热量传到机箱空气中",
+        "initial": "散热器安装正常 · 鳍片无堵塞",
+        "pending": "散热器状态不变 · 等待复测",
+        "repaired": "散热器正常 · 机箱空气温度下降",
+        "status": {
+          "initial": "运行正常",
+          "pending": "运行正常",
+          "repaired": "运行正常"
+        },
+        "currentConfiguration": "双风扇塔式风冷 · 教学型号",
+        "normalReference": "持续负载温度低于教学阈值，CPU 不降频",
+        "causeExplanation": "当前读数用于和异常部件对照，没有发现与本案相关的故障。",
+        "treatmentAdvice": "不需要更换或维修；保留为本案正常参照。"
+      },
+      "cpu": {
+        "role": "持续执行游戏逻辑并向显卡提交画面任务",
+        "initial": "94°C · 降频 31%",
+        "pending": "机箱风道已调整 · 等待复测",
+        "repaired": "75°C · 未触发降频",
+        "status": {
+          "initial": "受到影响",
+          "pending": "等待复测",
+          "repaired": "性能恢复"
+        },
+        "currentConfiguration": "6 核 12 线程桌面处理器 · 教学型号",
+        "normalReference": "任务队列可在目标时间内完成，且温度与占用不过载",
+        "causeExplanation": "机箱 是本案病根；该部件的异常属于被连带影响的结果。",
+        "treatmentAdvice": "先处理 机箱 全部病根，再复测该部件；不要只治疗并发症。"
+      }
+    },
+    "choices": [
+      {
+        "id": "case",
+        "label": "机箱进风路径受阻",
+        "clue": "热量不断累积，前面板附近没有足够冷空气"
+      },
+      {
+        "id": "cooling",
+        "label": "处理器散热器故障",
+        "clue": "散热器安装与鳍片状态正常"
+      },
+      {
+        "id": "cpu",
+        "label": "处理器性能不足",
+        "clue": "性能下降随机内温度升高而出现"
+      }
+    ],
+    "wrongFeedback": {
+      "cooling": "散热器本身安装正常。它把热量传进机箱后，热空气仍然无法排出。",
+      "cpu": "处理器在温度升高后才降频。检查机箱进风与排风是否形成通路。"
+    },
+    "causeChain": {
+      "initial": [
+        "机箱前部进风被遮挡，冷空气流量不足",
+        "显卡和处理器的热量持续留在机箱内部",
+        "CPU 温度升至 94°C 后触发保护性降频",
+        "即使散热器正常，处理器也无法持续工作",
+        "游戏帧率逐渐降到 43 FPS"
+      ],
+      "repaired": [
+        "疏通前面板进风并确认后部排风方向",
+        "冷空气进入机箱，热空气及时排出",
+        "处理器温度稳定在 75°C 左右",
+        "降频解除，帧率回到稳定水平"
+      ]
+    },
+    "repair": {
+      "title": "恢复机箱进风和排风路径",
+      "detail": "移开遮挡物并清理滤网，确认风扇形成前进后出的气流",
+      "time": "约 2 分钟",
+      "confirmation": "机箱风道已恢复。散热器排出的热量可以离开机箱。",
+      "pendingStatus": "风道已疏通，等待复测",
+      "repairedStatus": "整机气流正常",
+      "workflow": "hardware-bench"
+    },
+    "completionMessage": "散热器正常也不代表整机散热正常。机箱进风不足会让所有部件周围的空气越来越热。",
+    "hint": "散热器读数正常，但机内温度持续上升。沿热空气离开机箱的路径检查。"
+  }
+}

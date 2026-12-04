@@ -1,0 +1,432 @@
+import { useEffect, useRef, useState } from 'react';
+import { getCurrentAccount } from '../storage/cloud-progress';
+
+type RoomPlayer = { side: number; nickname: string; connected: boolean };
+type RoomScenario = {
+  id: string;
+  title: string;
+  clue: string;
+  choices: Array<{ id: string; label: string }>;
+  actionOptions: Array<{ id: string; label: string }>;
+};
+type RoundResult = {
+  roundIndex: number;
+  title: string;
+  rootCause: string;
+  engineerSide: number;
+  auditorSide: number;
+  engineer: { component: string; repairActionId?: string; causeCorrect: boolean; treatmentCorrect: boolean; points: number };
+  auditor: { component: string; causeCorrect: boolean; points: number };
+  audienceVotes: { 1: number; 2: number };
+};
+type RoomState = {
+  roomCode: string;
+  matchId: string;
+  status: 'waiting' | 'running' | 'completed' | 'void' | 'abandoned';
+  role: 'player' | 'spectator';
+  side: number | null;
+  host: boolean;
+  players: RoomPlayer[];
+  spectatorCount: number;
+  rulesVersion: string;
+  totalRounds: number;
+  roundIndex: number;
+  roundDeadlineAt: string | null;
+  scores: { 1: number; 2: number };
+  submitted: { 1: boolean; 2: boolean };
+  currentRole: 'engineer' | 'auditor' | 'spectator';
+  scenario: RoomScenario | null;
+  voteCounts: { 1: number; 2: number };
+  lastRoundResult: RoundResult | null;
+  history: RoundResult[];
+  result: { winnerSide: number | null; reason: string; finalScores: { 1: number; 2: number }; seed: number; rulesVersion: string } | null;
+};
+
+const errorLabels: Record<string, string> = {
+  invalid_json: '消息格式错误。', invalid_message: '这条操作不符合房间规则。',
+  room_not_found: '找不到该房间号。', room_closed: '这间房已结束。',
+  room_full: '房间已经有两名玩家。', match_already_started: '比赛已经开始，可使用观战入口。',
+  already_in_match: '该账号已在另一场未结束的比赛中。', need_second_player: '需要另一名玩家加入后才能开始。',
+  both_players_must_be_online: '两名玩家都需要在线才能开始。',
+  host_only: '只有房主可以启动比赛。', players_only: '这项操作仅限参赛玩家。',
+  spectators_only: '只有观众可以投票。', stale_round: '本轮状态已更新，请按最新线索操作。',
+  action_already_submitted: '你已经提交了本轮答案。', repair_action_required: '维修员需要同时提交根因与处置动作。',
+  auditor_cannot_repair: '审核员本轮只需提交根因判断。', repair_action_not_allowed: '处置动作不在本轮允许范围内。',
+  component_not_allowed: '部件选择不在允许范围内。', vote_already_cast: '你已经投过本轮票。',
+  spectator_limit_reached: '观众席已满。', players_should_rejoin: '参赛玩家应从玩家入口重新加入。',
+  leave_current_room_first: '请先离开当前房间。', join_room_first: '请先创建或加入房间。',
+  not_in_room: '当前没有加入房间。', action_persist_failed: '服务器未能保存本次操作，请重试。',
+  vote_persist_failed: '服务器未能保存这次投票，请重试。',
+};
+
+function readRememberedRoom(): { roomCode: string; role: 'player' | 'spectator' } | null {
+  try {
+    const value = localStorage.getItem('pc-world-multiplayer-room');
+    if (!value) return null;
+    const parsed = JSON.parse(value) as { roomCode?: unknown; role?: unknown };
+    if (typeof parsed.roomCode !== 'string' || !/^[2-9A-HJ-NP-Z]{6}$/i.test(parsed.roomCode)) return null;
+    return { roomCode: parsed.roomCode.toUpperCase(), role: parsed.role === 'spectator' ? 'spectator' : 'player' };
+  } catch {
+    return null;
+  }
+}
+
+function roleLabel(room: RoomState): string {
+  if (room.role === 'spectator') return '观众席';
+  return room.currentRole === 'engineer' ? '维修员 · 提交根因与处置' : '审核员 · 独立判断根因';
+}
+
+function reasonLabel(reason: string): string {
+  const labels: Record<string, string> = {
+    'all-rounds-resolved': '六轮题目全部完成',
+    forfeit: '一名玩家超时或断线，比赛按规则判负',
+    'round-timeout': '双方未在时限内完成本轮，比赛作废',
+    'both-players-disconnected': '双方均断线，比赛作废',
+    'room-expired': '房间等待超时',
+  };
+  return labels[reason] ?? reason;
+}
+
+type MultiplayerRoomProps = { onOpenAccount: () => void };
+
+export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
+  const socketRef = useRef<WebSocket | null>(null);
+  const activeRoomIdRef = useRef('');
+  const activeScenarioIdRef = useRef('');
+  const replayRequestIdRef = useRef('');
+  const [connection, setConnection] = useState<'checking' | 'unauthenticated' | 'connecting' | 'connected' | 'reconnecting' | 'offline'>('checking');
+  const [roomCode, setRoomCode] = useState('');
+  const [room, setRoom] = useState<RoomState | null>(null);
+  const [notice, setNotice] = useState('');
+  const [connectNonce, setConnectNonce] = useState(0);
+  const [selectedComponent, setSelectedComponent] = useState('');
+  const [selectedActionId, setSelectedActionId] = useState('');
+  const [votedRounds, setVotedRounds] = useState<string[]>([]);
+  const [replayData, setReplayData] = useState<Record<string, unknown> | null>(null);
+  const [replayLoading, setReplayLoading] = useState(false);
+  const [replayError, setReplayError] = useState('');
+
+  useEffect(() => {
+    let stopped = false;
+    let retryTimer: number | undefined;
+    let reconnectAttempt = 0;
+    let socket: WebSocket | null = null;
+
+    const connect = async () => {
+      setConnection('checking');
+      try {
+        const account = await getCurrentAccount();
+        if (stopped) return;
+        if (!account) {
+          setConnection('unauthenticated');
+          return;
+        }
+        setConnection(reconnectAttempt === 0 ? 'connecting' : 'reconnecting');
+        const url = new URL('/realtime', window.location.href);
+        url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+        socket = new WebSocket(url);
+        socketRef.current = socket;
+        socket.onopen = () => {
+          reconnectAttempt = 0;
+          setConnection('connected');
+          setNotice('');
+          const remembered = readRememberedRoom();
+          if (remembered) {
+            setRoomCode(remembered.roomCode);
+            socket?.send(JSON.stringify({
+              type: remembered.role === 'spectator' ? 'watch_room' : 'join_room',
+              roomCode: remembered.roomCode,
+            }));
+          }
+        };
+        socket.onmessage = (event) => {
+          let payload: Record<string, unknown>;
+          try {
+            payload = JSON.parse(String(event.data)) as Record<string, unknown>;
+          } catch {
+            setNotice('收到了无法识别的服务器消息。');
+            return;
+          }
+          if (payload.type === 'connected') {
+            setConnection('connected');
+            return;
+          }
+          if (payload.type === 'room_joined' && typeof payload.roomCode === 'string') {
+            const role = payload.role === 'spectator' ? 'spectator' : 'player';
+            localStorage.setItem('pc-world-multiplayer-room', JSON.stringify({ roomCode: payload.roomCode, role }));
+            setRoomCode(payload.roomCode);
+            setNotice(role === 'spectator' ? '已进入观众席。投票不会改变正式结算分数。' : '已进入比赛房间。');
+            return;
+          }
+          if (payload.type === 'room_state' && payload.room && typeof payload.room === 'object') {
+            const nextRoom = payload.room as RoomState;
+            const nextScenarioId = nextRoom.scenario?.id ?? '';
+            if (activeScenarioIdRef.current !== nextScenarioId) {
+              activeScenarioIdRef.current = nextScenarioId;
+              setSelectedComponent('');
+              setSelectedActionId('');
+            }
+            if (activeRoomIdRef.current !== nextRoom.matchId) {
+              activeRoomIdRef.current = nextRoom.matchId;
+              replayRequestIdRef.current = '';
+              setReplayData(null);
+              setReplayError('');
+              setReplayLoading(false);
+            }
+            setRoom(nextRoom);
+            setNotice('');
+            return;
+          }
+          if (payload.type === 'error') {
+            const code = typeof payload.code === 'string' ? payload.code : 'server_error';
+            setNotice(errorLabels[code] ?? '服务端暂时无法处理该操作。');
+            return;
+          }
+          if (payload.type === 'room_left') {
+            localStorage.removeItem('pc-world-multiplayer-room');
+            setRoom(null);
+            setReplayData(null);
+            setNotice('已离开房间。');
+            return;
+          }
+          if (payload.type === 'action_received') setNotice('本轮操作已由服务器收录，等待另一方提交。');
+          if (payload.type === 'vote_received') setNotice('观众投票已记录。');
+          if (payload.type === 'match_started') setNotice('比赛已开始，双方答案会在提交前互相隐藏。');
+        };
+        socket.onerror = () => {
+          if (!stopped) setNotice('连接异常。请检查账号会话与本机 API 服务。');
+        };
+        socket.onclose = () => {
+          socketRef.current = null;
+          if (stopped) return;
+          reconnectAttempt += 1;
+          setConnection('reconnecting');
+          retryTimer = window.setTimeout(connect, Math.min(8_000, 600 * (2 ** Math.min(reconnectAttempt, 4))));
+        };
+      } catch {
+        if (!stopped) {
+          setConnection('offline');
+          setNotice('无法连接账号或实时服务。请确认 API 与数据库容器正在运行。');
+        }
+      }
+    };
+
+    void connect();
+    return () => {
+      stopped = true;
+      if (retryTimer !== undefined) window.clearTimeout(retryTimer);
+      socket?.close(1000, 'mode changed');
+      socketRef.current = null;
+    };
+  }, [connectNonce]);
+
+  const selectedAction = room?.scenario?.actionOptions.some((action) => action.id === selectedActionId)
+    ? selectedActionId
+    : room?.scenario?.actionOptions[0]?.id ?? '';
+  const completedMatchId = room?.status === 'completed' ? room.matchId : '';
+  useEffect(() => {
+    if (!completedMatchId || replayRequestIdRef.current === completedMatchId) return;
+    replayRequestIdRef.current = completedMatchId;
+    let active = true;
+    setReplayData(null);
+    setReplayError('');
+    setReplayLoading(true);
+    fetch('/api/matches/' + encodeURIComponent(completedMatchId) + '/replay', { credentials: 'include' })
+      .then(async (response) => {
+        const payload = await response.json().catch(() => ({})) as Record<string, unknown>;
+        if (!response.ok) throw new Error(typeof payload.error === 'string' ? payload.error : 'replay_unavailable');
+        return payload.replay as Record<string, unknown>;
+      })
+      .then((value) => { if (active) setReplayData(value); })
+      .catch(() => { if (active) setReplayError('服务端回放暂不可读；房间内的逐轮结算仍保留。'); })
+      .finally(() => { if (active) setReplayLoading(false); });
+    return () => { active = false; };
+  }, [completedMatchId]);
+
+  function sendMessage(payload: Record<string, unknown>) {
+    const socket = socketRef.current;
+    if (!socket || socket.readyState !== WebSocket.OPEN) {
+      setNotice('实时连接尚未就绪。');
+      return;
+    }
+    socket.send(JSON.stringify(payload));
+  }
+
+  function requestRoom(type: 'join_room' | 'watch_room') {
+    const normalized = roomCode.trim().toUpperCase();
+    if (!/^[2-9A-HJ-NP-Z]{6}$/.test(normalized)) {
+      setNotice('请输入 6 位房间号（不含容易混淆的字符）。');
+      return;
+    }
+    setRoomCode(normalized);
+    sendMessage({ type, roomCode: normalized });
+  }
+
+  const ownSubmitted = room?.side ? room.submitted[room.side as 1 | 2] : false;
+  const currentVoteKey = room ? room.matchId + ':' + room.roundIndex : '';
+  const alreadyVoted = Boolean(currentVoteKey && votedRounds.includes(currentVoteKey));
+  const connectionLabel: Record<typeof connection, string> = {
+    checking: '检查账号', unauthenticated: '需要登录', connecting: '正在连接',
+    connected: '实时服务在线', reconnecting: '断线重连中', offline: '服务不可用',
+  };
+
+  return (
+    <section className="multiplayer-page" aria-labelledby="multiplayer-title">
+      <header className="multiplayer-heading">
+        <div>
+          <div className="eyebrow"><span className="eyebrow-line" /> SERVER-AUTHORITATIVE MATCH</div>
+          <h1 id="multiplayer-title">真人竞技房间</h1>
+          <p>两位玩家轮流担任维修员与审核员，通过同一组硬件病例竞赛。服务端保存指令、校验答案、结算分数并生成回放。</p>
+        </div>
+        <div className="multiplayer-connect-actions">
+          <span className={'multiplayer-connection multiplayer-connection-' + connection}>{connectionLabel[connection]}</span>
+          {(connection === 'offline' || connection === 'reconnecting') && <button className="secondary-button" onClick={() => setConnectNonce((value) => value + 1)}>立即重连</button>}
+        </div>
+      </header>
+
+      {!room ? (
+        <section className="multiplayer-lobby">
+          <div className="multiplayer-card multiplayer-create-card">
+            <span className="card-kicker">PLAYER ROOM</span>
+            <h2>创建比赛房间</h2>
+            <p>创建后会得到一个六位房间号。把房间号分享给另一位已登录玩家。</p>
+            <button className="primary-button" onClick={() => sendMessage({ type: 'create_room' })} disabled={connection !== 'connected'}>创建房间 <span>→</span></button>
+          </div>
+          <div className="multiplayer-card">
+            <span className="card-kicker">JOIN OR WATCH</span>
+            <h2>加入房间</h2>
+            <label className="multiplayer-room-entry">房间号
+              <input value={roomCode} onChange={(event) => setRoomCode(event.target.value.toUpperCase().replace(/[^2-9A-HJ-NP-Z]/g, '').slice(0, 6))} placeholder="例如 7K4M2Q" maxLength={6} />
+            </label>
+            <div className="multiplayer-entry-actions">
+              <button className="secondary-button" onClick={() => requestRoom('join_room')} disabled={connection !== 'connected'}>作为玩家加入</button>
+              <button className="secondary-button" onClick={() => requestRoom('watch_room')} disabled={connection !== 'connected'}>进入观众席</button>
+            </div>
+          </div>
+          <div className="multiplayer-card multiplayer-rules-card">
+            <span className="card-kicker">MATCH RULES</span>
+            <h2>六轮交替角色</h2>
+            <ul>
+              <li>维修员选病根并提交处置；审核员独立判断同一病根。</li>
+              <li>双方提交前看不到对方答案；服务端揭晓根因并评分。</li>
+              <li>观众每轮投一票，投票只作互动展示，不影响正式赛分。</li>
+              <li>比赛操作和回放写入 PostgreSQL；异常断线有重连期限和判负规则。</li>
+            </ul>
+          </div>
+        </section>
+      ) : (
+        <div className="multiplayer-match-grid">
+          <main className="multiplayer-match-main">
+            <section className="multiplayer-card multiplayer-room-card">
+              <div className="multiplayer-room-top">
+                <div><span className="card-kicker">ROOM CODE</span><strong className="multiplayer-room-code">{room.roomCode}</strong></div>
+                <button className="text-button" onClick={() => sendMessage({ type: 'leave_room' })}>离开房间</button>
+              </div>
+              <div className="multiplayer-players">
+                {[1, 2].map((side) => {
+                  const player = room.players.find((item) => item.side === side);
+                  return <div className="multiplayer-player" key={side}><span>阵营 {side}</span><strong>{player?.nickname ?? '等待玩家加入'}</strong><i className={player?.connected ? 'multiplayer-online' : ''}>{player ? player.connected ? '在线' : '断线重连中' : '空位'}</i></div>;
+                })}
+              </div>
+              <div className="multiplayer-match-meta"><span>{room.spectatorCount} 名观众</span><span>规则 {room.rulesVersion}</span><span>本局 {room.history.length} / {room.totalRounds} 轮</span></div>
+              {room.status === 'waiting' && room.host && (
+                <button className="primary-button multiplayer-start" onClick={() => sendMessage({ type: 'start_match' })} disabled={room.players.length < 2 || room.players.some((player) => !player.connected)}>开始比赛 <span>→</span></button>
+              )}
+              {room.status === 'waiting' && !room.host && <p className="multiplayer-waiting">房主开始后进入首轮。请保持当前页面连接。</p>}
+              {room.status === 'abandoned' && <p className="multiplayer-waiting">房间已过期或被房主关闭。</p>}
+              {room.status === 'void' && <p className="multiplayer-waiting">本局作废：{reasonLabel(room.result?.reason ?? '比赛中断')}。</p>}
+            </section>
+
+            {room.status === 'running' && room.scenario && (
+              <section className="multiplayer-card multiplayer-scenario-card">
+                <div className="multiplayer-round-top"><span className="card-kicker">ROUND {String(room.roundIndex + 1).padStart(2, '0')} / {room.totalRounds}</span><span className="multiplayer-role-badge">{roleLabel(room)}</span></div>
+                <h2>{room.scenario.title}</h2>
+                <div className="multiplayer-clue"><span>共同病例线索</span><p>{room.scenario.clue}</p></div>
+                {room.role === 'player' && !ownSubmitted ? (
+                  <>
+                    <fieldset className="multiplayer-choice-fieldset">
+                      <legend>{room.currentRole === 'engineer' ? '你认为最上游的病根是？' : '独立审核：你认为病根是？'}</legend>
+                      <div className="multiplayer-choice-grid">
+                        {room.scenario.choices.map((choice) => (
+                          <button className={selectedComponent === choice.id ? 'multiplayer-choice multiplayer-choice-active' : 'multiplayer-choice'} key={choice.id} onClick={() => setSelectedComponent(choice.id)}>{choice.label}</button>
+                        ))}
+                      </div>
+                    </fieldset>
+                    {room.currentRole === 'engineer' && (
+                    <label className="multiplayer-action-select">处置动作
+                        <select value={selectedAction} onChange={(event) => setSelectedActionId(event.target.value)}>
+                          {room.scenario.actionOptions.map((action) => <option value={action.id} key={action.id}>{action.label}</option>)}
+                        </select>
+                      </label>
+                    )}
+                    <button className="primary-button multiplayer-submit" onClick={() => sendMessage({
+                      type: 'submit_action',
+                      roundIndex: room.roundIndex,
+                      component: selectedComponent,
+                      ...(room.currentRole === 'engineer' ? { repairActionId: selectedAction } : {}),
+                    })} disabled={!selectedComponent || (room.currentRole === 'engineer' && !selectedAction)}>提交本轮判断 <span>→</span></button>
+                  </>
+                ) : room.role === 'player' ? (
+                  <div className="multiplayer-submitted"><strong>本轮答案已锁定</strong><span>等待另一位玩家提交。服务器不会提前泄露任何一方的选择。</span></div>
+                ) : (
+                  <div className="multiplayer-audience-vote">
+                    <strong>观众投票 · 哪一方本轮表现更好？</strong>
+                    <div><button onClick={() => {
+                      sendMessage({ type: 'audience_vote', roundIndex: room.roundIndex, side: 1 });
+                      setVotedRounds((current) => [...current, currentVoteKey]);
+                    }} disabled={alreadyVoted}>支持阵营 1 · {room.voteCounts[1] ?? 0}</button><button onClick={() => {
+                      sendMessage({ type: 'audience_vote', roundIndex: room.roundIndex, side: 2 });
+                      setVotedRounds((current) => [...current, currentVoteKey]);
+                    }} disabled={alreadyVoted}>支持阵营 2 · {room.voteCounts[2] ?? 0}</button></div>
+                    <small>每个账号每轮一票，投票不改变裁判分数。</small>
+                  </div>
+                )}
+                <div className="multiplayer-scoreboard"><div><span>阵营 1</span><strong>{room.scores[1]}</strong></div><div><span>阵营 2</span><strong>{room.scores[2]}</strong></div></div>
+                <div className="multiplayer-submit-status"><span>阵营 1：{room.submitted[1] ? '已提交' : '等待提交'}</span><span>阵营 2：{room.submitted[2] ? '已提交' : '等待提交'}</span></div>
+              </section>
+            )}
+
+            {room.lastRoundResult && (
+              <section className="multiplayer-card multiplayer-round-result">
+                <span className="card-kicker">LATEST SERVER RULING</span>
+                <h2>上一轮裁决 · 病根是{room.lastRoundResult.rootCause}</h2>
+                <p>维修员阵营 {room.lastRoundResult.engineerSide}：{room.lastRoundResult.engineer.causeCorrect ? '病根正确' : '病根错误'}，{room.lastRoundResult.engineer.treatmentCorrect ? '处置匹配' : '处置未匹配'}，+{room.lastRoundResult.engineer.points} 分。</p>
+                <p>审核员阵营 {room.lastRoundResult.auditorSide}：{room.lastRoundResult.auditor.causeCorrect ? '判断正确' : '判断错误'}，+{room.lastRoundResult.auditor.points} 分。</p>
+              </section>
+            )}
+
+            {room.status === 'completed' && room.result && (
+              <section className="multiplayer-card multiplayer-final-result">
+                <span className="card-kicker">SERVER VERIFIED RESULT</span>
+                <h2>{room.result.winnerSide ? '阵营 ' + room.result.winnerSide + ' 获胜' : '比赛平局'}</h2>
+                <p>{reasonLabel(room.result.reason)} · 正式成绩由服务器规则计算。</p>
+                <div className="multiplayer-scoreboard"><div><span>阵营 1</span><strong>{room.result.finalScores[1]}</strong></div><div><span>阵营 2</span><strong>{room.result.finalScores[2]}</strong></div></div>
+                <div className="multiplayer-replay-status">{replayLoading ? '正在读取服务器回放…' : replayData ? '服务器回放已验证并读取。' : replayError || '逐轮回放保存在服务器比赛记录中。'}</div>
+                {replayData && <pre className="multiplayer-replay-meta">{JSON.stringify({ id: replayData.id, seed: replayData.seed, rules_version: replayData.rules_version, rounds: room.history.length }, null, 2)}</pre>}
+                <button className="secondary-button" onClick={() => sendMessage({ type: 'leave_room' })}>回到房间列表</button>
+              </section>
+            )}
+          </main>
+
+          <aside className="multiplayer-match-side">
+            <section className="multiplayer-card">
+              <span className="card-kicker">MATCH SCORE</span><h2>服务器计分板</h2>
+              <div className="multiplayer-scoreboard"><div><span>阵营 1</span><strong>{room.scores[1]}</strong></div><div><span>阵营 2</span><strong>{room.scores[2]}</strong></div></div>
+              <p className="multiplayer-score-note">维修员：病根 70 分，病根与处置都正确共 100 分。审核员：独立判断正确 100 分。双方角色逐轮交换。</p>
+            </section>
+            <section className="multiplayer-card">
+              <span className="card-kicker">ROUND REPLAY</span><h2>逐轮裁决记录</h2>
+              {room.history.length ? <ol className="multiplayer-history">{room.history.map((item) => <li key={item.roundIndex}><b>R{item.roundIndex + 1}</b><span>{item.title} · 病根 {item.rootCause}</span><small>维修 {item.engineer.points} / 审核 {item.auditor.points}</small></li>)}</ol> : <p className="multiplayer-empty-history">每轮双方提交后，裁判结果会在这里记录。</p>}
+            </section>
+            <section className="multiplayer-card multiplayer-safety-card"><span className="card-kicker">DATA & CONNECTION</span><p>房间只接收登录账号的白名单操作。断线后可用同一账号和房间号重连；超过宽限期会按比赛规则判定。</p></section>
+          </aside>
+        </div>
+      )}
+
+      {connection === 'unauthenticated' && (
+        <div className="multiplayer-auth-gate"><strong>真人比赛需要登录账号</strong><span>登录后服务端才会创建身份、校验操作并保存正式战绩。</span><button className="primary-button" onClick={onOpenAccount}>登录或注册</button><button className="secondary-button" onClick={() => setConnectNonce((value) => value + 1)}>登录后重新连接</button></div>
+      )}
+      {notice && <div className="multiplayer-notice" role="status">{notice}</div>}
+    </section>
+  );
+}

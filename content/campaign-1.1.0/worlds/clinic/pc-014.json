@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-014",
+  "gameCase": {
+    "id": "PC-014",
+    "name": "高端显卡为什么还掉帧？",
+    "headline": [
+      "高端显卡",
+      "为什么还掉帧？"
+    ],
+    "description": "游戏画面不连贯。先找出真正原因，再修复并运行同一项测试。",
+    "symptom": "画面卡顿，风扇很响",
+    "targetFps": 80,
+    "seed": 14027,
+    "rootCause": "cooling",
+    "componentConditions": {
+      "cooling": "root",
+      "cpu": "complication",
+      "gpu": "complication"
+    },
+    "initialMetrics": {
+      "fps": 38,
+      "cpuUtilization": 58,
+      "cpuTemperature": 96,
+      "cpuThrottle": 58,
+      "gpuUtilization": 43
+    },
+    "repairedMetrics": {
+      "fps": 86,
+      "cpuUtilization": 64,
+      "cpuTemperature": 72,
+      "cpuThrottle": 0,
+      "gpuUtilization": 86
+    },
+    "partReadings": {
+      "cooling": {
+        "role": "把处理器产生的热量带离核心区域",
+        "initial": "风道效率 38% · 散热受阻",
+        "pending": "风道已清理 · 等待复测",
+        "repaired": "风道效率 88% · 散热恢复",
+        "status": {
+          "initial": "需要检查",
+          "pending": "等待复测",
+          "repaired": "运行正常"
+        },
+        "currentConfiguration": "双风扇塔式风冷 · 风道效率 38%",
+        "normalReference": "持续负载温度低于教学阈值，CPU 不降频",
+        "causeExplanation": "散热效率不足，热量在机箱内积累 → CPU 温度升到 96°C → 保护机制让 CPU 降频",
+        "treatmentAdvice": "移除进风口与鳍片间的积尘"
+      },
+      "cpu": {
+        "role": "按顺序处理游戏逻辑并向显卡提交画面任务",
+        "initial": "96°C · 降频 58%",
+        "pending": "当前读数保留 · 等待复测",
+        "repaired": "72°C · 未触发降频",
+        "status": {
+          "initial": "受到影响",
+          "pending": "等待复测",
+          "repaired": "性能恢复"
+        },
+        "currentConfiguration": "6 核 12 线程桌面处理器 · 教学型号",
+        "normalReference": "任务队列可在目标时间内完成，且温度与占用不过载",
+        "causeExplanation": "散热系统 是本案病根；该部件的异常属于被连带影响的结果。",
+        "treatmentAdvice": "先处理 散热系统 全部病根，再复测该部件；不要只治疗并发症。"
+      },
+      "gpu": {
+        "role": "并行完成画面计算与渲染",
+        "initial": "利用率 43% · 正在等待任务",
+        "pending": "当前读数保留 · 等待复测",
+        "repaired": "利用率 86% · 任务恢复",
+        "status": {
+          "initial": "受到影响",
+          "pending": "等待复测",
+          "repaired": "运行正常"
+        },
+        "currentConfiguration": "独立显卡 · 8 GB 显存 · 教学型号",
+        "normalReference": "显存工作集不超过容量，渲染队列能按目标帧时间处理",
+        "causeExplanation": "散热系统 是本案病根；该部件的异常属于被连带影响的结果。",
+        "treatmentAdvice": "先处理 散热系统 全部病根，再复测该部件；不要只治疗并发症。"
+      }
+    },
+    "choices": [
+      {
+        "id": "cooling",
+        "label": "散热效率不足",
+        "clue": "热量无法及时排出"
+      },
+      {
+        "id": "cpu",
+        "label": "CPU 性能不足",
+        "clue": "处理器无法及时提交任务"
+      },
+      {
+        "id": "gpu",
+        "label": "显卡性能不足",
+        "clue": "图形计算能力不够"
+      }
+    ],
+    "wrongFeedback": {
+      "cpu": "CPU 正在降频，但它是受影响部件。继续沿热量变化找源头。",
+      "gpu": "GPU 利用率偏低是连带现象。检查是谁让 CPU 无法持续供给任务。"
+    },
+    "causeChain": {
+      "initial": [
+        "散热效率不足，热量在机箱内积累",
+        "CPU 温度升到 96°C",
+        "保护机制让 CPU 降频",
+        "GPU 等待 CPU 提交画面任务",
+        "帧率下降到 38 FPS"
+      ],
+      "repaired": [
+        "风道恢复，散热效率回到正常范围",
+        "CPU 温度稳定在安全区间",
+        "CPU 持续性能恢复",
+        "GPU 获得连续任务，不再等待",
+        "帧率回升到稳定水平"
+      ]
+    },
+    "repair": {
+      "title": "清理散热风道",
+      "detail": "移除进风口与鳍片间的积尘",
+      "time": "约 1 分钟",
+      "confirmation": "风道已清理。冷空气可以通过散热器带走热量。",
+      "pendingStatus": "风道已清理，等待复测",
+      "repairedStatus": "风道正常"
+    },
+    "completionMessage": "沿着证据链找到散热问题，CPU 恢复持续性能，显卡也能正常工作。",
+    "hint": "先比较 CPU 温度与 GPU 利用率。显卡利用率偏低时，原因可能来自上游供给。"
+  }
+}

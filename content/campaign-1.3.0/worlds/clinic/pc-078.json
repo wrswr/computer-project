@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-078",
+  "gameCase": {
+    "id": "PC-078",
+    "name": "换了新处理器后无法启动",
+    "headline": [
+      "换了新处理器",
+      "电脑为什么无法启动？"
+    ],
+    "description": "处理器插槽吻合，但更新后电脑反复重启。对照主板固件和部件状态找出无法通过自检的原因。",
+    "symptom": "风扇转动几秒后重启，显示器没有画面",
+    "targetFps": 60,
+    "seed": 78078,
+    "rootCause": "motherboard",
+    "componentConditions": {
+      "motherboard": "root",
+      "cpu": "complication",
+      "memory": "normal"
+    },
+    "initialMetrics": {
+      "fps": 0,
+      "cpuUtilization": 0,
+      "cpuTemperature": 42,
+      "cpuThrottle": 0,
+      "gpuUtilization": 0,
+      "bootStatus": "POST 未通过"
+    },
+    "repairedMetrics": {
+      "fps": 82,
+      "cpuUtilization": 48,
+      "cpuTemperature": 65,
+      "cpuThrottle": 0,
+      "gpuUtilization": 84,
+      "bootStatus": "POST 通过"
+    },
+    "partReadings": {
+      "motherboard": {
+        "role": "主板连接部件，并通过固件初始化处理器和内存",
+        "initial": "BIOS 版本早于该处理器的支持版本",
+        "pending": "固件已更新 · 等待重新自检",
+        "repaired": "固件识别新处理器 · 自检通过",
+        "status": {
+          "initial": "初始化失败",
+          "pending": "等待复测",
+          "repaired": "运行正常"
+        },
+        "currentConfiguration": "AM5 教学主板 · 当前固件未识别新一代处理器",
+        "normalReference": "CPU、内存与扩展设备通过平台和固件自检",
+        "causeExplanation": "安装了新一代 AM5 处理器，插槽规格匹配 → 主板现有 BIOS 版本不包含这颗处理器的初始化支持 → 处理器无法通过上电自检，电脑进入重启循环",
+        "treatmentAdvice": "核对主板型号与固件支持列表，再按维护流程完成更新"
+      },
+      "cpu": {
+        "role": "执行系统和游戏逻辑",
+        "initial": "AM5 插槽匹配 · 固件未识别",
+        "pending": "处理器未更换 · 等待重新自检",
+        "repaired": "处理器初始化完成",
+        "status": {
+          "initial": "无法初始化",
+          "pending": "等待复测",
+          "repaired": "运行正常"
+        },
+        "currentConfiguration": "6 核 12 线程桌面处理器 · 教学型号",
+        "normalReference": "任务队列可在目标时间内完成，且温度与占用不过载",
+        "causeExplanation": "主板 是本案病根；该部件的异常属于被连带影响的结果。",
+        "treatmentAdvice": "先处理 主板 全部病根，再复测该部件；不要只治疗并发症。"
+      },
+      "memory": {
+        "role": "为系统启动和运行程序提供工作空间",
+        "initial": "内存训练指示灯通过",
+        "pending": "内存状态不变 · 等待自检",
+        "repaired": "内存训练完成",
+        "status": {
+          "initial": "运行正常",
+          "pending": "运行正常",
+          "repaired": "运行正常"
+        },
+        "currentConfiguration": "16 GB DDR5 双通道 · 教学配置",
+        "normalReference": "工作集留有余量，不持续换页或挤占系统资源",
+        "causeExplanation": "当前读数用于和异常部件对照，没有发现与本案相关的故障。",
+        "treatmentAdvice": "不需要更换或维修；保留为本案正常参照。"
+      }
+    },
+    "choices": [
+      {
+        "id": "motherboard",
+        "label": "主板固件不支持新处理器",
+        "clue": "插槽匹配，但更新后仍无法完成硬件自检"
+      },
+      {
+        "id": "cpu",
+        "label": "处理器散热不足",
+        "clue": "启动温度正常，没有过热或降频读数"
+      },
+      {
+        "id": "memory",
+        "label": "内存训练失败",
+        "clue": "内存指示灯已通过，启动循环仍然存在"
+      }
+    ],
+    "wrongFeedback": {
+      "cpu": "处理器温度只有 42°C，问题发生在系统启动前；检查固件是否认识这颗 CPU。",
+      "memory": "内存训练指示灯已经通过。继续看主板初始化处理器时的状态。"
+    },
+    "causeChain": {
+      "initial": [
+        "安装了新一代 AM5 处理器，插槽规格匹配",
+        "主板现有 BIOS 版本不包含这颗处理器的初始化支持",
+        "处理器无法通过上电自检，电脑进入重启循环",
+        "系统没有启动，因此无法进入游戏或生成画面"
+      ],
+      "repaired": [
+        "使用受支持的维护流程更新主板固件",
+        "固件识别处理器并完成内存训练",
+        "电脑通过上电自检并进入系统",
+        "处理器和显卡开始正常处理游戏任务"
+      ]
+    },
+    "repair": {
+      "title": "更新到支持该处理器的主板固件",
+      "detail": "核对主板型号与固件支持列表，再按维护流程完成更新",
+      "time": "约 5 分钟",
+      "confirmation": "主板固件已切换到支持版本，系统可以重新初始化处理器。",
+      "pendingStatus": "固件更新完成，等待启动自检",
+      "repairedStatus": "系统启动正常"
+    },
+    "completionMessage": "CPU 插槽相同不代表固件一定支持。主板固件也要包含处理器的初始化支持。",
+    "hint": "先看 CPU 温度和内存自检状态，再检查主板能否识别新处理器。"
+  }
+}

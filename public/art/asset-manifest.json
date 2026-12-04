@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "assetSetVersion": "art-v1",
+  "maxAssetBytes": 3145728,
+  "maxTotalBytes": 4194304,
+  "assets": [
+    {
+      "id": "art-motherboard-archipelago-dawn",
+      "path": "motherboard-archipelago-dawn.png",
+      "kind": "environment",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2297601,
+      "sha256": "e3766b6bf1483a1ce98434dedd41f18178b880396b84dab1771d786d337b5e0d",
+      "source": "PC WORLD 项目原创场景美术",
+      "license": "PC WORLD 项目资产；项目外再分发需项目所有者批准",
+      "alt": "日出时分的主板群岛，中央岛屿由电路、内存、散热鳍片和风扇构成。",
+      "usedBy": [
+        "src/App.css"
+      ]
+    },
+    {
+      "id": "art-pcw-glitch-leviathan",
+      "path": "pcw-glitch-leviathan.png",
+      "kind": "character",
+      "width": 800,
+      "height": 533,
+      "bytes": 463520,
+      "sha256": "a27ed3d09914a912c09994097b1a658834b76f2d46e361b119bd1a1d1f01d4fa",
+      "source": "PC WORLD 项目原创角色美术",
+      "license": "PC WORLD 项目资产；项目外再分发需项目所有者批准",
+      "alt": "由处理器、风扇和内存构成的青铜色信号巨鳐。",
+      "usedBy": [
+        "src/components/AdventureWorld.tsx",
+        "src/components/TowerDefense.tsx"
+      ]
+    }
+  ]
+}

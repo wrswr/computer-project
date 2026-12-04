@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-021",
+  "gameCase": {
+    "id": "PC-021",
+    "name": "显卡占用 99%，帧率仍很低",
+    "headline": [
+      "显卡占用 99%",
+      "帧率为何仍很低？"
+    ],
+    "description": "CPU 温度正常，但画面帧率上不去。判断渲染队列卡在哪里。",
+    "symptom": "高画质下画面迟滞，显卡风扇满转",
+    "targetFps": 80,
+    "seed": 21021,
+    "rootCause": "gpu",
+    "componentConditions": {
+      "gpu": "root",
+      "cpu": "normal",
+      "cooling": "normal"
+    },
+    "initialMetrics": {
+      "fps": 42,
+      "cpuUtilization": 46,
+      "cpuTemperature": 68,
+      "cpuThrottle": 0,
+      "gpuUtilization": 99
+    },
+    "repairedMetrics": {
+      "fps": 84,
+      "cpuUtilization": 52,
+      "cpuTemperature": 66,
+      "cpuThrottle": 0,
+      "gpuUtilization": 78
+    },
+    "partReadings": {
+      "cooling": {
+        "role": "把处理器产生的热量带离核心区域",
+        "initial": "风道效率 90% · 温度正常",
+        "pending": "风道正常 · 等待复测",
+        "repaired": "风道效率 90% · 温度正常",
+        "status": {
+          "initial": "运行正常",
+          "pending": "运行正常",
+          "repaired": "运行正常"
+        },
+        "currentConfiguration": "双风扇塔式风冷 · 教学型号",
+        "normalReference": "持续负载温度低于教学阈值，CPU 不降频",
+        "causeExplanation": "当前读数用于和异常部件对照，没有发现与本案相关的故障。",
+        "treatmentAdvice": "不需要更换或维修；保留为本案正常参照。"
+      },
+      "cpu": {
+        "role": "按顺序处理游戏逻辑并向显卡提交画面任务",
+        "initial": "68°C · 占用率 46%",
+        "pending": "CPU 有余量 · 等待复测",
+        "repaired": "66°C · 占用率 52%",
+        "status": {
+          "initial": "有性能余量",
+          "pending": "状态待确认",
+          "repaired": "运行正常"
+        },
+        "currentConfiguration": "6 核 12 线程桌面处理器 · 教学型号",
+        "normalReference": "任务队列可在目标时间内完成，且温度与占用不过载",
+        "causeExplanation": "当前读数用于和异常部件对照，没有发现与本案相关的故障。",
+        "treatmentAdvice": "不需要更换或维修；保留为本案正常参照。"
+      },
+      "gpu": {
+        "role": "并行完成画面计算与渲染",
+        "initial": "利用率 99% · 渲染队列已满",
+        "pending": "画质已调整 · 等待复测",
+        "repaired": "利用率 78% · 帧率稳定",
+        "status": {
+          "initial": "持续满载",
+          "pending": "等待复测",
+          "repaired": "负载恢复"
+        },
+        "currentConfiguration": "独立显卡 · 8 GB 显存 · 1080p 高画质负载",
+        "normalReference": "显存工作集不超过容量，渲染队列能按目标帧时间处理",
+        "causeExplanation": "高画质设置压满 GPU 渲染队列 → GPU 利用率持续接近 100% → CPU 温度与占用仍在正常范围",
+        "treatmentAdvice": "降低阴影质量与渲染比例"
+      }
+    },
+    "choices": [
+      {
+        "id": "cooling",
+        "label": "散热系统堵塞",
+        "clue": "处理器温度可能异常升高"
+      },
+      {
+        "id": "cpu",
+        "label": "CPU 供给不足",
+        "clue": "处理器可能无法提交画面任务"
+      },
+      {
+        "id": "gpu",
+        "label": "GPU 渲染负载过高",
+        "clue": "图形计算队列可能被画质设置压满"
+      }
+    ],
+    "wrongFeedback": {
+      "cooling": "CPU 温度只有 68°C，风道没有过热迹象。继续查看 GPU 的持续满载读数。",
+      "cpu": "CPU 占用不到一半，仍有余量。真正排队的是接近 100% 的 GPU。"
+    },
+    "causeChain": {
+      "initial": [
+        "高画质设置压满 GPU 渲染队列",
+        "GPU 利用率持续接近 100%",
+        "CPU 温度与占用仍在正常范围",
+        "每帧渲染时间被拉长",
+        "帧率停在 42 FPS"
+      ],
+      "repaired": [
+        "降低阴影质量与渲染比例",
+        "GPU 渲染负载回到可持续区间",
+        "CPU 与 GPU 的帧队列重新协调",
+        "每帧渲染时间缩短",
+        "帧率稳定在 84 FPS"
+      ]
+    },
+    "repair": {
+      "title": "调整图形画质",
+      "detail": "降低阴影质量与渲染比例",
+      "time": "约 30 秒",
+      "confirmation": "画质设置已调整。GPU 渲染队列现在可以完成每一帧。",
+      "pendingStatus": "画质已调整，等待复测",
+      "repairedStatus": "GPU 负载恢复"
+    },
+    "completionMessage": "找到 GPU 满载的根因，调整画质后帧率恢复稳定。",
+    "hint": "如果 CPU 有余量，而 GPU 长时间接近 100%，瓶颈通常在图形渲染一侧。"
+  }
+}

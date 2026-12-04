@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "worldId": "arena-cpu-supply",
+  "scenario": {
+    "id": "cpu-supply",
+    "title": "CPU 供给跟不上",
+    "symptom": "帧率掉下去时，处理器负载已经顶满，显卡还有空闲。",
+    "rootComponent": "cpu",
+    "rootLabel": "CPU",
+    "expectedSignals": [
+      "cpu-bound"
+    ],
+    "workload": "game-1080p",
+    "setup": {
+      "componentHealth": {
+        "cpu": 40
+      }
+    },
+    "goal": "fps",
+    "debrief": "CPU 供给不足会让 GPU 等待新帧。修复 CPU 后，显卡利用率和帧率会一起恢复。",
+    "practiceSeed": 31014
+  }
+}
