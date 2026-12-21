@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import './ClinicRetestPractice.css';
 import type { ClinicCaseRecord, ClinicRecordedPart } from '../game/clinic-record';
 import type { SimulationMetrics } from '../simulation/engine';
 
@@ -19,6 +21,7 @@ const metricDefinitions: Array<{
   { label: 'CPU 占用', read: (m) => `${formatNumber(m.cpuUtilization)}%` },
   { label: 'CPU 温度', read: (m) => `${formatNumber(m.cpuTemperature)}°C` },
   { label: 'CPU 降频', read: (m) => `${formatNumber(m.cpuThrottle)}%` },
+  { label: '风扇转速', read: (m) => m.fanRpm === undefined ? '—' : `${formatNumber(m.fanRpm)} RPM` },
   { label: '水冷泵转速', read: (m) => m.waterPumpRpm === undefined ? '—' : `${formatNumber(m.waterPumpRpm)} RPM` },
   { label: '冷却液流量', read: (m) => m.coolantFlowPercent === undefined ? '—' : `${formatNumber(m.coolantFlowPercent)}%` },
   { label: '系统 CPU 性能上限', read: (m) => m.osCpuPerformanceLimitPercent === undefined ? '—' : `${formatNumber(m.osCpuPerformanceLimitPercent)}%` },
@@ -57,6 +60,8 @@ const metricDefinitions: Array<{
   { label: 'Wi-Fi 协商速率', read: (m) => m.wifiNegotiatedSpeedMbps === undefined ? '—' : `${formatNumber(m.wifiNegotiatedSpeedMbps)} Mbps` },
   { label: 'M.2 链路带宽上限', read: (m) => m.storageLinkMaxReadMbps === undefined ? '—' : `${formatNumber(m.storageLinkMaxReadMbps)} MB/s` },
   { label: 'SSD 控制器温度', read: (m) => m.storageControllerTemperatureC === undefined ? '—' : `${formatNumber(m.storageControllerTemperatureC)}°C` },
+  { label: '存储介质健康度', read: (m) => m.storageMediaHealthPercent === undefined ? '—' : `${formatNumber(m.storageMediaHealthPercent)}%` },
+  { label: '存储介质重试估计', read: (m) => m.storageMediaRetryPercent === undefined ? '—' : `${formatNumber(m.storageMediaRetryPercent)}%` },
   { label: 'SSD 热降速幅度', read: (m) => m.storageThermalThrottlePercent === undefined ? '—' : `${formatNumber(m.storageThermalThrottlePercent)}%` },
   { label: 'M.2 散热片效率', read: (m) => m.storageHeatsinkEfficiencyPercent === undefined ? '—' : `${formatNumber(m.storageHeatsinkEfficiencyPercent)}%` },
   { label: '热限制吞吐上限', read: (m) => m.storageThermallyLimitedReadMbps === undefined ? '—' : `${formatNumber(m.storageThermallyLimitedReadMbps)} MB/s` },
@@ -80,14 +85,14 @@ const metricDefinitions: Array<{
   { label: '扩展坞刷新率上限', read: (m) => m.displayDockMaxRefreshHz === undefined ? '—' : `${formatNumber(m.displayDockMaxRefreshHz)} Hz` },
   { label: '整机功耗', read: (m) => `${formatNumber(m.systemPowerW)} W` },
   { label: '电源余量', read: (m) => `${formatNumber(m.powerHeadroomW)} W` },
-  { label: '游戏负载估算续航', read: (m) => `${formatNumber(m.batteryRuntimeMinutes ?? 0)} 分钟` },
+  { label: '游戏负载估算续航', read: (m) => m.batteryRuntimeMinutes === undefined ? '—' : `${formatNumber(m.batteryRuntimeMinutes)} 分钟` },
   { label: 'BMS 放电许可能力', read: (m) => m.batteryManagementCapacityPercent === undefined ? '—' : `${formatNumber(m.batteryManagementCapacityPercent)}%` },
-  { label: '适配器可用功率', read: (m) => `${formatNumber(m.adapterAvailablePowerW ?? 0)} W` },
+  { label: '适配器可用功率', read: (m) => m.adapterAvailablePowerW === undefined ? '—' : `${formatNumber(m.adapterAvailablePowerW)} W` },
   { label: 'DC 插孔输入功率', read: (m) => m.dcInputAvailablePowerW === undefined ? '—' : `${formatNumber(m.dcInputAvailablePowerW)} W` },
   { label: 'DC 插孔接触效率', read: (m) => m.dcInputIntegrityPercent === undefined ? '—' : `${formatNumber(m.dcInputIntegrityPercent)}%` },
   { label: 'USB-C PD 线缆额定功率', read: (m) => m.usbPdCableRatedPowerW === undefined ? '—' : `${formatNumber(m.usbPdCableRatedPowerW)} W` },
   { label: 'USB-C PD 协商功率', read: (m) => m.usbPdNegotiatedPowerW === undefined ? '—' : `${formatNumber(m.usbPdNegotiatedPowerW)} W` },
-  { label: '笔记本供电比例', read: (m) => `${formatNumber((m.portablePowerRatio ?? 1) * 100)}%` },
+  { label: '笔记本供电比例', read: (m) => m.portablePowerRatio === undefined ? '—' : `${formatNumber(m.portablePowerRatio * 100)}%` },
   { label: '稳定度', read: (m) => `${formatNumber(m.stabilityScore)} / 100` },
   { label: '启动状态', read: (m) => m.bootStatus },
   { label: '写入状态', read: (m) => m.writeFailure ? '写入失败' : '写入正常' },
@@ -113,6 +118,55 @@ function formatCompletedAt(timestamp: number) {
   return new Intl.DateTimeFormat('zh-CN', {
     year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
   }).format(timestamp);
+}
+
+// Only direct observations of the named subsystem qualify. An empty list means
+// the current report has no sufficiently specific metric for that component.
+const retestMetricPrefixes: Record<ClinicRecordedPart['id'], string[]> = {
+  cpu: ['CPU 占用', 'CPU 降频'], cooling: ['CPU 温度', 'CPU 降频'], fan: ['风扇转速'],
+  waterPump: ['水冷泵转速', '冷却液流量'], heatPipe: ['热管传热效率'],
+  radiatorFins: ['散热鳍片换热效率'], dustFilter: ['机箱进风量'], case: ['机箱进风量'],
+  memory: ['内存占用', '系统提交需求', '提交上限占用'], dimmChannel: ['内存通道数', '内存带宽'],
+  storage: ['存储介质健康度', '存储介质重试估计', '存储活动', '系统盘剩余'], storageLink: ['M.2 链路带宽上限'],
+  storageHeatsink: ['M.2 散热片效率', 'SSD 控制器温度', 'SSD 热降速幅度'], sataCable: ['SATA 数据链路上限', 'SATA DMA 传输'],
+  gpu: ['GPU 渲染帧率', 'GPU 占用'], gpuVrm: ['GPU VRM 温度', 'GPU VRM 供电保护限幅'],
+  gpuMemory: ['GPU 显存温度', 'GPU 显存重试', '显存溢出'], gpuPcieSlot: ['GPU PCIe 训练模式', 'GPU PCIe 链路带宽'],
+  gpuPowerCable: ['GPU 供电插头接触完整度'], cpuPowerCable: ['CPU EPS 插头接触完整度'],
+  atxPowerCable: ['ATX 24-pin 主供电连接状态'],
+  network: ['网络延迟', '网络丢包'], networkCable: ['网线协商速率', '网线误码估计'],
+  networkDriver: ['网卡驱动有效吞吐'], wifiAntenna: ['Wi-Fi 信号强度', 'Wi-Fi 协商速率'],
+  usbCable: ['USB 外置存储链路上限'], usbPdCable: ['USB-C PD 线缆额定功率', 'USB-C PD 协商功率'],
+  usbPdController: ['USB-C PD 协商功率'], dcJack: ['DC 插孔接触效率', 'DC 插孔输入功率'],
+  operatingSystem: ['系统 CPU 性能上限', '提交上限占用', '游戏存档目录写入权限'],
+  driver: ['平台驱动 CPU 策略上限', '存储驱动吞吐上限', 'SATA DMA 传输'],
+  firmware: ['启动状态', '断电设置保持'], motherboard: ['启动状态', 'VRM 温度', 'CPU 供电限制'],
+  cmosBattery: ['CMOS 备用电池', '断电设置保持'], psu: ['电源余量'],
+  battery: ['游戏负载估算续航'], batteryManagement: ['BMS 放电许可能力'], adapter: ['适配器可用功率'],
+  display: ['屏幕输出刷新率'], displayCable: ['视频线刷新率上限'],
+  displayPanelCable: [], displayDock: ['扩展坞刷新率上限'],
+};
+
+function RetestEvidencePractice({ record }: { record: ClinicCaseRecord }) {
+  const [choice, setChoice] = useState<string | null>(null);
+  const readings = metricDefinitions.map(({ label, read }) => ({ label, before: read(record.metrics.before), after: read(record.metrics.after) }))
+    .filter(row => row.before !== '—' && row.after !== '—');
+  const prefixes = record.parts.filter(part => part.condition === 'root').flatMap(part => retestMetricPrefixes[part.id] ?? []);
+  const changed = prefixes.flatMap(prefix => readings.filter(row => row.label.startsWith(prefix)))
+    .find(row => row.before !== row.after);
+  const stable = readings.find(row => row.before === row.after);
+  if (!changed || !stable) return null;
+  const relatedPart = record.parts.find(part => part.condition === 'root' && retestMetricPrefixes[part.id].some(prefix => changed.label.startsWith(prefix)));
+  const options = record.seed % 2 === 0 ? [changed, stable] : [stable, changed];
+  const correct = choice === changed.label;
+  return <details className="clinic-retest-practice">
+    <summary>复测挑战 · 找出发生变化的读数</summary>
+    <p>同一工况下，哪项读数发生了变化？箭头左侧是修复前，右侧是复测后。稳定读数用于对照，是否正常仍需结合病例解释。</p>
+    <div role="group" aria-label="选择变化的复测指标">{options.map(row => <button type="button" key={row.label} aria-pressed={choice === row.label} onClick={() => setChoice(row.label)}>
+      <strong>{row.label}</strong><span>{row.before} → {row.after}</span>
+    </button>)}</div>
+    {choice && <p role="status">{correct ? `✓ ${changed.label}由 ${changed.before} 变为 ${changed.after}。${stable.label}保持 ${stable.after}，可作稳定读数对照。${relatedPart ? `${componentNames[relatedPart.id]}的病例解释：${relatedPart.explanation}。` : ''}读数变化需结合处置记录判断。` : `${stable.label}前后均为 ${stable.after}。再比较另一项的修复前后读数。`}</p>}
+    {correct && <button type="button" onClick={() => setChoice(null)}>重新观察</button>}
+  </details>;
 }
 
 export function ClinicCaseRecordView({
@@ -156,6 +210,7 @@ export function ClinicCaseRecordView({
         {record.repair.installedPart && <small>已更换：{record.repair.installedPart.name} · {record.repair.installedPart.summary}</small>}
       </div>
       <p className="clinic-record-outcome">{record.completionMessage}</p>
+      {!compact && <RetestEvidencePractice key={record.id} record={record} />}
       {onReplay && record.contentVersion && (
         <div className="clinic-record-replay-action">
           <button type="button" className="secondary-button" disabled={replayDisabled || replaying} onClick={() => onReplay(record)}>

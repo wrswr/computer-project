@@ -1,0 +1,6 @@
+.clinic-retest-practice { padding: 12px; border: 1px solid #41675e; border-radius: 9px; color: #c8ded2; background: #17312f; }
+.clinic-retest-practice summary { min-height: 44px; align-content: center; cursor: pointer; font-weight: 700; }
+.clinic-retest-practice > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.clinic-retest-practice button { display: grid; gap: 4px; min-height: 44px; padding: 8px 12px; border: 1px solid #52766b; border-radius: 6px; color: #dbe9df; background: #213c38; cursor: pointer; }
+.clinic-retest-practice button[aria-pressed="true"] { border-color: #91e2bc; }
+.clinic-retest-practice p { line-height: 1.6; }
