@@ -32,6 +32,7 @@ import { resolveBuildMemoryBandwidth } from '../simulation/build-memory-bandwidt
 import { ApiError, submitBuildLeaderboardResult } from '../storage/cloud-progress';
 import { playGameSfx } from '../audio/game-sfx';
 import { BuildHardwareComparison } from './BuildHardwareComparison';
+import { BuildConflictWorkbench } from './BuildConflictWorkbench';
 import { BuildGraphicsPrediction } from './BuildGraphicsPrediction';
 import { BuildPlatformPrediction } from './BuildPlatformPrediction';
 import { AudioWorkstationPractice } from './AudioWorkstationPractice';
@@ -694,6 +695,9 @@ export function BuilderChallenge({
             ))}
           </div>
         )}
+
+        <BuildConflictWorkbench key={challenge.id} selection={draftSelection} challenge={challenge}
+          report={report} linkedParts={linkedConflictParts} onApply={choosePart} />
 
         {isStorageTopologyChallenge && (
           <details className="build-reference-note">
