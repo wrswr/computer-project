@@ -391,6 +391,7 @@ export function RealAssemblyWorkshop({ onClose, renderModel }: RealAssemblyWorks
   const [reducedMotion, setReducedMotion] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [viewRequest, setViewRequest] = useState<{ view: WorkshopView; revision: number }>({ view: 'perspective', revision: 0 });
   const [focusRequest, setFocusRequest] = useState<{ part: RealPcPartId | null; revision: number }>({ part: null, revision: 0 });
+  const [showFocusedGuidance, setShowFocusedGuidance] = useState(false);
   const requestView = (view: WorkshopView) => {
     setFocusRequest({ part: null, revision: 0 });
     setViewRequest((current) => ({ view, revision: current.revision + 1 }));
@@ -631,7 +632,16 @@ export function RealAssemblyWorkshop({ onClose, renderModel }: RealAssemblyWorks
               disabled={!selected || !modelReady} onClick={() => setFocusRequest((current) => ({ part: selected, revision: current.revision + 1 }))}>
               聚焦选中件
             </button>
-            <div className="real-assembly-scene-hint">拖动旋转 · 滚轮缩放 · 点选机箱或托盘零件</div>
+            <button className="real-assembly-scene-hint-toggle" type="button" aria-expanded={showFocusedGuidance}
+              onClick={() => setShowFocusedGuidance((visible) => !visible)}>
+              {showFocusedGuidance ? '隐藏操作提示' : '操作提示'}
+            </button>
+            {showFocusedGuidance && <div className="real-assembly-scene-hint" role="status">
+              {selected && guidance ? <>
+                <strong>{guidance.interfaceLabel} · {activePart === selected ? (workshop.playing ? '移动中' : '暂停') : selectedProgress >= 0.999 ? '已安装' : '在托盘'}</strong>
+                <span>{guidance[direction]}</span>
+              </> : '鼠标拖动旋转 · 滚轮缩放 · 点击零件选择'}
+            </div>}
             <button className="real-assembly-view-reset" type="button" data-action="reset-view" onClick={() => requestView('perspective')}>重置视角</button>
           </div>
 

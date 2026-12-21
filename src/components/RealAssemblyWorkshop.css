@@ -145,10 +145,35 @@
 
 .real-assembly-scene-hint {
   left: 16px;
-  display: flex;
-  align-items: center;
+  bottom: 70px;
+  max-width: min(320px, calc(100% - 170px));
+  padding: 8px 12px;
+  display: grid;
+  gap: 4px;
+  line-height: 1.5;
+  pointer-events: none;
   border: 1px solid rgba(91, 166, 163, 0.2);
   border-radius: 9px;
+}
+
+.real-assembly-scene-hint-toggle {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  z-index: 2;
+  min-height: 44px;
+  padding: 0 12px;
+  color: #d1e5e1;
+  background: rgba(5, 15, 22, 0.84);
+  border: 1px solid rgba(91, 166, 163, 0.34);
+  border-radius: 9px;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+
+.real-assembly-scene-hint-toggle:focus-visible {
+  outline: 2px solid #ffe08a;
+  outline-offset: 2px;
 }
 
 .real-assembly-view-reset {
