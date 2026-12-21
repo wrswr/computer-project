@@ -1,0 +1,7 @@
+.clinic-software-practice { padding: 12px; border: 1px solid #41675e; border-radius: 9px; color: #c8ded2; background: #17312f; }
+.clinic-software-practice summary { min-height: 44px; align-content: center; cursor: pointer; font-weight: 700; }
+.clinic-software-practice ol { display: flex; flex-wrap: wrap; gap: 8px 24px; padding-left: 20px; }
+.clinic-software-practice [aria-current="step"] { color: #a8ebcf; font-weight: 700; }
+.clinic-software-options { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.clinic-software-practice button { min-height: 44px; padding: 8px 12px; border: 1px solid #52766b; border-radius: 6px; color: #dbe9df; background: #213c38; cursor: pointer; }
+.clinic-software-practice p { line-height: 1.6; }

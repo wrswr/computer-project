@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import './ClinicRetestPractice.css';
+import { ClinicSoftwareRecoveryPractice } from './ClinicSoftwareRecoveryPractice';
 import type { ClinicCaseRecord, ClinicRecordedPart } from '../game/clinic-record';
 import type { SimulationMetrics } from '../simulation/engine';
 
@@ -211,6 +212,7 @@ export function ClinicCaseRecordView({
       </div>
       <p className="clinic-record-outcome">{record.completionMessage}</p>
       {!compact && <RetestEvidencePractice key={record.id} record={record} />}
+      {!compact && <ClinicSoftwareRecoveryPractice key={`software-${record.id}`} record={record} />}
       {onReplay && record.contentVersion && (
         <div className="clinic-record-replay-action">
           <button type="button" className="secondary-button" disabled={replayDisabled || replaying} onClick={() => onReplay(record)}>
