@@ -25,6 +25,7 @@ import { adventureDispatch, chapterForWorld } from '../game/adventure-story';
 import { playGameSfx } from '../audio/game-sfx';
 import { AdventureCausalReview } from './AdventureCausalReview';
 import { AdventureRouteBudget } from './AdventureRouteBudget';
+import { AdventureChapterVictory } from './AdventureChapterVictory';
 import './AdventureCombatDesktop.css';
 import './AdventureSettlement.css';
 import './AdventureFirstRunGuide.css';
@@ -1093,6 +1094,10 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
   const nextMission = missions[selectedMissionIndex + 1];
   const isCampaignFinale = repairComplete && !nextMission && missions.every((item) => completedMissionIds.includes(item.world) || item.world === selectedWorld);
   const currentChapter = chapterForWorld(selectedWorld);
+  const victoryNextWorld = nextMission && unlockedWorlds.includes(nextMission.world) ? nextMission.world : null;
+  const victoryTitles = Object.fromEntries(missions
+    .filter((item) => completedMissionIds.includes(item.world) || item.world === victoryNextWorld)
+    .map((item) => [item.world, missionTitleFor(item)]));
   const campaignRadioLine = missionFailed
     ? '小麦：失守情报已回传。把这次的扫描记录带上，换一条行动路线再来。'
     : repairComplete
@@ -1316,6 +1321,10 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
                     {rankedVerified && <div className="adventure-ranked-confirmed" role="status">{rankedStatus}</div>}
                     {savedReplay && <button type="button" className="adventure-replay-trigger" onClick={() => { setReplayTick(savedReplay.initialState.tick); setReplayOpen(true); setReplayPlaying(false); }}>回放最佳成绩 <span>▶</span></button>}
                   </div>}
+                  {!rankedRunId && finalScore !== null && completedMissionIds.includes(selectedWorld) && <AdventureChapterVictory
+                    chapter={currentChapter} completed={completedMissionIds} selected={selectedWorld}
+                    nextWorld={victoryNextWorld} titles={victoryTitles} onVisit={(world) => { pendingBriefingFocus.current = true; selectWorld(world); }}
+                  />}
                   {!rankedRunId && <section className="adventure-score-recovery" aria-label="下局追分建议">
                     <div><span>下局追分</span><strong>{scoreRecovery.options.length ? '同工况战术调整' : '已达满分'}</strong></div>
                     {scoreRecovery.options.length ? <ul>{scoreRecovery.options.map((option) => <li key={option.id}>

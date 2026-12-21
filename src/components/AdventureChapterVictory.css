@@ -1,0 +1,28 @@
+.app-shell-adventure .adventure-chapter-victory {
+  display: grid;
+  gap: 9px;
+  margin: 10px 0;
+  padding: 12px;
+  border: 1px solid rgba(111, 222, 191, .4);
+  border-radius: 12px;
+  color: #dbece3;
+  background: linear-gradient(120deg, rgba(22, 64, 61, .92), rgba(13, 32, 42, .94));
+}
+.adventure-chapter-victory-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.adventure-chapter-victory-heading > div { display: grid; gap: 3px; }
+.adventure-chapter-victory-heading span, .adventure-chapter-next > span { font-size: 11px; color: #9ccbc0; }
+.adventure-chapter-victory-heading strong { font-size: 17px; color: #f5edce; }
+.adventure-chapter-victory-heading > b { color: #a7e6c6; font-variant-numeric: tabular-nums; }
+.adventure-chapter-beacons { display: flex; align-items: center; gap: 0; }
+.adventure-chapter-beacons span { position: relative; display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid #47625e; border-radius: 50%; background: #152a30; color: #90a9a4; font-size: 11px; }
+.adventure-chapter-beacons span + span { margin-left: 18px; }
+.adventure-chapter-beacons span + span::before { content: ''; position: absolute; right: 100%; width: 19px; height: 2px; background: #47625e; }
+.adventure-chapter-beacons .is-restored { color: #12382b; background: #8de5b9; border-color: #baf5d0; box-shadow: 0 0 12px rgba(111, 222, 168, .38); }
+.adventure-chapter-beacons .is-restored::before { background: #79cda9; }
+.adventure-chapter-victory-radio, .adventure-chapter-next p { margin: 0; font-size: 13px; line-height: 1.55; }
+.adventure-chapter-victory-radio b { color: #ffce8b; }
+.adventure-chapter-next { display: grid; gap: 3px; padding: 8px 10px; border-left: 2px solid #e8a75e; background: rgba(6, 22, 29, .44); }
+.adventure-chapter-revisits summary { cursor: pointer; color: #a9ddd1; font-size: 12px; }
+.adventure-chapter-revisits > div { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 7px; }
+.adventure-chapter-revisits button { min-height: 44px; padding: 6px 10px; border: 1px solid #4d8274; border-radius: 8px; color: #d7ebdf; background: #183934; cursor: pointer; }
+.adventure-chapter-revisits button:focus-visible, .adventure-chapter-revisits summary:focus-visible { outline: 2px solid #ffd08a; outline-offset: 2px; }

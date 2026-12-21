@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { GameCanvas as Canvas } from './GameCanvas';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { Box3, BoxGeometry, CanvasTexture, CatmullRomCurve3, EdgesGeometry, SRGBColorSpace, Vector3, type Group, type LineSegments, type Mesh, type MeshStandardMaterial } from 'three';
+import { CanvasTexture, CatmullRomCurve3, SRGBColorSpace, Vector3, type Group, type Mesh, type MeshStandardMaterial } from 'three';
 import type { BuildComponentCategory, GpuPart } from '../content/hardware';
 import { BuildPartTrial, type BuildPartTrialResult } from '../components/BuildPartTrial';
 import { BuildCoolingPowerCloseup } from '../components/BuildCoolingPowerCloseup';
@@ -12,6 +12,7 @@ import { BuildGpuPowerInspection } from '../components/BuildGpuPowerInspection';
 import { RenderQualityMonitor } from './RenderQualityMonitor';
 import { useRenderProfile } from './render-quality';
 import { StudioEnvironment } from './StudioEnvironment';
+import { AssemblyPartMarker } from './AssemblyPartMarker';
 
 const RealAssemblyWorkshop = lazy(() => import('../components/RealAssemblyWorkshop').then((module) => ({ default: module.RealAssemblyWorkshop })));
 const NotebookRepairWorkshop = lazy(() => import('../components/NotebookRepairWorkshop').then((module) => ({ default: module.NotebookRepairWorkshop })));
@@ -431,51 +432,6 @@ function StorageInspection({ parts, focusedPartId, onFocusPart }: Pick<BuilderAs
 
 const realPreviewParts = new Set<BuildComponentCategory>(['case', 'motherboard', 'cpu', 'memory', 'storage', 'cooler', 'psu', 'gpu', 'powerCabling']);
 
-function RealPcSelectionFrame({ root, selected, issue }: { root: React.RefObject<Group | null>; selected: BuildComponentCategory | null; issue: boolean }) {
-  const frame = useRef<LineSegments>(null);
-  const dirty = useRef(true);
-  const bounds = useMemo(() => new Box3(), []);
-  const center = useMemo(() => new Vector3(), []);
-  const size = useMemo(() => new Vector3(), []);
-  const geometry = useMemo(() => {
-    const box = new BoxGeometry(1, 1, 1);
-    const edges = new EdgesGeometry(box);
-    box.dispose();
-    return edges;
-  }, []);
-  const invalidate = useThree((state) => state.invalidate);
-  useEffect(() => () => geometry.dispose(), [geometry]);
-  useEffect(() => {
-    dirty.current = true;
-    invalidate();
-  }, [selected, invalidate]);
-  useFrame(() => {
-    if (!dirty.current || !frame.current || !root.current) return;
-    dirty.current = false;
-    const object = selected && realPreviewParts.has(selected)
-      ? root.current.getObjectByName(selected === 'case' ? 'case' : `assembly-part-${selected}`)
-      : undefined;
-    frame.current.visible = Boolean(object);
-    if (!object) return;
-    root.current.updateWorldMatrix(true, true);
-    if (selected === 'powerCabling') {
-      // The morph envelope includes the full extraction path. Highlight the installed wires instead.
-      frame.current.visible = false;
-      return;
-    }
-    bounds.setFromObject(object);
-    if (bounds.isEmpty()) { frame.current.visible = false; return; }
-    bounds.getCenter(center);
-    root.current.worldToLocal(center);
-    bounds.getSize(size).addScalar(0.035);
-    frame.current.position.copy(center);
-    frame.current.scale.copy(size);
-  });
-  return <lineSegments ref={frame} geometry={geometry} visible={false} raycast={() => undefined}>
-    <lineBasicMaterial color={issue ? '#ff886d' : '#70f4cf'} transparent opacity={0.78} depthWrite={false} />
-  </lineSegments>;
-}
-
 function HarnessLight({ root, warning }: { root: React.RefObject<Group | null>; warning: boolean }) {
   const canvas = useThree(state => state.gl.domElement);
   const invalidate = useThree(state => state.invalidate);
@@ -508,7 +464,7 @@ function RealPcPreviewModel({ progress, selected, issue, rear, cableIssue, onPic
     {progress.cpu >= 1 && <RealPcLocator category="cpu" label="CPU" anchor={[-0.62, 0.54, 0.1]} badgeOffset={[0.4, 0.28, 0]} selected={selected === 'cpu'} issue={issue && selected === 'cpu'} onPick={onPick} />}
     {progress.storage >= 1 && <RealPcLocator category="storage" label="M.2" anchor={[-0.53, 0.07, 0.12]} badgeOffset={[0.8, 0.23, 0]} selected={selected === 'storage'} issue={issue && selected === 'storage'} onPick={onPick} />}
     {(rear || selected === 'powerCabling') && <HarnessLight root={root} warning={cableIssue} />}
-    <RealPcSelectionFrame root={root} selected={selected} issue={issue} />
+    <AssemblyPartMarker partId={selected} conflict={issue} />
   </group>;
 }
 
@@ -723,7 +679,9 @@ export function BuilderAssemblyPreview({ laptop, parts, missionTitle, missionBri
         <Canvas key={profile.resolved} frameloop={realAssemblyOpen ? 'never' : realView ? 'demand' : 'always'} shadows={profile.shadows ? 'percentage' : false} orthographic camera={{ position: [4.6, 3.55, 6.5], zoom: 66, near: 0.1, far: 100 }} dpr={[1, profile.pixelRatioCap]} gl={{ antialias: profile.antialias, alpha: false, powerPreference: profile.resolved === 'performance' ? 'low-power' : 'high-performance' }}>
           <AssemblyScene laptop={laptop} parts={parts} passed={passed} submitted={submitted} focusedPartId={focusedPartId} onFocusPart={focusPart} inspectingStorage={inspectingStorage} realView={realView} rear={rear} panelOpen={panelOpen} closeupPart={realView && !rear ? closeupPart : null} onTogglePanel={() => { setCloseupPart(null); togglePanel(); }} />
         </Canvas>
-      <div className="assembly-stage-caption"><span>{inspectingStorage ? '左侧 · M.2 固态硬盘' : `安装槽位 ${installedCount}/${parts.length}`}</span><span>{inspectingStorage ? '右侧 · M.2 散热片' : realView && rear ? '已打开背板 · 点选亮起的线束检查接头' : realView ? 'ATX 通用模型 · 拖拽旋转 · 滚轮缩放 · 点选部件' : '点选 3D 部件或下方槽位定位配置'}</span></div>
+      <div className="assembly-stage-caption"><span>{inspectingStorage ? '左侧 · M.2 固态硬盘' : `安装槽位 ${installedCount}/${parts.length}`}</span><span>{inspectingStorage ? '右侧 · M.2 散热片' : realView && focusedPart
+        ? `${focusedPart.label} · ${focusedPart.issue ? '冲突 · 查看选件提示' : focusedPart.name ? '已就位' : '未选型 · 等待装入'}${focusedPart.id === 'powerCabling' ? ' · 查看背线' : ''}`
+        : realView && rear ? '已打开背板 · 点选亮起的线束检查接头' : realView ? 'ATX 通用模型 · 拖拽旋转 · 滚轮缩放 · 点选部件' : '点选 3D 部件或下方槽位定位配置'}</span></div>
         <aside className={`assembly-mission-overlay ${missionGap ? 'assembly-mission-overlay-issue' : ''}`} aria-label="本局任务目标">
           <span>MISSION / BUILD OBJECTIVE</span>
           <strong>{missionTitle}</strong>

@@ -4,6 +4,7 @@ import { GameCanvas as Canvas } from '../scene/GameCanvas';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { StudioEnvironment } from '../scene/StudioEnvironment';
+import { AssemblyPartMarker } from '../scene/AssemblyPartMarker';
 import { RenderQualityMonitor } from '../scene/RenderQualityMonitor';
 import { useRenderProfile } from '../scene/render-quality';
 import { Box3, NeutralToneMapping, PerspectiveCamera, Vector3, type Mesh } from 'three';
@@ -569,6 +570,7 @@ export function RealAssemblyWorkshop({ onClose, renderModel }: RealAssemblyWorks
                   {renderModel(modelProps)}
                   <ModelReadyObserver onReady={markModelReady} />
                 </RealPcAssetBoundary>
+                <AssemblyPartMarker partId={selected} conflict={Boolean(manualBlocker && !activePart)} moving={activePart === selected} />
               </group>
             </Canvas>
             {!modelReady && <div className="real-assembly-model-loading" role="status">正在装入完整 ATX 机箱模型…</div>}
@@ -577,6 +579,14 @@ export function RealAssemblyWorkshop({ onClose, renderModel }: RealAssemblyWorks
               <button type="button" data-view-preset="rear" onClick={() => requestView('rear')}>后端</button>
               <button type="button" data-view-preset="cables" onClick={() => requestView('cables')}>背线侧</button>
             </div>
+            {selected && guidance && <div className={`real-assembly-scene-state${manualBlocker && !activePart ? ' is-blocked' : ''}`} role="status" aria-live="polite" aria-atomic="true">
+              <strong>{getRealPcPartLabel(selected)} · {activePart === selected
+                ? `${workshop.playing ? '正在' : '暂停'}${direction === 'install' ? '装入' : '拆出'}`
+                : selectedProgress >= 0.999 ? '已安装' : selectedProgress <= 0.001 ? '在托盘' : '移动中'}</strong>
+              <span>{manualBlocker && !activePart ? manualBlocker : selected === 'powerCabling'
+                ? '沿背线侧查看供电线束。'
+                : activePart === selected ? '角标跟随零件移动。' : `${guidance.interfaceLabel} · 角标标示选中位置。`}</span>
+            </div>}
             <button className="real-assembly-focus-selected" type="button" data-action="focus-selected"
               disabled={!selected || !modelReady} onClick={() => setFocusRequest((current) => ({ part: selected, revision: current.revision + 1 }))}>
               聚焦选中件

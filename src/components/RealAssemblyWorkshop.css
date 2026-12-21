@@ -176,6 +176,28 @@
   outline-offset: 2px;
 }
 
+.real-assembly-scene-state {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+  display: grid;
+  gap: 3px;
+  max-width: min(245px, 38%);
+  padding: 8px 11px;
+  color: #d7e9e5;
+  background: rgba(9, 21, 28, 0.9);
+  border: 1px solid #477e74;
+  border-radius: 9px;
+  pointer-events: none;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.real-assembly-scene-state strong { color: #a4f4d9; }
+.real-assembly-scene-state.is-blocked { border-color: #c87561; }
+.real-assembly-scene-state.is-blocked strong { color: #ffae94; }
+
 .real-assembly-view-reset {
   right: 16px;
 }
