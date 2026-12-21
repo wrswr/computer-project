@@ -1,0 +1,138 @@
+{
+  "version": "4.2-resilient",
+  "assetBase": "/models/real-pc-v42-staging",
+  "source": "refined + harness-balanced; local-repair excluded",
+  "resources": [
+    {
+      "id": "motherboard",
+      "source": "docs/evidence/atx-v42-refined/assets/motherboard.glb",
+      "destination": "public/models/real-pc-v42-staging/motherboard.glb",
+      "bytes": 2549084,
+      "sha256": "73403c5b669731e75dec4089c7079bfce79bbd583626b2ffd7275ae32674c9bb",
+      "triangles": 53428,
+      "morphTargets": 0
+    },
+    {
+      "id": "cpu",
+      "source": "docs/evidence/atx-v42-refined/assets/cpu.glb",
+      "destination": "public/models/real-pc-v42-staging/cpu.glb",
+      "bytes": 253672,
+      "sha256": "ec2d43c9789db14c657535cf775f8dbbec3a51b7a4cbfe79dabc89053956766f",
+      "triangles": 4644,
+      "morphTargets": 0
+    },
+    {
+      "id": "memory",
+      "source": "docs/evidence/atx-v42-refined/assets/memory.glb",
+      "destination": "public/models/real-pc-v42-staging/memory.glb",
+      "bytes": 423476,
+      "sha256": "219694c1d6d44d9c5cf6c97f3f07023d4573b5cf182bf80c906102499c95bf10",
+      "triangles": 7760,
+      "morphTargets": 0
+    },
+    {
+      "id": "storage",
+      "source": "docs/evidence/atx-v42-refined/assets/storage.glb",
+      "destination": "public/models/real-pc-v42-staging/storage.glb",
+      "bytes": 56340,
+      "sha256": "c406c079d973cb56b66462104d10028c6c0d39bc7a69fc87081ae4a03d789a24",
+      "triangles": 1012,
+      "morphTargets": 0
+    },
+    {
+      "id": "cooler",
+      "source": "docs/evidence/atx-v42-refined/assets/cooler.glb",
+      "destination": "public/models/real-pc-v42-staging/cooler.glb",
+      "bytes": 295088,
+      "sha256": "cd5d850074b7356b377f2ffc89071cc1d175265fb421dda54fecd133a24365ea",
+      "triangles": 10876,
+      "morphTargets": 0
+    },
+    {
+      "id": "gpu",
+      "source": "docs/evidence/atx-v42-refined/assets/gpu.glb",
+      "destination": "public/models/real-pc-v42-staging/gpu.glb",
+      "bytes": 373120,
+      "sha256": "40185bf724e1c181f2d73b4ace45378cac2bd7e56a9c500ee5e5361c8f0af7ac",
+      "triangles": 7504,
+      "morphTargets": 0
+    },
+    {
+      "id": "psu",
+      "source": "docs/evidence/atx-v42-refined/assets/psu.glb",
+      "destination": "public/models/real-pc-v42-staging/psu.glb",
+      "bytes": 175564,
+      "sha256": "33a9c496b1513c9cb93510298ffcc38994ac5b55db58db95264c5efe9b0c1d19",
+      "triangles": 3416,
+      "morphTargets": 0
+    },
+    {
+      "id": "case",
+      "source": "docs/evidence/atx-v42-refined/assets/case.glb",
+      "destination": "public/models/real-pc-v42-staging/case.glb",
+      "bytes": 622040,
+      "sha256": "f71191801f734d2cdadfe87027a81ac859e65bf5ec6c8d6b5c528612f4007ab2",
+      "triangles": 12300,
+      "morphTargets": 0
+    },
+    {
+      "id": "sidePanel",
+      "source": "docs/evidence/atx-v42-refined/assets/sidePanel.glb",
+      "destination": "public/models/real-pc-v42-staging/sidePanel.glb",
+      "bytes": 45108,
+      "sha256": "8dd890309b9452844377a0d4ec97485c0e83734adf6095de51b5a5ce0f111181",
+      "triangles": 892,
+      "morphTargets": 0
+    },
+    {
+      "id": "backPanel",
+      "source": "docs/evidence/atx-v42-refined/assets/backPanel.glb",
+      "destination": "public/models/real-pc-v42-staging/backPanel.glb",
+      "bytes": 37976,
+      "sha256": "8bae48dd71782510b8e0b022140578dc8037108359a30a3b55c2429ef8b28f3c",
+      "triangles": 648,
+      "morphTargets": 0
+    },
+    {
+      "id": "powerCabling",
+      "source": "docs/evidence/atx-v42-harness-final/assets/powerCabling.glb",
+      "destination": "public/models/real-pc-v42-staging/powerCabling.glb",
+      "bytes": 1285588,
+      "sha256": "2951a8cb7fc5edac5edecdd88054431c93ae3c5240e97432c8ddd285df45dc3c",
+      "triangles": 9632,
+      "morphTargets": 9
+    }
+  ],
+  "codeFiles": [
+    {
+      "sha256": "0028a0bfdf9318ee4fcab79515379bb33cf5e5c6734bfc92c80b895a72e79122",
+      "bytes": 13146,
+      "destination": "src/scene/realPcV42/RealPcModelV42.tsx"
+    },
+    {
+      "sha256": "6efd246b344d8166496b2276b8149c88019469be52fc7b33954b19e16494881d",
+      "bytes": 4304,
+      "destination": "src/scene/realPcV42/ResilientRealPcModel.tsx"
+    },
+    {
+      "sha256": "f4b2cb1f779e2a6c6b6475dae26d3988e027589fcb38fb9764d0c4817169da07",
+      "bytes": 4035,
+      "destination": "src/scene/realPcV42/modelResource.ts"
+    },
+    {
+      "sha256": "89afe73ca1b4455a7b1c594ceb38afc597b1587a29b966e2e37fee6c256f4267",
+      "bytes": 9996,
+      "destination": "src/scene/realPcV42/LegacyRealPcModel.tsx"
+    },
+    {
+      "sha256": "0d7d98b97f85dd87f16dfec8d340b50bf447a15fb7daa9d2c12e6fdd247be27e",
+      "bytes": 2351,
+      "destination": "src/scene/realPcV42/RealPcAssetBoundary.tsx"
+    },
+    {
+      "sha256": "742e7805443cf8e1f62b2dd0a283fe23fca64b5f5f849f3c39030b1ad2f644f8",
+      "bytes": 2213,
+      "destination": "src/scene/realPcV42/motion-paths.json"
+    }
+  ]
+}

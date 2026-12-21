@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "worldId": "build-vram-003",
+  "challenge": {
+    "id": "BUILD-VRAM-003",
+    "title": "进阶挑战：顶住高纹理战区",
+    "brief": "战区纹理工作集需要 12 GB 显存。为高画质战斗配置整机；系统内存再大，也不能直接拼成显卡自己的显存。",
+    "scenario": "高纹理 4K 战区",
+    "minCpuTier": 2,
+    "minGpuTier": 3,
+    "minMemoryGb": 16,
+    "minVramGb": 12,
+    "textureWorkingSetGb": 12,
+    "minStorageGb": 1000,
+    "minStorageReadMb": 3000,
+    "efficiencyReferencePowerW": 420,
+    "minimumPowerHeadroomRatio": 1.25,
+    "minimumCoolingHeadroomRatio": 1.2,
+    "workloadWeights": {
+      "cpu": 0.2,
+      "gpu": 0.55,
+      "memory": 0.15,
+      "storage": 0.1
+    }
+  }
+}

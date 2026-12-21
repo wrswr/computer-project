@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-152",
+  "gameCase": {
+    "id": "PC-152",
+    "name": "迷你主机挤进柜格，游戏越玩越掉帧",
+    "headline": [
+      "12 L 迷你主机被塞进封闭柜格",
+      "CPU 过热降频，风扇和散热器却都正常"
+    ],
+    "description": "一台 12 L Mini-ITX 迷你主机被放在门板和隔板围住的柜格里。持续游戏后机内热量积聚，CPU 触发保护性降频；风扇转速、散热器接触和滤网均通过检查。诊断时比较温度、帧率和外壳周围的进出风净空。所有读数是同一固定负载下的合成教学模型。",
+    "symptom": "游戏刚开始流畅，十几分钟后 CPU 温度上升、帧率下降；移到开放空间前，风扇和散热器检查都正常。",
+    "targetFps": 110,
+    "seed": 83083,
+    "rootCause": "case",
+    "componentConditions": {
+      "case": "root",
+      "cpu": "complication",
+      "cooling": "normal"
+    },
+    "initialMetrics": {
+      "fps": 88.7,
+      "cpuUtilization": 76.9,
+      "cpuTemperature": 96.7,
+      "cpuThrottle": 26.7,
+      "gpuUtilization": 62.2,
+      "gpuRenderFps": 88.7,
+      "systemPowerW": 371.6,
+      "powerHeadroomW": 278.4
+    },
+    "repairedMetrics": {
+      "fps": 120.9,
+      "cpuUtilization": 76.9,
+      "cpuTemperature": 63.1,
+      "cpuThrottle": 0,
+      "gpuUtilization": 84.8,
+      "gpuRenderFps": 120.9,
+      "systemPowerW": 418,
+      "powerHeadroomW": 232
+    },
+    "partReadings": {
+      "case": {
+        "role": "迷你机箱容纳主板并把热空气导出；周围净空决定热空气能否离开设备。",
+        "initial": "12 L 主机紧贴柜格顶板和背板 · 热空气回流 · CPU 96.7°C",
+        "pending": "主机已移出封闭柜格 · 等待同负载热稳态复测",
+        "repaired": "前后与侧面保留通风净空 · CPU 63.1°C · 热降频解除",
+        "status": {
+          "initial": "散热净空不足",
+          "pending": "等待复测",
+          "repaired": "开放风道"
+        },
+        "currentConfiguration": "12 L Mini-ITX 迷你主机放在门板和隔板围住的柜格中，背部排风空间不足。",
+        "normalReference": "紧凑机箱的进风口与排风口周围需要留出空间；同一位置的热空气不能持续回流。",
+        "causeExplanation": "柜格挤压迷你主机周围的进出风净空，排出的热空气在设备旁回流 → 机内温度持续升高 → CPU 为保护自身而降频，游戏帧率随之下降。",
+        "treatmentAdvice": "将主机移到开放台面，保持进风面、排风面及顶部通风口畅通；不拆换健康风扇或散热器。"
+      },
+      "cooling": {
+        "role": "把处理器热量传给散热器，并将热量交给机箱气流带走。",
+        "initial": "热管接触与鳍片状态正常 · 柜格内 CPU 96.7°C",
+        "pending": "散热器保持原样 · 等待开放空间内复测",
+        "repaired": "散热器保持原样 · 开放风道下 CPU 63.1°C",
+        "status": {
+          "initial": "运行正常",
+          "pending": "运行正常",
+          "repaired": "运行正常"
+        },
+        "currentConfiguration": "低矮热管散热器安装正常，鳍片没有积尘堵塞；柜格空气无法及时交换。",
+        "normalReference": "传热部件健康也需要机箱气流带走热量；持续负载温度应与进出风净空一起判断。",
+        "causeExplanation": "散热器能够把热量传到周围空气，但封闭柜格让空气交换受限；冷却器本身不是病根。",
+        "treatmentAdvice": "保留散热器，先恢复机箱周围净空，再用同一持续负载复测。"
+      },
+      "cpu": {
+        "role": "持续执行游戏逻辑并向显卡提交画面任务",
+        "initial": "96.7°C · 保护性降频 26.7% · CPU 自检通过",
+        "pending": "机箱已移至开放位置 · 等待 CPU 热稳态复测",
+        "repaired": "63.1°C · 未触发降频 · CPU 自检通过",
+        "status": {
+          "initial": "受到影响",
+          "pending": "等待复测",
+          "repaired": "性能恢复"
+        },
+        "currentConfiguration": "桌面级 6 核 12 线程教学处理器；芯片自检健康，性能下降随温度升高出现。",
+        "normalReference": "处理器负载与有效工作频率应结合温度、保护性降频和实际帧率观察。",
+        "causeExplanation": "CPU 因高温启动保护性降频，是机箱空气交换不足的受影响部件；换 CPU 不会改变柜格的进排风。",
+        "treatmentAdvice": "确认温度与降频同步改善后保留原 CPU。"
+      }
+    },
+    "choices": [
+      {
+        "id": "case",
+        "label": "迷你机箱周围净空不足，热空气回流",
+        "clue": "这是 12 L 紧凑机箱，背板和顶板贴得过近；连续负载时温度升高。"
+      },
+      {
+        "id": "cooling",
+        "label": "低矮热管散热器故障",
+        "clue": "散热器接触与鳍片检查通过，主机移出柜格后可用同一负载验证。"
+      },
+      {
+        "id": "cpu",
+        "label": "处理器算力不足或芯片损坏",
+        "clue": "处理器自检正常；帧率随温度和保护性降频变化。"
+      }
+    ],
+    "wrongFeedback": {
+      "cooling": "低矮散热器接触正常，鳍片也没有堵塞。机箱内热空气无法及时排出，换散热器不会腾出柜格净空。",
+      "cpu": "CPU 自检通过，帧率下降与温度上升同步。先恢复主机周围空气交换，避免把热保护误判为性能不足。"
+    },
+    "causeChain": {
+      "initial": [
+        "12 L 迷你主机被放入门板和隔板围住的柜格",
+        "排风口附近缺少空间，热空气回流到进风侧",
+        "同一持续负载下 CPU 温度升到 96.7°C",
+        "CPU 触发保护性降频，游戏帧率降至 88.7 FPS",
+        "风扇与散热器正常，异常集中在设备周围的空气交换"
+      ],
+      "repaired": [
+        "把主机移到开放台面并保持出风口净空",
+        "同一负载下，热空气不再滞留在进风附近",
+        "CPU 温度回落到 63.1°C，保护性降频解除",
+        "帧率恢复至 120.9 FPS；原 CPU、风扇和散热器继续使用"
+      ]
+    },
+    "repair": {
+      "title": "把迷你主机移出封闭柜格，恢复周围通风净空",
+      "detail": "先确认设备进风面与排风面，再将主机移到开放台面；不要让背板紧贴墙面，也不要在顶部堆放物品。随后用相同 seed、场景和持续负载检查温度、降频与帧率。",
+      "time": "约 2 分钟（现场位置调整）",
+      "confirmation": "迷你主机已离开封闭柜格，进风、排风及顶部空间保持开放；原风扇、散热器和 CPU 均保留，现进入同负载复测。",
+      "pendingStatus": "位置已调整 · 等待同负载热稳态复测",
+      "repairedStatus": "主机空气交换恢复 · 热降频解除",
+      "workflow": "in-place-service",
+      "domain": "hardware"
+    },
+    "completionMessage": "紧凑主机不只受内部散热器影响，摆放位置也会改变整机热循环。门板、墙面和顶板会缩小进出风净空；应先观察设备自身的风口布局，再给对应方向留出空间。这里的温度、帧率和净空规则均为合成教学数据，现实设备请以厂商手册为准。",
+    "hint": "观察迷你主机背面和顶部是否贴近隔板；风扇转速正常、鳍片洁净，但温度仍随负载上升时，沿着热空气离开机箱的路径找阻碍。",
+    "deviceFormFactor": "mini-pc",
+    "rootCauseExplanations": {
+      "case": "迷你主机在封闭柜格内缺少排风净空，导致热空气回流；移到开放位置后，原有散热硬件在同一负载下恢复性能。"
+    }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "units": "meters",
+  "up": "+Y",
+  "nodes": [
+    {
+      "name": "cooling_fan_housing",
+      "triangles": 2136
+    },
+    {
+      "name": "cooling_fan_rotor",
+      "triangles": 1380
+    },
+    {
+      "name": "cooling_fan_cable",
+      "triangles": 144
+    },
+    {
+      "name": "cooling_fan_plug",
+      "triangles": 540
+    },
+    {
+      "name": "cooling_cold_plate",
+      "triangles": 1160
+    },
+    {
+      "name": "cooling_heat_pipes",
+      "triangles": 440
+    },
+    {
+      "name": "cooling_fin_stack",
+      "triangles": 660
+    },
+    {
+      "name": "cooling_screw_1",
+      "triangles": 568
+    },
+    {
+      "name": "cooling_screw_2",
+      "triangles": 568
+    },
+    {
+      "name": "cooling_screw_3",
+      "triangles": 568
+    },
+    {
+      "name": "cooling_screw_4",
+      "triangles": 568
+    }
+  ],
+  "triangles": 8732,
+  "bytes": 358196
+}

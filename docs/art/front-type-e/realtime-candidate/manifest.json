@@ -1,0 +1,28 @@
+{
+  "units": "meters",
+  "up": "+Y",
+  "nodes": [
+    {
+      "name": "type_e_header",
+      "triangles": 1428
+    },
+    {
+      "name": "type_e_header_contacts",
+      "triangles": 240
+    },
+    {
+      "name": "type_e_retention_springs",
+      "triangles": 432
+    },
+    {
+      "name": "type_e_plug",
+      "triangles": 1656
+    },
+    {
+      "name": "type_e_cable",
+      "triangles": 368
+    }
+  ],
+  "triangles": 4124,
+  "bytes": 231052
+}

@@ -1,0 +1,76 @@
+{
+  "units": "meters",
+  "up": "+Y",
+  "nodes": [
+    {
+      "name": "lcd_rear_tray",
+      "triangles": 540
+    },
+    {
+      "name": "lcd_edge_led_rail",
+      "triangles": 3948
+    },
+    {
+      "name": "lcd_reflector",
+      "triangles": 12
+    },
+    {
+      "name": "lcd_light_guide",
+      "triangles": 12
+    },
+    {
+      "name": "lcd_diffuser",
+      "triangles": 12
+    },
+    {
+      "name": "lcd_prism_film",
+      "triangles": 12
+    },
+    {
+      "name": "lcd_rear_polarizer",
+      "triangles": 12
+    },
+    {
+      "name": "lcd_tft_glass",
+      "triangles": 12
+    },
+    {
+      "name": "lcd_liquid_crystal",
+      "triangles": 12
+    },
+    {
+      "name": "lcd_color_filter",
+      "triangles": 12
+    },
+    {
+      "name": "lcd_front_polarizer",
+      "triangles": 12
+    },
+    {
+      "name": "lcd_front_edge_frame",
+      "triangles": 432
+    },
+    {
+      "name": "lcd_driver_board",
+      "triangles": 4644
+    },
+    {
+      "name": "lcd_panel_cof_flex",
+      "triangles": 1440
+    },
+    {
+      "name": "lcd_edp_header",
+      "triangles": 480
+    },
+    {
+      "name": "lcd_edp_plug",
+      "triangles": 216
+    },
+    {
+      "name": "lcd_edp_cable",
+      "triangles": 108
+    }
+  ],
+  "triangles": 11916,
+  "bytes": 663000
+}

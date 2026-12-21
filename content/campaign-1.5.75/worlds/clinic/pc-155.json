@@ -1,0 +1,208 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-155",
+  "gameCase": {
+    "id": "PC-155",
+    "name": "CPU 和显卡都没满，游戏为何像卡死？",
+    "headline": [
+      "两个训练线程互相等待",
+      "先看进程等待链"
+    ],
+    "description": "虚拟游戏启动后画面几乎停住，但 CPU、显卡和内存都没有跑满，温度也正常。等待链记录显示两个训练线程各持有对方需要的锁，近期更新的采集覆盖插件正好出现在故障开始时。请从等待图、版本日志和硬件遥测中定位软件冲突。全部进程、日志和数值都属于隔离训练环境。",
+    "symptom": "进入训练场后帧率约 12 FPS、操作延迟明显；CPU 约 41%、GPU 约 46%，温度正常，重启后问题仍会出现。",
+    "targetFps": 110,
+    "seed": 155019,
+    "rootCause": "operatingSystem",
+    "rootCauseExplanations": {
+      "operatingSystem": "近期插件版本引入了相反的锁获取顺序：渲染线程持有场景锁并等待覆盖层配置，覆盖层线程持有配置锁并等待场景锁，形成两节点等待环。两条线程都不可运行，硬件资源虽空闲也无法推进。"
+    },
+    "componentConditions": {
+      "operatingSystem": "root",
+      "cpu": "normal",
+      "gpu": "normal",
+      "memory": "normal",
+      "driver": "normal",
+      "cooling": "normal"
+    },
+    "initialMetrics": {
+      "fps": 12.1,
+      "gpuRenderFps": 12.1,
+      "cpuUtilization": 41.4,
+      "cpuTemperature": 47.3,
+      "cpuThrottle": 0,
+      "gpuUtilization": 45.9,
+      "memoryUtilization": 37.5,
+      "storageActivity": 34.6,
+      "processDeadlockDetected": true,
+      "blockedProcessCount": 2,
+      "deadlockCycleLength": 2
+    },
+    "repairedMetrics": {
+      "fps": 121.2,
+      "gpuRenderFps": 121.2,
+      "cpuUtilization": 41.4,
+      "cpuTemperature": 47.3,
+      "cpuThrottle": 0,
+      "gpuUtilization": 45.9,
+      "memoryUtilization": 37.5,
+      "storageActivity": 34.6,
+      "processDeadlockDetected": false,
+      "blockedProcessCount": 0,
+      "deadlockCycleLength": 0
+    },
+    "partReadings": {
+      "operatingSystem": {
+        "role": "虚拟系统维护台中的进程等待图、线程阻塞关系与插件版本记录。",
+        "initial": "等待图存在 2 节点闭环 · 2 个线程阻塞 · 同负载 12.1 FPS",
+        "pending": "等待图和插件版本日志已保存 · 隔离回归版本后等待同负载复测",
+        "repaired": "等待图无闭环 · 阻塞线程 0 · 同负载 121.2 FPS",
+        "currentConfiguration": "本案为虚构训练应用与采集覆盖插件；更新后的插件改变了两把锁的获取顺序。",
+        "normalReference": "等待链循环说明相关线程各自等待循环中的资源；提高处理器核心数不会自动释放已被占用的互斥锁。",
+        "causeExplanation": "渲染线程持有场景锁并等待覆盖层配置锁，覆盖层线程持有配置锁并等待场景锁；日志显示等待环随插件更新出现。",
+        "treatmentAdvice": "先保存等待图、时间线与版本信息，在隔离维护台回滚或停用引入冲突的单一插件，再重启并用同一负载验证。",
+        "status": {
+          "initial": "检测到等待环 · 病根",
+          "pending": "插件回归已隔离 · 等待复测",
+          "repaired": "等待环解除"
+        }
+      },
+      "cpu": {
+        "role": "执行游戏线程和系统任务的处理器。",
+        "initial": "CPU 使用率 41.4% · 温度 47.3°C · 降频 0% · 自检正常",
+        "pending": "保留原 CPU 与调度配置 · 等待软件修复复测",
+        "repaired": "CPU 使用率 41.4% · 温度 47.3°C · 降频 0% · 硬件未更换",
+        "currentConfiguration": "虚拟训练 CPU 有充足计算余量，未检测到硬件错误。",
+        "normalReference": "死锁线程处于等待状态时可能让处理器保持空闲；低利用率不代表处理器损坏。",
+        "causeExplanation": "处理器温度、降频和使用率都正常；等待闭环阻止的是线程进展，不是计算能力不足。",
+        "treatmentAdvice": "结合等待链和运行队列判断线程是否可运行，不要仅因画面卡住就升级 CPU。",
+        "status": {
+          "initial": "正常对照",
+          "pending": "保持不动",
+          "repaired": "正常对照"
+        }
+      },
+      "gpu": {
+        "role": "按 CPU 提交的工作渲染游戏画面。",
+        "initial": "GPU 使用率 45.9% · 无图形设备错误 · 驱动状态正常",
+        "pending": "保留原 GPU 和驱动 · 等待等待链修复后复测",
+        "repaired": "GPU 使用率 45.9% · 原 GPU 与驱动未更换",
+        "currentConfiguration": "虚拟训练 GPU 和签名驱动通过自检，无设备重置记录。",
+        "normalReference": "GPU 未满载且驱动无重置时，应先确认 CPU 是否持续提交渲染工作。",
+        "causeExplanation": "渲染线程被锁等待阻塞，GPU 收不到持续的新工作，因此利用率没有跑满。",
+        "treatmentAdvice": "保留显卡和驱动，先查应用线程等待链及最近的软件变更。",
+        "status": {
+          "initial": "未饱和 · 正常对照",
+          "pending": "保持不动",
+          "repaired": "正常对照"
+        }
+      },
+      "memory": {
+        "role": "保存训练应用的活跃工作集和线程数据。",
+        "initial": "内存使用率 37.5% · 无提交额度错误 · 硬件自检正常",
+        "pending": "保留原内存配置 · 等待软件修复复测",
+        "repaired": "内存使用率 37.5% · 硬件和工作集未改变",
+        "currentConfiguration": "32 GB 物理内存，训练工作集和模块自检正常。",
+        "normalReference": "线程互锁等待不会因为添加空闲 RAM 而自动解除。",
+        "causeExplanation": "活跃工作集有充足余量，未发现分页或容量压力；异常等待关系来自软件锁顺序。",
+        "treatmentAdvice": "固定内存配置作为对照，避免用扩容掩盖等待链根因。",
+        "status": {
+          "initial": "正常对照",
+          "pending": "保持不动",
+          "repaired": "正常对照"
+        }
+      }
+    },
+    "choices": [
+      {
+        "id": "operatingSystem",
+        "label": "虚拟应用等待链与插件版本",
+        "clue": "检查线程等待图是否形成循环，并与最近的插件更新时间对照。"
+      },
+      {
+        "id": "cpu",
+        "label": "CPU 核心损坏或性能不足",
+        "clue": "查看温度、降频和利用率；本案处理器没有饱和。"
+      },
+      {
+        "id": "gpu",
+        "label": "显卡或图形驱动故障",
+        "clue": "确认 GPU 是否满载、设备是否重置；本案图形设备状态正常。"
+      },
+      {
+        "id": "memory",
+        "label": "物理内存不足或损坏",
+        "clue": "核对工作集、使用率和内存诊断；本案都有充足余量。"
+      }
+    ],
+    "wrongFeedback": {
+      "cpu": "CPU 使用率和温度正常且没有降频。等待环中的线程不可运行，增加 CPU 容量不会释放它们持有的锁。",
+      "gpu": "GPU 未饱和，驱动无错误；渲染线程等待锁时不会持续向显卡提交新帧。",
+      "memory": "工作集远未用满，内存诊断正常；等待链不是容量不足，扩 RAM 不能打破锁循环。"
+    },
+    "causeChain": {
+      "initial": [
+        "虚拟应用出现低帧和长时间无响应",
+        "CPU、GPU、内存与温度遥测均未饱和或异常",
+        "等待链显示渲染线程等待配置锁、覆盖层线程等待场景锁",
+        "两节点等待环与近期插件更新同时出现，游戏帧率降至 12.1 FPS"
+      ],
+      "repaired": [
+        "先保存等待图、事件时间线和插件版本",
+        "在隔离维护台仅回滚引入冲突的插件版本",
+        "等待环消失，线程恢复可运行；原 CPU、GPU、内存和驱动保持不变",
+        "同 seed、同负载复测为 121.2 FPS，等待环信号清除"
+      ]
+    },
+    "maintenanceConsole": {
+      "station": "隔离虚拟系统维护台 · 进程等待链审计",
+      "evidence": [
+        "等待图 · 渲染线程持有场景锁并等待覆盖层配置锁；覆盖层线程持有配置锁并等待场景锁，形成 A → B → A 的闭环。",
+        "任务状态 · 两个线程均处于等待态；训练调度器没有可运行的线程来继续当前帧。",
+        "资源遥测 · CPU 41.4%、GPU 45.9%、内存 37.5%；CPU 47.3°C、降频 0%。所有数值均为本案合成教学数据。",
+        "版本时间线 · 训练覆盖插件在首个等待环出现前刚更新；基础图形驱动和训练应用文件哈希未变化。"
+      ],
+      "actions": [
+        {
+          "id": "rollback-lock-order-overlay",
+          "label": "保存等待链并回滚引入冲突的覆盖层版本",
+          "detail": "先保留等待图和版本时间线，再在隔离维护台只回滚近期插件变更；不改硬件、驱动或其它应用。",
+          "correct": true,
+          "feedback": "等待图与版本记录已保存；回滚后重启训练应用，两个线程不再互相持锁等待，现用原 seed 和负载复测。"
+        },
+        {
+          "id": "add-cpu-cores-for-deadlock",
+          "label": "更换更多核心的 CPU",
+          "detail": "把线程等待误判为处理器算力不足，不核对锁持有关系。",
+          "correct": false,
+          "feedback": "已有线程因等待锁而无法运行；更多空闲核心不会释放循环中被持有的锁。先检查等待图。"
+        },
+        {
+          "id": "reinstall-graphics-driver-for-deadlock",
+          "label": "重装显卡驱动并更换 GPU",
+          "detail": "跳过无图形错误的设备状态和等待链证据。",
+          "correct": false,
+          "feedback": "设备重置和驱动错误均未出现；渲染线程正等待另一把锁，替换 GPU 不会解除等待环。"
+        },
+        {
+          "id": "terminate-all-background-processes",
+          "label": "强制结束所有后台进程",
+          "detail": "不保存等待证据，直接结束正常服务和无关应用。",
+          "correct": false,
+          "feedback": "范围过大的强制结束可能丢失数据，也没有针对引入锁冲突的插件版本；先保存追踪并只回滚对应变更。"
+        }
+      ]
+    },
+    "repair": {
+      "title": "保存等待链并回滚锁顺序冲突插件",
+      "detail": "所有操作只作用于本案隔离虚拟训练机。先保存线程等待图和版本时间线，再回滚近期引入锁顺序冲突的覆盖层插件；保留系统文件、驱动和硬件原状。",
+      "time": "约 5 分钟",
+      "confirmation": "冲突插件已回滚，等待图无闭环；原 CPU、GPU、内存和驱动保持不变，现以同一 seed 和游戏负载复测。",
+      "pendingStatus": "等待追踪已保存 · 插件回归已隔离 · 等待复测",
+      "repairedStatus": "线程等待环解除 · 游戏恢复响应",
+      "workflow": "system-console",
+      "domain": "software"
+    },
+    "completionMessage": "死锁描述的是线程互相等待资源的闭环；它会让任务无法继续，即使 CPU、GPU 和内存仍有余量。先用等待图确定循环和近期变更，再隔离引入冲突的软件；不要把低帧直接当成硬件性能不足。",
+    "hint": "同时看运行队列与等待图：资源使用率不高但画面卡住时，检查线程是否各自持有一把锁又等待对方；再把环的首次出现时间与插件/更新版本对照。"
+  }
+}

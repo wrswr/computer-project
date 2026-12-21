@@ -2,12 +2,18 @@ import { createHash, randomInt } from 'node:crypto';
 import { WebSocketServer, WebSocket } from 'ws';
 import { z } from 'zod';
 
-const RULES_VERSION = 'pc-world-match-1';
-const CONTENT_VERSION = 'pc-world-content-v1';
+const MATCH_RULES_V1 = 'pc-world-match-1';
+const MATCH_CONTENT_V1 = 'pc-world-content-v1';
+const RULES_VERSION = MATCH_RULES_V1;
+const CONTENT_VERSION = MATCH_CONTENT_V1;
 const REQUIRE_VERIFIED_EMAIL = process.env.NODE_ENV === 'production' || process.env.REQUIRE_VERIFIED_EMAIL === 'true';
 const SOCKET_PATH = '/realtime';
-const PLAYER_GRACE_MS = 30_000;
-const ROUND_LIMIT_MS = 90_000;
+const PLAYER_GRACE_MS = process.env.NODE_ENV === 'test'
+  ? Math.max(1, Number(process.env.PCWORLD_TEST_PLAYER_GRACE_MS) || 30_000)
+  : 30_000;
+const ROUND_LIMIT_MS = process.env.NODE_ENV === 'test'
+  ? Math.max(1, Number(process.env.PCWORLD_TEST_ROUND_LIMIT_MS) || 90_000)
+  : 90_000;
 const ROOM_WAIT_MS = 10 * 60_000;
 const SPECTATOR_LIMIT = 20;
 const ROOM_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -17,7 +23,9 @@ const componentChoices = [
 ];
 const componentIds = new Set(componentChoices.map((choice) => choice.id));
 
-const scenarioTemplates = [
+// Immutable v1 scenario catalog: add a new version when these scenarios or
+// scoring rules change; persisted replays continue to use this snapshot.
+const scenarioTemplatesV1 = [
   {
     id: 'cpu-gpu-wait', title: '高端显卡为何在空等？',
     clue: '游戏帧率不稳，CPU 占用接近满载，GPU 使用率只有六成；温度与供电正常。',
@@ -81,6 +89,7 @@ const scenarioTemplates = [
 ];
 
 const clientMessageSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('quick_match') }).strict(),
   z.object({ type: z.literal('create_room') }).strict(),
   z.object({ type: z.literal('join_room'), roomCode: z.string().regex(/^[2-9A-HJ-NP-Z]{6}$/) }).strict(),
   z.object({ type: z.literal('watch_room'), roomCode: z.string().regex(/^[2-9A-HJ-NP-Z]{6}$/) }).strict(),
@@ -120,8 +129,8 @@ function newRoomCode() {
   return Array.from({ length: 6 }, () => ROOM_ALPHABET[randomInt(ROOM_ALPHABET.length)]).join('');
 }
 
-function shuffleScenarios(seed) {
-  const result = scenarioTemplates.map((scenario) => ({ ...scenario, actionOptions: scenario.actionOptions.map((action) => ({ ...action })) }));
+function shuffleScenarios(seed, templates = scenarioTemplatesV1) {
+  const result = templates.map((scenario) => ({ ...scenario, actionOptions: scenario.actionOptions.map((action) => ({ ...action })) }));
   let state = seed >>> 0;
   for (let index = result.length - 1; index > 0; index -= 1) {
     state = (Math.imul(state ^ (state >>> 15), 1 | state) + 0x6d2b79f5) >>> 0;
@@ -131,10 +140,10 @@ function shuffleScenarios(seed) {
   return result;
 }
 
-export function verifyMatchReplay(result) {
-  if (!result || result.rulesVersion !== RULES_VERSION || !['all-rounds-resolved', 'forfeit'].includes(result.reason)) return false;
+function verifyMatchReplayV1(result, templates) {
+  if (!result || result.rulesVersion !== MATCH_RULES_V1 || !['all-rounds-resolved', 'forfeit'].includes(result.reason)) return false;
   if (!Number.isInteger(result.seed) || !Array.isArray(result.scenarioIds) || !Array.isArray(result.rounds)) return false;
-  const scenarios = shuffleScenarios(result.seed);
+  const scenarios = shuffleScenarios(result.seed, templates);
   if (result.scenarioIds.length !== scenarios.length || result.rounds.length > scenarios.length) return false;
   if (result.reason === 'all-rounds-resolved' && result.rounds.length !== scenarios.length) return false;
   if (result.reason === 'forfeit' && result.winnerSide !== 1 && result.winnerSide !== 2) return false;
@@ -175,9 +184,31 @@ export function verifyMatchReplay(result) {
   return result.winnerSide === winnerSide;
 }
 
-function createRoomObject({ id, roomCode, seed, host, scenarios = shuffleScenarios(seed) }) {
+const matchReplayCatalogs = new Map([
+  [MATCH_RULES_V1, new Map([[MATCH_CONTENT_V1, scenarioTemplatesV1]])],
+]);
+const matchReplayRules = new Map([
+  [MATCH_RULES_V1, verifyMatchReplayV1],
+]);
+
+/** Select frozen rules/content for old ranked multiplayer match verification. */
+export function verifyMatchReplay(result) {
+  if (!result || typeof result !== 'object' || Array.isArray(result)) return false;
+  const templates = matchReplayCatalogs.get(result.rulesVersion)?.get(result.contentVersion);
+  const verifier = matchReplayRules.get(result.rulesVersion);
+  return Boolean(templates && verifier?.(result, templates));
+}
+
+/** Return a defensive copy of an archived deterministic scenario order. */
+export function getMatchReplayScenarios(seed, rulesVersion, contentVersion) {
+  const templates = matchReplayCatalogs.get(rulesVersion)?.get(contentVersion);
+  if (!Number.isInteger(seed) || !templates) return null;
+  return shuffleScenarios(seed, templates);
+}
+
+function createRoomObject({ id, roomCode, seed, host, quickMatch = false, scenarios = shuffleScenarios(seed) }) {
   return {
-    id, roomCode, seed, status: 'waiting', hostUserId: host.userId,
+    id, roomCode, seed, status: 'waiting', hostUserId: host.userId, quickMatch,
     players: {
       1: { userId: host.userId, nickname: host.nickname, side: 1, connected: true, ws: null },
       2: null,
@@ -193,7 +224,7 @@ function createRoomObject({ id, roomCode, seed, host, scenarios = shuffleScenari
 
 function persistenceState(room) {
   return {
-    realtimeVersion: 1, roomCode: room.roomCode, seed: room.seed, status: room.status,
+    realtimeVersion: 1, roomCode: room.roomCode, seed: room.seed, status: room.status, quickMatch: room.quickMatch,
     hostUserId: room.hostUserId,
     players: {
       1: room.players[1] ? { userId: room.players[1].userId, nickname: room.players[1].nickname, side: 1 } : null,
@@ -211,9 +242,9 @@ function persistenceState(room) {
 function restoreRoom(row) {
   const saved = row.room_state_json;
   if (!saved || saved.realtimeVersion !== 1 || !Array.isArray(saved.scenarioIds)) return null;
-  const scenarioById = new Map(scenarioTemplates.map((scenario) => [scenario.id, scenario]));
+  const scenarioById = new Map(scenarioTemplatesV1.map((scenario) => [scenario.id, scenario]));
   const scenarios = saved.scenarioIds.map((id) => scenarioById.get(id)).filter(Boolean);
-  if (scenarios.length !== scenarioTemplates.length) return null;
+  if (scenarios.length !== scenarioTemplatesV1.length) return null;
   const players = { 1: null, 2: null };
   for (const side of [1, 2]) {
     const player = saved.players?.[side];
@@ -224,7 +255,7 @@ function restoreRoom(row) {
   if (!players[1]) return null;
   return {
     id: row.id, roomCode: row.room_code, seed: Number(row.seed), status: saved.status,
-    hostUserId: saved.hostUserId, players, spectators: new Map(), scenarios,
+    hostUserId: saved.hostUserId, quickMatch: saved.quickMatch === true, players, spectators: new Map(), scenarios,
     roundIndex: Number(saved.roundIndex) || 0, roundDeadlineAt: saved.roundDeadlineAt ?? null,
     submissions: saved.submissions ?? { 1: null, 2: null }, scores: saved.scores ?? { 1: 0, 2: 0 },
     history: Array.isArray(saved.history) ? saved.history : [], lastRoundResult: saved.lastRoundResult ?? null,
@@ -248,6 +279,7 @@ function serializeRoomState(room, viewerUserId, viewerRole) {
   return {
     roomCode: room.roomCode, matchId: room.id, status: room.status, role: viewerRole, side,
     host: viewerUserId === room.hostUserId,
+    quickMatch: room.quickMatch,
     players: [room.players[1], room.players[2]].filter(Boolean).map((player) => ({
       side: player.side, nickname: player.nickname, connected: player.connected,
     })),
@@ -391,6 +423,7 @@ export async function attachRealtime(app, pool, options = {}) {
   const clientContexts = new Map();
   const timers = new Map();
   const messageRate = new WeakMap();
+  let quickMatchQueue = Promise.resolve();
   const webSocketServer = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024, perMessageDeflate: false });
   let authorityHealthy = true;
   let shuttingDown = false;
@@ -410,8 +443,10 @@ export async function attachRealtime(app, pool, options = {}) {
 
   function scheduleRoomTimer(room, key, delay, handler) {
     clearTimer(key);
+    if (process.env.NODE_ENV === 'test') app.log.info({ key, delay, roomId: room.id }, 'test room timer scheduled');
     const timer = setTimeout(() => {
       timers.delete(key);
+      if (process.env.NODE_ENV === 'test') app.log.info({ key, roomId: room.id }, 'test room timer fired');
       serializeRoom(room, handler).catch((error) => app.log.error({ err: error, matchId: room.id }, 'realtime timer failed'));
     }, Math.max(0, delay));
     timer.unref?.();
@@ -478,6 +513,41 @@ export async function attachRealtime(app, pool, options = {}) {
     });
   }
 
+  function serializeQuickMatch(work) {
+    const next = quickMatchQueue.then(work, work);
+    quickMatchQueue = next.then(() => undefined, () => undefined);
+    return next;
+  }
+
+  async function startWaitingRoom(room, requestSocket = null) {
+    const report = (code) => {
+      const recipients = requestSocket ? [requestSocket] : [room.players[1]?.ws, room.players[2]?.ws];
+      for (const recipient of recipients) send(recipient, { type: 'error', code });
+    };
+    if (room.status !== 'waiting') { report('room_not_waiting'); return false; }
+    if (!room.players[2]) { report('need_second_player'); return false; }
+    if (!allPlayersConnected(room)) { report('both_players_must_be_online'); return false; }
+
+    const previous = { status: room.status, expiresAt: room.expiresAt, roundDeadlineAt: room.roundDeadlineAt };
+    room.status = 'running';
+    room.expiresAt = null;
+    room.roundDeadlineAt = new Date(Date.now() + ROUND_LIMIT_MS).toISOString();
+    clearTimer(timerKey(room, 'waiting'));
+    try {
+      await persistRoom(room, pool);
+    } catch (error) {
+      Object.assign(room, previous);
+      waitingTimeout(room, Math.max(0, new Date(room.expiresAt).getTime() - Date.now()));
+      app.log.error({ err: error, matchId: room.id }, 'could not persist multiplayer start');
+      report('match_start_persist_failed');
+      return false;
+    }
+    roundDeadline(room);
+    broadcastRoom(room);
+    for (const side of [1, 2]) send(room.players[side]?.ws, { type: 'match_started' });
+    return true;
+  }
+
   async function restoreActiveRooms() {
     const result = await pool.query(
       "SELECT id, room_code, seed, room_state_json, created_at, expires_at FROM matches WHERE mode = 'multiplayer' AND (status IN ('waiting', 'running') OR (status = 'completed' AND created_at > now() - interval '1 day')) AND room_code IS NOT NULL",
@@ -504,7 +574,7 @@ export async function attachRealtime(app, pool, options = {}) {
     }
   }
 
-  async function createRoom(user, ws) {
+  async function createRoom(user, ws, { quickMatch = false } = {}) {
     for (let attempt = 0; attempt < 5; attempt += 1) {
       const roomCode = newRoomCode();
       const seed = randomInt(1, 0x7fffffff);
@@ -523,7 +593,7 @@ export async function attachRealtime(app, pool, options = {}) {
           "VALUES ('multiplayer', 'waiting', $1, $2, $3, $4::jsonb, $5, '{}'::jsonb, $6) RETURNING id",
           [RULES_VERSION, CONTENT_VERSION, seed, JSON.stringify({ seed, rulesVersion: RULES_VERSION }), roomCode, new Date(Date.now() + ROOM_WAIT_MS)],
         );
-        room = createRoomObject({ id: inserted.rows[0].id, roomCode, seed, host: { userId: user.id, nickname: user.nickname } });
+        room = createRoomObject({ id: inserted.rows[0].id, roomCode, seed, host: { userId: user.id, nickname: user.nickname }, quickMatch });
         await client.query(
           'INSERT INTO match_players (match_id, user_id, side) VALUES ($1, $2, 1)',
           [room.id, user.id],
@@ -560,7 +630,7 @@ export async function attachRealtime(app, pool, options = {}) {
       room.spectators.set(user.id, { userId: user.id, nickname: user.nickname, ws });
     }
     clientContexts.set(ws, { room, userId: user.id, role, side });
-    send(ws, { type: 'room_joined', roomCode: room.roomCode, role, side });
+    send(ws, { type: 'room_joined', roomCode: room.roomCode, role, side, quickMatch: room.quickMatch });
     send(ws, { type: 'room_state', room: serializeRoomState(room, user.id, role) });
   }
 
@@ -608,7 +678,9 @@ export async function attachRealtime(app, pool, options = {}) {
     if (!room) return send(ws, { type: 'error', code: 'room_not_found' });
     if (!['waiting', 'running', 'completed', 'void', 'abandoned'].includes(room.status)) return send(ws, { type: 'error', code: 'room_closed' });
     const existingSide = [1, 2].find((side) => room.players[side]?.userId === user.id);
-    if (!existingSide && room.status !== 'waiting') return send(ws, { type: 'error', code: 'match_already_started' });
+    if (!existingSide && room.status !== 'waiting') {
+      return send(ws, { type: 'error', code: room.status === 'abandoned' ? 'room_closed' : 'match_already_started' });
+    }
     if (!existingSide) {
       const active = await pool.query(
         "SELECT 1 FROM match_players mp JOIN matches m ON m.id = mp.match_id WHERE mp.user_id = $1 AND m.status IN ('waiting', 'running') LIMIT 1",
@@ -636,6 +708,39 @@ export async function attachRealtime(app, pool, options = {}) {
       if (room.status === 'running') {
         clearTimer(timerKey(room, 'disconnect:' + side));
         await persistRoom(room, pool);
+      }
+    });
+    if (room.quickMatch && room.status === 'waiting' && room.players[2]) {
+      await serializeRoom(room, () => startWaitingRoom(room));
+    }
+  }
+
+  async function quickMatch(ws, user) {
+    return serializeQuickMatch(async () => {
+      if (clientContexts.has(ws)) return send(ws, { type: 'error', code: 'leave_current_room_first' });
+      const active = await pool.query(
+        "SELECT 1 FROM match_players mp JOIN matches m ON m.id = mp.match_id WHERE mp.user_id = $1 AND m.status IN ('waiting', 'running') LIMIT 1",
+        [user.id],
+      );
+      if (active.rowCount) return send(ws, { type: 'error', code: 'already_in_match' });
+
+      const now = Date.now();
+      const waitingRooms = [...rooms.values()]
+        .filter((room) => room.quickMatch && room.status === 'waiting' && !room.players[2] &&
+          room.players[1]?.connected && room.players[1]?.ws?.readyState === WebSocket.OPEN &&
+          new Date(room.expiresAt).getTime() > now && room.players[1].userId !== user.id)
+        .sort((left, right) => new Date(left.createdAt).getTime() - new Date(right.createdAt).getTime());
+      for (const room of waitingRooms) {
+        await joinRoom(ws, user, room.roomCode);
+        if (clientContexts.get(ws)?.room === room) return;
+      }
+
+      try {
+        const room = await createRoom(user, ws, { quickMatch: true });
+        broadcastRoom(room);
+      } catch (error) {
+        if (error?.message === 'already_in_match') return send(ws, { type: 'error', code: 'already_in_match' });
+        throw error;
       }
     });
   }
@@ -732,6 +837,10 @@ export async function attachRealtime(app, pool, options = {}) {
     const message = parsed.data;
     const context = clientContexts.get(ws);
 
+    if (message.type === 'quick_match') {
+      if (context) return send(ws, { type: 'error', code: 'leave_current_room_first' });
+      return quickMatch(ws, user);
+    }
     if (message.type === 'create_room') {
       if (context) return send(ws, { type: 'error', code: 'leave_current_room_first' });
       const active = await pool.query(
@@ -771,25 +880,7 @@ export async function attachRealtime(app, pool, options = {}) {
         return send(ws, { type: 'error', code: 'host_only' });
       }
       await serializeRoom(room, async () => {
-        if (room.status !== 'waiting') return send(ws, { type: 'error', code: 'room_not_waiting' });
-        if (!room.players[2]) return send(ws, { type: 'error', code: 'need_second_player' });
-        if (!allPlayersConnected(room)) return send(ws, { type: 'error', code: 'both_players_must_be_online' });
-        const previous = { status: room.status, expiresAt: room.expiresAt, roundDeadlineAt: room.roundDeadlineAt };
-        room.status = 'running';
-        room.expiresAt = null;
-        room.roundDeadlineAt = new Date(Date.now() + ROUND_LIMIT_MS).toISOString();
-        clearTimer(timerKey(room, 'waiting'));
-        try {
-          await persistRoom(room, pool);
-        } catch (error) {
-          Object.assign(room, previous);
-          waitingTimeout(room, Math.max(0, new Date(room.expiresAt).getTime() - Date.now()));
-          app.log.error({ err: error, matchId: room.id }, 'could not persist multiplayer start');
-          return send(ws, { type: 'error', code: 'match_start_persist_failed' });
-        }
-        roundDeadline(room);
-        broadcastRoom(room);
-        send(ws, { type: 'match_started' });
+        await startWaitingRoom(room, ws);
       });
       return;
     }

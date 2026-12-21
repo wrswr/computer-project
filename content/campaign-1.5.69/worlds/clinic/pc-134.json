@@ -1,0 +1,179 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-134",
+  "gameCase": {
+    "id": "PC-134",
+    "name": "内存容量够用却帧时间抖动：DIMM 通道训练异常",
+    "headline": [
+      "内存传输链",
+      "DIMM 插槽通道降级"
+    ],
+    "description": "系统识别到 32 GB 内存且工作集只占 37.5%，没有换页；但双 DIMM 未在匹配插槽中完成训练，持续游戏负载只有单通道带宽。对比通道数、带宽需求和 CPU/GPU/存储读数，断电后重新安装 DIMM 到主板推荐的 A2/B2 插槽，再用同一负载复测。读数为游戏教学模型。",
+    "symptom": "游戏能启动，内存容量看起来正常，但大场景帧率明显偏低；增加内存容量并没有改善。",
+    "targetFps": 110,
+    "seed": 134041,
+    "rootCause": "dimmChannel",
+    "componentConditions": {
+      "dimmChannel": "root",
+      "memory": "normal",
+      "cpu": "normal",
+      "gpu": "normal",
+      "motherboard": "normal"
+    },
+    "initialMetrics": {
+      "fps": 80.7,
+      "cpuUtilization": 50.8,
+      "cpuTemperature": 50.6,
+      "cpuThrottle": 0,
+      "gpuUtilization": 59.1,
+      "memoryUtilization": 37.5,
+      "memoryChannelCount": 1,
+      "memoryBandwidthCapacityGbps": 24,
+      "memoryBandwidthDemandGbps": 36,
+      "memoryBandwidthUtilizationPercent": 150
+    },
+    "repairedMetrics": {
+      "fps": 121.1,
+      "cpuUtilization": 50.8,
+      "cpuTemperature": 50.6,
+      "cpuThrottle": 0,
+      "gpuUtilization": 59.1,
+      "memoryUtilization": 37.5,
+      "memoryChannelCount": 2,
+      "memoryBandwidthCapacityGbps": 48,
+      "memoryBandwidthDemandGbps": 36,
+      "memoryBandwidthUtilizationPercent": 75
+    },
+    "partReadings": {
+      "dimmChannel": {
+        "role": "主板按 DIMM 插槽拓扑训练单通道或双通道；容量正常不代表内存带宽正常。",
+        "initial": "通道 1 · 容量 24 GB/s / 需求 36 GB/s · 利用率 150% · 帧率受带宽限制",
+        "pending": "DIMM 已断电取下 · 检查推荐槽位、金手指与插槽卡扣",
+        "repaired": "通道 2 · 容量 48 GB/s / 需求 36 GB/s · 利用率 75% · 同负载复测通过",
+        "status": {
+          "initial": "病根 · 单通道带宽不足",
+          "pending": "维修中 · 检查并重装 DIMM",
+          "repaired": "已恢复 · 双通道训练通过"
+        },
+        "currentConfiguration": "两条 DDR5 DIMM · 容量 32 GB · 当前训练为单通道",
+        "normalReference": "两条匹配内存应按主板手册安装在推荐的跨通道插槽；先确认容量与通道状态，再判断是否需要更换内存。",
+        "causeExplanation": "A/B 通道训练只启用一个通道，24 GB/s 教学容量低于本局 36 GB/s 工作需求；内存总容量和模块健康度均正常。",
+        "treatmentAdvice": "断电并做好静电防护，按主板推荐顺序重新安装匹配 DIMM，检查卡扣与插槽接触，再确认双通道训练；不要仅为帧率问题盲目增加容量。"
+      },
+      "memory": {
+        "role": "保存当前游戏工作集；容量不足会产生换页，但本案容量充足。",
+        "initial": "32 GB · 工作集占用 37.5% · 未发生换页",
+        "pending": "保留两条健康 DIMM，不更换容量或代际",
+        "repaired": "32 GB · 工作集占用仍为 37.5% · 容量不变",
+        "status": {
+          "initial": "正常对照 · 容量充足",
+          "pending": "原件保留",
+          "repaired": "正常 · 容量未变"
+        },
+        "currentConfiguration": "2 × 16 GB DDR5 · 两条模块健康",
+        "normalReference": "容量利用率低于 100% 且存储队列正常时，不应把通道带宽问题误判为内存不足。",
+        "causeExplanation": "内存可用容量、模块健康度和工作集均未变化；修复前后差异来自通道训练。",
+        "treatmentAdvice": "先核对模块安装位置与通道训练状态。"
+      },
+      "cpu": {
+        "role": "执行游戏逻辑与提交绘制；本案 CPU 核心没有过载或降频。",
+        "initial": "占用 50.8% · 温度 50.6°C · 无热降频",
+        "pending": "保留 CPU，观察同一负载下带宽恢复后的帧率",
+        "repaired": "CPU 占用、温度与频率状态不变",
+        "status": {
+          "initial": "正常对照 · 非 CPU 瓶颈",
+          "pending": "原件保留",
+          "repaired": "正常 · 状态不变"
+        },
+        "currentConfiguration": "桌面处理器 · 健康度 100%",
+        "normalReference": "CPU 未满载、温度和降频正常时，应继续观察内存通道带宽。",
+        "causeExplanation": "CPU 利用率和温度在维修前后不变，帧率提升来自内存带宽恢复。",
+        "treatmentAdvice": "不要更换健康处理器。"
+      },
+      "gpu": {
+        "role": "处理图形负载；本案 GPU 未满载且显存充足。",
+        "initial": "GPU 占用 59.1% · 显存工作集在容量内",
+        "pending": "保留显卡与驱动",
+        "repaired": "GPU 负载与驱动保持不变",
+        "status": {
+          "initial": "正常对照 · 非 GPU 瓶颈",
+          "pending": "原件保留",
+          "repaired": "正常 · 状态不变"
+        },
+        "currentConfiguration": "教学显卡 · 健康度 100%",
+        "normalReference": "GPU 未饱和且显存未溢出时，图形核心不是本案帧率上限。",
+        "causeExplanation": "GPU 利用率与显存读数正常；同工况复测仅改变内存通道数。",
+        "treatmentAdvice": "保留健康显卡，不以升级 GPU 掩盖通道配置错误。"
+      },
+      "motherboard": {
+        "role": "提供内存插槽和通道布线；主板自检与插槽状态可由训练结果对照。",
+        "initial": "主板自检通过 · DIMM 触点与卡扣待检查",
+        "pending": "断电检查插槽异物、卡扣和模块就位情况",
+        "repaired": "主板自检通过 · 双通道训练结果已复核",
+        "status": {
+          "initial": "正常对照 · 主板整体正常",
+          "pending": "维修检查",
+          "repaired": "正常 · 保留主板"
+        },
+        "currentConfiguration": "DDR5 双通道主板 · 推荐插槽 A2/B2",
+        "normalReference": "插槽拓扑应按主板标识与说明正确安装；训练日志会报告实际活动通道。",
+        "causeExplanation": "主板自检和其余插槽功能正常；本案通过重新安装 DIMM 恢复通道训练。",
+        "treatmentAdvice": "若重装仍无法训练，再分别交叉测试模块和插槽；本案现有证据不支持更换主板。"
+      }
+    },
+    "choices": [
+      {
+        "id": "dimmChannel",
+        "label": "DIMM 插槽与内存通道",
+        "clue": "对照活动通道数、带宽容量和训练日志"
+      },
+      {
+        "id": "memory",
+        "label": "内存容量或模块",
+        "clue": "检查总容量、工作集占用、模块健康与换页"
+      },
+      {
+        "id": "cpu",
+        "label": "CPU 处理器",
+        "clue": "核对利用率、温度、频率和降频"
+      },
+      {
+        "id": "motherboard",
+        "label": "主板整体",
+        "clue": "确认主板自检、插槽状态与训练日志，避免过度更换"
+      }
+    ],
+    "wrongFeedback": {
+      "memory": "系统有 32 GB 可用容量，工作集只占 37.5%，存储队列也没有换页压力；继续看 DIMM 训练出的通道数与带宽。",
+      "cpu": "CPU 只占用约一半且温度正常，没有热降频或满载证据；帧率会随内存双通道恢复而提升。",
+      "motherboard": "主板自检通过，故障定位在 DIMM 安装/训练链路；先按推荐槽位重装并复核，不要直接更换整块主板。"
+    },
+    "causeChain": {
+      "initial": [
+        "同一 1080p 游戏负载请求约 36 GB/s 内存数据带宽；系统容量为 32 GB，工作集占用 37.5%，没有换页。",
+        "DIMM 插槽训练只启用一个通道，教学模型提供 24 GB/s；CPU、GPU、温度、存储和内存模块健康度正常。",
+        "内存数据供给低于持续负载需求，帧率约 80.7 FPS；容量读数正常不能排除通道带宽瓶颈。"
+      ],
+      "repaired": [
+        "断电并做好静电防护，取下两条 DIMM，检查金手指、卡扣和主板推荐安装位置。",
+        "按 A2/B2 推荐顺序重新安装匹配模块，确认两侧卡扣锁止并启动训练。",
+        "双通道带宽恢复为 48 GB/s；容量、工作集和所有负载保持不变，同一场景复测超过 110 FPS。"
+      ]
+    },
+    "repair": {
+      "workflow": "hardware-bench",
+      "domain": "hardware",
+      "title": "按推荐通道重新安装 DIMM",
+      "detail": "关闭虚拟整机并断电，记录两条 DIMM 当前槽位；按主板 A2/B2 标识重新安装并确认卡扣锁止，启动后复核双通道训练日志。保留模块容量、CPU、显卡和主板。",
+      "time": "02:20",
+      "confirmation": "已断电并按主板推荐的跨通道插槽重新安装两条 DIMM？",
+      "pendingStatus": "DIMM 已拆下 · 检查推荐槽位与接触状态",
+      "repairedStatus": "双通道训练恢复 · 同一游戏负载复测通过"
+    },
+    "completionMessage": "内存“装得下”不等于数据“送得快”。容量没有变，恢复第二条通道后才满足本局带宽需求。",
+    "hint": "先分清容量与带宽：工作集占用和存储队列正常时，查看 DIMM 插槽训练出的通道数，再按主板槽位顺序重装。",
+    "rootCauseExplanations": {
+      "dimmChannel": "DIMM 安装位置/接触导致训练只启用一个通道；24 GB/s 低于 36 GB/s 需求，内存容量与模块健康度均正常。"
+    }
+  }
+}

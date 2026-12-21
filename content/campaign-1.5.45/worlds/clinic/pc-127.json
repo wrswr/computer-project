@@ -1,0 +1,184 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-127",
+  "gameCase": {
+    "id": "PC-127",
+    "name": "千兆链路在掉包：网卡控制器接触不稳",
+    "headline": [
+      "网速显示千兆，游戏仍频繁掉线",
+      "对照网卡、网线与原生驱动证据"
+    ],
+    "description": "小型工作站显示 1000 Mbps 全双工，网线无误码，DNS/路由/防火墙正常，匹配的签名驱动也启用了硬件卸载；但固定网络实验负载持续高延迟并大量丢包，系统日志记录网卡控制器复位。检查网卡本体和插槽触点，再以相同服务端和负载复测。",
+    "symptom": "游戏内语音和操作间歇中断，网络图标仍在线、接口显示千兆；换网线、刷新 DNS 和安装当前稳定驱动都没有改善。",
+    "targetFps": 50,
+    "seed": 127031,
+    "rootCause": "network",
+    "componentConditions": {
+      "network": "root",
+      "networkCable": "normal",
+      "networkDriver": "normal",
+      "operatingSystem": "normal"
+    },
+    "initialMetrics": {
+      "fps": 59.5,
+      "cpuUtilization": 25.6,
+      "cpuTemperature": 42,
+      "cpuThrottle": 0,
+      "gpuUtilization": 10.9,
+      "memoryUtilization": 25,
+      "storageActivity": 3.8,
+      "gpuPowerLimit": 0,
+      "networkLatencyMs": 163.8,
+      "packetLossPercent": 38,
+      "networkLinkSpeedMbps": 1000,
+      "networkLinkErrorsPercent": 0,
+      "networkDriverCapacityPercent": 100,
+      "dnsResolutionMs": 18,
+      "networkPolicyAllowsGameService": true,
+      "networkServerReachable": false,
+      "displayRefreshHz": 144
+    },
+    "repairedMetrics": {
+      "fps": 59.5,
+      "cpuUtilization": 25.6,
+      "cpuTemperature": 42,
+      "cpuThrottle": 0,
+      "gpuUtilization": 10.9,
+      "memoryUtilization": 25,
+      "storageActivity": 3.8,
+      "gpuPowerLimit": 0,
+      "networkLatencyMs": 22.7,
+      "packetLossPercent": 0,
+      "networkLinkSpeedMbps": 1000,
+      "networkLinkErrorsPercent": 0,
+      "networkDriverCapacityPercent": 100,
+      "dnsResolutionMs": 18,
+      "networkPolicyAllowsGameService": true,
+      "networkServerReachable": true,
+      "displayRefreshHz": 144
+    },
+    "partReadings": {
+      "network": {
+        "role": "板载/模块化网卡控制器负责链路收发与硬件包处理，是系统网络连接的物理设备。",
+        "initial": "控制器间歇复位 · 模块触点不稳 · 高延迟与丢包",
+        "pending": "工作站已断电，等待检查网卡模块、插槽触点和固定件",
+        "repaired": "网卡模块重新固定 · 控制器不再复位 · 同负载网络复测通过",
+        "status": {
+          "initial": "控制器接触异常 · 病根",
+          "pending": "等待硬件检查",
+          "repaired": "硬件链路恢复"
+        },
+        "currentConfiguration": "可维护网卡控制器模块 · 设备日志出现持续负载下的控制器复位与接收错误",
+        "normalReference": "千兆协商只说明接口报告了链路速率；持续控制器错误/复位与高负载丢包仍可能来自网卡模块本体或插槽接触。",
+        "causeExplanation": "模块触点氧化/松动使控制器在持续收发时发生复位；修复模块接触后，同一网卡、驱动、线缆和路由环境下网络恢复。",
+        "treatmentAdvice": "先按维修规程关机、断开电源并做静电防护；检查模块和插槽是否松动、氧化或损伤，清洁可维护触点并正确插装固定。避免带电插拔；若触点烧蚀或器件损坏则停止复用并按设备规格换件。"
+      },
+      "networkCable": {
+        "role": "RJ45 网线和端口承载网卡与交换机/路由器之间的以太网物理链路。",
+        "initial": "1000 Mbps 全双工 · 物理误码 0% · 网关可达",
+        "pending": "保持线缆和交换机端口不变作为物理层对照",
+        "repaired": "原线缆仍为千兆 · 物理误码 0%",
+        "status": {
+          "initial": "线缆正常 · 对照",
+          "pending": "不换线",
+          "repaired": "对照正常"
+        },
+        "currentConfiguration": "已知良好 Cat6 线缆 · 两端卡扣到位 · 千兆交换机端口",
+        "normalReference": "若线缆协商稳定且误码为 0%，持续接口复位记录更应对照网卡控制器的硬件事件。",
+        "causeExplanation": "物理线缆保持不变时，重新插装网卡模块即可恢复收发，线缆不是根因。",
+        "treatmentAdvice": "先记录协商速率、接口错误计数和网关结果；已有干净物理链路证据时保留线缆。"
+      },
+      "networkDriver": {
+        "role": "网卡驱动将操作系统网络请求交给控制器，并配置受支持的硬件卸载能力。",
+        "initial": "匹配的签名驱动已加载 · 原生卸载 100% · 控制器复位记录仍出现",
+        "pending": "保留驱动版本、硬件 ID 和卸载配置作为软件层对照",
+        "repaired": "原驱动与原生卸载保持不变 · 控制器复位与丢包消失",
+        "status": {
+          "initial": "驱动正常 · 对照",
+          "pending": "不刷驱动",
+          "repaired": "对照正常"
+        },
+        "currentConfiguration": "设备 ID 匹配的厂商签名稳定版驱动 · 支持的校验和卸载已启用",
+        "normalReference": "签名与硬件 ID 匹配、原生卸载能力已启用时，反复控制器复位与设备错误更符合硬件接触/器件问题。",
+        "causeExplanation": "驱动模式和卸载前后保持一致；在同一稳定驱动下维修模块接触即可清除接口复位。",
+        "treatmentAdvice": "保存当前驱动与设备事件日志；只有出现版本不匹配、签名失败或驱动回退证据时再改软件。"
+      },
+      "operatingSystem": {
+        "role": "操作系统网络栈维护地址、DNS 解析、路由和防火墙策略。",
+        "initial": "DNS 18 ms · 默认路由正常 · 防火墙允许测试服务",
+        "pending": "保持网络栈、安全策略和服务器端点原样",
+        "repaired": "DNS、路由、防火墙策略保持原值",
+        "status": {
+          "initial": "系统配置正常 · 对照",
+          "pending": "不重置网络",
+          "repaired": "对照正常"
+        },
+        "currentConfiguration": "有效 DHCP 地址与默认网关 · 获准 DNS 解析器 · 最小权限服务规则",
+        "normalReference": "域名解析和策略检查都通过时，不要关闭防火墙或重置系统网络设置以掩盖物理设备故障。",
+        "causeExplanation": "网络栈在维修前后均正常；系统设置不变而控制器接触恢复后丢包清除。",
+        "treatmentAdvice": "用 DNS、路由和安全策略日志排除系统层；无异常时保持原配置。"
+      }
+    },
+    "choices": [
+      {
+        "id": "network",
+        "label": "网卡控制器模块/插槽接触不稳并发生硬件复位",
+        "clue": "结合设备事件中的控制器复位、网卡健康度、链路计数和同负载丢包定位硬件。"
+      },
+      {
+        "id": "networkCable",
+        "label": "RJ45 网线或交换机端口的物理链路故障",
+        "clue": "核对协商速率、物理误码与网关探测，判断问题是否处于线缆层。"
+      },
+      {
+        "id": "networkDriver",
+        "label": "网卡驱动回退或硬件卸载配置错误",
+        "clue": "核验硬件 ID、签名版本、卸载状态与驱动事件，区分软件回退和控制器复位。"
+      },
+      {
+        "id": "operatingSystem",
+        "label": "操作系统 DNS、路由或防火墙配置异常",
+        "clue": "分别检查名称解析、默认路由、策略日志与测试服务器访问。"
+      }
+    ],
+    "wrongFeedback": {
+      "networkCable": "链路保持 1000 Mbps、物理误码为 0%；日志记录的是网卡控制器复位。换线没有证据支持，先断电检查网卡模块和插槽。",
+      "networkDriver": "当前为匹配的签名驱动，原生卸载 100%；复位事件来自控制器设备层。盲目重装驱动会掩盖硬件接触问题。",
+      "operatingSystem": "DNS、默认路由和防火墙策略都通过；重置网络栈不会修复控制器触点，还会破坏现有配置。"
+    },
+    "causeChain": {
+      "initial": [
+        "RJ45 链路保持 1000 Mbps，网关可达且线缆误码估计为 0%",
+        "签名驱动匹配硬件 ID，原生卸载已启用；DNS、路由与防火墙正常",
+        "系统事件记录网卡控制器在持续收发负载下复位，控制器健康度读数异常",
+        "设备复位造成数据包中断和队列等待，形成高延迟与丢包"
+      ],
+      "repaired": [
+        "关机、断开电源并使用静电防护后打开设备检修区域",
+        "检查网卡模块、插槽、固定件和触点，确认没有烧蚀或机械损伤",
+        "按设备规程清洁可维护触点，重新插装并固定原网卡模块",
+        "在不改变线缆、驱动、服务器、DNS 和防火墙的情况下运行同一网络负载复测"
+      ]
+    },
+    "repair": {
+      "workflow": "hardware-bench",
+      "domain": "hardware",
+      "title": "断电检修并重新固定网卡控制器模块",
+      "detail": "隔离交流电源并做静电防护；检查网卡模块/插槽触点和固定件，确认无烧蚀后清洁可维护触点、重新插装并锁紧。禁止带电插拔；若发现器件烧损则停止测试并更换符合规格的模块。",
+      "time": "约 7 分钟",
+      "confirmation": "原网卡模块已正确插装并固定。保持原线缆、驱动、DNS、防火墙和服务器，用相同网络负载复测。",
+      "pendingStatus": "网卡模块已拆检，等待固定后网络复测",
+      "repairedStatus": "网卡控制器接触恢复 · 同负载延迟与丢包达到目标"
+    },
+    "completionMessage": "“协商千兆”不等于网卡控制器在负载下稳定。PC-126 是硬件正常但驱动路径退化；本案相反，驱动、卸载、线缆和系统网络栈正常，设备事件指向网卡模块自身。先用分层证据定位，再按断电与静电规程检修。",
+    "hint": "驱动匹配且千兆线缆误码为零，但设备日志持续出现控制器复位时，检查网卡模块与插槽触点。",
+    "rootCauseExplanations": {
+      "network": "网卡控制器模块触点氧化并在持续收发时产生设备错误和接口复位；健康的线缆、驱动和系统网络配置都无法绕过控制器本身的接触故障。",
+      "networkCable": "千兆协商稳定且物理误码估计为 0%；重新安装控制器模块后仍用同一条线完成固定负载复测。",
+      "networkDriver": "签名稳定驱动已加载，原生卸载路径为 100%；事件记录指向控制器复位而非软件回退。",
+      "operatingSystem": "DNS、默认路由与最小权限防火墙正常；驱动、系统栈和安全策略在维修前后均保持原配置。"
+    },
+    "targetNetworkLatencyMs": 40,
+    "targetPacketLossPercent": 1
+  }
+}

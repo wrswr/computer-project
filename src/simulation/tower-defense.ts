@@ -1,4 +1,5 @@
 import { towerDefenseChallengeSchema } from '../../apps/api/tower-defense-content.mjs';
+import { fingerprintStringsMatch } from './engine.ts';
 
 export const TOWER_DEFENSE_RULES_VERSION = 'pc-world-defense-2';
 export const BUILTIN_DEFENSE_CONTENT_VERSION = 'tower-defense-v1';
@@ -338,12 +339,12 @@ export function replayTowerDefense(replay: TowerDefenseReplay): TowerDefenseRepl
 
   return {
     accepted: true,
-    matchesFinalState: towerDefenseStateFingerprint(state) === replay.finalFingerprint,
+    matchesFinalState: fingerprintStringsMatch(towerDefenseStateFingerprint(state), replay.finalFingerprint),
     state,
   };
 }
 
-export function normalizeTowerDefenseReplay(value: unknown): TowerDefenseReplay | null {
+function normalizeTowerDefenseReplayValue(value: unknown, requireFinished: boolean): TowerDefenseReplay | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const candidate = value as { rulesVersion?: unknown; commands?: unknown; finalFingerprint?: unknown; release?: unknown };
   if (candidate.rulesVersion !== TOWER_DEFENSE_RULES_VERSION || !Array.isArray(candidate.commands) || candidate.commands.length > 64 ||
@@ -385,5 +386,20 @@ export function normalizeTowerDefenseReplay(value: unknown): TowerDefenseReplay 
     finalFingerprint: candidate.finalFingerprint,
   };
   const result = replayTowerDefense(replay);
-  return result.accepted && result.matchesFinalState && result.state.finished ? replay : null;
+  return result.accepted && result.matchesFinalState && (!requireFinished || result.state.finished) ? replay : null;
+}
+
+export function normalizeTowerDefenseReplay(value: unknown): TowerDefenseReplay | null {
+  return normalizeTowerDefenseReplayValue(value, true);
+}
+
+export function normalizeTowerDefenseCheckpoint(value: unknown): TowerDefenseReplay | null {
+  return normalizeTowerDefenseReplayValue(value, false);
+}
+
+export function restoreTowerDefenseCheckpoint(value: unknown): TowerDefenseState | null {
+  const checkpoint = normalizeTowerDefenseCheckpoint(value);
+  if (!checkpoint) return null;
+  const restored = replayTowerDefense(checkpoint);
+  return restored.accepted && restored.matchesFinalState && !restored.state.finished ? restored.state : null;
 }

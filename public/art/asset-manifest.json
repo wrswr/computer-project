@@ -1,18 +1,48 @@
 {
   "schemaVersion": 1,
-  "assetSetVersion": "art-v1",
+  "assetSetVersion": "art-v7",
   "maxAssetBytes": 3145728,
   "maxTotalBytes": 4194304,
   "assets": [
     {
-      "id": "art-motherboard-archipelago-dawn",
-      "path": "motherboard-archipelago-dawn.png",
+      "id": "art-precision-arena-tideforge",
+      "path": "precision-arena-tideforge.webp",
       "kind": "environment",
       "width": 1672,
       "height": 941,
-      "bytes": 2297601,
-      "sha256": "e3766b6bf1483a1ce98434dedd41f18178b880396b84dab1771d786d337b5e0d",
-      "source": "PC WORLD 项目原创场景美术",
+      "bytes": 319628,
+      "sha256": "e1d9964c99149359e9c83653d9cba9a2f62c74b451af7ca58f1fb700d60eb84e",
+      "source": "OpenAI image_gen 内建工具生成，经 Sharp WebP 质量 88 编码",
+      "license": "PC WORLD 项目生成资产；项目外再分发需项目所有者批准",
+      "alt": "暮色海域中的主板群岛竞技场，中央圆形战台连接 CPU、内存与显卡浮岛，电路桥泛着青金光。",
+      "usedBy": [
+        "src/App.css"
+      ]
+    },
+    {
+      "id": "art-defense-archipelago-at-dusk",
+      "path": "defense-archipelago-at-dusk.webp",
+      "kind": "environment",
+      "width": 1672,
+      "height": 941,
+      "bytes": 313600,
+      "sha256": "b88b54ce1040f18dd3462c15f0116bb8a43681df371c8c641000448d2602aa41",
+      "source": "OpenAI image_gen 内建工具生成，经 WebP 编码优化",
+      "license": "PC WORLD 项目生成资产；项目外再分发需项目所有者批准",
+      "alt": "暮色中的硬件防线群岛，青蓝电路环绕中央战场，远处可见散热鳍片、内存塔和海上硬件岛。",
+      "usedBy": [
+        "src/App.css"
+      ]
+    },
+    {
+      "id": "art-motherboard-archipelago-dawn",
+      "path": "motherboard-archipelago-dawn.webp",
+      "kind": "environment",
+      "width": 1672,
+      "height": 941,
+      "bytes": 343604,
+      "sha256": "a2a7d067a3891068620e583a2d1e34b6f4078d2331b804aff25952637573df42",
+      "source": "PC WORLD 项目原创场景美术；原始 PNG 保存在 assets/source-art/",
       "license": "PC WORLD 项目资产；项目外再分发需项目所有者批准",
       "alt": "日出时分的主板群岛，中央岛屿由电路、内存、散热鳍片和风扇构成。",
       "usedBy": [
@@ -31,9 +61,42 @@
       "license": "PC WORLD 项目资产；项目外再分发需项目所有者批准",
       "alt": "由处理器、风扇和内存构成的青铜色信号巨鳐。",
       "usedBy": [
-        "src/components/AdventureWorld.tsx",
-        "src/components/TowerDefense.tsx"
+        "src/components/AdventureWorld.tsx"
       ]
+    },
+    {
+      "id": "art-pcw-mica-repair-drone",
+      "path": "pcw-mica-repair-drone.webp",
+      "kind": "character",
+      "width": 1312,
+      "height": 1199,
+      "bytes": 324850,
+      "sha256": "bb04d9072eaa10477f17c3fbb1aa389a0e892b283d46edb022c506fc88d9dd85",
+      "source": "OpenAI image_gen 内建工具生成透明角色立绘，经 WebP 编码优化",
+      "license": "PC WORLD 项目生成资产；项目外再分发需项目所有者批准",
+      "alt": "铜青色维修无人机米卡，配有旋转风扇、扫描镜头和工具臂。",
+      "usedBy": [
+        "src/components/AdventureWorld.tsx"
+      ]
+    },
+    {
+      "id": "art-pcw-glitch-leviathan-3d",
+      "path": "pcw-glitch-leviathan.glb",
+      "kind": "model",
+      "bytes": 93280,
+      "sha256": "47761c33e62089c82b472a5ea9acf4ab7ca7cb8516a1028823639764238054e5",
+      "source": "PC WORLD 原创低多边形模型；使用项目 Three.js GLTFExporter 程序化建模/导出，无外部纹理或第三方素材",
+      "license": "PC WORLD 项目资产；项目外再分发需项目所有者批准",
+      "alt": "硬件防线第五波首领“信号巨兽”：铜色主板飞鳐、发光 CPU 风扇核心与内存脊刺。",
+      "usedBy": [
+        "src/scene/DefenseLeviathan.tsx"
+      ],
+      "budget": {
+        "triangles": 6000,
+        "nodes": 64,
+        "materials": 8,
+        "primitives": 64
+      }
     }
   ]
 }

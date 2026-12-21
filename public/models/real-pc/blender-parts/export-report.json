@@ -1,0 +1,32 @@
+[
+  {
+    "part": "cpu",
+    "bytes": 253872,
+    "material_batches": 5
+  },
+  {
+    "part": "memory",
+    "bytes": 411760,
+    "material_batches": 5
+  },
+  {
+    "part": "storage",
+    "bytes": 56340,
+    "material_batches": 5
+  },
+  {
+    "part": "cooler",
+    "bytes": 267704,
+    "material_batches": 6
+  },
+  {
+    "part": "gpu",
+    "bytes": 274564,
+    "material_batches": 9
+  },
+  {
+    "part": "psu",
+    "bytes": 162672,
+    "material_batches": 5
+  }
+]

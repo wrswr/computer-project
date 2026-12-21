@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
   "contentVersion": "campaign-1.0.0",
-  "simulationVersion": "pc-world-sim-1",
+  "simulationVersion": "pc-world-sim-2",
   "releaseNotes": "Initial 13-world PC WORLD campaign with versioned simulation mission configs.",
   "worlds": [
     {
       "id": "cpu",
       "type": "adventure",
-      "title": "把工作交付给处理器",
-      "objective": "核心负载失控，守住工作站的帧率航线并夺回处理器控制权。",
+      "title": "截断缓存数据风暴",
+      "objective": "战区数据不断从主存远道而来。扫描 CPU 与内存两端，调整访问局部性，把帧率航线从等待中夺回来。",
       "contentFile": "worlds/cpu.json",
-      "sha256": "ed9f96d2d8a54a9df60f1abd9b86ddbc39831d94f1eb3118f249135ef2aefafa"
+      "sha256": "6979e27cc7ad78074842a1977c50391b9c07c48b822b863e1a55c3fa9d113e33"
     },
     {
       "id": "gpu",
@@ -34,7 +34,13 @@
       "title": "追踪存储队列",
       "objective": "打通堵塞的存储队列，让补给数据重新抵达前线。",
       "contentFile": "worlds/storage.json",
-      "sha256": "37f297aeff5628568d33ae81461178cc137b8d6c93b6273872a88870cf654d2f"
+      "sha256": "37f297aeff5628568d33ae81461178cc137b8d6c93b6273872a88870cf654d2f",
+      "references": [
+        {
+          "relation": "assembly",
+          "worldId": "build-ssd-001"
+        }
+      ]
     },
     {
       "id": "cooling",
@@ -58,7 +64,13 @@
       "title": "平台自检失败",
       "objective": "启动中枢无法通过自检，沿平台信号链找到失联节点。",
       "contentFile": "worlds/motherboard.json",
-      "sha256": "67de1f35533293e8eda9ccae594896f9f1eda9a30b60c12a3a2405a05c2470aa"
+      "sha256": "67de1f35533293e8eda9ccae594896f9f1eda9a30b60c12a3a2405a05c2470aa",
+      "references": [
+        {
+          "relation": "assembly",
+          "worldId": "build-pcie-001"
+        }
+      ]
     },
     {
       "id": "case",
@@ -87,10 +99,10 @@
     {
       "id": "operating-system",
       "type": "adventure",
-      "title": "系统映像无法载入",
-      "objective": "启动中枢已越过自检，却被损坏的系统映像挡在最后一步。",
+      "title": "提交额度危机",
+      "objective": "启动链仍然完好，但战场应用无法分配运行内存。恢复系统提交额度，让同一游戏负载重新启动。",
       "contentFile": "worlds/operating-system.json",
-      "sha256": "5f6c8a92cc575ba4c256181b68505efcb6eccd62f9effc9115d88a86b35f3ab0"
+      "sha256": "11b6f7f2d47889fb940814c309189f3c1b1075814c706818533bf9fbd7385e2c"
     },
     {
       "id": "driver",

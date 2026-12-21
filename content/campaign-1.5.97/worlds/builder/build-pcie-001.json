@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "worldId": "build-pcie-001",
+  "challenge": {
+    "id": "BUILD-PCIE-001",
+    "title": "扩展战区：采集卡别抢 GPU 通道",
+    "brief": "直播小队要为整机加装 PCIe 采集卡。看清扩展槽的电气通道和主板资源分配：卡能插进去，不代表 GPU 仍有足够通道。",
+    "scenario": "直播采集 · PCIe 通道拓扑",
+    "minCpuTier": 3,
+    "minGpuTier": 3,
+    "minMemoryGb": 16,
+    "minVramGb": 8,
+    "textureWorkingSetGb": 8,
+    "minStorageGb": 1000,
+    "minStorageReadMb": 3000,
+    "efficiencyReferencePowerW": 420,
+    "minimumPowerHeadroomRatio": 1.2,
+    "minimumCoolingHeadroomRatio": 1.1,
+    "workloadWeights": {
+      "cpu": 0.25,
+      "gpu": 0.4,
+      "memory": 0.2,
+      "storage": 0.15
+    },
+    "scoreModelVersion": 2,
+    "requiredComponentCategories": [
+      "captureCard"
+    ],
+    "minimumGpuPcieLanesWithCaptureCard": 16,
+    "minimumCaptureCardThroughputMbps": 900
+  }
+}

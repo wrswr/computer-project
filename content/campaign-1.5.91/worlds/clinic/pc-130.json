@@ -1,0 +1,190 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-130",
+  "gameCase": {
+    "id": "PC-130",
+    "name": "满电却只有低功耗：笔记本 BMS 限制了放电",
+    "headline": [
+      "移动供电链",
+      "电池管理控制器故障"
+    ],
+    "description": "训练用笔记本显示电池满电、容量健康、交流适配器也正常，但离电运行时 CPU 与 GPU 同时被限制。电池管理系统只允许很低的持续放电功率。玩家要对照电芯健康、BMS 放电许可与适配器输入，定位控制器故障后在维修台更换可维修训练电池包的 BMS 子板，再以同一离电负载复测。读数均为游戏教学模型。",
+    "symptom": "拔掉电源后游戏帧率骤降，电量显示 100%，电池健康检查通过",
+    "targetFps": 90,
+    "targetBatteryRuntimeMinutes": 25,
+    "deviceFormFactor": "laptop",
+    "seed": 130041,
+    "rootCause": "batteryManagement",
+    "componentConditions": {
+      "batteryManagement": "root",
+      "battery": "normal",
+      "adapter": "normal",
+      "operatingSystem": "normal",
+      "driver": "normal",
+      "cpu": "complication",
+      "gpu": "complication"
+    },
+    "initialMetrics": {
+      "fps": 65.2,
+      "cpuUtilization": 100,
+      "cpuTemperature": 74.4,
+      "cpuThrottle": 0,
+      "gpuUtilization": 100,
+      "batteryRuntimeMinutes": 8.8,
+      "batteryChargePercent": 100,
+      "batteryManagementCapacityPercent": 25,
+      "portablePowerDemandW": 120,
+      "portablePowerRatio": 0.25
+    },
+    "repairedMetrics": {
+      "fps": 119.7,
+      "cpuUtilization": 41.4,
+      "cpuTemperature": 47.3,
+      "cpuThrottle": 0,
+      "gpuUtilization": 45.9,
+      "batteryRuntimeMinutes": 35,
+      "batteryChargePercent": 100,
+      "batteryManagementCapacityPercent": 100,
+      "portablePowerDemandW": 120,
+      "portablePowerRatio": 1
+    },
+    "partReadings": {
+      "batteryManagement": {
+        "role": "监控电芯状态并授权安全充放电电流；BMS 功率限值会影响离电持续性能与估算续航。",
+        "initial": "放电许可 25% · 电池电量 100% · 保护策略限制平台持续功率",
+        "pending": "已断开电池包并检查电芯，再等待 BMS 子板更换与离电复测",
+        "repaired": "放电许可 100% · 电芯读数正常 · 同负载性能与续航恢复",
+        "currentConfiguration": "可维修训练电池包的电量计与放电保护控制子板",
+        "normalReference": "电芯电压一致、温度正常、BMS 放电许可与电池健康相符；同负载离电续航达到任务门槛。",
+        "causeExplanation": "电芯仍健康且满电，但 BMS 只许可额定放电功率的 25%，平台保护同时限制 CPU/GPU。",
+        "treatmentAdvice": "在绝缘维修台断开并检查电池包后，更换匹配的 BMS 控制子板并重新校准；不要短接保护电路。",
+        "status": {
+          "initial": "根因 · 放电许可被错误压低",
+          "pending": "维修中 · 电池包已安全断开",
+          "repaired": "已恢复 · 保护与放电能力通过"
+        }
+      },
+      "battery": {
+        "role": "提供储能并在离电状态下供给整机；电芯容量和健康状况与 BMS 放电许可是不同诊断层。",
+        "initial": "电量 100% · 电芯健康度 100% · 70 Wh 训练电池包自检正常",
+        "pending": "保持原电芯组，未用换整包掩盖 BMS 控制故障",
+        "repaired": "原电芯组保持不变 · 同一电量与负载复测通过",
+        "currentConfiguration": "70 Wh 电池包 · 电芯健康 100% · 满电",
+        "normalReference": "电芯健康、温度和单体压差处于训练范围；满电不能单独证明 BMS 输出正常。",
+        "causeExplanation": "电芯容量和电压正常，不能解释 BMS 将许可放电功率限制到 25%。",
+        "treatmentAdvice": "保留健康电芯组，沿 BMS 许可电流、温度探头和保护状态继续排查。",
+        "status": {
+          "initial": "正常对照 · 电芯健康且满电",
+          "pending": "正常 · 原电芯保留",
+          "repaired": "正常 · 未更换电芯"
+        }
+      },
+      "adapter": {
+        "role": "把交流电转换为笔记本直流输入；离电测试时适配器不参与供电。",
+        "initial": "180 W 适配器健康 · 本案离电模式，输入未参与供电",
+        "pending": "适配器保持原状，仅更换电池包 BMS 子板",
+        "repaired": "原适配器健康 · 离电同负载复测通过",
+        "currentConfiguration": "180 W 教学适配器 · 供电自检正常",
+        "normalReference": "离电状态下适配器输入应为 0 W，不能用插电额定功率解释电池输出限制。",
+        "causeExplanation": "适配器健康且当前没有连接；掉帧随离电出现，故障位于电池放电链。",
+        "treatmentAdvice": "不要更换健康适配器；保持离电模式追查电芯和 BMS。",
+        "status": {
+          "initial": "正常对照 · 未参与本次供电",
+          "pending": "正常 · 不需更换",
+          "repaired": "正常 · 原件保留"
+        }
+      },
+      "operatingSystem": {
+        "role": "操作系统电源策略可以限制处理器，但本案要先核对平台 BMS 对电池供电的硬件限制。",
+        "initial": "高性能电源计划已启用 · CPU 最大状态 100% · 系统未发出低电量策略",
+        "pending": "系统设置保持不变，维修电池包控制子板",
+        "repaired": "操作系统策略未更改 · 平台可用电池功率恢复",
+        "currentConfiguration": "系统电源计划与 CPU 上限正常",
+        "normalReference": "插电/离电策略一致；系统 CPU 上限为 100%，没有省电模式事件。",
+        "causeExplanation": "系统仍请求高性能，限制来自电池包向平台报告的 BMS 放电许可。",
+        "treatmentAdvice": "保留正常系统策略；依据 BMS 遥测和电池包保护记录维修硬件供电链。",
+        "status": {
+          "initial": "正常对照 · 高性能计划",
+          "pending": "正常 · 设置不变",
+          "repaired": "正常 · 未修改系统"
+        }
+      }
+    },
+    "choices": [
+      {
+        "id": "batteryManagement",
+        "label": "电池管理控制器错误限制持续放电功率",
+        "clue": "对照电芯健康、单体压差、BMS 许可电流与离电功率比例"
+      },
+      {
+        "id": "battery",
+        "label": "电池电芯容量衰减或压差过大",
+        "clue": "查看电芯健康和单体电压；确认是否需要更换整组电芯"
+      },
+      {
+        "id": "adapter",
+        "label": "交流适配器不能提供足够功率",
+        "clue": "核对当前供电模式；拔掉适配器后它不能解释电池放电限值"
+      },
+      {
+        "id": "operatingSystem",
+        "label": "操作系统误开省电计划",
+        "clue": "检查电源计划、CPU 上限与低电量事件是否改变"
+      }
+    ],
+    "wrongFeedback": {
+      "battery": "电芯健康度 100%、单体压差正常且电量 100%。电池本体可以储能；当前证据显示 BMS 只许可 25% 放电功率。",
+      "adapter": "适配器健康且本局处于离电状态，交流输入没有参与供电。检查电池包的 BMS 放电许可。",
+      "operatingSystem": "系统处于高性能计划、CPU 上限为 100%，没有省电事件。电源限制由 BMS 遥测直接报告。"
+    },
+    "causeChain": {
+      "initial": [
+        "固定游戏负载切换为离电模式，电量保持 100%",
+        "电芯健康度 100%、温度与单体压差正常，适配器未参与供电",
+        "BMS 子板只许可 25% 持续放电功率，CPU/GPU 可用平台功率随之下降",
+        "同负载帧率降至目标以下，估算续航也不达标"
+      ],
+      "repaired": [
+        "断开电池包并检查电芯、电压采样线和温度传感器",
+        "在绝缘维修台更换匹配的可维修训练电池包 BMS 子板",
+        "校准电量计并验证过流、过温保护仍有效",
+        "保持同一离电电量与游戏负载复测功率、帧率和续航"
+      ]
+    },
+    "repair": {
+      "workflow": "hardware-bench",
+      "domain": "hardware",
+      "title": "维修训练电池包 BMS 控制子板",
+      "detail": "执行断电与静电防护，先验证电芯/采样线/温度探头，再更换可维修训练电池包的匹配 BMS 子板并校准；不能短接保护回路。",
+      "time": "02:40",
+      "confirmation": "匹配的 BMS 控制子板已更换并按训练流程校准，原电芯组未更换；保持电池模式与原负载进行复测。",
+      "pendingStatus": "正在检查绝缘、电芯压差与 BMS 采样线",
+      "repairedStatus": "BMS 放电许可恢复 · 同一离电工况性能与续航复测通过",
+      "preRepairChecks": [
+        {
+          "id": "bms-pack-isolation",
+          "label": "已断开训练电池包，并在虚拟维修台确认母线无外接供电"
+        },
+        {
+          "id": "bms-cell-inspection",
+          "label": "已核对电芯压差与温度探头正常；不短接任何过流或温度保护回路"
+        }
+      ]
+    },
+    "completionMessage": "电池电芯储能正常，不代表电池包控制器已授权足够的放电电流。先分清电芯、BMS 与交流输入，再维修并验证保护功能。",
+    "hint": "电量满、健康度高，但离电性能仍低。比较电芯状态、BMS 许可功率、系统电源计划和适配器是否实际接入。",
+    "replacementPlan": {
+      "category": "batteryManagement",
+      "optionPartIds": [
+        "bms-gaming-6s-calibrated",
+        "bms-office-4s-calibrated"
+      ],
+      "compatiblePartIds": [
+        "bms-gaming-6s-calibrated"
+      ],
+      "rejectionReasons": {
+        "bms-office-4s-calibrated": "OFFICE-4S 控制子板的电压家族/校准表与本机 GAMING-6S 电池包不匹配，不能互换。"
+      }
+    }
+  }
+}

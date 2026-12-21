@@ -1,0 +1,228 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-146",
+  "gameCase": {
+    "id": "PC-146",
+    "name": "按下开机键毫无反应？检查 ATX 24-pin 主供电",
+    "headline": [
+      "风扇不转、主板没有完成自检",
+      "沿主供电连接排查，不急着换主板"
+    ],
+    "description": "训练台按下开机后无法完成主板 POST。模拟日志显示 ATX 24-pin 主供电接点完整度偏低，而 PSU 输出、主板电子部件、CPU、内存与固件均为健康对照。接点百分比只是本虚拟训练模型的抽象状态，不是现实电气测试读数。",
+    "symptom": "按下电源键后系统未能完成 POST；日志将故障限定在 ATX 主板主供电连接路径。请区分 24-pin 线束、整机 PSU 与主板本体。",
+    "targetFps": 30,
+    "deviceFormFactor": "desktop",
+    "seed": 68146,
+    "rootCause": "atxPowerCable",
+    "componentConditions": {
+      "atxPowerCable": "root",
+      "motherboard": "normal",
+      "psu": "normal",
+      "cpu": "normal",
+      "memory": "normal",
+      "firmware": "normal",
+      "storage": "normal",
+      "operatingSystem": "normal"
+    },
+    "initialMetrics": {
+      "fps": 0,
+      "gpuRenderFps": 0,
+      "cpuUtilization": 10.3,
+      "cpuTemperature": 36.8,
+      "cpuThrottle": 0,
+      "gpuUtilization": 5.4,
+      "memoryUtilization": 12.5,
+      "vramUtilization": 75,
+      "gpuMemoryOverflowGb": 0,
+      "storageActivity": 15.4,
+      "gpuPowerLimit": 0,
+      "atxMainPowerIntegrityPercent": 35,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "systemPowerW": 180.6,
+      "powerHeadroomW": 469.4,
+      "bootStatus": "主板自检失败",
+      "displayRefreshHz": 144
+    },
+    "repairedMetrics": {
+      "fps": 29.6,
+      "gpuRenderFps": 29.6,
+      "cpuUtilization": 10.3,
+      "cpuTemperature": 36.8,
+      "cpuThrottle": 0,
+      "gpuUtilization": 5.4,
+      "memoryUtilization": 12.5,
+      "vramUtilization": 75,
+      "gpuMemoryOverflowGb": 0,
+      "storageActivity": 15.4,
+      "gpuPowerLimit": 0,
+      "atxMainPowerIntegrityPercent": 100,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "systemPowerW": 180.6,
+      "powerHeadroomW": 469.4,
+      "bootStatus": "就绪",
+      "displayRefreshHz": 144
+    },
+    "partReadings": {
+      "atxPowerCable": {
+        "role": "ATX 24-pin 主供电线束把 PSU 主电源输出连接到主板主供电接口，是启动自检前的关键供电路径。",
+        "initial": "虚拟接点完整度 35% · 主板 POST 失败（教学模型）",
+        "pending": "系统已关机并拔除交流电 · 按主板与 PSU 手册核对 24-pin 两端、锁扣和线束型号",
+        "repaired": "虚拟接点完整度 100% · 主板 POST 通过",
+        "status": {
+          "initial": "病根 · 主供电连接异常",
+          "pending": "断电检查并恢复可靠连接",
+          "repaired": "连接恢复 · POST 复测通过"
+        },
+        "currentConfiguration": "本隔离模拟器把接点状态映射为 POST 失败；现实故障表现取决于 PSU 保护、主板设计与故障位置，百分比不是实体仪表测量。",
+        "normalReference": "按主板和电源厂商说明核对 ATX 24-pin 插头是否完全插入、锁扣是否闭合、端子有无变色或熔损；模块化线缆必须与具体 PSU 型号兼容。",
+        "causeExplanation": "训练模型只有 ATX 24-pin 接点参数异常；已知良好的 PSU 输出和主板其他自检项目作为对照。",
+        "treatmentAdvice": "关机、断开交流电并确认无带电操作后，按设备手册检查两端接头。异常线束应停用并更换为该 PSU 明确兼容的原厂线，不要混插 EPS、PCIe 或其他电源模块线。"
+      },
+      "motherboard": {
+        "role": "主板连接并协调 CPU、内存、固件及扩展设备。",
+        "initial": "训练台主板健康度 100% · 外部主供电状态异常时 POST 未完成",
+        "pending": "主板保持原位 · 先检查可拆换的 ATX 24-pin 连接段",
+        "repaired": "原主板自检通过 · 无需更换主板",
+        "status": {
+          "initial": "健康对照 · 表现为未完成自检",
+          "pending": "保留主板",
+          "repaired": "状态正常"
+        },
+        "currentConfiguration": "主板与板载电子部件自检状态正常，故障参数独立位于 ATX 24-pin 连接路径。",
+        "normalReference": "主板 POST 失败不能单独证明主板损坏；应结合 PSU 输出、主供电接头、状态灯/蜂鸣代码和厂商手册逐段排查。",
+        "causeExplanation": "恢复外部主供电连接后，同一主板即通过 POST，支持保留主板而不是盲目换板。",
+        "treatmentAdvice": "先做断电外观检查及厂商指定的供电验证；不要在无证据时刷固件或更换主板。"
+      },
+      "psu": {
+        "role": "把交流输入转换为主机所需的直流输出，并通过主板主电源线供电。",
+        "initial": "训练台 PSU 输出自检通过 · 本案故障读数在主板端的 24-pin 连接路径",
+        "pending": "保留原 PSU · 先核对其专用模块线与主板端接头",
+        "repaired": "原 PSU 保留 · POST 通过",
+        "status": {
+          "initial": "输出健康 · 正常对照",
+          "pending": "不盲换电源",
+          "repaired": "状态未变"
+        },
+        "currentConfiguration": "电源输出通过训练台自检，额定能力符合该系统配置。",
+        "normalReference": "仅凭无法开机无法断定 PSU 故障；应依据 PSU 厂商诊断程序及主板指示逐段验证。",
+        "causeExplanation": "已知良好 PSU 输出与异常接点形成区分；恢复连接后系统自检通过。",
+        "treatmentAdvice": "不要短接或拆解 PSU。模块化电源线针脚并非通用；只使用该型号 PSU 厂商确认兼容的线缆。"
+      },
+      "firmware": {
+        "role": "UEFI 在上电后执行平台初始化并记录 POST 状态。",
+        "initial": "固件训练映像健康 · 自检停在主板供电阶段",
+        "pending": "不刷写固件 · 先恢复主板供电",
+        "repaired": "原固件完成 POST",
+        "status": {
+          "initial": "健康对照",
+          "pending": "保留配置",
+          "repaired": "状态未变"
+        },
+        "currentConfiguration": "训练台固件映像与设置正常，故障发生在固件初始化之前的供电检查阶段。",
+        "normalReference": "固件刷写需要稳定供电；无法开机时应先排查电源、接头和主板诊断代码。",
+        "causeExplanation": "恢复供电接头后同一固件即可启动，刷写不是本案修复路径。",
+        "treatmentAdvice": "先看主板诊断灯/代码与手册；本案不要刷写固件。"
+      },
+      "cpu": {
+        "role": "执行系统指令与游戏运算的处理器。",
+        "initial": "处理器健康度 100% · 未发现 CPU/EPS 支路异常",
+        "pending": "保留 CPU · 检查 ATX 主供电而非 EPS 线",
+        "repaired": "原 CPU 随平台完成 POST",
+        "status": {
+          "initial": "健康对照",
+          "pending": "保留原件",
+          "repaired": "状态未变"
+        },
+        "currentConfiguration": "CPU 核心自检正常，ATX 24-pin 主供电线与 CPU EPS 线是不同接口和电源支路。",
+        "normalReference": "CPU EPS 供电应按主板标识另行连接；不要把 ATX 主电源、EPS CPU 与 PCIe 显卡供电混为一类。",
+        "causeExplanation": "本案只模拟 ATX 主供电接点异常，CPU 和 EPS 接口保持正常。",
+        "treatmentAdvice": "根据主板接口标识和手册分别核对 24-pin ATX 与 CPU/EPS 线束，不要强插或互换。"
+      },
+      "memory": {
+        "role": "保存正在运行程序的数据，启动自检阶段由主板训练和枚举。",
+        "initial": "内存模块与插槽训练状态正常",
+        "pending": "保留原内存 · 先恢复主板主供电",
+        "repaired": "同一内存配置通过 POST",
+        "status": {
+          "initial": "健康对照",
+          "pending": "不换内存",
+          "repaired": "状态未变"
+        },
+        "currentConfiguration": "训练台内存配置已通过预检；自检未完成由供电连接模型触发。",
+        "normalReference": "POST 失败可由多条路径导致；先用主板状态码与最小化配置定位，不要凭症状直接换内存。",
+        "causeExplanation": "恢复 ATX 主供电后原内存通过训练，内存无需更换。",
+        "treatmentAdvice": "读取主板诊断灯/蜂鸣代码并遵循厂商逐步排查流程；按本案证据保留健康内存。"
+      }
+    },
+    "choices": [
+      {
+        "id": "atxPowerCable",
+        "label": "ATX 24-pin 主板主供电线连接不良",
+        "clue": "训练台接点状态异常；按厂商说明断电检查 24-pin 接头、锁扣和兼容线束。"
+      },
+      {
+        "id": "psu",
+        "label": "PSU 输出或整机电源能力故障",
+        "clue": "检查电源自检、额定能力以及厂商指定的诊断方式。"
+      },
+      {
+        "id": "motherboard",
+        "label": "主板或板载供电电路损坏",
+        "clue": "对照主板诊断灯/代码、最小化配置和已知良好供电。"
+      },
+      {
+        "id": "cpu",
+        "label": "CPU 或 CPU EPS 供电支路异常",
+        "clue": "检查 CPU 指示灯与独立的 EPS/CPU 接头；不要与 ATX 24-pin 混淆。"
+      },
+      {
+        "id": "memory",
+        "label": "内存训练或 DIMM 接触故障",
+        "clue": "读取内存诊断代码，并按主板说明用最小化内存配置验证。"
+      },
+      {
+        "id": "firmware",
+        "label": "UEFI 固件损坏或设置错误",
+        "clue": "依据诊断阶段判断固件是否已执行；稳定供电前不要尝试刷写。"
+      }
+    ],
+    "wrongFeedback": {
+      "psu": "训练台 PSU 输出自检通过；先核对 PSU 到主板的 24-pin 线束和两端接触状态。",
+      "motherboard": "主板自检未完成不等于主板本体损坏。恢复供电连接后原板通过 POST，本案无需换板。",
+      "cpu": "CPU 核心和 EPS 支路有独立对照状态；本案模拟根因是 ATX 24-pin 主供电连接。",
+      "memory": "内存训练配置正常；先按 POST 阶段和训练台接点记录排查供电路径。",
+      "firmware": "固件在本案中健康；供电异常未排除前刷写固件既无助诊断，也可能带来风险。"
+    },
+    "causeChain": {
+      "initial": [
+        "按下开机键后，训练台日志未完成主板 POST。",
+        "隔离模拟器显示 ATX 24-pin 接点完整度为 35%；该比例仅是虚拟规则状态，不是现实测量值。",
+        "PSU 输出自检、主板电子部件、CPU、内存和固件均作为健康对照。",
+        "根因位于 PSU 与主板之间的 ATX 主供电连接段；不要把它与 CPU EPS 或 GPU PCIe 线混淆。"
+      ],
+      "repaired": [
+        "关机并拔除交流电，按厂商说明确认设备安全后再检查。",
+        "核对主板 24-pin 插座和电源端线束标识、锁扣、端子及线缆兼容性。",
+        "只重新连接或更换该 PSU 型号明确兼容的 ATX 线束；损坏、发热或来源不明时停止使用。",
+        "保持 PSU、主板、CPU、内存与固件不变，重新上电并观察 POST 指示及启动结果。"
+      ]
+    },
+    "repair": {
+      "title": "断电检查并恢复兼容的 ATX 24-pin 主供电连接",
+      "detail": "关机并拔除交流电，遵循厂商手册确认设备已断电。检查主板 ATX 24-pin 插座、线束标签、锁扣和端子；模块化 PSU 线缆只使用该 PSU 型号确认兼容的原厂线。发现熔损、变色或线缆来源不明时停止使用并联系厂商。严禁带电插拔、强行插入 EPS/PCIe 线或拆解 PSU。",
+      "time": "约 5 分钟（虚拟训练台）",
+      "confirmation": "ATX 24-pin 与 PSU 型号已依据手册核对，交流电已断开后完成接头检查；保留原主板、电源与内存进入 POST 复测。",
+      "pendingStatus": "训练台已断电 · ATX 24-pin 连接待复测",
+      "repairedStatus": "ATX 主供电连接恢复 · 原平台完成 POST",
+      "workflow": "hardware-bench",
+      "domain": "hardware"
+    },
+    "completionMessage": "诊断主板无法 POST 时，沿 PSU 输出、ATX 24-pin 主供电连接、主板、CPU EPS、内存和固件的启动阶段逐项检查。虚拟接点百分比仅供教学模拟；现实维修必须遵循设备厂商安全说明，且模块化 PSU 线不可跨型号混用。",
+    "hint": "先对照主板 POST 灯/代码、PSU 输出和 24-pin 两端接头，再区分主板本体故障；不要把 ATX、CPU/EPS 与 PCIe/GPU 电源线互换。",
+    "rootCauseExplanations": {
+      "atxPowerCable": "虚拟训练机将 ATX 24-pin 接点状态设为 35%，因此无法完成 POST；百分比不是现实电气测试读数。"
+    }
+  }
+}

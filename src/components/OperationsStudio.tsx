@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import './OperationsStudio.css';
 import './OperationsCredentials.css';
 import './OperationsAccounts.css';
@@ -57,6 +57,7 @@ function localDateTime(value: Date) {
 }
 
 export function OperationsStudio() {
+  const [clockNow, setClockNow] = useState(() => Date.now());
   const [token, setToken] = useState('');
   const [connected, setConnected] = useState(false);
   const [access, setAccess] = useState<OperationsAccess | null>(null);
@@ -76,6 +77,11 @@ export function OperationsStudio() {
   const [credentialRole, setCredentialRole] = useState('operations_viewer');
   const [credentialDays, setCredentialDays] = useState(30);
   const [accountQuery, setAccountQuery] = useState('');
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setClockNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const activeSeason = useMemo(() => seasons.find((season) => season.status === 'active') ?? null, [seasons]);
   const recentMatchCount = matches.length;
@@ -368,8 +374,8 @@ export function OperationsStudio() {
             </form>
             {issuedToken && <div className="ops-issued-token" role="status"><div><strong>新凭证只显示这一次</strong><small>复制并交给对应值班人员，建议存入团队密码管理器。</small></div><code>{issuedToken}</code><button type="button" onClick={copyIssuedToken}>复制凭证</button></div>}
             <div className="ops-credential-list">{credentials.map((credential) => <article className="ops-credential-row" key={credential.id}>
-              <div className="ops-credential-main"><span className={`ops-credential-state ${credential.revoked_at ? 'revoked' : new Date(credential.expires_at).getTime() <= Date.now() ? 'expired' : ''}`}>{credential.revoked_at ? '已撤销' : new Date(credential.expires_at).getTime() <= Date.now() ? '已过期' : '有效'}</span><strong>{credential.label}</strong><small>{roleNames[credential.role] ?? credential.role} · 凭证 {credential.key_id} · 到期 {dateLabel(credential.expires_at)}</small></div>
-              {!credential.revoked_at && new Date(credential.expires_at).getTime() > Date.now() && <button type="button" className="ops-revoke-button" disabled={busy} onClick={() => revokeCredential(credential)}>立即撤销</button>}
+              <div className="ops-credential-main"><span className={`ops-credential-state ${credential.revoked_at ? 'revoked' : new Date(credential.expires_at).getTime() <= clockNow ? 'expired' : ''}`}>{credential.revoked_at ? '已撤销' : new Date(credential.expires_at).getTime() <= clockNow ? '已过期' : '有效'}</span><strong>{credential.label}</strong><small>{roleNames[credential.role] ?? credential.role} · 凭证 {credential.key_id} · 到期 {dateLabel(credential.expires_at)}</small></div>
+              {!credential.revoked_at && new Date(credential.expires_at).getTime() > clockNow && <button type="button" className="ops-revoke-button" disabled={busy} onClick={() => revokeCredential(credential)}>立即撤销</button>}
             </article>)}{credentials.length === 0 && <p className="ops-empty">还没有后台签发的管理凭证。</p>}</div>
             <p className="ops-credential-footnote">凭证只保存哈希；系统不提供明文找回。丢失时请撤销并重新签发。部署环境中的应急管理员凭证仍需通过密钥管理流程轮换。</p>
           </section>}

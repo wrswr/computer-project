@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "worldId": "arena-display-refresh",
+  "scenario": {
+    "id": "display-refresh",
+    "title": "显示刷新率封顶",
+    "symptom": "主机还有性能余量，画面更新却被显示链路卡住。",
+    "rootComponent": "display",
+    "rootLabel": "显示器",
+    "expectedSignals": [
+      "display-refresh-limit"
+    ],
+    "workload": "game-1080p",
+    "setup": {
+      "componentHealth": {
+        "display": 40
+      }
+    },
+    "goal": "fps",
+    "debrief": "显示链路的有效刷新率会限制最终可见帧率。主机继续升级算力，无法越过显示器当前的刷新上限。",
+    "practiceSeed": 43013
+  }
+}

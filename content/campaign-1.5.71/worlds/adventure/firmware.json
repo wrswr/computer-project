@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "worldId": "firmware",
+  "workload": "boot-check",
+  "component": "firmware",
+  "faultAmount": 85,
+  "expected": "BIOS/UEFI",
+  "scanRoute": [
+    "motherboard",
+    "firmware",
+    "storage"
+  ]
+}

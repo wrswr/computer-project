@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-108",
+  "gameCase": {
+    "id": "PC-108",
+    "name": "满载就掉帧：问题出在散热器还是风扇？",
+    "headline": [
+      "持续负载过热",
+      "风扇转速异常"
+    ],
+    "description": "电脑刚开机运行正常，进入高负载战斗几分钟后开始降频。风道与散热器状态正常，检查风扇转速和温升，再决定拆检哪一个部件。",
+    "symptom": "游戏开始后帧率持续下滑，机箱风扇声音忽快忽慢",
+    "targetFps": 90,
+    "deviceFormFactor": "desktop",
+    "seed": 108059,
+    "rootCause": "fan",
+    "componentConditions": {
+      "fan": "root",
+      "cpu": "complication",
+      "cooling": "normal",
+      "case": "normal"
+    },
+    "initialMetrics": {
+      "fps": 23.7,
+      "cpuUtilization": 77,
+      "cpuTemperature": 125,
+      "cpuThrottle": 80,
+      "gpuUtilization": 22,
+      "fanRpm": 400
+    },
+    "repairedMetrics": {
+      "fps": 118.5,
+      "cpuUtilization": 77,
+      "cpuTemperature": 63.1,
+      "cpuThrottle": 0,
+      "gpuUtilization": 84,
+      "fanRpm": 2000
+    },
+    "partReadings": {
+      "fan": {
+        "role": "推动空气经过 CPU 散热鳍片，把热量排出机箱",
+        "initial": "风扇转速约 400 RPM · CPU 达 125°C 并触发降频",
+        "pending": "风扇已拆检，等待更换后同负载复测",
+        "repaired": "风扇约 2,000 RPM · 温度与帧率恢复稳定",
+        "status": {
+          "initial": "转速异常偏低",
+          "pending": "等待复测",
+          "repaired": "转速正常"
+        },
+        "currentConfiguration": "120 mm PWM 风扇 · 教学健康度 20%",
+        "normalReference": "相同风扇曲线下，健康风扇约 2,000 RPM；持续游戏负载应维持可控温度",
+        "causeExplanation": "风扇轴承/驱动状态异常，转速只有健康参考的约 20% → 散热风量不足 → CPU 触发保护降频",
+        "treatmentAdvice": "停机后检查线缆和风扇阻塞，确认供电后更换匹配尺寸与接头的风扇；不要拆 CPU 或更换处理器"
+      },
+      "cpu": {
+        "role": "执行游戏逻辑并在过热时保护自身",
+        "initial": "CPU 125°C · 保护性降频 80% · 帧率持续下降",
+        "pending": "处理器保持原位，温度随风扇维修后复测",
+        "repaired": "CPU 64°C · 降频 0% · 同一负载达到目标帧率",
+        "status": {
+          "initial": "受到过热影响",
+          "pending": "等待散热恢复",
+          "repaired": "保护解除"
+        },
+        "currentConfiguration": "桌面处理器 · 78 点教学容量",
+        "normalReference": "持续负载下应观察温度曲线与降频状态；温度过高时 CPU 会主动限速",
+        "causeExplanation": "CPU 降频是风量不足后的保护结果，处理器本体读数正常",
+        "treatmentAdvice": "先恢复风扇转速与散热，再用相同负载确认温度和降频恢复"
+      },
+      "cooling": {
+        "role": "通过散热器和导热界面把热量传至气流",
+        "initial": "散热器固定正常 · 导热界面完整 · 风扇转速不足",
+        "pending": "散热器与导热界面保持不变",
+        "repaired": "散热器和导热界面仍正常工作",
+        "status": {
+          "initial": "散热器正常",
+          "pending": "正常对照",
+          "repaired": "状态正常"
+        },
+        "currentConfiguration": "塔式散热器 · 鳍片未堵塞 · 教学模型",
+        "normalReference": "鳍片、扣具与导热接触正常时，异常低温差应继续检查气流和风扇转速",
+        "causeExplanation": "散热器本体与导热接触正常；温升与低转速同时出现，指向风扇而非散热器",
+        "treatmentAdvice": "保留散热器，不要把每个过热症状都处理成更换散热器"
+      },
+      "case": {
+        "role": "为系统提供稳定的进风和排风通道",
+        "initial": "进气滤网畅通 · 机箱排风口无遮挡",
+        "pending": "风道状态维持不变",
+        "repaired": "风道继续畅通 · 热空气可排出",
+        "status": {
+          "initial": "风道正常",
+          "pending": "正常对照",
+          "repaired": "状态正常"
+        },
+        "currentConfiguration": "前进后出风道 · 滤网已清洁",
+        "normalReference": "进气和排气路径不受阻时，机箱不应成为首要散热瓶颈",
+        "causeExplanation": "滤网和风道读数正常；风扇转速异常与高温同时出现",
+        "treatmentAdvice": "不用拆除机箱或改变风道；先处理风扇轴承/驱动问题"
+      }
+    },
+    "choices": [
+      {
+        "id": "fan",
+        "label": "CPU 风扇转速不足",
+        "clue": "看转速、PWM 曲线和温升是否能对应起来"
+      },
+      {
+        "id": "cooling",
+        "label": "散热器或导热界面失效",
+        "clue": "检查扣具、鳍片与热量传导，再对比风量"
+      },
+      {
+        "id": "case",
+        "label": "机箱风道堵塞",
+        "clue": "确认滤网、进风和排风路径是否受阻"
+      },
+      {
+        "id": "cpu",
+        "label": "处理器本体损坏",
+        "clue": "温度和降频是否是故障根因，还是风量不足后的保护反应？"
+      }
+    ],
+    "wrongFeedback": {
+      "cooling": "散热器固定、鳍片和导热接触都正常；转速只有约 400 RPM，先处理风扇气流。",
+      "case": "进气滤网和排风路径畅通；机箱不能解释单个风扇的转速异常。",
+      "cpu": "CPU 降频是保护机制。处理器本体正常，风扇恢复转速后温度和性能会一起回升。"
+    },
+    "causeChain": {
+      "initial": [
+        "相同游戏负载开始后风扇转速只有约 400 RPM",
+        "散热器和机箱风道正常，但风量明显不足",
+        "CPU 温度升至保护区并触发降频",
+        "GPU 工作等待 CPU 供给，帧率持续下滑"
+      ],
+      "repaired": [
+        "检查风扇线缆和阻塞后更换匹配风扇",
+        "风扇在相同曲线下恢复约 2,000 RPM",
+        "CPU 温度回到安全区，保护性降频解除",
+        "相同 seed 和负载复测达到 90 FPS 目标"
+      ]
+    },
+    "repair": {
+      "title": "更换故障风扇并检查 PWM 接线",
+      "detail": "拆下风扇后核对尺寸、安装方向、插头和转速反馈；散热器、CPU 与机箱风道保持不变",
+      "time": "约 4 分钟",
+      "confirmation": "风扇更换并正确接线。保持原散热器和风道，以同一负载检查转速、温度与帧率。",
+      "pendingStatus": "风扇已更换，等待温升复测",
+      "repairedStatus": "气流与持续散热恢复",
+      "workflow": "hardware-bench",
+      "domain": "hardware"
+    },
+    "completionMessage": "过热后的 CPU 降频是保护结果，不一定是处理器损坏。转速、温度变化和风道证据能把风扇与散热器故障区分开。",
+    "hint": "对比风扇转速参考、机箱风道和 CPU 温升；不要因处理器温度高就先换 CPU。"
+  }
+}

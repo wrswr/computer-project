@@ -19,6 +19,13 @@ declare module '*.mjs' {
     | { success: true; data: unknown }
     | { success: false; error: { issues: SchemaIssue[] } };
   export const contentManifestSchema: { safeParse(value: unknown): SafeParseResult };
+  export type GlbAssetInspection = {
+    valid: boolean;
+    errors: string[];
+    warnings: string[];
+    stats: { bytes: number; nodes: number; meshes: number; primitives: number; vertices: number; triangles: number; materials: number; textures: number; externalDependencies: number };
+  };
+  export function inspectGlbAsset(input: ArrayBuffer | ArrayBufferView, limits?: Partial<{ maxTriangles: number; maxVertices: number; maxPrimitives: number; maxNodes: number; maxMaterials: number; maxTextures: number }>): GlbAssetInspection;
   export const bootEscapeScenarioWorldDocumentSchema: {
     safeParse(value: unknown):
       | { success: true; data: { worldId: string; scenario: unknown } }

@@ -88,7 +88,7 @@ try {
   const manifest = {
     schemaVersion: 1,
     contentVersion: version,
-    simulationVersion: 'pc-world-sim-1',
+    simulationVersion: 'pc-world-sim-2',
     releaseNotes: 'temporary end-to-end publication check',
     worlds: [{
       id: 'cpu', type: 'adventure', title: 'CPU island', objective: 'Restore the core signal.',

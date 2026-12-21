@@ -1,0 +1,123 @@
+.boot-page .boot-heading-compact {
+  align-items: center;
+  max-width: 1480px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+}
+.boot-page .boot-heading-compact .boot-title-copy h1 { margin: 2px 0; font-size: clamp(24px, 2.2vw, 32px); }
+.boot-page .boot-heading-compact .boot-title-copy p { display: none; }
+.boot-page .boot-heading-compact .boot-record { min-width: 185px; gap: 2px; padding: 7px 11px; }
+.boot-meta-toggle { max-width: 1480px; margin: 0 auto 12px; border: 1px solid rgba(213, 158, 91, .24); border-radius: 10px; background: linear-gradient(105deg, rgba(45, 40, 32, .7), rgba(16, 33, 36, .86)); }
+.boot-meta-toggle > summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 14px; color: #e4c48f; font-size: 12px; font-weight: 750; cursor: pointer; list-style: none; }
+.boot-meta-toggle > summary::-webkit-details-marker { display: none; }
+.boot-meta-toggle > summary::after { content: '＋'; color: #7bd9c0; font-size: 18px; }
+.boot-meta-toggle[open] > summary::after { content: '−'; }
+.boot-meta-toggle-body { display: grid; gap: 7px; padding: 0 10px 10px; }
+.boot-meta-toggle-body .boot-save-status { margin: 0; min-height: 36px; padding: 7px 10px; }
+.boot-meta-toggle-body .boot-route-desk { max-width: none; margin: 0; padding: 8px; gap: 7px; }
+.boot-meta-toggle-body .boot-route-option { min-height: 70px; }
+.boot-page .boot-grid-station { grid-template-columns: minmax(0, 1.02fr) minmax(430px, .98fr); gap: 13px; align-items: stretch; }
+.boot-grid-station .boot-main, .boot-grid-station .boot-side { gap: 10px; }
+.boot-grid-station .boot-chain-card, .boot-grid-station .boot-puzzle-card, .boot-grid-station .boot-complete-card, .boot-grid-station .boot-fail-card { padding: 14px; }
+.boot-grid-station .boot-chain-card { display: grid; align-content: start; gap: 9px; min-height: 100%; }
+.boot-grid-station .boot-chain-card .lab-card-heading { margin: 0; }
+.boot-grid-station .boot-story-line { margin: 0; padding: 7px 9px; font-size: 11px; }
+.boot-integrity-row { display: flex; align-items: center; gap: 9px; min-height: 31px; padding: 0 3px; color: #8ca9a4; font-size: 9px; }
+.boot-integrity-row > span { flex: 1; }
+.boot-integrity-row > strong { color: #c3d5c6; font-size: 9px; }
+.boot-integrity-row .boot-integrity { gap: 4px; }
+.boot-integrity-row .boot-integrity i { width: 17px; height: 5px; }
+.boot-grid-station .boot-chain { gap: 5px; margin: 0; }
+.boot-grid-station .boot-chain-step { min-height: 42px; padding: 4px 2px; }
+.boot-grid-station .boot-chain-step > span { width: 20px; height: 20px; }
+.boot-grid-station .boot-chain-step small { font-size: 8px; }
+.boot-scene-wrap { position: relative; display: grid; grid-template-rows: minmax(220px, 1fr) auto; min-height: 360px; overflow: hidden; border: 1px solid rgba(103, 210, 195, .22); border-radius: 14px; background: radial-gradient(ellipse at 52% 16%, rgba(22, 103, 113, .34), transparent 52%), linear-gradient(145deg, #11242b, #0b171d 72%); box-shadow: inset 0 0 52px rgba(20, 177, 177, .06), 0 16px 44px rgba(0, 0, 0, .2); }
+.boot-scene-wrap canvas { display: block; width: 100%; height: 100%; min-height: 245px; }
+.boot-scene-kicker { position: absolute; z-index: 2; top: 11px; left: 13px; right: 13px; display: flex; align-items: center; justify-content: space-between; gap: 10px; pointer-events: none; }
+.boot-scene-kicker span { color: #8bbfba; font: 700 9px "Cascadia Code", monospace; letter-spacing: .16em; }
+.boot-scene-kicker strong { padding: 6px 9px; border: 1px solid rgba(240, 186, 108, .3); border-radius: 999px; color: #f1c982; background: rgba(17, 28, 31, .72); font-size: 10px; }
+.boot-scene-overlay { position: absolute; top: 47px; right: 15px; display: grid; gap: 4px; text-align: right; pointer-events: none; }
+.boot-scene-overlay span { color: #c5ded3; font-size: 11px; font-weight: 750; }
+.boot-scene-overlay small { color: #789a9a; font: 8px "Cascadia Code", monospace; }
+.boot-node-rail { z-index: 1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; padding: 7px; border-top: 1px solid rgba(102, 203, 191, .14); background: rgba(7, 17, 21, .88); }
+.boot-node-button { display: grid; justify-items: center; gap: 3px; min-width: 0; min-height: 54px; padding: 5px 2px; border: 1px solid rgba(111, 157, 159, .17); border-radius: 8px; color: #8ba5a1; background: rgba(21, 38, 41, .84); text-align: center; cursor: pointer; transition: transform .16s ease, border-color .16s ease, background .16s ease; }
+.boot-node-button > span { display: grid; width: 19px; height: 19px; place-items: center; border-radius: 50%; color: #9ec1b8; background: rgba(127, 168, 164, .12); font: 700 8px "Cascadia Code", monospace; }
+.boot-node-button > strong { max-width: 100%; overflow: hidden; color: inherit; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.boot-node-button > small { color: #758f8c; font-size: 8px; }
+.boot-node-button.is-complete { border-color: rgba(91, 231, 178, .34); color: #a5eccd; background: linear-gradient(145deg, rgba(29, 99, 73, .36), rgba(12, 42, 39, .75)); }
+.boot-node-button.is-complete > span { color: #09251d; background: #79e3b7; }
+.boot-node-button.is-current { border-color: rgba(255, 191, 112, .5); color: #f0ca8c; background: linear-gradient(145deg, rgba(117, 76, 37, .3), rgba(25, 49, 46, .8)); }
+.boot-node-button.is-current > span { color: #2b1d0e; background: #ffc06e; }
+.boot-node-button.is-stalled { border-color: rgba(255, 101, 90, .6); color: #ff9a89; background: rgba(114, 43, 39, .32); }
+.boot-node-button.is-selected { outline: 2px solid rgba(236, 222, 175, .56); outline-offset: 1px; }
+.boot-node-button:hover { transform: translateY(-2px); border-color: rgba(134, 236, 214, .6); }
+.boot-grid-station .boot-puzzle-card { display: grid; align-content: start; gap: 9px; min-height: 100%; }
+.boot-grid-station .boot-puzzle-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px 10px; }
+.boot-grid-station .boot-puzzle-card h2 { margin: 0; font-size: clamp(18px, 1.65vw, 23px); }
+.boot-grid-station .boot-puzzle-card h3 { margin: 0; color: #dce9df; font-size: 14px; line-height: 1.45; }
+.boot-grid-station .boot-evidence { display: grid; grid-template-columns: max-content 1fr; align-items: start; gap: 8px; margin: 0; padding: 9px 10px; border: 1px solid rgba(109, 203, 185, .18); border-radius: 9px; background: linear-gradient(110deg, rgba(23, 74, 72, .35), rgba(12, 28, 32, .65)); }
+.boot-grid-station .boot-evidence > span { padding: 3px 6px; border-radius: 5px; color: #8ee1c1; background: rgba(86, 189, 157, .13); font-size: 10px; }
+.boot-grid-station .boot-evidence p { margin: 0; color: #c0d4c9; font-size: 12px; line-height: 1.55; }
+.boot-grid-station .boot-options { display: grid; gap: 6px; }
+.boot-grid-station .boot-option { min-height: 49px; padding: 7px 9px; }
+.boot-grid-station .boot-option > span:nth-child(2) { display: grid; gap: 3px; }
+.boot-grid-station .boot-option > span strong { font-size: 11px; }
+.boot-grid-station .boot-option > span small { font-size: 9px; line-height: 1.35; }
+.boot-grid-station .boot-actions { margin-top: 0; }
+.boot-grid-station .boot-actions button { min-height: 44px; }
+.boot-node-gated { display: grid; gap: 7px; padding: 12px; border: 1px solid rgba(236, 174, 99, .25); border-radius: 9px; color: #e3c693; background: rgba(95, 63, 34, .18); }
+.boot-node-gated small { color: #aa9a7b; line-height: 1.5; }
+.boot-node-archive { margin-top: 10px; border: 1px solid rgba(130, 169, 161, .16); border-radius: 10px; background: rgba(12, 28, 31, .7); }
+.boot-node-archive > summary { min-height: 44px; padding: 12px; color: #a9c7bc; font-size: 11px; font-weight: 700; cursor: pointer; }
+.boot-node-archive > section { margin: 0 10px 10px; }
+.boot-grid-station .boot-fail-card h2, .boot-grid-station .boot-complete-card h2 { margin: 0; font-size: 20px; }
+@media (min-width: 821px) and (max-height: 800px) {
+  .boot-page { padding-top: 12px; padding-bottom: 20px; }
+  .boot-page .boot-heading-compact { margin-bottom: 6px; padding-bottom: 5px; }
+  .boot-page .boot-heading-compact .boot-title-copy h1 { margin: 0; font-size: clamp(22px, 1.9vw, 27px); }
+  .boot-page .boot-heading-compact .boot-record { min-width: 160px; padding: 5px 9px; }
+  .boot-meta-toggle { margin-bottom: 8px; }
+  .boot-meta-toggle > summary { min-height: 36px; }
+  .boot-page .boot-grid-station { gap: 10px; }
+  .boot-grid-station .boot-chain-card, .boot-grid-station .boot-puzzle-card { padding: 10px; }
+  .boot-grid-station .boot-chain-card, .boot-grid-station .boot-side { gap: 7px; }
+  .boot-grid-station .boot-story-line { display: none; }
+  .boot-scene-wrap { min-height: 325px; }
+  .boot-scene-wrap canvas { min-height: 205px; }
+  .boot-node-rail { gap: 4px; padding: 5px; }
+  .boot-node-button { min-height: 48px; }
+  .boot-integrity-row { min-height: 24px; }
+  .boot-grid-station .boot-puzzle-card { gap: 7px; }
+  .boot-grid-station .boot-option { min-height: 46px; }
+}
+@media (max-width: 1050px) {
+  .boot-page .boot-grid-station { grid-template-columns: minmax(0, 1fr) minmax(340px, .92fr); }
+  .boot-scene-wrap { min-height: 340px; }
+  .boot-node-rail { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 820px) {
+  .boot-page .boot-heading-compact { align-items: flex-start; }
+  .boot-page .boot-grid-station { grid-template-columns: minmax(0, 1fr); }
+  .boot-grid-station .boot-main { order: 0; }
+  .boot-grid-station .boot-side { order: 1; }
+  .boot-scene-wrap { min-height: 360px; }
+  .boot-node-rail { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .boot-page .boot-heading-compact { gap: 8px; margin-bottom: 8px; }
+  .boot-page .boot-heading-compact .boot-record { min-width: 112px; padding: 6px 8px; }
+  .boot-page .boot-heading-compact .boot-record strong { font-size: 10px; }
+  .boot-page .boot-grid-station .boot-chain-card, .boot-page .boot-grid-station .boot-puzzle-card { padding: 11px; }
+  .boot-scene-wrap { grid-template-rows: 220px auto; min-height: 320px; }
+  .boot-scene-wrap canvas { min-height: 220px; }
+  .boot-node-rail { gap: 3px; padding: 5px; }
+  .boot-node-button { min-height: 52px; }
+  .boot-node-button > strong { font-size: 8px; }
+  .boot-node-button > small { font-size: 7px; }
+  .boot-grid-station .boot-puzzle-top { align-items: flex-start; }
+  .boot-grid-station .boot-attempts { font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boot-node-button { transition: none; }
+  .boot-node-button:hover { transform: none; }
+}

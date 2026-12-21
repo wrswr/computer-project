@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "worldId": "build-laptop-001",
+  "challenge": {
+    "id": "BUILD-LAPTOP-001",
+    "title": "移动战区：为外勤队员修复游戏本",
+    "brief": "外勤队员要带游戏本前往断网战区。修复电池并配齐适配器，在保障续航的同时满足高画质游戏性能。",
+    "scenario": "外勤高画质移动作战",
+    "minCpuTier": 3,
+    "minGpuTier": 3,
+    "minMemoryGb": 16,
+    "minVramGb": 8,
+    "textureWorkingSetGb": 8,
+    "minStorageGb": 1000,
+    "minStorageReadMb": 3000,
+    "efficiencyReferencePowerW": 90,
+    "minimumPowerHeadroomRatio": 1.1,
+    "minimumCoolingHeadroomRatio": 1.1,
+    "workloadWeights": {
+      "cpu": 0.2,
+      "gpu": 0.35,
+      "memory": 0.2,
+      "storage": 0.25
+    },
+    "scoreModelVersion": 2,
+    "deviceFormFactor": "laptop",
+    "targetBatteryRuntimeMinutes": 60
+  }
+}

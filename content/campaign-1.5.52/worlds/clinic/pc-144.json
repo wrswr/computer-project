@@ -1,0 +1,251 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-144",
+  "gameCase": {
+    "id": "PC-144",
+    "name": "新平台为什么只跑半速？",
+    "headline": [
+      "新平台",
+      "为什么只跑半速？"
+    ],
+    "description": "这是一台新装好的虚拟训练机：CPU、主板、供电和散热都健康，系统日志也没有硬件错误；但固定游戏负载只有约 90 FPS。请从平台驱动与功耗策略日志中找出软件层限制，再用恢复点修复。性能百分比是本案例教学模型，不代表所有芯片组驱动的真实行为。",
+    "symptom": "新装系统后游戏帧率偏低，硬件监控没有明显异常",
+    "targetFps": 118,
+    "seed": 144027,
+    "rootCause": "driver",
+    "componentConditions": {
+      "driver": "root",
+      "cpu": "complication",
+      "gpu": "complication",
+      "motherboard": "normal",
+      "cooling": "normal",
+      "operatingSystem": "normal"
+    },
+    "initialMetrics": {
+      "fps": 88.8,
+      "gpuRenderFps": 88.8,
+      "cpuUtilization": 100,
+      "cpuTemperature": 74.4,
+      "cpuThrottle": 0,
+      "gpuUtilization": 35.5,
+      "memoryUtilization": 37.5,
+      "vramUtilization": 75,
+      "gpuMemoryOverflowGb": 0,
+      "storageActivity": 34.6,
+      "gpuPowerLimit": 0,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "systemPowerW": 342.7,
+      "powerHeadroomW": 307.3,
+      "bootStatus": "就绪",
+      "displayRefreshHz": 144,
+      "chipsetDriverCpuLimitPercent": 45
+    },
+    "repairedMetrics": {
+      "fps": 118.4,
+      "gpuRenderFps": 118.4,
+      "cpuUtilization": 60,
+      "cpuTemperature": 54.8,
+      "cpuThrottle": 0,
+      "gpuUtilization": 47.3,
+      "memoryUtilization": 37.5,
+      "vramUtilization": 75,
+      "gpuMemoryOverflowGb": 0,
+      "storageActivity": 34.6,
+      "gpuPowerLimit": 0,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "systemPowerW": 322.1,
+      "powerHeadroomW": 327.9,
+      "bootStatus": "就绪",
+      "displayRefreshHz": 144,
+      "chipsetDriverCpuLimitPercent": 100
+    },
+    "partReadings": {
+      "driver": {
+        "role": "平台芯片组驱动加载主板设备标识和该训练案例的 CPU 电源策略。",
+        "initial": "兼容回退配置 · CPU 策略上限 45% · CPU 占用 100% · 88.8 FPS",
+        "pending": "恢复点中的匹配平台驱动已应用 · 等待固定负载复测",
+        "repaired": "厂商配置 · CPU 策略上限 100% · 占用 60% · 118.4 FPS",
+        "status": {
+          "initial": "病根 · 软件配置回退",
+          "pending": "等待复测",
+          "repaired": "运行正常"
+        },
+        "currentConfiguration": "虚拟平台支持包 4.2.0 · 兼容电源配置回退；仅用于本案例。",
+        "normalReference": "本虚拟训练机的配套平台驱动日志显示应使用厂商平衡配置；硬件温度与自检正常。",
+        "causeExplanation": "训练环境恢复了不匹配的通用兼容配置，将本案例 CPU 性能策略上限设为 45%；这属于指定虚拟环境规则，不是芯片组驱动的普遍故障模式。",
+        "treatmentAdvice": "先建立恢复点，再恢复与虚拟主板型号匹配的签名驱动和厂商配置；不要刷写 BIOS 或关闭系统保护。"
+      },
+      "cpu": {
+        "role": "执行游戏主线程与系统任务。",
+        "initial": "占用 100% · CPU 本体健康度 100% · 温度约 70°C · 无热降频",
+        "pending": "保持 CPU、散热和负载不变",
+        "repaired": "占用约 60% · 温度约 57°C · 同负载帧率恢复",
+        "status": {
+          "initial": "受到软件策略影响",
+          "pending": "状态未变",
+          "repaired": "硬件正常"
+        },
+        "currentConfiguration": "100 单位 CPU 教学性能容量 · 主板供电和温度读数正常",
+        "normalReference": "芯片本体健康、自检通过；对照性能策略与持续占用。",
+        "causeExplanation": "CPU 占用高是策略限幅后的结果，硬件温度、降频和主板供电均未显示根因。",
+        "treatmentAdvice": "不要换 CPU；从平台驱动日志确认其可用性能策略。"
+      },
+      "gpu": {
+        "role": "并行处理游戏画面。",
+        "initial": "利用率约 35% · 图形路径正常 · 等待 CPU 提交任务",
+        "pending": "显卡与驱动保持不变",
+        "repaired": "利用率随 CPU 供给恢复 · 同负载帧率提升",
+        "status": {
+          "initial": "受到上游任务供给影响",
+          "pending": "状态未变",
+          "repaired": "硬件正常"
+        },
+        "currentConfiguration": "GPU 教学性能容量 165 · 驱动硬件加速正常",
+        "normalReference": "GPU 未满载且图形驱动没有兼容/设备重置事件。",
+        "causeExplanation": "显卡利用率偏低是 CPU 供给减少的下游现象。",
+        "treatmentAdvice": "不要更换显卡；对照 CPU 调度策略和平台驱动日志。"
+      },
+      "motherboard": {
+        "role": "承载芯片组、处理器供电和平台设备连接。",
+        "initial": "主板自检通过 · VRM 温度在教学正常区间",
+        "pending": "主板与固件保持不变",
+        "repaired": "硬件状态未变 · 平台驱动恢复",
+        "status": {
+          "initial": "正常对照",
+          "pending": "状态未变",
+          "repaired": "状态未变"
+        },
+        "currentConfiguration": "虚拟 AM5 主板 · BIOS 版本固定",
+        "normalReference": "POST 和 CPU 供电读数正常；问题仅在恢复后驱动策略日志。",
+        "causeExplanation": "本案没有 BIOS 或主板硬件错误证据。",
+        "treatmentAdvice": "使用系统恢复点修复软件包，不刷写主板固件。"
+      },
+      "cooling": {
+        "role": "将 CPU/GPU 热量传到散热器并排出。",
+        "initial": "CPU 温度约 70°C · 降频 0% · 风扇和散热余量正常",
+        "pending": "保留散热与风扇设定",
+        "repaired": "温度约 57°C · 没有热降频",
+        "status": {
+          "initial": "正常对照",
+          "pending": "状态未变",
+          "repaired": "状态未变"
+        },
+        "currentConfiguration": "额定 210 W 教学散热器 · 风扇运行正常",
+        "normalReference": "温度低于该训练案例的热限制，没有保护性降频。",
+        "causeExplanation": "高 CPU 占用来自策略容量限制，而非热保护。",
+        "treatmentAdvice": "不要通过提高风扇转速掩盖软件策略限制。"
+      },
+      "operatingSystem": {
+        "role": "加载签名驱动、平台设备和系统电源配置。",
+        "initial": "设备管理记录：平台支持包处于兼容回退配置 · 没有蓝屏/设备错误",
+        "pending": "在虚拟恢复点中检查已签名驱动包",
+        "repaired": "配套平台支持包已恢复 · 事件日志无回退记录",
+        "status": {
+          "initial": "策略配置异常",
+          "pending": "正在维护",
+          "repaired": "运行正常"
+        },
+        "currentConfiguration": "系统卷在线 · 100 GB 可用空间 · 安全启动与防护保持开启",
+        "normalReference": "主板型号对应的平台驱动包已签名，CPU 电源配置与任务基线一致。",
+        "causeExplanation": "操作系统仍能正常启动，但装机后残留了兼容电源策略。",
+        "treatmentAdvice": "仅在虚拟系统恢复台还原匹配驱动配置，并用固定游戏负载复测。"
+      }
+    },
+    "choices": [
+      {
+        "id": "driver",
+        "label": "芯片组驱动/平台电源策略回退",
+        "clue": "硬件健康、CPU 高占用且 GPU 低负载；核对驱动安装与恢复日志"
+      },
+      {
+        "id": "cpu",
+        "label": "CPU 硬件算力不足",
+        "clue": "对照 CPU 温度、健康状态和实际策略容量"
+      },
+      {
+        "id": "gpu",
+        "label": "显卡硬件性能不足",
+        "clue": "检查显卡负载和硬件加速是否正常"
+      },
+      {
+        "id": "cooling",
+        "label": "CPU 散热不足导致降频",
+        "clue": "核对温度、散热状态和保护性降频"
+      },
+      {
+        "id": "motherboard",
+        "label": "主板供电或固件故障",
+        "clue": "查看 POST、VRM 和固件事件日志"
+      }
+    ],
+    "wrongFeedback": {
+      "cpu": "CPU 健康度、温度和主板供电正常；占用高并不等于芯片坏了。请核对平台驱动配置是否限制可用策略。",
+      "gpu": "GPU 利用率只有约 35%，没有满载或设备重置证据；这是等待 CPU 任务的表现。",
+      "cooling": "温度未触发保护性降频，散热正常。读取维护日志中的性能策略限制。",
+      "motherboard": "POST、固件和 VRM 读数均正常；不应刷 BIOS 或更换主板。检查系统恢复后的平台驱动包。"
+    },
+    "causeChain": {
+      "initial": [
+        "相同虚拟硬件与 1080p 游戏负载下帧率约 90 FPS；温度、供电、散热和系统空间正常。",
+        "平台驱动事件记录出现兼容回退；该案例策略将可用 CPU 性能限制为 45%。",
+        "CPU 实际占用达到 100%，GPU 仅约 35% 且图形驱动正常；GPU 在等待 CPU 提交任务。",
+        "回退策略是本训练环境中唯一异常项；以上关系仅是案例模型，不代表所有芯片组驱动。"
+      ],
+      "repaired": [
+        "先创建虚拟系统恢复点，并确认本案平台型号与签名支持包版本。",
+        "在隔离恢复台还原匹配的芯片组设备配置和厂商平衡电源策略。",
+        "保持 CPU/GPU/主板/散热、固件、分辨率和游戏负载不变。",
+        "同一 seed 复测后策略上限恢复至 100%，CPU 占用约 60%，帧率达到目标；系统保护和启动安全状态未改变。"
+      ]
+    },
+    "maintenanceConsole": {
+      "station": "隔离平台驱动恢复台",
+      "evidence": [
+        "安装记录：系统部署后应用过通用兼容电源配置。",
+        "设备日志：CPU、主板、显卡均无硬件错误；POST 与散热状态正常。",
+        "性能计数：CPU 持续 100% 占用，GPU 约 35%；无热降频。",
+        "本机虚拟主板型号匹配的平台支持包已签名，校验值与恢复点清单一致。"
+      ],
+      "actions": [
+        {
+          "id": "restore-matched-chipset-package",
+          "label": "创建恢复点并还原匹配型号的签名芯片组驱动与平衡策略",
+          "detail": "恢复虚拟训练机配套的平台支持包，不改变固件或安全防护。",
+          "correct": true,
+          "feedback": "签名、型号和恢复点均已核验；匹配的平台配置恢复。现在运行相同游戏负载复测。"
+        },
+        {
+          "id": "flash-beta-bios",
+          "label": "刷入测试版 BIOS 并重置全部设置",
+          "detail": "尝试绕过当前性能限制。",
+          "correct": false,
+          "feedback": "本案 POST 与固件日志正常；没有刷写固件的证据，而且跨越软件层根因会增加风险。"
+        },
+        {
+          "id": "force-high-performance",
+          "label": "强制最高性能并停用系统保护服务",
+          "detail": "不核对驱动包，直接更改整机策略。",
+          "correct": false,
+          "feedback": "没有证据支持停用保护服务或全局强制策略。先恢复与平台匹配的签名驱动配置。"
+        }
+      ]
+    },
+    "repair": {
+      "title": "恢复匹配平台的签名芯片组配置",
+      "detail": "在隔离虚拟系统恢复台创建检查点，核对训练主板标识与签名支持包，然后还原平台设备和配套平衡电源策略。",
+      "time": "约 3 分钟（虚拟维护台）",
+      "confirmation": "已恢复与虚拟训练主板相匹配的签名芯片组驱动配置；系统保护和固件设置保持原样。",
+      "pendingStatus": "已建立恢复点 · 平台驱动配置等待同负载复测",
+      "repairedStatus": "平台驱动配置恢复 · 硬件状态未改变",
+      "workflow": "system-console",
+      "domain": "software"
+    },
+    "completionMessage": "硬件健康时，性能异常也可能来自平台软件策略。把签名、型号、日志和同负载读数串起来，才能避免误换 CPU、显卡或主板。所有影响仅发生在虚拟训练系统。",
+    "hint": "先排除高温、GPU 满载、供电和硬件错误，再查看平台支持包、电源配置与 CPU/GPU 利用率。",
+    "rootCauseExplanations": {
+      "driver": "此模拟病例把兼容回退策略设为 45% CPU 容量上限；恢复匹配平台包后回到 100%。这是训练数据，不代表通用驱动行为。"
+    }
+  }
+}

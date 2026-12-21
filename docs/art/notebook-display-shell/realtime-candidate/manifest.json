@@ -1,0 +1,40 @@
+{
+  "units": "meters",
+  "up": "+Y",
+  "nodes": [
+    {
+      "name": "lid_rear_cover",
+      "triangles": 1292
+    },
+    {
+      "name": "lid_panel_supports",
+      "triangles": 1080
+    },
+    {
+      "name": "lid_hinge_left",
+      "triangles": 332
+    },
+    {
+      "name": "lid_hinge_right",
+      "triangles": 332
+    },
+    {
+      "name": "lid_edp_cable_guides",
+      "triangles": 324
+    },
+    {
+      "name": "lid_antenna_left",
+      "triangles": 492
+    },
+    {
+      "name": "lid_antenna_right",
+      "triangles": 492
+    },
+    {
+      "name": "lid_front_bezel",
+      "triangles": 3348
+    }
+  ],
+  "triangles": 7692,
+  "bytes": 397460
+}

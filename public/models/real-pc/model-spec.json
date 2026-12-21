@@ -1,0 +1,56 @@
+{
+  "asset": "PC WORLD / original generic ATX mid-tower assembly",
+  "source": "generated from this directory’s procedural model source; no product logo or branded surface graphics",
+  "coordinateSystem": {
+    "origin": "center of case",
+    "up": "+Y",
+    "openGlassSide": "+Z",
+    "front": "+X",
+    "rear": "-X",
+    "cableManagementSide": "-Z"
+  },
+  "nominalOuterUnits": {
+    "widthX": 2.68,
+    "heightY": 3,
+    "depthZ": 1.55
+  },
+  "exportedModelEnvelope": [
+    2.845,
+    3.035,
+    1.618
+  ],
+  "references": [
+    {
+      "url": "https://www.fractal-design.com/products/cases/meshify-series/meshify-2-compact/meshify-2-compact-black/",
+      "usedFor": "ATX case proportions, steel/glass access, rear slot layout and airflow panel construction"
+    },
+    {
+      "url": "https://www.asus.com/motherboards-components/motherboards/tuf-gaming/tuf-gaming-b650-plus/techspec/",
+      "usedFor": "305 x 244 mm ATX board envelope, AM5 LGA socket, four DIMMs, M.2 and connector placement"
+    },
+    {
+      "url": "https://www.msi.com/Graphics-Card/GeForce-RTX-4060-VENTUS-2X-BLACK-8G-OC/Specification",
+      "usedFor": "compact 199 x 120 x 41 mm dual-fan horizontal graphics card with one 8-pin side power connector"
+    },
+    {
+      "url": "https://www.noctua.at/en/products/nh-u12s-chromax-black/specifications",
+      "usedFor": "120 mm single-fan tower cooler, 158 mm height, five 6 mm heatpipes and fin-stack structure"
+    }
+  ],
+  "selectableGroups": [
+    "case",
+    "sidePanel",
+    "backPanel",
+    "motherboard",
+    "cpu",
+    "memory",
+    "storage",
+    "cooler",
+    "psu",
+    "gpu",
+    "powerCabling"
+  ],
+  "progression": "0 detached / 1 installed; the React model wrapper interpolates each named group on a physical Bézier insertion path.",
+  "materialModel": "physically based metalness/roughness with smoked glass clearcoat; stage lights and reflections are supplied by the Canvas host.",
+  "model": "pc-world-atx-tower.glb"
+}

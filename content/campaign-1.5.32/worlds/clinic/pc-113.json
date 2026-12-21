@@ -1,0 +1,183 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-113",
+  "gameCase": {
+    "id": "PC-113",
+    "name": "断电后日期和启动顺序总是重置？",
+    "headline": [
+      "每次拔电源都像第一次开机",
+      "检查主板 RTC 备用电池"
+    ],
+    "description": "电脑断开交流电后，BIOS 时间归零并丢失启动顺序；储存盘、操作系统、主板和固件自检均正常。检查 RTC/CMOS 备用电池电压，再更换纽扣电池并重新设定日期与启动设备。",
+    "symptom": "拔掉主机电源再开机就提示时间错误，启动设备要重新选择；在线时钟正常，系统盘也能识别",
+    "targetFps": 30,
+    "deviceFormFactor": "desktop",
+    "seed": 113059,
+    "rootCause": "cmosBattery",
+    "componentConditions": {
+      "cmosBattery": "root",
+      "motherboard": "normal",
+      "firmware": "complication",
+      "storage": "normal",
+      "operatingSystem": "normal"
+    },
+    "initialMetrics": {
+      "fps": 0,
+      "cpuUtilization": 11,
+      "cpuTemperature": 40,
+      "cpuThrottle": 0,
+      "gpuUtilization": 18,
+      "gpuPowerLimit": 0,
+      "bootStatus": "启动顺序丢失",
+      "cmosBatteryVoltageV": 1.26,
+      "firmwareSettingsRetained": false
+    },
+    "repairedMetrics": {
+      "fps": 29.8,
+      "cpuUtilization": 10.3,
+      "cpuTemperature": 39.8,
+      "cpuThrottle": 0,
+      "gpuUtilization": 18,
+      "gpuPowerLimit": 0,
+      "bootStatus": "就绪",
+      "cmosBatteryVoltageV": 3,
+      "firmwareSettingsRetained": true
+    },
+    "partReadings": {
+      "cmosBattery": {
+        "role": "CR2032 备用电池在主机断电时维持主板 RTC 时钟与 CMOS/UEFI 设置",
+        "initial": "备用电池约 1.26 V · 日期与启动顺序无法保留",
+        "pending": "纽扣电池已更换，等待断电保持和启动顺序复测",
+        "repaired": "备用电池 3.00 V · 日期及启动顺序可保持",
+        "status": {
+          "initial": "RTC 备用供电失效 · 病根",
+          "pending": "等待掉电保持复测",
+          "repaired": "固件设置保持正常"
+        },
+        "currentConfiguration": "桌面主板上的 CR2032 备用电池 · 启动项设为系统 NVMe",
+        "normalReference": "备用电池应维持 RTC 与 CMOS/固件设置；更换后还需重新设定时间和启动项",
+        "causeExplanation": "RTC 备用电池电压过低，交流断电后固件设置丢失，启动固件因找不到已配置的启动项而停在启动菜单",
+        "treatmentAdvice": "断开交流电后按主板说明更换相同规格的纽扣电池，再进入 UEFI 设定时间和正确启动设备；不要格式化正常系统盘"
+      },
+      "motherboard": {
+        "role": "主板连接并管理处理器、固件、启动盘和 RTC 备用电源",
+        "initial": "主板 POST 正常 · NVMe 枚举正常 · RTC 备用电池低压",
+        "pending": "主板保持原位，单独维修板上的 CR2032 电池",
+        "repaired": "主板和 RTC 电路工作正常，时间与启动项保持",
+        "status": {
+          "initial": "主板功能正常 · 正常对照",
+          "pending": "等待断电复测",
+          "repaired": "主板状态正常"
+        },
+        "currentConfiguration": "mATX 主板 · UEFI 固件可进入 · PCIe/NVMe 链路正常",
+        "normalReference": "板载 RTC 电路能正常计时；低压备用电池属于可单独更换的维修件",
+        "causeExplanation": "主板逻辑与固件本体正常，病因锁定在可拆换的 CMOS 备用电池",
+        "treatmentAdvice": "只拆换合适规格的 RTC 纽扣电池，不需要拆下或更换健康主板"
+      },
+      "firmware": {
+        "role": "UEFI 保存启动项并按顺序把控制权交给系统盘",
+        "initial": "固件可以运行，但断电后时间和启动顺序恢复默认",
+        "pending": "日期、时间和 NVMe 启动项已重新录入",
+        "repaired": "断电重启后固件仍能识别并启动目标设备",
+        "status": {
+          "initial": "设置未保持 · 连带症状",
+          "pending": "等待重新上电",
+          "repaired": "启动项已保持"
+        },
+        "currentConfiguration": "UEFI 固件版本正常 · 系统盘仍可枚举",
+        "normalReference": "健康备用电源应让关机断电期间的时钟和非易失配置保持",
+        "causeExplanation": "固件本体可正常执行；设置丢失发生在主机关机断电期间，是 RTC 备用供电问题",
+        "treatmentAdvice": "先验证断电前后设置是否保留，再区分固件损坏与 CMOS 备用电池耗尽"
+      },
+      "storage": {
+        "role": "保存操作系统和玩家数据的 NVMe 启动盘",
+        "initial": "系统盘在 UEFI 中可识别，SMART 摘要正常",
+        "pending": "系统盘不做格式化或换盘处理",
+        "repaired": "按恢复的启动顺序正常进入操作系统",
+        "status": {
+          "initial": "设备健康 · 正常对照",
+          "pending": "保留原盘数据",
+          "repaired": "启动成功"
+        },
+        "currentConfiguration": "1 TB NVMe · EFI 系统分区可识别",
+        "normalReference": "固件能枚举系统盘且 EFI 引导文件存在时，不应因启动项重置误判为硬盘损坏",
+        "causeExplanation": "NVMe 与系统引导文件完好；是 UEFI 启动顺序重置导致未选中系统盘",
+        "treatmentAdvice": "恢复 UEFI 启动顺序并复测，不要对健康盘做初始化或格式化"
+      },
+      "operatingSystem": {
+        "role": "在固件交接到 EFI 系统引导程序后载入",
+        "initial": "系统映像和 EFI 引导文件完整，但启动项没有指向系统盘",
+        "pending": "操作系统文件不做重装处理",
+        "repaired": "启动顺序恢复后正常载入",
+        "status": {
+          "initial": "未被固件选中 · 连带症状",
+          "pending": "保留系统映像",
+          "repaired": "系统载入正常"
+        },
+        "currentConfiguration": "64 位系统 · EFI 引导 · 未发现文件完整性错误",
+        "normalReference": "只有固件把控制权交给系统盘之后，操作系统启动修复才有作用",
+        "causeExplanation": "系统映像没有损坏，固件启动设置丢失让系统映像未被执行",
+        "treatmentAdvice": "先恢复时钟与 UEFI 启动项；无需重装操作系统"
+      }
+    },
+    "choices": [
+      {
+        "id": "cmosBattery",
+        "label": "RTC/CMOS 备用电池失效，断电后设置丢失",
+        "clue": "比较关机断电前后的电池电压、RTC 时间、UEFI 设置和启动项"
+      },
+      {
+        "id": "motherboard",
+        "label": "主板 RTC 电路或整块主板故障",
+        "clue": "检查主板 POST、自检记录以及不依赖备用电池的板上功能"
+      },
+      {
+        "id": "firmware",
+        "label": "BIOS/UEFI 固件映像损坏",
+        "clue": "核对固件版本、自检结果以及固件是否能在通电时正常运行"
+      },
+      {
+        "id": "storage",
+        "label": "NVMe 系统盘或 EFI 引导分区损坏",
+        "clue": "查看 UEFI 设备枚举、SMART 摘要和 EFI 分区状态"
+      },
+      {
+        "id": "operatingSystem",
+        "label": "操作系统文件损坏，需要重装",
+        "clue": "确认固件是否已经把启动控制权交给系统盘"
+      }
+    ],
+    "wrongFeedback": {
+      "motherboard": "主板 POST、自检和 NVMe 枚举均正常；故障集中在可单独更换的 RTC 纽扣电池，而不是整块主板。",
+      "firmware": "UEFI 在通电时能够进入设置且固件映像自检正常；异常发生在断电保持阶段，电池电压只有约 1.26 V。",
+      "storage": "固件仍能枚举健康的 NVMe，EFI 分区也完整；启动顺序重置后没有选中它，并非系统盘失联。",
+      "operatingSystem": "系统映像没有执行完整性错误；固件启动项没有交接到系统盘，重装系统解决不了备用供电问题。"
+    },
+    "causeChain": {
+      "initial": [
+        "RTC/CMOS 纽扣电池输出约 1.26 V，低于设置保持教学阈值",
+        "主机完全断电后时钟和 UEFI 启动项恢复默认",
+        "健康的 NVMe 未被选为启动目标，设备停留在固件菜单",
+        "重复重设启动顺序暂时有效，但断电后问题再次出现"
+      ],
+      "repaired": [
+        "关机并断开交流电，按主板说明安全更换同规格 CR2032",
+        "进入 UEFI 重新设置时间、日期与 NVMe 启动项",
+        "再次断电再上电，确认 RTC 与设置保持",
+        "固件按正确顺序启动原系统盘，复测不触碰用户数据"
+      ]
+    },
+    "repair": {
+      "title": "更换 RTC/CMOS 备用电池并恢复启动项",
+      "detail": "关机、断开交流电并释放残余电量，取下旧 CR2032 并按主板说明装入同规格新电池；重新通电后设置时间和 NVMe 启动顺序，再执行断电保持复测",
+      "time": "约 10 分钟",
+      "confirmation": "备用电池供电和 UEFI 设置已恢复。关机断电后重新上电，检查日期、启动顺序与系统载入。",
+      "pendingStatus": "CMOS 备用电池已更换，等待断电保持复测",
+      "repairedStatus": "时间和启动项保持正常，原系统可启动",
+      "workflow": "hardware-bench",
+      "domain": "hardware"
+    },
+    "completionMessage": "CMOS 纽扣电池不负责提高帧率；它负责在主机断电时维持 RTC 与固件设置。先观察断电前后的时间和启动项，才能把电池故障与固件、系统盘问题区分开。",
+    "hint": "重点观察完全断电后的变化：若时间和启动项每次都重置，而 NVMe 仍能被识别，就检查主板 RTC 备用电池电压和 CMOS 保持能力。"
+  }
+}

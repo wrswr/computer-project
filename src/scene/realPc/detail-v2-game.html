@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><title>ATX R3F 性能采样</title></head>
+<body style="margin:0;background:#101619;color:white"><div id="root"></div>
+<script>
+  function report(error) {
+    document.title = 'ATX R3F error';
+    const message = document.createElement('pre');
+    message.textContent = String(error?.stack || error);
+    document.body.appendChild(message);
+  }
+  window.addEventListener('error', event => report(event.error || event.message || 'Module load failed'));
+  window.addEventListener('unhandledrejection', event => report(event.reason));
+</script>
+<script type="module" src="./detail-v2-game.tsx"></script></body></html>

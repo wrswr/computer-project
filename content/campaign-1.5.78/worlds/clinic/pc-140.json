@@ -1,0 +1,203 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-140",
+  "gameCase": {
+    "id": "PC-140",
+    "name": "4K 项目素材盘持续读写过热降速",
+    "headline": [
+      "素材盘温度冲破警戒",
+      "预览帧率跌至 27 FPS"
+    ],
+    "description": "决赛直播前的 4K 项目素材预览开始卡顿。读取吞吐随温度升高快速下滑，NVMe 日志记录控制器触发热保护；SMART 健康度 100%，PCIe 4.0 x4 链路和驱动都正常。沿散热片、导热垫接触痕迹找根因，完成拆装后用同一素材负载复测。温度与吞吐变化为教学模型，实际阈值请查 SSD 厂商规格。",
+    "symptom": "4K 素材预览越久越卡，SSD 温度飙升、吞吐骤降；重启后暂时恢复。",
+    "targetFps": 55,
+    "seed": 140021,
+    "rootCause": "storageHeatsink",
+    "componentConditions": {
+      "storageHeatsink": "root",
+      "storage": "normal",
+      "storageLink": "normal",
+      "driver": "normal",
+      "cooling": "normal"
+    },
+    "initialMetrics": {
+      "fps": 27.4,
+      "gpuRenderFps": 27.4,
+      "cpuUtilization": 74.5,
+      "cpuTemperature": 61.9,
+      "cpuThrottle": 0,
+      "gpuUtilization": 93.5,
+      "memoryUtilization": 87.5,
+      "storageActivity": 100,
+      "storageControllerTemperatureC": 103.4,
+      "storageThermalThrottlePercent": 68.2,
+      "storageHeatsinkEfficiencyPercent": 20,
+      "storageThermallyLimitedReadMbps": 286.6,
+      "gpuPowerLimit": 0,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "bootStatus": "就绪",
+      "storageLinkMaxReadMbps": 1200,
+      "displayRefreshHz": 144
+    },
+    "repairedMetrics": {
+      "fps": 59.3,
+      "gpuRenderFps": 59.3,
+      "cpuUtilization": 74.5,
+      "cpuTemperature": 61.9,
+      "cpuThrottle": 0,
+      "gpuUtilization": 93.5,
+      "memoryUtilization": 87.5,
+      "storageActivity": 68.9,
+      "storageControllerTemperatureC": 65,
+      "storageThermalThrottlePercent": 0,
+      "storageHeatsinkEfficiencyPercent": 100,
+      "storageThermallyLimitedReadMbps": 900,
+      "gpuPowerLimit": 0,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "bootStatus": "就绪",
+      "storageLinkMaxReadMbps": 1200,
+      "displayRefreshHz": 144
+    },
+    "partReadings": {
+      "storageHeatsink": {
+        "role": "M.2 NVMe 控制器上方的铝合金散热片与导热垫，负责把持续读写产生的热量传给散热片。",
+        "initial": "SSD 控制器 103.4°C · 热降速 68.2% · 散热片效率 20% · 热限吞吐 286.6 MB/s",
+        "pending": "设备已关机断电 · 散热片已卸下 · 正在检查导热垫厚度、保护膜与接触印迹",
+        "repaired": "控制器 65°C · 热降速 0% · 热限吞吐 900 MB/s",
+        "status": {
+          "initial": "根因 · 散热片接触不良",
+          "pending": "等待按型号复装散热片",
+          "repaired": "接触恢复 · 同负载复测通过"
+        },
+        "currentConfiguration": "M.2 PCIe 4.0 x4 SSD，控制器导热垫接触面积不足；SSD 介质健康度正常",
+        "normalReference": "持续读写时应结合控制器温度、SMART、散热片接触痕迹和吞吐曲线判读；温度阈值随 SSD 型号而异。",
+        "causeExplanation": "控制器温度 103.4°C，教学模型热降速 68.2%；已安装 SSD 的 PCIe x4 链路带宽上限仍为 1200 MB/s。",
+        "treatmentAdvice": "核对 SSD 和主板散热片规格，移除导热垫保护膜并使用匹配厚度；避免过厚导热垫压弯 SSD 或造成短路。"
+      },
+      "storage": {
+        "role": "M.2 NVMe SSD 介质和控制器本体；作为健康对照保留。",
+        "initial": "SMART 健康 100% · PCIe 4.0 x4 · 持续读取时控制器过热并降速",
+        "pending": "SSD 原件保持安装 · 不拆换介质",
+        "repaired": "原 SSD 健康 100% · 同一负载稳定读取 · 介质未更换",
+        "status": {
+          "initial": "状态正常 · 热路径异常",
+          "pending": "原件保留",
+          "repaired": "健康对照 · 状态不变"
+        },
+        "currentConfiguration": "PCIe 4.0 NVMe SSD · 读取规格 900 MB/s（教学模型）",
+        "normalReference": "SMART 健康、固件和介质测试正常但热保护触发时，先检查 SSD 散热路径，不要直接换盘。",
+        "causeExplanation": "SSD 健康度 100%，故障来自散热片/导热垫接触不良，不是闪存介质损坏。",
+        "treatmentAdvice": "读取 SMART 与型号资料；避免先格式化或替换健康 SSD。"
+      },
+      "storageLink": {
+        "role": "主板 M.2 插槽及 PCIe 4.0 x4 链路，负责把 NVMe SSD 接入系统。",
+        "initial": "PCIe 4.0 x4 · 链路上限 1200 MB/s · 连接稳定",
+        "pending": "链路维持原状 · 不重新训练或改插槽",
+        "repaired": "PCIe 4.0 x4 · 链路上限仍为 1200 MB/s",
+        "status": {
+          "initial": "正常对照 · x4",
+          "pending": "状态不变",
+          "repaired": "正常 · 状态不变"
+        },
+        "currentConfiguration": "PCIe Gen4 x4，未观察到降宽或重试错误",
+        "normalReference": "吞吐已低于链路带宽上限时，还应排查 SSD 控制器热保护与存储负载；链路协商正常不代表 SSD 未降速。",
+        "causeExplanation": "链路带宽上限 1200 MB/s，高于 620 MB/s 负载需求；维修前后链路规格不变。",
+        "treatmentAdvice": "保留 x4 链路读数，结合温度随时间变化的 SMART/NVMe 日志区分链路受限和控制器热降速。"
+      },
+      "driver": {
+        "role": "NVMe 控制器驱动和 DMA 数据传输路径，作为软件健康对照保留。",
+        "initial": "NVMe 原生驱动正常 · DMA 正常 · 无错误重试",
+        "pending": "保持原驱动、系统设置和项目文件不变",
+        "repaired": "驱动与 DMA 路径保持不变 · 同一负载复测通过",
+        "status": {
+          "initial": "正常对照",
+          "pending": "原配置保留",
+          "repaired": "正常 · 状态不变"
+        },
+        "currentConfiguration": "NVMe 原生控制器驱动 · DMA 传输",
+        "normalReference": "驱动路径异常会有控制器错误、PIO 回退或软件吞吐受限证据；本案出现温度和热降速的对应关系。",
+        "causeExplanation": "驱动、DMA 与控制器错误计数正常，不支持重装系统或驱动作为首选维修。",
+        "treatmentAdvice": "先保存日志和 SMART 数据；无软件故障证据时不重装驱动或系统。"
+      },
+      "cooling": {
+        "role": "CPU 散热器、风扇和机箱风道，作为整机散热健康对照。",
+        "initial": "CPU 61.9°C · 降频 0% · 风扇正常",
+        "pending": "保留原散热系统 · 观察 SSD 控制器温度",
+        "repaired": "CPU 61.9°C · 降频 0% · 状态未变",
+        "status": {
+          "initial": "正常对照",
+          "pending": "状态不变",
+          "repaired": "状态不变"
+        },
+        "currentConfiguration": "CPU 散热正常，SSD 控制器散热片是独立散热回路",
+        "normalReference": "若 CPU 温度正常且 CPU 降频为 0%，不应把 SSD 独立热保护误判为 CPU 散热故障。",
+        "causeExplanation": "CPU 温度和降频读数正常；异常温度只出现在 SSD 控制器。",
+        "treatmentAdvice": "分别采集 CPU 和 NVMe 控制器温度，不要因机箱内 SSD 过热而先更换 CPU 散热器。"
+      }
+    },
+    "choices": [
+      {
+        "label": "M.2 散热片/导热垫未与控制器贴合",
+        "id": "storageHeatsink",
+        "clue": "对照持续负载温度曲线、导热垫厚度和接触印迹"
+      },
+      {
+        "label": "NVMe SSD 闪存介质已经损坏",
+        "id": "storage",
+        "clue": "检查 SMART 健康、介质错误与读取温度关联"
+      },
+      {
+        "label": "M.2 PCIe 链路协商降为 x1",
+        "id": "storageLink",
+        "clue": "读取 PCIe 代际、通道数和链路吞吐上限"
+      },
+      {
+        "label": "NVMe 驱动退回 PIO 兼容模式",
+        "id": "driver",
+        "clue": "核对 DMA 传输模式、控制器错误与驱动日志"
+      },
+      {
+        "label": "CPU 散热不良导致整机降频",
+        "id": "cooling",
+        "clue": "比较 CPU 温度、CPU 降频与 SSD 控制器温度"
+      }
+    ],
+    "wrongFeedback": {
+      "storage": "SMART 健康度 100%，介质错误计数正常；控制器温度上升与吞吐下滑同步，先检修散热路径。",
+      "storageLink": "M.2 PCIe 4.0 x4 链路上限 1200 MB/s，高于 620 MB/s 负载需求；链路协商正常。",
+      "driver": "NVMe 原生驱动和 DMA 正常，没有 PIO 回退或错误重试证据；温度遥测指向热保护。",
+      "cooling": "CPU 温度 61.9°C、CPU 降频 0%；系统整体散热正常，异常集中在 SSD 控制器。"
+    },
+    "causeChain": {
+      "initial": [
+        "4K 项目素材持续读取需求为 620 MB/s；SSD 控制器升至 103.4°C，教学模型触发 68.2% 热降速。",
+        "热限制吞吐约 286.6 MB/s，低于素材读取需求，存储队列饱和，预览帧率降至 27.4 FPS。",
+        "SSD SMART 健康度 100%，PCIe 4.0 x4 上限 1200 MB/s，NVMe 驱动与 DMA 正常。",
+        "故障证据集中在控制器散热路径：检查散热片固定、导热垫规格、保护膜和接触压痕。"
+      ],
+      "repaired": [
+        "关机、拔除交流电并采取防静电措施；核对 SSD、主板散热片与导热垫型号。",
+        "移除新导热垫两侧保护膜，按控制器位置正确贴合；不要使用过厚垫片、弯折 SSD 或让导电部位碰到元件。",
+        "散热片均匀压紧并固定；保留健康 SSD、PCIe x4 链路、驱动、项目文件和负载。",
+        "同一素材负载下控制器回落至 65°C，热降速解除，热限制吞吐恢复到 900 MB/s，预览帧率回到约 59 FPS。"
+      ]
+    },
+    "repair": {
+      "title": "重新贴合导热垫并复装 M.2 散热片",
+      "detail": "关机并拔除电源，做好防静电；核对 SSD 控制器位置与主板散热片尺寸，移除导热垫保护膜并确认厚度匹配。清洁接触面后让导热垫完整覆盖控制器，均匀复装散热片。避免过厚垫片造成 PCB 弯曲，也不要让导电部件触碰元件。",
+      "time": "约 10 分钟",
+      "confirmation": "导热垫型号与厚度已核对、保护膜已移除、接触面完整；散热片锁紧后 SSD 无弯曲？",
+      "pendingStatus": "M.2 散热片已拆下 · 检查导热垫和控制器接触印迹",
+      "repairedStatus": "散热路径恢复 · 控制器降温 · 同素材负载复测通过",
+      "workflow": "hardware-bench",
+      "domain": "hardware"
+    },
+    "completionMessage": "NVMe SSD 的温度、热限制吞吐、介质健康和 PCIe 链路是不同证据。持续负载下吞吐跟随控制器温度下降时，应检修散热片接触；不要把健康 SSD、x4 链路或正常驱动当成病根。",
+    "hint": "先比较 SMART 健康、PCIe x4 链路上限和控制器温度曲线：温度越高吞吐越低，优先检查散热片接触与导热垫。",
+    "rootCauseExplanations": {
+      "storageHeatsink": "M.2 控制器持续工作时达到 103.4°C，热保护使吞吐降到约 286.6 MB/s；散热片导热接触不良。修复后控制器回到 65°C，同一负载恢复读取。"
+    }
+  }
+}

@@ -1,0 +1,282 @@
+{
+  "file": "notebook-battery-connector-fit.glb",
+  "units": "meters",
+  "up": "+Y",
+  "bytes": 220516,
+  "triangles": 3824,
+  "nodes": [
+    {
+      "name": "battery_dock_board_footprint_anchor",
+      "translation": [
+        -0.029999999329447746,
+        -0.013899999670684338,
+        0.034299999475479126
+      ]
+    },
+    {
+      "name": "battery_dock_guide_center_anchor",
+      "translation": [
+        -0.028149999678134918,
+        -0.01614999957382679,
+        0.050700001418590546
+      ]
+    },
+    {
+      "name": "battery_dock_pack_exit_anchor",
+      "translation": [
+        -0.027000000700354576,
+        -0.016200000420212746,
+        0.05429999902844429
+      ]
+    },
+    {
+      "name": "battery_dock_plug_released_anchor",
+      "translation": [
+        -0.029999999329447746,
+        -0.016599999740719795,
+        0.04520000144839287
+      ]
+    },
+    {
+      "children": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "name": "battery_dock_anchors"
+    },
+    {
+      "mesh": 0,
+      "name": "battery_dock_board_socket",
+      "translation": [
+        -0.029999999329447746,
+        -0.013899999670684338,
+        0.034299999475479126
+      ]
+    },
+    {
+      "mesh": 1,
+      "name": "Service strap across eight conductors"
+    },
+    {
+      "children": [
+        6
+      ],
+      "name": "battery_dock_service_strap",
+      "translation": [
+        -0.027699999511241913,
+        -0.017100000753998756,
+        0.050700001418590546
+      ]
+    },
+    {
+      "mesh": 2,
+      "name": "Guide mounting foot",
+      "translation": [
+        -0.03669999912381172,
+        -0.013399999588727951,
+        0.050700001418590546
+      ]
+    },
+    {
+      "mesh": 3,
+      "name": "Guide mounting foot.001",
+      "translation": [
+        -0.019600000232458115,
+        -0.013399999588727951,
+        0.050700001418590546
+      ]
+    },
+    {
+      "mesh": 4,
+      "name": "Insulating harness bed",
+      "translation": [
+        -0.028149999678134918,
+        -0.014550000429153442,
+        0.050700001418590546
+      ]
+    },
+    {
+      "mesh": 5,
+      "name": "Open channel retaining cheek",
+      "translation": [
+        -0.03669999912381172,
+        -0.015300000086426735,
+        0.050700001418590546
+      ]
+    },
+    {
+      "mesh": 6,
+      "name": "Open channel retaining cheek.001",
+      "translation": [
+        -0.019600000232458115,
+        -0.015300000086426735,
+        0.050700001418590546
+      ]
+    },
+    {
+      "children": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "name": "battery_dock_chassis_guide"
+    },
+    {
+      "mesh": 7,
+      "name": "Eight-way loom"
+    },
+    {
+      "mesh": 8,
+      "name": "Eight-way loom.001"
+    },
+    {
+      "mesh": 9,
+      "name": "Eight-way loom.002"
+    },
+    {
+      "mesh": 10,
+      "name": "Eight-way loom.003"
+    },
+    {
+      "mesh": 11,
+      "name": "Eight-way loom.004"
+    },
+    {
+      "mesh": 12,
+      "name": "Eight-way loom.005"
+    },
+    {
+      "mesh": 13,
+      "name": "Eight-way loom.006"
+    },
+    {
+      "mesh": 14,
+      "name": "Eight-way loom.007"
+    },
+    {
+      "children": [
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21
+      ],
+      "name": "battery_dock_harness"
+    },
+    {
+      "mesh": 15,
+      "name": "battery_dock_plug_latch",
+      "translation": [
+        0,
+        0.0017999997362494469,
+        0.003100000321865082
+      ]
+    },
+    {
+      "children": [
+        23
+      ],
+      "mesh": 16,
+      "name": "battery_dock_line_plug",
+      "translation": [
+        -0.029999999329447746,
+        -0.016599999740719795,
+        0.03920000046491623
+      ]
+    },
+    {
+      "mesh": 17,
+      "name": "Folded socket side retainer",
+      "translation": [
+        -0.042149998247623444,
+        -0.016499999910593033,
+        0.033399999141693115
+      ]
+    },
+    {
+      "mesh": 18,
+      "name": "Folded socket side retainer.001",
+      "translation": [
+        -0.01785000041127205,
+        -0.016499999910593033,
+        0.033399999141693115
+      ]
+    },
+    {
+      "mesh": 19,
+      "name": "Insulated seating shoe",
+      "translation": [
+        -0.042149998247623444,
+        -0.014449999667704105,
+        0.033399999141693115
+      ]
+    },
+    {
+      "mesh": 20,
+      "name": "Insulated seating shoe.001",
+      "translation": [
+        -0.01785000041127205,
+        -0.014449999667704105,
+        0.033399999141693115
+      ]
+    },
+    {
+      "mesh": 21,
+      "name": "Rear bridge outside entry envelope",
+      "translation": [
+        -0.029999999329447746,
+        -0.01549999974668026,
+        0.029600000008940697
+      ]
+    },
+    {
+      "mesh": 22,
+      "name": "Side ledge lands on adapter carrier",
+      "translation": [
+        -0.04320000112056732,
+        -0.014399999752640724,
+        0.03280000016093254
+      ]
+    },
+    {
+      "mesh": 23,
+      "name": "Side ledge lands on adapter carrier.001",
+      "translation": [
+        -0.01679999940097332,
+        -0.014399999752640724,
+        0.03280000016093254
+      ]
+    },
+    {
+      "children": [
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31
+      ],
+      "name": "battery_dock_socket_cradle"
+    },
+    {
+      "children": [
+        4,
+        5,
+        13,
+        22,
+        24,
+        32
+      ],
+      "name": "mobile_battery_connector_fit_asset"
+    }
+  ]
+}

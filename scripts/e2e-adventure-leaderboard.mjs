@@ -1,8 +1,10 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import pg from 'pg';
-import { createAdventureChallenge } from '../apps/api/adventure-run-verifier.mjs';
+import { createAdventureChallenge, verifyAdventureActionLog } from '../apps/api/adventure-run-verifier.mjs';
+import { adventureMissions } from '../src/game/adventure-mission.ts';
 import { advanceSimulation, applySimulationCommand, simulationFingerprint } from '../src/simulation/engine.ts';
+import * as engineV1 from '../src/simulation/engine-v1.ts';
 import {
   evaluateMissionContract,
   fullRepairTicks,
@@ -26,6 +28,7 @@ const nickname = '排位验收';
 const pool = new Pool({ connectionString: process.env.DATABASE_URL ?? 'postgresql://pcworld:pcworld-dev-only@127.0.0.1:5432/pcworld' });
 let userId = null;
 let runId = null;
+const runIds = [];
 let cookie = '';
 
 function assert(condition, message) {
@@ -96,7 +99,7 @@ async function cleanup() {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
-      if (runId) await client.query('DELETE FROM matches WHERE id = $1', [runId]);
+      if (runIds.length) await client.query('DELETE FROM matches WHERE id = ANY($1::uuid[])', [runIds]);
       await client.query('DELETE FROM users WHERE id = $1', [userId]);
       await client.query('COMMIT');
     } catch (error) {
@@ -139,6 +142,7 @@ try {
   assert(typeof created.body.run.contentVersion === 'string' && created.body.run.contentVersion.length > 2, 'run must identify the frozen content version');
   assert(created.body.run.mission?.world === 'cpu' && created.body.run.mission?.name, 'run must return its complete frozen mission snapshot');
   runId = created.body.run.id;
+  runIds.push(runId);
   const canonical = createAdventureChallenge('cpu', created.body.run.seed);
   assert(canonical.mission.world === created.body.run.mission.world, 'challenge mission mismatch');
   assert(created.body.run.rulesVersion === canonical.rulesVersion, 'rules version mismatch');
@@ -168,7 +172,9 @@ try {
 
   const board = await request('/api/leaderboards?mode=adventure&limit=20');
   assert(board.response.ok, 'adventure leaderboard query failed: ' + JSON.stringify(board.body));
-  assert(board.body.entries.some((entry) => entry.nickname === nickname && Number(entry.best_score) === 100), 'verified result is missing from the adventure leaderboard');
+  const boardEntry = board.body.entries.find((entry) => entry.nickname === nickname && Number(entry.best_score) === 100);
+  assert(boardEntry, 'verified result is missing from the adventure leaderboard');
+  assert(runIds.includes(boardEntry.replay_id), 'adventure leaderboard must link the best score to its verified replay');
 
   const persisted = await pool.query(
     'SELECT m.status, m.content_version, m.result_json->>\'verified\' AS verified, ' +
@@ -184,6 +190,9 @@ try {
 
   const replay = await request('/api/matches/' + runId + '/replay');
   assert(replay.response.ok && replay.body.verification?.valid === true && replay.body.replay?.actions?.length === actions.length, 'server replay route did not reverify the completed adventure: ' + replay.response.status + ' ' + JSON.stringify(replay.body));
+  assert(replay.body.replayEnvelope?.schemaVersion === 1 && replay.body.replayEnvelope.mode === 'adventure' &&
+    replay.body.replayEnvelope.payload?.worldId === replay.body.replay.worldId && /^[a-f0-9]{64}$/.test(replay.body.replayEnvelope.initialFingerprint) &&
+    /^[a-f0-9]{64}$/.test(replay.body.replayEnvelope.finalFingerprint), 'adventure replay envelope is missing canonical metadata or fingerprints');
   assert(replay.body.replay.worldId === 'cpu' && replay.body.replay.score === completed.body.score, 'server replay metadata does not match the verified result');
   assert(replay.body.replay.contentVersion === created.body.run.contentVersion &&
     isDeepStrictEqual(replay.body.replay.mission, created.body.run.mission), 'public replay must return the exact frozen mission version and configuration');
@@ -194,7 +203,106 @@ try {
   const corruptedReplay = await request('/api/matches/' + runId + '/replay');
   assert(corruptedReplay.response.status === 409 && corruptedReplay.body.error === 'replay_verification_failed', 'tampered stored replay was not rejected');
 
-  console.log(JSON.stringify({ passed: true, challengeCreated: true, invalidEvidenceRejected: true, verifiedScore: completed.body.score, leaderboard: true, replayCommands: actions.length, replayReverified: true, tamperedReplayRejected: true, idempotentRetry: true }));
+  const osCreated = await request('/api/adventure-runs', {
+    method: 'POST',
+    body: JSON.stringify({ worldId: 'operatingSystem' }),
+  });
+  assert(osCreated.response.status === 200 && osCreated.body.run?.mission?.virtualMemory, 'published OS challenge did not return its frozen virtual-memory rules: ' + JSON.stringify(osCreated.body));
+  const latestContent = await request('/api/content/latest');
+  assert(latestContent.response.ok && osCreated.body.run.contentVersion === latestContent.body.release?.content_version, 'OS commit-limit encounter must come from the current published content version');
+  runId = osCreated.body.run.id;
+  runIds.push(runId);
+  const osCanonical = createAdventureChallenge('operatingSystem', osCreated.body.run.seed);
+  const osMission = osCreated.body.run.mission;
+  assert(osMission.world === osCanonical.mission.world && osMission.workload === osCanonical.mission.workload &&
+    osMission.component === osCanonical.mission.component && osMission.faultAmount === osCanonical.mission.faultAmount &&
+    osMission.expected === osCanonical.mission.expected && isDeepStrictEqual(osMission.scanRoute, osCanonical.mission.scanRoute) &&
+    isDeepStrictEqual(osMission.virtualMemory, osCanonical.mission.virtualMemory), 'API OS challenge must return the content-versioned simulation rules');
+  const osOutcome = makeActions({ ...osCanonical, mission: osMission });
+  assert(osOutcome.finalState.profile.memoryCapacityGb === 32, 'OS replay must distinguish 32 GB physical RAM');
+  assert(osOutcome.finalState.metrics.memoryCommitChargeGb === 38, 'OS replay must retain 38 GB application commit demand');
+  assert(osOutcome.finalState.metrics.memoryCommitLimitGb === 64, 'OS replay must retain the recovered 64 GB training commit limit');
+  assert(osOutcome.finalState.metrics.applicationLaunchBlocked === false, 'OS replay must relaunch the game after paging-file repair');
+  const osCompleted = await request('/api/adventure-runs/' + runId + '/complete', {
+    method: 'POST',
+    body: JSON.stringify({ actions: osOutcome.actions }),
+  });
+  assert(osCompleted.response.ok && osCompleted.body.verified === true && osCompleted.body.score === 100, 'server did not verify the OS virtual-memory repair route: ' + JSON.stringify(osCompleted.body));
+  assert(isDeepStrictEqual(JSON.parse(osCompleted.body.finalFingerprint), JSON.parse(simulationFingerprint(osOutcome.finalState))), 'server OS commit-limit replay did not reproduce its final state');
+  const osReplay = await request('/api/matches/' + runId + '/replay');
+  assert(osReplay.response.ok && osReplay.body.verification?.valid === true, 'OS commit-limit public replay did not pass server reverification');
+  assert(osReplay.body.replay.mission.virtualMemory?.commitChargeGb === 38 && osReplay.body.replay.mission.virtualMemory?.recoveredCapacityGb === 32, 'OS public replay lost its versioned virtual-memory rules');
+
+  const historicalContentVersion = 'campaign-1.5.75';
+  const historicalContent = await pool.query(
+    "SELECT r.manifest_json, d.content_sha256, d.document_json FROM content_releases r JOIN content_world_documents d ON d.content_version = r.content_version WHERE r.content_version = $1 AND d.world_id = 'cpu'",
+    [historicalContentVersion],
+  );
+  assert(historicalContent.rowCount === 1, 'the retired v1 campaign release must remain available for replay verification');
+  const oldManifest = historicalContent.rows[0].manifest_json;
+  const oldCpuEntry = oldManifest.worlds.find((entry) => entry.id === 'cpu' && entry.type === 'adventure');
+  const oldCpuDocument = historicalContent.rows[0].document_json;
+  assert(oldManifest.simulationVersion === engineV1.SIMULATION_RULES_VERSION && oldCpuEntry?.sha256 === historicalContent.rows[0].content_sha256,
+    'the historical release must pin both its CPU document hash and pc-world-sim-1 rules');
+  const { schemaVersion: _oldSchemaVersion, worldId: _oldWorldId, ...oldCpuRules } = oldCpuDocument;
+  const oldCpuBaseMission = adventureMissions.find(({ world }) => world === 'cpu');
+  const { patchWear: _patchWear, variable: _variable, scanRoute: _scanRoute, cpuCache: _cpuCache, virtualMemory: _virtualMemory, ...oldCpuRequiredFields } = oldCpuBaseMission;
+  const oldCpuMission = { ...oldCpuRequiredFields, name: oldCpuEntry.title, focus: oldCpuEntry.objective, ...oldCpuRules };
+  const historicalSeed = 157575;
+  const historicalBaseState = engineV1.createComputerState(historicalSeed, 'game-1080p');
+  const historicalChallenge = {
+    ...createAdventureChallenge('cpu', historicalSeed, oldCpuMission),
+    baseState: historicalBaseState,
+  };
+  const historicalOutcome = makeActions(historicalChallenge);
+  const historicalVerification = verifyAdventureActionLog({
+    baseState: historicalBaseState,
+    mission: oldCpuMission,
+    actions: historicalOutcome.actions,
+  });
+  assert(historicalVerification.valid && historicalVerification.score === 100, 'the frozen pc-world-sim-1 CPU campaign route must remain verifiable');
+  const historicalMatchId = randomUUID();
+  const historicalActionHash = createHash('sha256').update(JSON.stringify(historicalOutcome.actions)).digest('hex');
+  const historicalResult = {
+    verified: true,
+    worldId: 'cpu',
+    challenge: { worldId: 'cpu', seed: historicalSeed, contentVersion: historicalContentVersion, mission: oldCpuMission },
+    score: historicalVerification.score,
+    approach: historicalVerification.approach,
+    finalTick: historicalVerification.finalTick,
+    finalFingerprint: historicalVerification.finalFingerprint,
+    scans: historicalVerification.scans,
+    wrongPredictions: historicalVerification.wrongPredictions,
+    observations: historicalVerification.observations,
+    rulesVersion: historicalVerification.rulesVersion,
+    contentVersion: historicalContentVersion,
+    actionHash: historicalActionHash,
+    actions: historicalOutcome.actions,
+  };
+  await pool.query(
+    "INSERT INTO matches (id, mode, status, rules_version, content_version, seed, initial_state_json, result_json, winner_user_id, started_at, finished_at) VALUES ($1, 'adventure', 'completed', 'pc-world-adventure-1', $2, $3, $4::jsonb, $5::jsonb, $6, now(), now())",
+    [historicalMatchId, historicalContentVersion, historicalSeed, JSON.stringify(historicalBaseState), JSON.stringify(historicalResult), userId],
+  );
+  runIds.push(historicalMatchId);
+  await pool.query("INSERT INTO match_players (match_id, user_id, side, score, outcome) VALUES ($1, $2, 1, $3, 'win')", [historicalMatchId, userId, historicalVerification.score]);
+  await pool.query(
+    'INSERT INTO match_commands (match_id, sequence, user_id, tick, command_json, accepted) SELECT $1, item.sequence, $2, item.tick, item.command_json::jsonb, true FROM unnest($3::integer[], $4::integer[], $5::text[]) AS item(sequence, tick, command_json)',
+    [historicalMatchId, userId, historicalOutcome.actions.map((_, index) => index), historicalOutcome.actions.map((action) => action.atTick), historicalOutcome.actions.map((action) => JSON.stringify(action))],
+  );
+  const historicalReplay = await request('/api/matches/' + historicalMatchId + '/replay');
+  assert(historicalReplay.response.ok && historicalReplay.body.verification?.valid === true,
+    'public replay must execute the pinned legacy simulator and archived mission: ' + historicalReplay.response.status + ' ' + JSON.stringify(historicalReplay.body));
+  assert(historicalReplay.body.replayEnvelope?.simulationRulesVersion === 'pc-world-sim-1' &&
+    historicalReplay.body.replayEnvelope?.contentVersion === historicalContentVersion && historicalReplay.body.replayEnvelope?.score === historicalVerification.score,
+  'historical replay envelope must retain its original simulator, content release, and score');
+  const tamperedHistoricalResult = structuredClone(historicalResult);
+  tamperedHistoricalResult.challenge.mission.name = '伪造关卡';
+  await pool.query('UPDATE matches SET result_json = $2::jsonb WHERE id = $1', [historicalMatchId, JSON.stringify(tamperedHistoricalResult)]);
+  const tamperedHistoricalReplay = await request('/api/matches/' + historicalMatchId + '/replay');
+  assert(tamperedHistoricalReplay.response.status === 409 && tamperedHistoricalReplay.body.error === 'replay_verification_failed',
+    'historical public replay must reject a mission snapshot that diverges from its immutable release');
+
+  console.log(JSON.stringify({ passed: true, challengeCreated: true, invalidEvidenceRejected: true, verifiedScore: completed.body.score, leaderboard: true, replayCommands: actions.length, replayReverified: true, tamperedReplayRejected: true, idempotentRetry: true, osVirtualMemoryMission: { contentVersion: osCreated.body.run.contentVersion, score: osCompleted.body.score, finalCommitLimitGb: osOutcome.finalState.metrics.memoryCommitLimitGb, applicationLaunched: !osOutcome.finalState.metrics.applicationLaunchBlocked, replayReverified: true }, historicalV1Replay: { contentVersion: historicalContentVersion, simulationRulesVersion: 'pc-world-sim-1', score: historicalVerification.score, reverified: historicalReplay.body.verification.valid, tamperedMissionRejected: true } }));
 } finally {
   await cleanup();
 }

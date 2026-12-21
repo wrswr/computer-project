@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-104",
+  "gameCase": {
+    "id": "PC-104",
+    "name": "离电就掉帧：旧电池拖垮整机",
+    "headline": [
+      "移动电源链",
+      "电池老化故障"
+    ],
+    "description": "巡检笔记本一拔掉电源，性能便急剧下降。用移动模式复现，找出电池造成的功率与续航问题。",
+    "symptom": "离电游戏掉帧，电量很快耗尽",
+    "targetFps": 80,
+    "targetBatteryRuntimeMinutes": 25,
+    "deviceFormFactor": "laptop",
+    "seed": 104027,
+    "rootCause": "battery",
+    "componentConditions": {
+      "battery": "root",
+      "adapter": "normal"
+    },
+    "initialMetrics": {
+      "fps": 28,
+      "cpuUtilization": 100,
+      "cpuTemperature": 72,
+      "cpuThrottle": 0,
+      "gpuUtilization": 100
+    },
+    "repairedMetrics": {
+      "fps": 118,
+      "cpuUtilization": 77,
+      "cpuTemperature": 64,
+      "cpuThrottle": 0,
+      "gpuUtilization": 84
+    },
+    "partReadings": {
+      "battery": {
+        "role": "储存电能并在移动模式下为处理器和显卡提供瞬时功率",
+        "initial": "健康度 20% · 估算续航 6 分钟 · 可用功率约 24 W",
+        "pending": "更换电池后等待同一游戏负载复测",
+        "repaired": "健康度 100% · 估算续航 30 分钟 · 功率供给恢复",
+        "status": {
+          "initial": "容量与放电能力异常",
+          "pending": "等待复测",
+          "repaired": "供电和续航恢复"
+        },
+        "currentConfiguration": "60 Wh 笔记本电池组 · 教学模型",
+        "normalReference": "本案同一游戏负载下，估算移动续航至少 25 分钟，且功率比例不低于 98%",
+        "causeExplanation": "电池健康度下降使可用容量与放电能力同时降低 → 平台限制 CPU/GPU 持续功率 → 帧率下降且移动续航不足",
+        "treatmentAdvice": "更换兼容的电池组后，在相同电量、离电模式和游戏负载下复测"
+      },
+      "adapter": {
+        "role": "将交流输入转换为笔记本所需的直流供电",
+        "initial": "180 W 适配器 · 本案为离电模式，输入未参与供电",
+        "pending": "对照项保持不变",
+        "repaired": "180 W 适配器 · 状态正常",
+        "status": {
+          "initial": "正常对照",
+          "pending": "正常对照",
+          "repaired": "状态正常"
+        },
+        "currentConfiguration": "180 W 原装规格教学适配器",
+        "normalReference": "离电模式不应把交流适配器读数误当成电池放电能力",
+        "causeExplanation": "适配器规格与健康度均正常；故障仅在离电工况出现，帮助排除充电器误诊",
+        "treatmentAdvice": "无需更换；先对比插电与离电两种运行状态"
+      }
+    },
+    "choices": [
+      {
+        "id": "battery",
+        "label": "电池容量/放电能力衰减",
+        "clue": "关注离电功率比例与同负载估算续航"
+      },
+      {
+        "id": "adapter",
+        "label": "交流适配器功率不足",
+        "clue": "对照离电和插电时是否都会出现限制"
+      }
+    ],
+    "wrongFeedback": {
+      "adapter": "当前故障明确发生在离电模式，适配器没有参与供电；检查电池的健康度、可用功率与估算续航。"
+    },
+    "causeChain": {
+      "initial": [
+        "切换到电池供电，工作负载保持不变",
+        "电池健康度仅 20%，可用容量约 12 Wh",
+        "放电功率余量不足，平台压低 CPU/GPU 可用功率",
+        "帧率降至目标以下，估算续航约 6 分钟"
+      ],
+      "repaired": [
+        "更换匹配的 60 Wh 电池组",
+        "电池健康度与放电余量恢复",
+        "相同负载下 CPU/GPU 不再受电池功率限制",
+        "帧率达标，估算续航超过 25 分钟"
+      ]
+    },
+    "repair": {
+      "title": "更换笔记本电池组",
+      "detail": "更换匹配电压、接口与机型规格的电池；实际商品兼容性属于游戏内教学模型",
+      "time": "约 4 分钟",
+      "confirmation": "电池组已更换，保持离电模式与原游戏负载进行复测。",
+      "pendingStatus": "电池已更换，等待续航与功率复测",
+      "repairedStatus": "离电性能与估算续航恢复",
+      "workflow": "hardware-bench",
+      "domain": "hardware"
+    },
+    "completionMessage": "离电掉帧可能来自电池放电能力，而不只是处理器性能。更换后要在同一移动工况验证性能和续航。",
+    "hint": "查看供电模式、电池健康度、可用功率比例和估算续航；适配器读数在离电模式下只是对照。"
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "units": "meters",
+  "up": "+Y",
+  "nodes": [
+    {
+      "name": "powerkey_retaining_bracket",
+      "triangles": 904
+    },
+    {
+      "name": "powerkey_power_board",
+      "triangles": 420
+    },
+    {
+      "name": "powerkey_tactile_switch",
+      "triangles": 512
+    },
+    {
+      "name": "powerkey_return_spring",
+      "triangles": 376
+    },
+    {
+      "name": "powerkey_keycap",
+      "triangles": 432
+    },
+    {
+      "name": "powerkey_fingerprint_surface",
+      "triangles": 108
+    },
+    {
+      "name": "powerkey_board_cable_socket",
+      "triangles": 576
+    },
+    {
+      "name": "powerkey_cable_latch",
+      "triangles": 660
+    },
+    {
+      "name": "powerkey_fingerprint_flex",
+      "triangles": 44
+    },
+    {
+      "name": "powerkey_ffc_end",
+      "triangles": 252
+    },
+    {
+      "name": "powerkey_bracket_screw",
+      "triangles": 544
+    },
+    {
+      "name": "powerkey_module_screw",
+      "triangles": 544
+    }
+  ],
+  "triangles": 5372,
+  "bytes": 279400
+}

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "worldId": "memory",
+  "workload": "desktop",
+  "component": "memory",
+  "faultAmount": 0,
+  "expected": "内存",
+  "variable": {
+    "name": "working-set-gb",
+    "value": 28
+  },
+  "scanRoute": [
+    "memory",
+    "storage"
+  ]
+}

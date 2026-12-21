@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "worldId": "psu",
+  "workload": "game-1080p",
+  "component": "psu",
+  "faultAmount": 55,
+  "expected": "供电",
+  "scanRoute": [
+    "psu",
+    "gpu"
+  ]
+}

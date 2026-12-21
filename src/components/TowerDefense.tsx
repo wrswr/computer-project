@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { fingerprintStringsMatch } from '../simulation/engine';
 import {
   createTowerDefenseReplay,
   createTowerDefenseState,
@@ -10,6 +11,7 @@ import {
   reconfigureDefenseNode,
   resolveTowerDefenseWave,
   replayTowerDefense,
+  restoreTowerDefenseCheckpoint,
   towerDefenseStateFingerprint,
   setInitialDefenseNode,
   type DefenseLane,
@@ -21,8 +23,10 @@ import {
   type TowerDefenseState,
 } from '../simulation/tower-defense';
 import { DefenseMapScene } from '../scene/GameStages';
+import { playGameSfx } from '../audio/game-sfx';
 import { towerDefenseWorldDocumentSchema } from '../../apps/api/tower-defense-content.mjs';
 import { fetchLatestModeCatalog } from '../storage/content-release';
+import './TowerDefense.css';
 import {
   ApiError,
   completeTowerDefenseRun,
@@ -45,6 +49,10 @@ type TowerDefenseProps = {
   bestScore: number;
   wins: number;
   bestReplay: TowerDefenseReplay | null;
+  checkpoint: TowerDefenseReplay | null;
+  autoPlaySavedReplay?: boolean;
+  onAutoReplayStarted?: () => void;
+  onCheckpointChange: (checkpoint: TowerDefenseReplay | null) => void;
   onComplete: (won: boolean, score: number, replay: TowerDefenseReplay) => void;
   onRequireLogin: () => void;
 };
@@ -70,12 +78,16 @@ function createCoachOpeningState(release?: DefenseRelease): TowerDefenseState {
   return state;
 }
 
-export function TowerDefense({ bestScore, wins, bestReplay, onComplete, onRequireLogin }: TowerDefenseProps) {
+export function TowerDefense({ bestScore, wins, bestReplay, checkpoint, autoPlaySavedReplay = false, onAutoReplayStarted, onCheckpointChange, onComplete, onRequireLogin }: TowerDefenseProps) {
   const [publishedRelease, setPublishedRelease] = useState<DefenseRelease>();
-  const [pinnedGame, setGame] = useState<TowerDefenseState | null>(null);
+  const [pinnedGame, setGame] = useState<TowerDefenseState | null>(() => checkpoint ? restoreTowerDefenseCheckpoint(checkpoint) : null);
+  const [resumedThisVisit, setResumedThisVisit] = useState(() => Boolean(checkpoint && restoreTowerDefenseCheckpoint(checkpoint)));
+  const checkpointChangeRef = useRef(onCheckpointChange);
+  useEffect(() => { checkpointChangeRef.current = onCheckpointChange; }, [onCheckpointChange]);
   const game = pinnedGame ?? createTowerDefenseState(publishedRelease);
   const [runStartingBestScore, setRunStartingBestScore] = useState(bestScore);
   const [replayPreview, setReplayPreview] = useState<TowerDefenseState | null>(null);
+  const autoReplayStarted = useRef(false);
   useEffect(() => {
     const controller = new AbortController();
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(4000)]);
@@ -89,9 +101,6 @@ export function TowerDefense({ bestScore, wins, bestReplay, onComplete, onRequir
     });
     return () => controller.abort();
   }, []);
-  useEffect(() => {
-    if (game.commandLog.length === 0) setRunStartingBestScore(bestScore);
-  }, [bestScore, game.commandLog.length]);
   const waveTimer = useRef<number | null>(null);
   const [engaged, setEngaged] = useState(false);
   const [battleOutcome, setBattleOutcome] = useState<DefenseOutcome | null>(null);
@@ -99,15 +108,23 @@ export function TowerDefense({ bestScore, wins, bestReplay, onComplete, onRequir
     if (waveTimer.current !== null) window.clearTimeout(waveTimer.current);
   }, []);
   const [slot, setSlot] = useState(0);
-  const [replacementLane, setReplacementLane] = useState<DefenseLane>('memory');
+  const [maintenanceMenuOpen, setMaintenanceMenuOpen] = useState(false);
+  const maintenanceMenuRef = useRef<HTMLDivElement>(null);
+  const battlefieldRef = useRef<HTMLDivElement>(null);
+  const resolveButtonRef = useRef<HTMLButtonElement>(null);
   const [feedback, setFeedback] = useState('');
   const [reviewWave, setReviewWave] = useState<number | null>(null);
+  const [rematchBaseline, setRematchBaseline] = useState<TowerDefenseState | null>(null);
   const [replayStatus, setReplayStatus] = useState('');
   const [rankedRun, setRankedRun] = useState<RankedTowerDefenseRun | null>(null);
   const [rankedBusy, setRankedBusy] = useState(false);
   const [rankedSubmitting, setRankedSubmitting] = useState(false);
   const [rankedStatus, setRankedStatus] = useState('');
   const [pendingSubmission, setPendingSubmission] = useState<PendingTowerSubmission | null>(null);
+  useEffect(() => {
+    if (game.commandLog.length === 0) return;
+    checkpointChangeRef.current(game.finished || rankedRun ? null : createTowerDefenseReplay(game));
+  }, [game, rankedRun]);
   const [leaderboardEntries, setLeaderboardEntries] = useState<TowerDefenseLeaderboardEntry[]>([]);
   const [leaderboardLoading, setLeaderboardLoading] = useState(true);
   const [leaderboardError, setLeaderboardError] = useState(false);
@@ -132,7 +149,8 @@ export function TowerDefense({ bestScore, wins, bestReplay, onComplete, onRequir
   const forecast = !viewGame.finished && viewGame.nodes.every(Boolean)
     ? resolveTowerDefenseWave(viewGame).state.outcomes.at(-1) ?? null
     : null;
-  const bossVisible = viewGame.waveIndex >= defenseWaves.length - 1;
+  const visibleWaveIndex = viewGame.finished && reviewWave !== null ? reviewWave : viewGame.waveIndex;
+  const bossVisible = visibleWaveIndex >= defenseWaves.length - 1;
   const leaderScore = Number(leaderboardEntries[0]?.best_score ?? 0);
   const chaseScore = leaderScore || trainingRivalScore;
   const chaseName = leaderScore ? '赛季榜首' : '铁壁教官';
@@ -153,23 +171,74 @@ export function TowerDefense({ bestScore, wins, bestReplay, onComplete, onRequir
   const setupComplete = game.nodes.every(Boolean);
   const reportIndex = reviewWave ?? viewGame.outcomes.length - 1;
   const latestOutcome = viewGame.outcomes[reportIndex];
+  const previousOutcome = replayPreview ? undefined : rematchBaseline?.outcomes[reportIndex];
+  const lossWaveIndex = !viewGame.won && viewGame.finished ? viewGame.outcomes.reduce((worst, outcome, index, outcomes) =>
+    outcome.damage > outcomes[worst].damage ? index : worst, 0) : null;
+  const lossWave = lossWaveIndex === null ? undefined : viewGame.outcomes[lossWaveIndex];
   const reviewedOutcome = reviewWave === null ? undefined : latestOutcome;
   const displayedIntegrity = reviewedOutcome?.integrity ?? viewGame.integrity;
-  const availableLanes = defenseLanes.filter((lane) => game.nodes.every((node) => node?.lane !== lane));
-  const safeReplacementLane = availableLanes.includes(replacementLane) ? replacementLane : availableLanes[0] ?? 'memory';
+  const maintenanceMenuVisible = maintenanceMenuOpen && viewGame === game && game.waveIndex > 0 && !game.finished && !engaged;
+  const selectedNode = game.nodes[slot];
+
+  useLayoutEffect(() => {
+    if (!maintenanceMenuVisible) return;
+    const menu = maintenanceMenuRef.current;
+    const battlefield = battlefieldRef.current;
+    if (!menu || !battlefield) return;
+
+    const positionMenu = () => {
+      const slotButton = battlefield.querySelector<HTMLButtonElement>(`[data-tower-slot="${slot}"]`);
+      if (!slotButton) return;
+      const fieldRect = battlefield.getBoundingClientRect();
+      const slotRect = slotButton.getBoundingClientRect();
+      const halfWidth = menu.offsetWidth / 2;
+      const center = slotRect.left + slotRect.width / 2 - fieldRect.left;
+      menu.style.left = `${Math.max(halfWidth + 8, Math.min(battlefield.clientWidth - halfWidth - 8, center))}px`;
+
+      const anchorTop = slotRect.top - fieldRect.top;
+      const menuHeight = menu.offsetHeight;
+      const canOpenAbove = anchorTop >= menuHeight + 22;
+      menu.dataset.placement = canOpenAbove ? 'above' : 'below';
+      menu.style.top = `${canOpenAbove ? anchorTop - 8 : slotRect.bottom - fieldRect.top + 8}px`;
+    };
+
+    positionMenu();
+    const observer = new ResizeObserver(positionMenu);
+    observer.observe(battlefield);
+    const firstAction = menu.querySelector<HTMLButtonElement>('button:not(:disabled)');
+    firstAction?.focus({ preventScroll: true });
+    return () => observer.disconnect();
+  }, [maintenanceMenuVisible, slot]);
+
+  function focusSlotNavigation(slotIndex: number) {
+    window.requestAnimationFrame(() => battlefieldRef.current?.querySelector<HTMLButtonElement>(`[data-tower-slot="${slotIndex}"]`)?.focus({ preventScroll: true }));
+  }
 
   function deployCoachOpening() {
     if (waveTimer.current !== null) return;
     setReplayPreview(null);
+    setResumedThisVisit(false);
     setGame(createCoachOpeningState(game.release));
     setSlot(0);
     setFeedback('教官已布置内存、存储、CPU。先看第一波如何把工作集压力传进存储，再用每波预警改写防线。');
   }
 
-  function restartWithCoach() {
+  function startRematch(useCoach: boolean) {
+    const previousRun = viewGame;
+    const release = previousRun.release;
     restart();
-    setGame(createCoachOpeningState(publishedRelease));
-    setFeedback('教官已布置内存、存储、CPU。先看第一波预警，再利用波间窗口调整防线。');
+    setRematchBaseline(previousRun);
+    let opening = useCoach ? createCoachOpeningState(release) : createTowerDefenseState(release);
+    if (!useCoach) {
+      for (const [index, node] of (previousRun.outcomes[0]?.nodes ?? []).entries()) {
+        if (node) opening = setInitialDefenseNode(opening, index, node.lane).state;
+      }
+    }
+    setGame(opening);
+    setFeedback(useCoach ? '教官已布置内存、存储、CPU。每波结算会和上一局对照。' : '同一战场、同一起始阵型。试着改变波间维护，再比较战损。');
+    window.requestAnimationFrame(() => {
+      resolveButtonRef.current?.focus();
+    });
   }
 
   function deploy(slotIndex: number, value: string) {
@@ -184,14 +253,16 @@ export function TowerDefense({ bestScore, wins, bestReplay, onComplete, onRequir
     setFeedback('');
   }
 
-  function adjust(action: { type: 'upgrade' } | { type: 'replace'; lane: DefenseLane }) {
-    const result = reconfigureDefenseNode(game, slot, action);
+  function adjust(slotIndex: number, action: { type: 'upgrade' } | { type: 'replace'; lane: DefenseLane }) {
+    const result = reconfigureDefenseNode(game, slotIndex, action);
     if (!result.accepted) {
       setFeedback(result.reason ?? '维护操作未执行。');
       return;
     }
     setReplayPreview(null);
     setGame(result.state);
+    setMaintenanceMenuOpen(false);
+    focusSlotNavigation(slotIndex);
     setFeedback(action.type === 'upgrade' ? '维护完成：节点容量已提高。' : '维护完成：节点已重新分配。');
   }
 
@@ -202,16 +273,23 @@ export function TowerDefense({ bestScore, wins, bestReplay, onComplete, onRequir
       setFeedback(result.reason ?? '无法推进当前波次。');
       return;
     }
+    setMaintenanceMenuOpen(false);
     setBattleOutcome(result.state.outcomes.at(-1) ?? null);
     setEngaged(true);
     setFeedback('');
+    playGameSfx('incoming');
     waveTimer.current = window.setTimeout(() => {
       waveTimer.current = null;
       setGame(result.state);
       setEngaged(false);
       const outcome = result.state.outcomes.at(-1);
-      if (outcome) setFeedback(outcome.damage ? '核心受损 −' + outcome.damage : '本波全部拦截');
+      if (outcome) {
+        setFeedback(outcome.damage ? '核心受损 −' + outcome.damage : '本波全部拦截');
+        playGameSfx(outcome.damage ? 'impact' : 'blocked');
+      }
       if (result.state.finished) {
+        playGameSfx(result.state.won ? 'victory' : 'defeat');
+        checkpointChangeRef.current(null);
         const replay = createTowerDefenseReplay(result.state);
         onComplete(result.state.won, result.state.score, replay);
         if (rankedRun) {
@@ -244,7 +322,7 @@ export function TowerDefense({ bestScore, wins, bestReplay, onComplete, onRequir
     return result.state;
   }
 
-  function playReplay(replay: TowerDefenseReplay, bestRun = false) {
+  const playReplay = useCallback((replay: TowerDefenseReplay, bestRun = false) => {
     if (engaged || waveTimer.current !== null) return;
     const result = replayTowerDefense(replay);
     if (!result.accepted || !result.matchesFinalState || !result.state.finished) {
@@ -279,7 +357,7 @@ export function TowerDefense({ bestScore, wins, bestReplay, onComplete, onRequir
       }, 1200);
     };
     playNextWave();
-  }
+  }, [engaged]);
 
   function replayFullBattle() {
     if (!game.finished) return;
@@ -293,6 +371,13 @@ export function TowerDefense({ bestScore, wins, bestReplay, onComplete, onRequir
     playReplay(bestReplay, true);
   }
 
+  useEffect(() => {
+    if (!autoPlaySavedReplay || !bestReplay || autoReplayStarted.current) return;
+    autoReplayStarted.current = true;
+    onAutoReplayStarted?.();
+    playReplay(bestReplay, true);
+  }, [autoPlaySavedReplay, bestReplay, onAutoReplayStarted, playReplay]);
+
   function restart() {
     if (waveTimer.current !== null) window.clearTimeout(waveTimer.current);
     waveTimer.current = null;
@@ -301,12 +386,16 @@ export function TowerDefense({ bestScore, wins, bestReplay, onComplete, onRequir
     setReplayPreview(null);
     setReviewWave(null);
     setReplayStatus('');
+    setRematchBaseline(null);
     setRankedRun(null);
     setRankedStatus('');
     setPendingSubmission(null);
     setGame(null);
+    setRunStartingBestScore(bestScore);
+    setResumedThisVisit(false);
+    checkpointChangeRef.current(null);
     setSlot(0);
-    setReplacementLane('memory');
+    setMaintenanceMenuOpen(false);
     setFeedback('');
   }
 
@@ -356,7 +445,7 @@ export function TowerDefense({ bestScore, wins, bestReplay, onComplete, onRequir
       const localReplay = replayTowerDefense(submission.replay);
       if (!verified.verified || !localReplay.accepted || !localReplay.matchesFinalState ||
           verified.won !== localReplay.state.won || verified.score !== localReplay.state.score ||
-          verified.finalFingerprint !== towerDefenseStateFingerprint(localReplay.state)) {
+          !fingerprintStringsMatch(verified.finalFingerprint, towerDefenseStateFingerprint(localReplay.state))) {
         throw new Error('服务器与本机战报不一致，成绩没有计入赛季榜。');
       }
       setRankedStatus(verified.won
@@ -375,6 +464,13 @@ export function TowerDefense({ bestScore, wins, bestReplay, onComplete, onRequir
 
   return (
     <section className="tower-page" aria-labelledby="tower-title">
+      {game.commandLog.length > 0 && !game.finished && (
+        <div className="tower-save-status" role="status">
+          <span className="tower-save-indicator" aria-hidden="true" />
+          {resumedThisVisit ? '上次战局已恢复 · ' : '本局已自动保存 · '}
+          {game.waveIndex === 0 ? '防线部署阶段' : `第 ${game.waveIndex + 1} 波前的战术状态`}；刷新或切换页面后可继续。
+        </div>
+      )}
       <header className="tower-heading">
         <div>
           <div className="eyebrow"><span className="eyebrow-line" /> CORE DEFENSE · WAVE STRATEGY</div>
@@ -442,23 +538,49 @@ export function TowerDefense({ bestScore, wins, bestReplay, onComplete, onRequir
       <div className="tower-grid tower-stage-first">
         <main className="tower-main">
           <section className="tower-card">
-            <div className="tower-battlefield">
-              <DefenseMapScene nodes={reviewedOutcome?.nodes ?? viewGame.nodes} loads={(engaged ? battleOutcome?.loads : reviewedOutcome?.loads) ?? wave?.loads ?? {}} residual={engaged ? battleOutcome?.residual ?? {} : {}} selectedSlot={slot} engaged={engaged} integrity={displayedIntegrity} impact={engaged && (battleOutcome?.damage ?? 0) > 0} onSelectSlot={setSlot} />
-              {bossVisible && <img
-                className={'tower-boss-sprite' + (engaged ? ' tower-boss-sprite-attacking' : ' tower-boss-sprite-visible')}
-                src="/art/pcw-glitch-leviathan.png"
-                alt="功率尖峰首领：硬件巨兽"
-                draggable={false}
-              />}
+            <div className="tower-battlefield" ref={battlefieldRef}>
+              <DefenseMapScene nodes={reviewedOutcome?.nodes ?? viewGame.nodes} loads={(engaged ? battleOutcome?.loads : reviewedOutcome?.loads) ?? wave?.loads ?? {}} residual={engaged ? battleOutcome?.residual ?? {} : {}} selectedSlot={slot} engaged={engaged} integrity={displayedIntegrity} impact={engaged && (battleOutcome?.damage ?? 0) > 0} showBoss={bossVisible} bossAttacking={engaged && bossVisible} onSelectSlot={(nextSlot) => { setSlot(nextSlot); if (game.waveIndex > 0) setMaintenanceMenuOpen(true); }} />
+              {bossVisible && <span className="sr-only" role="img" aria-label="功率尖峰首领：硬件巨兽，三维战场模型" />}
               <div className={'tower-battlefield-hud' + (engaged && (battleOutcome?.damage ?? 0) > 0 ? ' tower-battlefield-hud-danger' : '')} aria-live="polite"><span>{engaged ? (viewGame.finished ? '正在回放' : '正在迎击') : viewGame.finished ? '行动结束' : wave ? '来袭：' + wave.name : '等待指令'}</span><strong>{viewGame.finished ? (viewGame.won ? '核心守住' : '核心失守') : wave?.alert ?? '完成部署以启动防线'}</strong></div>
-              <div className={'tower-core-health' + (displayedIntegrity <= 35 ? ' tower-core-health-critical' : '')} aria-label={'核心完整度 ' + displayedIntegrity + '%'}><span>核心完整度</span><strong>{displayedIntegrity}%</strong><i><b style={{ width: displayedIntegrity + '%' }} /></i></div>
+              {bossVisible && <div className={'tower-boss-brief' + (engaged ? ' tower-boss-brief-attacking' : '')} role="status" aria-live="polite">
+                <span>终局首领 · 第 {defenseWaves.length} 波</span>
+                <strong>功率尖峰 · CPU 与 GPU 同时受压</strong>
+                <small>电源余量是上游瓶颈；先保供电，再看两路残余负载。</small>
+              </div>}
+              <div className={'tower-core-health' + (displayedIntegrity <= 35 ? ' tower-core-health-critical' : '') + (viewGame.finished || reviewWave !== null ? ' tower-core-health-settled' : '')} aria-label={'核心完整度 ' + displayedIntegrity + '%'}><span>核心完整度</span><strong>{displayedIntegrity}%</strong><i><b style={{ width: displayedIntegrity + '%' }} /></i></div>
               <div className="tower-map-slot-nav">
                 {(reviewedOutcome?.nodes ?? viewGame.nodes).map((node, index) => (
-                  <button type="button" key={index} className={slot === index ? 'tower-map-slot tower-map-slot-active' : 'tower-map-slot'} onClick={() => setSlot(index)}>
+                  <button type="button" key={index} data-tower-slot={index} aria-pressed={slot === index} className={slot === index ? 'tower-map-slot tower-map-slot-active' : 'tower-map-slot'} onClick={() => { setSlot(index); if (game.waveIndex > 0) setMaintenanceMenuOpen(true); }}>
                     <span>0{index + 1}</span><strong>{node ? defenseLaneLabels[node.lane] : '空机位'}</strong><small>{node ? '容量 ' + (node.level === 2 ? 5 : 3) : '点击部署'}</small>
                   </button>
                 ))}
               </div>
+              {maintenanceMenuVisible && (
+                <div className="tower-slot-action-bubble" ref={maintenanceMenuRef} role="group" aria-label={`机位 0${slot + 1} 波间维护`} onKeyDown={(event) => {
+                  if (event.key === 'Escape') {
+                    setMaintenanceMenuOpen(false);
+                    focusSlotNavigation(slot);
+                  }
+                }}>
+                  <div className="tower-slot-action-heading">
+                    <strong>机位 0{slot + 1} · {selectedNode ? defenseLaneLabels[selectedNode.lane] : '空机位'}</strong>
+                    <span>{game.adjustmentUsed ? '本波维护已用' : '本波仅能调整一次'}</span>
+                  </div>
+                  <button type="button" className="tower-slot-upgrade" disabled={game.adjustmentUsed || !selectedNode || selectedNode.level === 2} onClick={() => adjust(slot, { type: 'upgrade' })}>
+                    <b>升级节点</b><small>{selectedNode?.level === 2 ? '已达最高等级' : '容量 3 → 5'}</small>
+                  </button>
+                  <span className="tower-slot-replace-label">快速改装</span>
+                  <div className="tower-slot-replace-grid">
+                    {defenseLanes.map((lane) => {
+                      const occupied = game.nodes.some((node, index) => index !== slot && node?.lane === lane);
+                      const current = selectedNode?.lane === lane;
+                      return <button key={lane} type="button" disabled={game.adjustmentUsed || occupied || current} aria-label={`将机位 0${slot + 1} 改装为${defenseLaneLabels[lane]}`} onClick={() => adjust(slot, { type: 'replace', lane })}>
+                        {defenseLaneLabels[lane].replace(/ (缓冲|队列|调度|渲染|风道|余量)$/, '')}
+                      </button>;
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
             {viewGame.waveIndex === 0 && !viewGame.finished && !engaged && (
               <div className="tower-deploy-control">
@@ -477,34 +599,13 @@ export function TowerDefense({ bestScore, wins, bestReplay, onComplete, onRequir
               </div>
             )}
             {viewGame.waveIndex > 0 && !viewGame.finished && !engaged && (
-              <div className="tower-maintenance">
-                <div>
-                  <span className="card-kicker">ONE SERVICE WINDOW</span>
-                  <h3>波间维护</h3>
-                  <p>{game.adjustmentUsed ? '本次维护窗口已使用。准备后可推进下一波。' : '选择一个机位，升级容量或更换节点。每波只能做一次调整。'}</p>
-                </div>
-                <div className="tower-adjust-controls">
-                  <label>维护机位
-                    <select value={slot} onChange={(event) => {
-                      const nextSlot = Number(event.target.value);
-                      setSlot(nextSlot);
-                      const nextAvailable = defenseLanes.find((lane) => game.nodes.every((node, index) => index === nextSlot || node?.lane !== lane));
-                      if (nextAvailable) setReplacementLane(nextAvailable);
-                    }} disabled={game.adjustmentUsed}>
-                      {game.nodes.map((node, index) => <option key={index} value={index}>机位 0{index + 1} · {node ? defenseLaneLabels[node.lane] : '空'}</option>)}
-                    </select>
-                  </label>
-                  <button className="secondary-button" onClick={() => adjust({ type: 'upgrade' })} disabled={game.adjustmentUsed || game.nodes[slot]?.level === 2}>升级节点</button>
-                  <label>更换为
-                    <select value={safeReplacementLane} onChange={(event) => setReplacementLane(event.target.value as DefenseLane)} disabled={game.adjustmentUsed}>
-                      {availableLanes.map((lane) => <option key={lane} value={lane}>{defenseLaneLabels[lane]}</option>)}
-                    </select>
-                  </label>
-                  <button className="secondary-button" onClick={() => adjust({ type: 'replace', lane: safeReplacementLane })} disabled={game.adjustmentUsed}>重新分配</button>
-                </div>
+              <div className="tower-maintenance-prompt" aria-live="polite">
+                <strong>波间维护 · {game.adjustmentUsed ? '机会已用' : '行动机会 1'}</strong>
+                <span>{game.adjustmentUsed ? '本波配置锁定，继续迎击下一波。' : '点击战场上的机位底座，升级节点或快速改装。'}</span>
+                {!maintenanceMenuOpen && !game.adjustmentUsed && <button type="button" className="secondary-button" onClick={() => setMaintenanceMenuOpen(true)}>打开机位菜单</button>}
               </div>
             )}
-            {!game.finished && <button className="primary-button tower-resolve" onClick={resolveWave} disabled={!setupComplete || engaged}>
+            {!game.finished && <button ref={resolveButtonRef} className="primary-button tower-resolve" onClick={resolveWave} disabled={!setupComplete || engaged}>
               {engaged ? '交锋中…' : setupComplete ? '迎击第 ' + (game.waveIndex + 1) + ' 波' : '部署三座塔后开战'}
             </button>}
             {feedback && <div className="tower-feedback" role="status">{feedback}</div>}
@@ -526,23 +627,13 @@ export function TowerDefense({ bestScore, wins, bestReplay, onComplete, onRequir
                   })}
                 </ul>}
                 {!engaged && forecast && (
-                  <section className={forecast.damage > 0 ? 'tower-forecast tower-forecast-danger' : 'tower-forecast'} aria-live="polite">
-                    <div className="tower-forecast-heading">
-                      <span className="card-kicker">TACTICAL FORECAST</span>
-                      <strong>{forecast.damage === 0 ? '预计零损伤拦截' : '预计外泄 ' + forecast.damage + ' 压力'}</strong>
+                  <section className={'tower-threat-forecast ' + (forecast.damage === 0 ? 'tower-threat-low' : forecast.damage < 18 ? 'tower-threat-medium' : 'tower-threat-high')} aria-live="polite">
+                    <span className="tower-threat-beacon" aria-hidden="true"><i /></span>
+                    <div>
+                      <small>TACTICAL THREAT · 当前阵型预警</small>
+                      <strong>{forecast.damage === 0 ? '防线稳定' : forecast.damage < 18 ? '压力升高' : '高危来袭'}</strong>
+                      <span>危险光柱显示本波威胁；实际战损留待交锋结算。</span>
                     </div>
-                    <div className="tower-forecast-integrity">
-                      <span>预演后核心完整度</span>
-                      <b>{forecast.integrity}%</b>
-                      <i><span style={{ width: forecast.integrity + '%' }} /></i>
-                    </div>
-                    {defenseLanes.some((lane) => (forecast.residual[lane] ?? 0) > 0) ? (
-                      <div className="tower-forecast-leaks" aria-label="预计漏防通道">
-                        {defenseLanes.filter((lane) => (forecast.residual[lane] ?? 0) > 0).map((lane) => (
-                          <span key={lane}><i />{defenseLaneLabels[lane]} <b>+{forecast.residual[lane]} 压力</b></span>
-                        ))}
-                      </div>
-                    ) : <p className="tower-forecast-clean">当前部署可以承接本波负载。继续争取无损拦截。</p>}
                   </section>
                 )}
                 <div className="tower-wave-progress" aria-label="波次进度">{defenseWaves.map((item, index) => <span className={index < viewGame.waveIndex ? 'tower-wave-done' : index === viewGame.waveIndex ? 'tower-wave-current' : ''} key={item.id}>{String(index + 1).padStart(2, '0')}</span>)}</div>
@@ -560,12 +651,19 @@ export function TowerDefense({ bestScore, wins, bestReplay, onComplete, onRequir
                 <div className="tower-result-score"><small>{replayPreview ? '个人最佳战绩' : '本轮评分'}</small><b>{viewGame.score}</b><small>最佳评分 {Math.max(bestScore, viewGame.score)}</small></div>
                 <div className="tower-rematch-contract" role="status">
                   <span>下一局契约</span><strong>{resultChaseText}</strong>
-                  <small>零损伤拦截会把硬件因果判断直接转化为更高分；胜场还会推进徽章进度。</small>
+                  {lossWave && lossWaveIndex !== null ? <small>最大漏防 · 第 {lossWaveIndex + 1} 波 · 结算损伤 {lossWave.damage}。{lossWave.causes[0]}</small>
+                    : <small>减少漏防，提高核心耐久和战绩评分。</small>}
                 </div>
+                {!replayPreview && rematchBaseline && <p className="tower-rematch-comparison">
+                  {viewGame.won ? '复仇成功' : '复仇未完成'} · 上一局 {rematchBaseline.score} 分 → 本局 {viewGame.score} 分
+                </p>}
                 <div className="tower-replay-actions">
                   {!replayPreview && <button className="secondary-button" onClick={verifyReplay} disabled={engaged}>复算整场操作</button>}
                   {!replayPreview && <button className="secondary-button" onClick={replayFullBattle} disabled={engaged}>播放完整战报</button>}
-                  {!viewGame.won && <button className="primary-button" onClick={restartWithCoach} disabled={engaged || rankedSubmitting || Boolean(pendingSubmission)}>⚔ 按教官战术复仇</button>}
+                  {!viewGame.won && <>
+                    <button className="primary-button" onClick={() => startRematch(false)} disabled={engaged || rankedSubmitting || Boolean(pendingSubmission)}>沿用原阵型再战</button>
+                    <button className="secondary-button" onClick={() => startRematch(true)} disabled={engaged || rankedSubmitting || Boolean(pendingSubmission)}>用教官阵型再战</button>
+                  </>}
                   <button className="secondary-button" onClick={restart} disabled={engaged || rankedSubmitting || Boolean(pendingSubmission)}>{viewGame.won ? '再战冲击 ' + nextScoreTarget + ' 分' : '重新部署'}</button>
                 </div>
                 {replayStatus && <div className={replayStatus.startsWith('回放校验通过') ? 'tower-replay-status tower-replay-status-good' : 'tower-replay-status'} role="status">{replayStatus}</div>}
@@ -577,12 +675,14 @@ export function TowerDefense({ bestScore, wins, bestReplay, onComplete, onRequir
             )}
             {latestOutcome && (
               <div className="tower-outcome">
-                {viewGame.finished && <label>回看波次 <select disabled={engaged} value={reviewWave ?? ''} onChange={(event) => setReviewWave(event.target.value === '' ? null : Number(event.target.value))}>
-                  <option value="">最终战况</option>
-                  {viewGame.outcomes.map((outcome, index) => <option key={outcome.waveId} value={index}>第 {index + 1} 波 · {defenseWaves[index].name}</option>)}
-                </select></label>}
+                {viewGame.finished && <div className="tower-review-waves" role="group" aria-label="回看波次">
+                  <button type="button" className="secondary-button" disabled={engaged} aria-pressed={reviewWave === null} onClick={() => setReviewWave(null)}>终局</button>
+                  {viewGame.outcomes.map((outcome, index) => <button type="button" className="secondary-button" key={outcome.waveId} disabled={engaged}
+                    aria-pressed={reviewWave === index} aria-label={`回看第 ${index + 1} 波 · ${defenseWaves[index].name}`} onClick={() => setReviewWave(index)}>{index + 1}</button>)}
+                </div>}
                 {reviewedOutcome && <button className="secondary-button" disabled={engaged} onClick={replayWave}>{engaged ? '正在回放…' : '播放本波交锋'}</button>}
                 <div className="tower-outcome-heading"><strong>第 {reportIndex + 1} 波因果报告</strong><span>损伤 {latestOutcome.damage} · 完整度 {latestOutcome.integrity}%</span></div>
+                {previousOutcome?.waveId === latestOutcome.waveId && <p className="tower-rematch-comparison">同波对照 · 上一局损伤 {previousOutcome.damage} → 本局 {latestOutcome.damage}</p>}
                 <p>{latestOutcome.lesson}</p>
                 {latestOutcome.causes.length ? (
                   <ul>{latestOutcome.causes.map((cause, index) => <li key={index}>{cause}</li>)}</ul>

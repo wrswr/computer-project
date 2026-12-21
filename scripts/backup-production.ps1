@@ -19,6 +19,7 @@ $outputRoot = (Resolve-Path -LiteralPath $OutputDirectory).Path
 $fileName = 'pcworld-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff') + '-' + [Guid]::NewGuid().ToString('N').Substring(0, 8) + '.dump'
 $containerPath = '/tmp/' + $fileName
 $plainPath = Join-Path ([IO.Path]::GetTempPath()) ('pcworld-backup-' + [Guid]::NewGuid().ToString('N') + '.dump')
+$verifiedPlainPath = Join-Path ([IO.Path]::GetTempPath()) ('pcworld-backup-verify-' + [Guid]::NewGuid().ToString('N') + '.dump')
 $encryptedTemporaryPath = Join-Path $outputRoot ($fileName + '.enc-tmp-' + [Guid]::NewGuid().ToString('N'))
 $backupPath = Join-Path $outputRoot ($fileName + '.enc')
 $composeArgs = @('compose', '--project-directory', $projectRoot, '--env-file', $envPath, '-f', $composeFile, '-p', $ProjectName)
@@ -31,7 +32,14 @@ try {
   if ($LASTEXITCODE -ne 0) { throw 'Could not copy the database backup out of the container.' }
   $plainBackup = Get-Item -LiteralPath $plainPath
   if ($plainBackup.Length -lt 128) { throw 'The resulting database backup is unexpectedly small.' }
+  $expectedPlainHash = (Get-FileHash -LiteralPath $plainPath -Algorithm SHA256).Hash
   Protect-PcworldBackup -InputPath $plainPath -OutputPath $encryptedTemporaryPath -HexKey $encryptionKey
+  Unprotect-PcworldBackup -InputPath $encryptedTemporaryPath -OutputPath $verifiedPlainPath -HexKey $encryptionKey
+  $verifiedPlain = Get-Item -LiteralPath $verifiedPlainPath
+  $verifiedPlainHash = (Get-FileHash -LiteralPath $verifiedPlainPath -Algorithm SHA256).Hash
+  if ($verifiedPlain.Length -ne $plainBackup.Length -or $verifiedPlainHash -ne $expectedPlainHash) {
+    throw 'Encrypted backup read-back did not reproduce the original database archive.'
+  }
   Move-Item -LiteralPath $encryptedTemporaryPath -Destination $backupPath
   Remove-Item -LiteralPath $plainPath -Force
   $backup = Get-Item -LiteralPath $backupPath
@@ -39,9 +47,10 @@ try {
   Write-Output "Backup: $backupPath"
   Write-Output "Size: $($backup.Length) bytes"
   Write-Output "SHA256: $hash"
+  Write-Output 'Readback: HMAC accepted; decrypted payload SHA-256 matches the pg_dump output.'
 } finally {
   & docker @composeArgs exec -T db rm -f $containerPath 2>$null | Out-Null
-  foreach ($temporaryPath in @($plainPath, $encryptedTemporaryPath)) {
+  foreach ($temporaryPath in @($plainPath, $verifiedPlainPath, $encryptedTemporaryPath)) {
     if (Test-Path -LiteralPath $temporaryPath) { Remove-Item -LiteralPath $temporaryPath -Force }
   }
   Pop-Location

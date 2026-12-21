@@ -1,0 +1,48 @@
+{
+  "units": "meters",
+  "up": "+Y",
+  "assets": [
+    {
+      "file": "pcie-latch.glb",
+      "nodes": [
+        {
+          "name": "pcie-latch_socket",
+          "triangles": 864
+        },
+        {
+          "name": "pcie-latch_contacts",
+          "triangles": 324
+        },
+        {
+          "name": "pcie-latch_latch",
+          "triangles": 620
+        }
+      ],
+      "bytes": 101028,
+      "triangles": 1808
+    },
+    {
+      "file": "gpu-bracket.glb",
+      "nodes": [
+        {
+          "name": "gpu-bracket_case_rail",
+          "triangles": 408
+        },
+        {
+          "name": "gpu-bracket_gpu_bracket",
+          "triangles": 1556
+        },
+        {
+          "name": "gpu-bracket_screw_left",
+          "triangles": 828
+        },
+        {
+          "name": "gpu-bracket_screw_right",
+          "triangles": 828
+        }
+      ],
+      "bytes": 173000,
+      "triangles": 3620
+    }
+  ]
+}

@@ -1,0 +1,130 @@
+{
+  "units": "meters",
+  "up": "+Y",
+  "source": "cooling-power.blend",
+  "material": "glTF metallic-roughness, constant factors",
+  "assets": {
+    "cooler": {
+      "file": "cooler.glb",
+      "bytes": 88640,
+      "nodes": [
+        {
+          "id": "mount",
+          "triangles": 216,
+          "material_slots": 1
+        },
+        {
+          "id": "fin_stack",
+          "triangles": 192,
+          "material_slots": 1
+        },
+        {
+          "id": "heat_pipes",
+          "triangles": 184,
+          "material_slots": 1
+        },
+        {
+          "id": "fan_frame",
+          "triangles": 912,
+          "material_slots": 1
+        },
+        {
+          "id": "fan_rotor",
+          "triangles": 544,
+          "material_slots": 1
+        }
+      ],
+      "bounds_m_y_up": {
+        "min": [
+          -0.06075,
+          0.0,
+          -0.03665
+        ],
+        "max": [
+          0.06075,
+          0.15,
+          0.04685
+        ]
+      },
+      "triangles": 2048
+    },
+    "fan": {
+      "file": "fan.glb",
+      "bytes": 58092,
+      "nodes": [
+        {
+          "id": "fan_frame",
+          "triangles": 912,
+          "material_slots": 1
+        },
+        {
+          "id": "fan_rotor",
+          "triangles": 544,
+          "material_slots": 1
+        }
+      ],
+      "bounds_m_y_up": {
+        "min": [
+          -0.06,
+          -0.0124,
+          -0.06
+        ],
+        "max": [
+          0.06,
+          0.01245,
+          0.06
+        ]
+      },
+      "triangles": 1456
+    },
+    "psu": {
+      "file": "psu.glb",
+      "bytes": 428800,
+      "nodes": [
+        {
+          "id": "shell",
+          "triangles": 1828,
+          "material_slots": 2
+        },
+        {
+          "id": "modular_panel",
+          "triangles": 1980,
+          "material_slots": 2
+        },
+        {
+          "id": "ac_panel",
+          "triangles": 1440,
+          "material_slots": 5
+        },
+        {
+          "id": "fan_frame",
+          "triangles": 912,
+          "material_slots": 1
+        },
+        {
+          "id": "fan_rotor",
+          "triangles": 544,
+          "material_slots": 1
+        },
+        {
+          "id": "intake_grille",
+          "triangles": 1848,
+          "material_slots": 2
+        }
+      ],
+      "bounds_m_y_up": {
+        "min": [
+          -0.075,
+          0.0,
+          -0.07505
+        ],
+        "max": [
+          0.075,
+          0.08806,
+          0.07625
+        ]
+      },
+      "triangles": 8552
+    }
+  }
+}

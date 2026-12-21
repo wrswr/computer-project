@@ -1,0 +1,204 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-118",
+  "gameCase": {
+    "id": "PC-118",
+    "name": "网关能通，游戏服务器却“消失”了？",
+    "headline": [
+      "网络显示已连接，游戏却无法登录",
+      "检查操作系统 DNS 解析器配置"
+    ],
+    "description": "训练机可以 ping 通网关，也能访问公网 IP；但游戏服务器域名解析超时。网卡、千兆网线、驱动和服务器状态均正常。检查操作系统 DNS 客户端配置，恢复经过批准的解析器后，用相同服务器域名复测。",
+    "symptom": "网络图标显示在线，网关与公网 IP 探测正常，但游戏启动器提示无法解析服务器地址；更换网线、重装网卡驱动和重装游戏都没有改善。",
+    "targetFps": 55,
+    "seed": 118031,
+    "rootCause": "operatingSystem",
+    "componentConditions": {
+      "operatingSystem": "root",
+      "network": "normal",
+      "networkCable": "normal",
+      "driver": "normal"
+    },
+    "initialMetrics": {
+      "fps": 60.8,
+      "cpuUtilization": 25.6,
+      "cpuTemperature": 42,
+      "cpuThrottle": 0,
+      "gpuUtilization": 10.9,
+      "networkLatencyMs": 22.7,
+      "packetLossPercent": 0,
+      "networkLinkSpeedMbps": 1000,
+      "networkLinkErrorsPercent": 0,
+      "dnsResolutionMs": 1800,
+      "networkServerReachable": false
+    },
+    "repairedMetrics": {
+      "fps": 60.8,
+      "cpuUtilization": 25.6,
+      "cpuTemperature": 42,
+      "cpuThrottle": 0,
+      "gpuUtilization": 10.9,
+      "networkLatencyMs": 22.7,
+      "packetLossPercent": 0,
+      "networkLinkSpeedMbps": 1000,
+      "networkLinkErrorsPercent": 0,
+      "dnsResolutionMs": 18,
+      "networkServerReachable": true
+    },
+    "partReadings": {
+      "operatingSystem": {
+        "role": "操作系统网络栈负责 DHCP、路由、DNS 客户端和域名缓存",
+        "initial": "默认网关 ping 通过 · 公网 IP 可达 · DNS 解析超时 1800 ms · 游戏服务器域名不可达",
+        "pending": "系统网络栈证据已保存，等待恢复批准的 DNS 解析器并清理旧缓存",
+        "repaired": "网关与物理链路不变 · DNS 解析 18 ms · 游戏服务器域名可达",
+        "status": {
+          "initial": "系统 DNS 配置缺失 · 病根",
+          "pending": "等待域名解析复测",
+          "repaired": "网络栈恢复"
+        },
+        "currentConfiguration": "DHCP 地址与默认网关有效 · 网卡已协商 1000 Mbps · DNS 客户端没有有效解析器",
+        "normalReference": "IP 直连成功而域名解析超时，优先检查 DNS 客户端、解析器地址和缓存；网关连通不等于名称解析正常",
+        "causeExplanation": "本机 DNS 解析器配置被清空，网络层仍能访问网关与公网 IP，所以更换网线或显卡等硬件无法恢复服务器域名解析",
+        "treatmentAdvice": "记录当前网络设置并核对组织/路由器批准的解析器，再恢复正确 DNS 配置、清理旧缓存并解析同一游戏域名；不要盲目写入陌生公共 DNS 地址"
+      },
+      "network": {
+        "role": "有线网卡负责以太网收发与链路协商",
+        "initial": "网卡自检通过 · 1000 Mbps · IP 探测正常",
+        "pending": "保留原网卡和端口，作为网络层维修对照",
+        "repaired": "原网卡保持健康 · 千兆链路与 IP 探测均正常",
+        "status": {
+          "initial": "硬件正常 · 对照",
+          "pending": "不更换网卡",
+          "repaired": "对照正常"
+        },
+        "currentConfiguration": "板载千兆网卡 · 设备无错误状态 · 已获得 DHCP 地址",
+        "normalReference": "网关和公网 IP 可达且协商速率正常时，名称解析失败不等于网卡损坏",
+        "causeExplanation": "链路与 IP 级连通在维修前后都正常，故障发生在 DNS 名称解析层",
+        "treatmentAdvice": "保留网卡；用 IP 连通、接口状态和 DNS 查询结果分层定位故障"
+      },
+      "networkCable": {
+        "role": "网线和 RJ45 接口承载网卡至交换机/路由器的物理链路",
+        "initial": "协商 1000 Mbps · 物理误码 0% · 网关 ping 正常",
+        "pending": "保持原线缆和端口，不改变链路变量",
+        "repaired": "原线缆仍为 1000 Mbps · 误码 0%",
+        "status": {
+          "initial": "物理链路正常 · 对照",
+          "pending": "不换线",
+          "repaired": "对照正常"
+        },
+        "currentConfiguration": "已知良好 Cat6 网线 · 两端卡扣到位 · 路由器端口正常",
+        "normalReference": "如果网关可稳定响应且链路速率、误码正常，DNS 故障无需先替换网线",
+        "causeExplanation": "物理链路在修复前后没有变化，无法解释仅域名查询超时的表现",
+        "treatmentAdvice": "先比较网关/IP 连通性与 DNS 查询，不要把名称解析故障归因于线缆"
+      },
+      "driver": {
+        "role": "有线网卡驱动把操作系统网络请求交给控制器处理",
+        "initial": "签名驱动已加载 · 无接口重置 · IP 连通正常",
+        "pending": "保留已验证驱动版本并检查 DNS 客户端状态",
+        "repaired": "原驱动继续工作 · 游戏服务器名称解析成功",
+        "status": {
+          "initial": "驱动正常 · 对照",
+          "pending": "版本不变",
+          "repaired": "驱动保持正常"
+        },
+        "currentConfiguration": "稳定版签名驱动 · 设备管理器无错误 · 接口持续在线",
+        "normalReference": "驱动故障常伴随设备错误、链路掉线或接口重置；IP 正常而 DNS 单独失败更符合系统解析配置异常",
+        "causeExplanation": "驱动没有掉线或重置；修复 DNS 客户端后，无需更改驱动即可访问服务器",
+        "treatmentAdvice": "保留驱动，用地址解析查询与系统网络日志继续诊断；仅在出现设备错误时处理驱动"
+      }
+    },
+    "choices": [
+      {
+        "id": "operatingSystem",
+        "label": "操作系统 DNS 解析器缺失或配置失效",
+        "clue": "比较网关/IP 探测、DNS 客户端配置、解析缓存和同一游戏域名查询"
+      },
+      {
+        "id": "network",
+        "label": "网卡控制器故障，导致游戏服务器不可达",
+        "clue": "检查自检、链路协商、设备状态以及公网 IP 连通性"
+      },
+      {
+        "id": "networkCable",
+        "label": "网线或 RJ45 接触不良，物理链路丢包",
+        "clue": "核对协商速率、物理误码和网关探测，再决定是否更换线缆"
+      },
+      {
+        "id": "driver",
+        "label": "网卡驱动异常或接口重置",
+        "clue": "查看设备错误与驱动重置记录，并对比网关/IP 是否可达"
+      }
+    ],
+    "wrongFeedback": {
+      "network": "网卡自检通过、链路为千兆，网关和公网 IP 都可达；故障只出现在域名查询，换网卡没有依据。",
+      "networkCable": "链路速率正常、误码为 0%，网关稳定响应；物理层证据不支持更换网线。",
+      "driver": "驱动没有接口重置或设备错误，IP 连通也正常；请检查操作系统 DNS 客户端配置。"
+    },
+    "causeChain": {
+      "initial": [
+        "网关和公网 IP 探测成功，排除整条物理网络中断",
+        "网卡协商 1000 Mbps、物理误码为 0%，驱动无重置",
+        "操作系统 DNS 客户端没有可用解析器，游戏服务器名称查询超时",
+        "IP 层正常而名称解析失败，导致启动器无法定位服务器"
+      ],
+      "repaired": [
+        "读取当前 DHCP、网关与 DNS 客户端设置并保留现场记录",
+        "根据网络环境核对获准的 DNS 解析器地址，恢复正确配置",
+        "清除失效的本机名称解析缓存并重新查询同一游戏域名",
+        "域名在 18 ms 内解析，原游戏服务器恢复可达；网卡、网线和驱动保持不变"
+      ]
+    },
+    "maintenanceConsole": {
+      "station": "虚拟系统维护台 · 网络栈与 DNS 客户端",
+      "evidence": [
+        "接口状态：已连接，1000 Mbps 全双工；物理误码 0%。",
+        "连通性检查：默认网关 1 ms 内响应，公网 IP 探测通过。",
+        "驱动日志：稳定版签名驱动已加载，无设备重置或断连事件。",
+        "DNS 客户端：解析器列表为空；游戏服务器 A/AAAA 查询等待 1800 ms 后超时。",
+        "安全策略：使用当前网络环境批准的解析器；不要擅自写入陌生 DNS 地址。"
+      ],
+      "actions": [
+        {
+          "id": "restore-approved-resolver",
+          "label": "恢复批准的 DNS 解析器并清理旧缓存",
+          "detail": "先核对 DHCP/网络策略下发的解析器地址，恢复 DNS 客户端配置，再清理旧缓存并查询原游戏域名。",
+          "correct": true,
+          "feedback": "DNS 客户端已恢复到批准配置。保留网卡、网线和驱动，在相同服务器上复测名称解析。"
+        },
+        {
+          "id": "replace-healthy-nic-dns",
+          "label": "更换仍正常工作的网卡",
+          "detail": "跳过 IP 连通和物理链路证据，换掉健康千兆网卡。",
+          "correct": false,
+          "feedback": "更换网卡没有补回操作系统中的 DNS 解析器；网关/IP 本来就可达，请按维护台证据修复系统网络配置。"
+        },
+        {
+          "id": "install-random-public-dns",
+          "label": "直接填入未核实的公共 DNS 地址",
+          "detail": "不检查组织策略、网络环境和解析器来源，手工写入陌生地址。",
+          "correct": false,
+          "feedback": "DNS 地址可能被网络策略拦截，也可能不符合该环境的安全要求；先核对获准配置，再恢复解析服务。"
+        },
+        {
+          "id": "reinstall-network-driver",
+          "label": "卸载并重装没有错误的网卡驱动",
+          "detail": "重置一个持续在线且没有设备错误的驱动。",
+          "correct": false,
+          "feedback": "驱动未重置，且网关与公网 IP 可达；重装驱动不会自动补回 DNS 客户端解析器。"
+        }
+      ]
+    },
+    "repair": {
+      "title": "恢复系统 DNS 解析配置",
+      "detail": "核对 DHCP 与网络策略下发的批准解析器地址，恢复操作系统 DNS 客户端配置并清理失效缓存；不更换健康网卡、线缆或驱动。",
+      "time": "约 4 分钟",
+      "confirmation": "DNS 配置已恢复。使用同一游戏服务器域名、原网关和原网络负载复测。",
+      "pendingStatus": "系统 DNS 解析器已恢复，等待同域名查询复测",
+      "repairedStatus": "游戏服务器域名解析成功，网络栈复测通过",
+      "workflow": "system-console",
+      "domain": "software"
+    },
+    "completionMessage": "“网络已连接”只代表接口和链路在线。网关/IP 连通、物理链路、驱动状态和 DNS 域名解析是不同层次；通过分层证据定位后再修复，才能避免盲目换网卡或乱改解析器。",
+    "hint": "如果网关和公网 IP 都能响应，而游戏服务器域名查询超时，查看 DNS 客户端是否有符合当前网络策略的解析器。"
+  }
+}

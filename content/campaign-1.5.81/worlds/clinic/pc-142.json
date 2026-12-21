@@ -1,0 +1,219 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-142",
+  "gameCase": {
+    "id": "PC-142",
+    "name": "显卡核心没坏，持续负载为什么掉帧？",
+    "headline": [
+      "GPU 核心自检正常，帧率却从 121 跌到 88",
+      "板载供电模块过热触发保护限幅"
+    ],
+    "description": "这台虚拟训练机的 GPU 核心、辅助供电线、整机电源和 CPU 供电均通过自检。持续运行 1080p 游戏负载后，显卡 PCB 上的 VRM 温度升到 114.4°C，供电保护将可用功率限幅 43.1%，帧率降至 88.5 FPS。请把 GPU 核心温度、PCIe 供电线、PSU 余量与显卡板载 VRM 遥测分开比较；按训练卡维修规范检查 VRM 导热垫和散热片接触，不要先换整张显卡。温度与限幅是合成教学模型，并非所有显卡的通用阈值。",
+    "symptom": "游戏运行一段时间后持续掉帧；重启短暂恢复。GPU 核心自检通过，CPU 温度、显卡供电线和整机电源读数正常。",
+    "targetFps": 110,
+    "seed": 14221,
+    "rootCause": "gpuVrm",
+    "componentConditions": {
+      "gpuVrm": "root",
+      "gpu": "normal",
+      "gpuPowerCable": "normal",
+      "psu": "normal",
+      "motherboard": "normal",
+      "cooling": "normal"
+    },
+    "initialMetrics": {
+      "fps": 88.5,
+      "gpuRenderFps": 88.5,
+      "cpuUtilization": 50.8,
+      "cpuTemperature": 50.6,
+      "cpuThrottle": 0,
+      "gpuUtilization": 100,
+      "memoryUtilization": 37.5,
+      "vramUtilization": 75,
+      "storageActivity": 34.6,
+      "gpuPowerLimit": 0,
+      "gpuVrmTemperatureC": 114.4,
+      "gpuVrmPowerLimitPercent": 43.1,
+      "gpuVrmCoolingEfficiencyPercent": 20,
+      "systemPowerW": 419.9,
+      "powerHeadroomW": 230.1
+    },
+    "repairedMetrics": {
+      "fps": 121.2,
+      "gpuRenderFps": 121.2,
+      "cpuUtilization": 50.8,
+      "cpuTemperature": 50.6,
+      "cpuThrottle": 0,
+      "gpuUtilization": 78,
+      "memoryUtilization": 37.5,
+      "vramUtilization": 75,
+      "storageActivity": 34.6,
+      "gpuPowerLimit": 0,
+      "gpuVrmTemperatureC": 64.8,
+      "gpuVrmPowerLimitPercent": 0,
+      "gpuVrmCoolingEfficiencyPercent": 100,
+      "systemPowerW": 374.8,
+      "powerHeadroomW": 275.2
+    },
+    "partReadings": {
+      "gpuVrm": {
+        "role": "显卡 PCB 上的电压调节模块及其导热垫/散热片，负责在 GPU 持续负载下稳定转换与输送核心供电。",
+        "initial": "GPU 板载 VRM 114.4°C · 供电保护限幅 43.1% · 散热接触效率 20% · 88.5 FPS",
+        "pending": "训练显卡已断电并移至防静电台面 · 正在比对 VRM 导热垫覆盖与接触压痕",
+        "repaired": "GPU VRM 64.8°C · 供电保护限幅 0% · 同一负载 121.2 FPS",
+        "status": {
+          "initial": "根因 · 板载供电热保护",
+          "pending": "已拆检散热片，等待按训练卡规格复装",
+          "repaired": "散热接触恢复 · 同负载复测通过"
+        },
+        "currentConfiguration": "虚拟训练显卡的 VRM 导热垫接触覆盖不足；核心、风扇、供电插头与电源健康",
+        "normalReference": "显卡核心温度、板载供电模块温度与整机 PSU 功率余量是不同读数；真实显卡的传感器可用性、温度策略和维修方式依型号而异。",
+        "causeExplanation": "持续图形负载下 GPU VRM 温度达到教学模型的保护区间，限幅 43.1%；GPU 核心、辅助供电线和整机电源均有正常对照证据。",
+        "treatmentAdvice": "依显卡厂商维修资料检查 VRM 导热垫覆盖、厚度、保护膜与散热片接触；不要盲目拆卸封装、带电操作或把此模型阈值套用到真实卡。"
+      },
+      "gpu": {
+        "role": "GPU 核心负责图形计算；本案核心健康与温度保持正常，作为对照保留。",
+        "initial": "GPU 核心自检正常 · 核心利用率 100% · 显存利用率 75% · 渲染 88.5 FPS",
+        "pending": "保留原 GPU 核心与显卡，不更换整卡",
+        "repaired": "原 GPU 核心保持不变 · 同负载渲染恢复至 121.2 FPS",
+        "status": {
+          "initial": "核心正常 · 下游功率受限",
+          "pending": "原件保留",
+          "repaired": "健康对照 · 未更换"
+        },
+        "currentConfiguration": "GPU 核心自检通过，显存无溢出；帧率限制与板载 VRM 保护同步",
+        "normalReference": "GPU 使用率高不等同于核心损坏；对照核心温度、错误日志、显存状态和板载供电遥测。",
+        "causeExplanation": "核心状态维修前后不变，修复 VRM 热路径后原 GPU 帧率恢复。",
+        "treatmentAdvice": "没有核心错误或显存错误时，先跟踪供电和热保护证据，避免不必要的整卡替换。"
+      },
+      "gpuPowerCable": {
+        "role": "显卡 PCIe 辅助供电插头与线缆，为显卡提供稳定输入电力。",
+        "initial": "辅助供电插头接触完整度 100% · 无输入告警 · 电源余量 230.1 W",
+        "pending": "保持原线缆走线与插头状态，作为输入电源对照",
+        "repaired": "原辅助供电线未更换 · 接触完整度仍为 100%",
+        "currentConfiguration": "训练显卡使用匹配的 PCIe 辅助供电线，插头锁止到位且没有温升告警",
+        "status": {
+          "initial": "输入正常 · 对照",
+          "pending": "状态不变",
+          "repaired": "状态不变"
+        },
+        "normalReference": "插头松动、过热或功率协商异常与板载 VRM 散热问题属于不同故障位置。",
+        "causeExplanation": "训练插头接触完整度与 PSU 余量正常；温度限幅只出现在显卡板载 VRM。",
+        "treatmentAdvice": "断电后按厂商说明检查插头完全插入与线缆适配；不得带电插拔或折弯高功率插头。"
+      },
+      "psu": {
+        "role": "整机电源为 CPU、GPU 与其它设备提供输入功率。",
+        "initial": "整机估算功率 419.9 W · 电源规格 650 W · 余量 230.1 W · PSU 正常",
+        "pending": "电源与主供电线保持原状，复测整机输入余量",
+        "repaired": "整机 374.8 W · 电源规格 650 W · 余量 275.2 W",
+        "currentConfiguration": "650 W 虚拟训练电源，持续负载下额定余量充足",
+        "status": {
+          "initial": "容量充足 · 对照",
+          "pending": "状态不变",
+          "repaired": "正常 · 状态不变"
+        },
+        "normalReference": "容量不足会产生整机或 GPU 功率限制；本案 PSU 余量充足，单独 GPU VRM 温度与限幅异常。",
+        "causeExplanation": "PSU 读数不支持整机供电不足；维修前后电源规格及连接均未改变。",
+        "treatmentAdvice": "把额定容量、瞬时负载、接口连接和卡上电压调节热状态分开记录。"
+      },
+      "motherboard": {
+        "role": "主板 CPU 供电 VRM 与 PCIe 插槽为系统提供处理器供电和显卡连接。",
+        "initial": "主板自检正常 · CPU 50.6°C · CPU 热降频 0% · GPU PCIe 链路正常",
+        "pending": "保留主板 CPU 供电和 PCIe 插槽作为对照，不拆主板",
+        "repaired": "主板与 CPU 供电状态保持不变",
+        "currentConfiguration": "主板 CPU VRM 与 PCIe 插槽自检正常；本案故障位置在独显 PCB",
+        "status": {
+          "initial": "正常对照",
+          "pending": "状态不变",
+          "repaired": "正常 · 状态不变"
+        },
+        "normalReference": "主板 CPU VRM 与显卡 PCB 上的 GPU VRM 是两个不同供电模块；CPU 温度正常不能代替 GPU VRM 传感器。",
+        "causeExplanation": "整机 CPU 温度、CPU 降频与主板自检始终正常；异常位于独立显卡的板载供电回路。",
+        "treatmentAdvice": "依据故障位置检查独显而非主板 CPU 供电；对照显卡板载传感器和 PCIe 插槽事件。"
+      },
+      "cooling": {
+        "role": "机箱与 CPU 散热控制整机温度；作为 GPU VRM 散热的独立对照。",
+        "initial": "CPU 50.6°C · CPU 热降频 0% · 机箱风道健康",
+        "pending": "保持整机风道和 CPU 散热系统不变",
+        "repaired": "CPU 50.6°C · 热降频 0% · 状态不变",
+        "currentConfiguration": "CPU 散热器与机箱风道正常；显卡 PCB 上的 VRM 使用独立局部热传导路径",
+        "status": {
+          "initial": "整机散热正常",
+          "pending": "状态不变",
+          "repaired": "状态不变"
+        },
+        "normalReference": "整机 CPU 散热正常不能证明 GPU VRM 供电级已得到足够的局部气流和导热接触。",
+        "causeExplanation": "CPU 温度和 thermal throttle 为正常对照；恢复显卡局部 VRM 热路径才解除限幅。",
+        "treatmentAdvice": "分开观察 CPU 核心、显卡核心与显卡板载 VRM 的温度和限频原因。"
+      }
+    },
+    "choices": [
+      {
+        "id": "gpuVrm",
+        "label": "显卡板载 VRM 导热垫或散热片接触不良",
+        "clue": "比较持续负载下 GPU 核心状态、VRM 温度与供电保护限幅；复核导热垫接触印迹"
+      },
+      {
+        "id": "gpu",
+        "label": "GPU 核心或显存已经损坏",
+        "clue": "检查核心自检、显存错误、核心温度和设备重置日志"
+      },
+      {
+        "id": "gpuPowerCable",
+        "label": "PCIe 辅助供电插头接触不良",
+        "clue": "断电后核验插头、线缆型号、接触温升和输入告警"
+      },
+      {
+        "id": "psu",
+        "label": "整机电源功率不足",
+        "clue": "比较电源额定功率、整机功耗、余量与全局功率限制"
+      },
+      {
+        "id": "motherboard",
+        "label": "主板 CPU VRM 过热或 PCIe 插槽异常",
+        "clue": "检查 CPU 供电遥测、插槽事件与 CPU 热降频"
+      },
+      {
+        "id": "cooling",
+        "label": "CPU 或机箱整体散热故障",
+        "clue": "比较 CPU 温度、整机热降频与显卡局部 VRM 温度"
+      }
+    ],
+    "wrongFeedback": {
+      "gpu": "GPU 核心自检和显存均正常；修复前后核心不更换，VRM 热限幅解除后原卡恢复。不要只因掉帧就判定核心坏。",
+      "gpuPowerCable": "辅助供电完整度 100%、没有输入告警且 PSU 余量 230.1 W；异常读数集中在卡上 VRM 温度与保护限幅。",
+      "psu": "650 W 电源仍有 230.1 W 模型余量，没有整机或全局 GPU 功率告警；更换电源不能修复卡上导热接触。",
+      "motherboard": "CPU 50.6°C、CPU 热降频 0%，主板自检和 PCIe 链路正常；主板 CPU VRM 与显卡上的 GPU VRM 不是同一部件。",
+      "cooling": "整机 CPU 散热遥测正常；局部 GPU VRM 在持续图形负载下触发限幅，需检查显卡自身散热路径。"
+    },
+    "causeChain": {
+      "initial": [
+        "固定 1080p 游戏、显卡和整机配置；GPU 核心、供电线、PSU、主板 CPU VRM 与机箱散热通过自检。",
+        "持续负载下 GPU VRM 导热效率仅 20%，模型温度升至 114.4°C；供电保护限幅 43.1%。",
+        "可用 GPU 功率下降后，帧率从正常训练档约 121 FPS 降至 88.5 FPS；CPU 温度 50.6°C、热降频 0%。",
+        "显卡核心与显存没有故障证据，PSU 仍有 230.1 W 余量，PCIe 辅助供电线完整；根因指向 GPU 板载 VRM 热路径。"
+      ],
+      "repaired": [
+        "关闭虚拟训练机并断开电源，在防静电工作台记录显卡型号、VRM 区域和原散热片固定方式。",
+        "仅按该训练显卡服务规范检查 VRM 导热垫覆盖、尺寸、保护膜与接触压痕；禁止带电操作或使用不匹配厚度。",
+        "复装原显卡散热组件并保留 GPU 核心、辅助供电线、PSU、主板、驱动及负载不变。",
+        "以相同 seed 和负载复测：GPU VRM 64.8°C、限幅 0%，原卡恢复 121.2 FPS；这些数值只属于教学模拟。"
+      ]
+    },
+    "repair": {
+      "title": "复核 VRM 导热垫接触并复装显卡散热片",
+      "detail": "关闭训练机并拔除电源，执行防静电流程。按训练卡维修资料定位 VRM，核对导热垫覆盖、厚度、保护膜和压痕后复装散热片；不拆焊元件，不带电操作，也不把教学模型阈值当作真实显卡规格。",
+      "time": "约 15 分钟（训练台）",
+      "confirmation": "已对照该训练卡服务资料；导热垫覆盖 VRM、厚度匹配、保护膜已移除，散热片固定均匀且 PCB 未弯曲？",
+      "pendingStatus": "显卡已断电 · VRM 散热片拆检中",
+      "repairedStatus": "VRM 热路径恢复 · 核心及供电对照未更换 · 同负载复测通过",
+      "workflow": "hardware-bench",
+      "domain": "hardware"
+    },
+    "completionMessage": "显卡核心、显卡供电插头、整机 PSU、主板 CPU VRM 和显卡板载 GPU VRM 是不同诊断位置。持续负载掉帧时应关联 VRM 温度、供电保护原因和核心/整机供电对照；依据具体型号维修规范操作。此病例是训练模型，不提供通用温度阈值，也不代表每张显卡都能安全拆修。",
+    "hint": "先读 GPU 核心自检和供电插头状态，再对照 GPU VRM 温度、限幅百分比与 PSU 余量；模型中只有 VRM 热保护与帧率同时变化。",
+    "rootCauseExplanations": {
+      "gpuVrm": "训练显卡 VRM 散热接触效率低，持续负载升至 114.4°C 并触发 43.1% 供电限幅；修复后温度 64.8°C、限幅归零，同负载帧率恢复。真实显卡策略因型号而异。"
+    }
+  }
+}

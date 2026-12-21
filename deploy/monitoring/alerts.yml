@@ -19,6 +19,15 @@ groups:
           summary: PC WORLD realtime service is unavailable
           description: Prometheus has not been able to scrape the realtime service for two minutes.
 
+      - alert: PCWorldAlertmanagerDown
+        expr: up{job="pcworld-alertmanager"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: PC WORLD alert delivery service is unavailable
+          description: Prometheus has not been able to scrape Alertmanager for two minutes; notifications cannot be delivered.
+
       - alert: PCWorldDatabaseUnavailable
         expr: pcworld_database_available == 0
         for: 1m

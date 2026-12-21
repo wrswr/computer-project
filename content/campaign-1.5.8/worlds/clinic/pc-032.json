@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-032",
+  "gameCase": {
+    "id": "PC-032",
+    "name": "配置没过热，游戏却越玩越卡",
+    "headline": [
+      "没有过热",
+      "CPU 为什么一直忙？"
+    ],
+    "description": "温度安全，显卡也没跑满。找出是谁占住了处理器时间。",
+    "symptom": "打开多个程序后，游戏越来越不流畅",
+    "targetFps": 80,
+    "seed": 32032,
+    "rootCause": "cpu",
+    "componentConditions": {
+      "cpu": "root",
+      "gpu": "complication",
+      "cooling": "normal"
+    },
+    "initialMetrics": {
+      "fps": 36,
+      "cpuUtilization": 96,
+      "cpuTemperature": 74,
+      "cpuThrottle": 0,
+      "gpuUtilization": 40
+    },
+    "repairedMetrics": {
+      "fps": 83,
+      "cpuUtilization": 43,
+      "cpuTemperature": 67,
+      "cpuThrottle": 0,
+      "gpuUtilization": 82
+    },
+    "partReadings": {
+      "cooling": {
+        "role": "把处理器产生的热量带离核心区域",
+        "initial": "风道效率 88% · 温度正常",
+        "pending": "风道正常 · 等待复测",
+        "repaired": "风道效率 88% · 温度正常",
+        "status": {
+          "initial": "运行正常",
+          "pending": "运行正常",
+          "repaired": "运行正常"
+        },
+        "currentConfiguration": "双风扇塔式风冷 · 教学型号",
+        "normalReference": "持续负载温度低于教学阈值，CPU 不降频",
+        "causeExplanation": "当前读数用于和异常部件对照，没有发现与本案相关的故障。",
+        "treatmentAdvice": "不需要更换或维修；保留为本案正常参照。"
+      },
+      "cpu": {
+        "role": "按顺序处理游戏逻辑并向显卡提交画面任务",
+        "initial": "占用率 96% · 温度 74°C",
+        "pending": "后台任务已暂停 · 等待复测",
+        "repaired": "占用率 43% · 温度 67°C",
+        "status": {
+          "initial": "任务拥堵",
+          "pending": "等待复测",
+          "repaired": "负载恢复"
+        },
+        "currentConfiguration": "6 核 12 线程桌面处理器 · 多个后台任务并行",
+        "normalReference": "任务队列可在目标时间内完成，且温度与占用不过载",
+        "causeExplanation": "模拟后台任务持续占用 CPU 时间 → CPU 占用升到 96%，但温度保持安全 → 游戏逻辑拿不到足够的处理器时间",
+        "treatmentAdvice": "释放被其他程序占用的处理器时间"
+      },
+      "gpu": {
+        "role": "并行完成画面计算与渲染",
+        "initial": "利用率 40% · 正在等待 CPU",
+        "pending": "等待 CPU 任务恢复",
+        "repaired": "利用率 82% · 任务恢复",
+        "status": {
+          "initial": "受到影响",
+          "pending": "等待复测",
+          "repaired": "运行正常"
+        },
+        "currentConfiguration": "独立显卡 · 8 GB 显存 · 教学型号",
+        "normalReference": "显存工作集不超过容量，渲染队列能按目标帧时间处理",
+        "causeExplanation": "CPU 是本案病根；该部件的异常属于被连带影响的结果。",
+        "treatmentAdvice": "先处理 CPU 全部病根，再复测该部件；不要只治疗并发症。"
+      }
+    },
+    "choices": [
+      {
+        "id": "cooling",
+        "label": "散热效率不足",
+        "clue": "处理器可能因过热而降频"
+      },
+      {
+        "id": "cpu",
+        "label": "后台任务占满 CPU",
+        "clue": "处理器时间可能被其他任务占用"
+      },
+      {
+        "id": "gpu",
+        "label": "显卡性能不足",
+        "clue": "图形计算能力可能不够"
+      }
+    ],
+    "wrongFeedback": {
+      "cooling": "CPU 温度只有 74°C 且没有降频，散热不是这次的上游原因。",
+      "gpu": "GPU 只有 40% 利用率，它在等待 CPU 提交更多画面任务。"
+    },
+    "causeChain": {
+      "initial": [
+        "模拟后台任务持续占用 CPU 时间",
+        "CPU 占用升到 96%，但温度保持安全",
+        "游戏逻辑拿不到足够的处理器时间",
+        "GPU 等待 CPU 提交画面任务",
+        "帧率下降到 36 FPS"
+      ],
+      "repaired": [
+        "暂停占用处理器的模拟后台任务",
+        "CPU 时间重新分配给游戏逻辑",
+        "处理器稳定提交画面任务",
+        "GPU 获得连续的渲染工作",
+        "帧率回升到 83 FPS"
+      ]
+    },
+    "repair": {
+      "title": "暂停模拟后台任务",
+      "detail": "释放被其他程序占用的处理器时间",
+      "time": "约 20 秒",
+      "confirmation": "模拟后台任务已暂停，CPU 时间重新分配给游戏。",
+      "pendingStatus": "后台任务已暂停，等待复测",
+      "repairedStatus": "CPU 负载恢复",
+      "workflow": "system-console",
+      "domain": "software"
+    },
+    "completionMessage": "识别出后台任务争抢 CPU 时间，暂停任务后游戏和 GPU 都恢复供给。",
+    "hint": "温度安全不代表 CPU 空闲。比较 CPU 占用率与 GPU 利用率，看看谁在等待谁。"
+  }
+}

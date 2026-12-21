@@ -1,0 +1,18 @@
+.notebook-repair-workshop { display: grid; gap: 10px; min-width: 0; padding: 16px; border: 1px solid #31524f; border-radius: 9px; background: #10252a; color: #d0e7df; font-size: 13px; line-height: 1.55; }
+.notebook-repair-workshop header h3 { color: #e3fff3; font-size: 20px; margin: 0; }
+.notebook-repair-workshop p { margin: 0; }
+.notebook-workshop-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.notebook-workshop-tabs button { min-height: 44px; padding: 7px 13px; color: #e3f3ed; background: #19343a; border: 1px solid #49786f; border-radius: 6px; cursor: pointer; font: inherit; }
+.notebook-workshop-tabs button[aria-pressed="true"] { border-color: #90e4cb; background: #25413f; }
+.notebook-workshop-tabs button:disabled { opacity: .5; cursor: default; }
+.notebook-workshop-tabs button:focus-visible { outline: 2px solid #90e4cb; outline-offset: 2px; }
+.notebook-workshop-canvas { height: clamp(290px, 48vh, 530px); min-width: 0; border: 1px solid #31524f; overflow: hidden; border-radius: 8px; }
+.notebook-workshop-photos { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); gap: 8px; }
+.notebook-workshop-photos img { display: block; width: 100%; max-height: 340px; object-fit: contain; background: #0b181d; border-radius: 8px; }
+.notebook-workshop-steps { display: grid; gap: 8px; padding: 10px; background: #0b181d; border-radius: 7px; }
+.notebook-repair-workshop small { color: #a8c0b8; }
+.notebook-workshop-route { padding: 0 12px 10px; border: 1px solid #31524f; border-radius: 8px; background: #0b181d; }
+.notebook-workshop-route summary { min-height: 44px; align-content: center; color: #90e4cb; cursor: pointer; font-weight: 700; }
+.notebook-workshop-route summary:focus-visible { outline: 2px solid #90e4cb; outline-offset: 2px; }
+.notebook-workshop-route ol { margin: 0 0 8px; padding-inline-start: 22px; }
+.notebook-workshop-route p { margin-top: 8px; }

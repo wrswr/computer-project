@@ -1,0 +1,226 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-154",
+  "gameCase": {
+    "id": "PC-154",
+    "name": "游戏启动失败？查提交额度与分页文件",
+    "headline": [
+      "战术游戏",
+      "加载阶段直接退出"
+    ],
+    "description": "虚拟战区启动时报告内存资源不足，但内存与系统盘自检正常。先判断系统提交额度，再决定是否需要硬件维修。",
+    "symptom": "进入战区时应用提示资源不足并退出；32 GB 内存、SSD 健康，系统盘仍有大量空间。",
+    "targetFps": 120,
+    "seed": 154019,
+    "rootCause": "operatingSystem",
+    "rootCauseExplanations": {
+      "operatingSystem": "虚拟训练机为分页文件设置了过小的自定义上限，使提交需求超过物理内存与分页文件共同形成的系统提交上限；硬件本身健康。"
+    },
+    "componentConditions": {
+      "operatingSystem": "root",
+      "memory": "normal",
+      "storage": "normal",
+      "cpu": "normal",
+      "gpu": "normal",
+      "driver": "normal"
+    },
+    "initialMetrics": {
+      "fps": 0,
+      "gpuRenderFps": 0,
+      "cpuUtilization": 41.4,
+      "cpuTemperature": 50.1,
+      "cpuThrottle": 0,
+      "gpuUtilization": 47.3,
+      "memoryUtilization": 37.5,
+      "memoryCommitChargeGb": 38,
+      "memoryCommitLimitGb": 32.5,
+      "memoryCommitPercent": 116.9,
+      "applicationLaunchBlocked": true,
+      "vramUtilization": 50,
+      "gpuMemoryOverflowGb": 0,
+      "storageActivity": 20,
+      "gpuPowerLimit": 0,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "systemPowerW": 290.2,
+      "powerHeadroomW": 559.8,
+      "bootStatus": "就绪"
+    },
+    "repairedMetrics": {
+      "fps": 121,
+      "gpuRenderFps": 121,
+      "cpuUtilization": 41.4,
+      "cpuTemperature": 50.1,
+      "cpuThrottle": 0,
+      "gpuUtilization": 47.3,
+      "memoryUtilization": 37.5,
+      "memoryCommitChargeGb": 38,
+      "memoryCommitLimitGb": 48,
+      "memoryCommitPercent": 79.2,
+      "applicationLaunchBlocked": false,
+      "vramUtilization": 50,
+      "gpuMemoryOverflowGb": 0,
+      "storageActivity": 20,
+      "gpuPowerLimit": 0,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "systemPowerW": 290.2,
+      "powerHeadroomW": 559.8,
+      "bootStatus": "就绪"
+    },
+    "partReadings": {
+      "operatingSystem": {
+        "role": "管理应用提交额度与分页文件的虚拟系统层。",
+        "initial": "提交需求 38/32.5 GB · 上限占用 116.9% · 应用启动被阻止 · 分页文件自定义",
+        "pending": "分页文件设置已调整 · 等待同一应用负载复测",
+        "repaired": "提交需求 38/48 GB · 上限占用 79.2% · 应用可启动 · 分页文件系统管理",
+        "currentConfiguration": "训练模型：物理内存 32 GB，固定工作负载提交需求 38 GB。",
+        "normalReference": "简化训练模型中的提交上限按物理内存加分页文件容量估算；真实系统行为受操作系统、负载与配置影响。",
+        "causeExplanation": "分页文件自定义容量只有 0.5 GB，模型提交上限为 32.5 GB，低于 38 GB 的固定应用提交需求。",
+        "treatmentAdvice": "确认系统盘空间与硬件健康后，恢复系统管理分页文件；它扩展提交上限，但不等同于物理 RAM。",
+        "status": {
+          "initial": "设置异常",
+          "pending": "等待复测",
+          "repaired": "应用可启动"
+        }
+      },
+      "memory": {
+        "role": "保存当前活跃工作集的物理内存。",
+        "initial": "32 GB · 使用 37.5% · 硬件自检正常",
+        "pending": "保留原内存配置 · 等待系统设置复测",
+        "repaired": "32 GB · 使用 37.5% · 硬件自检正常",
+        "currentConfiguration": "32 GB 物理内存，模块检测和训练均正常。",
+        "normalReference": "物理内存容量用于活跃工作集；分页文件不是更快的 RAM 替代品。",
+        "causeExplanation": "当前活跃工作集可放入物理内存，应用退出由系统提交额度不足造成。",
+        "treatmentAdvice": "保留健康内存，不用更换部件掩盖系统配置根因。",
+        "status": {
+          "initial": "正常对照",
+          "pending": "保持不动",
+          "repaired": "正常对照"
+        }
+      },
+      "storage": {
+        "role": "提供系统分页文件空间并保存游戏资产。",
+        "initial": "SSD 健康 · 剩余 100 GB · 写入正常",
+        "pending": "保留 SSD 与卷空间 · 等待复测",
+        "repaired": "SSD 健康 · 剩余 100 GB · 写入正常",
+        "currentConfiguration": "虚拟系统卷保留 100 GB 空间；本案没有磁盘容量或文件系统故障。",
+        "normalReference": "恢复分页文件前应核对可用卷空间；本案空间充足。",
+        "causeExplanation": "磁盘可用空间与读写状态正常，错误来自分页文件的自定义大小上限。",
+        "treatmentAdvice": "不要格式化系统盘或删除游戏资产。",
+        "status": {
+          "initial": "正常对照",
+          "pending": "保持不动",
+          "repaired": "正常对照"
+        }
+      },
+      "driver": {
+        "role": "让操作系统按预期调用图形设备的虚拟驱动层。",
+        "initial": "独显已识别 · 驱动签名正常 · 尚未进入渲染阶段",
+        "pending": "保留驱动配置 · 等待分页文件复测",
+        "repaired": "独显已识别 · 驱动签名正常 · 应用已进入场景",
+        "currentConfiguration": "训练机图形驱动与设备型号匹配，签名检查通过。",
+        "normalReference": "应用在建立图形设备前退出时，应先查看加载器和系统资源提交记录。",
+        "causeExplanation": "本案退出发生在渲染初始化之前，驱动并未报告异常。",
+        "treatmentAdvice": "将图形驱动保留为正常对照，不要重装。",
+        "status": {
+          "initial": "正常对照",
+          "pending": "保持不动",
+          "repaired": "正常对照"
+        }
+      }
+    },
+    "choices": [
+      {
+        "id": "operatingSystem",
+        "label": "操作系统提交额度与分页文件",
+        "clue": "核对应用提交需求、系统提交上限和分页文件配置。"
+      },
+      {
+        "id": "memory",
+        "label": "物理内存容量与健康状态",
+        "clue": "查看物理内存使用率和自检结果；本案模块已全部识别。"
+      },
+      {
+        "id": "storage",
+        "label": "系统盘容量与写入状态",
+        "clue": "确认卷剩余空间和写入状态，排除磁盘空间不足。"
+      },
+      {
+        "id": "driver",
+        "label": "显卡驱动状态",
+        "clue": "显卡和驱动自检正常；应用在加载前就因提交额度退出。"
+      }
+    ],
+    "wrongFeedback": {
+      "memory": "32 GB 内存自检正常，活跃工作集也能放入物理内存；证据显示应用提交需求超出系统提交上限。",
+      "storage": "系统卷仍有 100 GB 空间且写入正常；清理或格式化磁盘不能修正分页文件配置。",
+      "driver": "应用尚未进入渲染阶段，显卡和驱动不是启动失败原因。"
+    },
+    "causeChain": {
+      "initial": [
+        "32 GB 物理内存和 SSD 健康",
+        "虚拟训练工作负载需要 38 GB 提交额度",
+        "自定义 0.5 GB 分页文件把提交上限压到 32.5 GB",
+        "应用启动被阻止，未产生有效帧率"
+      ],
+      "repaired": [
+        "保留健康内存、SSD 和系统防护",
+        "在虚拟维护台恢复系统管理分页文件",
+        "本训练模型提交上限升至 48 GB",
+        "同一应用负载启动并通过复测"
+      ]
+    },
+    "maintenanceConsole": {
+      "station": "隔离虚拟系统维护台 · 内存提交与分页文件控制台",
+      "evidence": [
+        "进程提交监视器 · 固定游戏场景需求 38 GB；加载器因提交额度不足退出。",
+        "物理内存诊断 · 32 GB 全部识别且健康，当前活跃工作集为 12 GB。",
+        "虚拟内存设置 · 分页文件被固定为 0.5 GB；训练模型提交上限为 32.5 GB。",
+        "系统卷检查 · 剩余 100 GB，SSD 健康，写入可用；不是磁盘空间不足。"
+      ],
+      "actions": [
+        {
+          "id": "restore-system-managed-pagefile",
+          "label": "记录快照后恢复系统管理分页文件",
+          "detail": "保留现有物理内存，在虚拟维护台恢复系统管理策略，再重启并运行固定场景。",
+          "correct": true,
+          "feedback": "已恢复系统管理分页文件；重启后训练模型提交上限覆盖本次需求。物理内存仍为 32 GB，现用同一场景复测。"
+        },
+        {
+          "id": "disable-pagefile",
+          "label": "关闭分页文件，避免写入 SSD",
+          "detail": "移除系统分页文件可用容量，不核对应用提交需求。",
+          "correct": false,
+          "feedback": "关闭分页文件会把提交上限压到物理内存容量，应用仍无法启动；继续核对提交监视器。"
+        },
+        {
+          "id": "replace-healthy-memory",
+          "label": "更换为更大容量内存",
+          "detail": "跳过操作系统配置检查，替换自检正常的物理内存。",
+          "correct": false,
+          "feedback": "硬件自检和工作集读数都正常；应先修复虚拟训练机的分页文件配置，避免把系统设置故障当成内存损坏。"
+        },
+        {
+          "id": "format-system-volume",
+          "label": "格式化系统卷并重新安装游戏",
+          "detail": "忽略 100 GB 可用空间与正常写入证据。",
+          "correct": false,
+          "feedback": "磁盘空间充足且文件系统写入正常；格式化会破坏数据，却不会修正分页文件设置。"
+        }
+      ]
+    },
+    "repair": {
+      "title": "恢复系统管理分页文件并复测提交额度",
+      "detail": "仅在虚拟维护台中记录设置快照，将自定义 0.5 GB 分页文件恢复为系统管理策略，再启动同一训练负载。容量与读数均为游戏内简化模型。",
+      "time": "约 4 分钟",
+      "confirmation": "虚拟系统已恢复系统管理分页文件；保持 32 GB 物理内存和 100 GB 系统卷空间不变，现执行同场景复测。",
+      "pendingStatus": "分页文件策略已恢复 · 等待同负载复测",
+      "repairedStatus": "提交额度充足 · 应用启动成功",
+      "workflow": "system-console",
+      "domain": "software"
+    },
+    "completionMessage": "提交上限是操作系统管理的资源承诺，不等于当前正在使用的物理内存。分页文件可扩大提交空间，但速度慢于 RAM；先核对提交需求、分页文件和系统卷空间，再判断是否需要升级硬件。",
+    "hint": "加载器退出时对比三项数据：物理内存、提交需求、提交上限。再确认系统卷是否有足够空间支持系统管理分页文件。"
+  }
+}

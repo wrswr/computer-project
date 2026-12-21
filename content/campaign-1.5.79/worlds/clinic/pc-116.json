@@ -1,0 +1,160 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-116",
+  "gameCase": {
+    "id": "PC-116",
+    "name": "无线信号已连接却一直掉包？",
+    "headline": [
+      "竞技指令忽快忽慢",
+      "检查 Wi-Fi 天线与馈线"
+    ],
+    "description": "电脑离训练路由器只有两米，路由器、无线网卡和驱动自检正常，但天线馈线在机箱转接处松脱，接收信号和协商速率都偏低。先用信号强度、协商带宽、延迟与丢包交叉判断，再复位天线组件并在同一无线负载下复测。读数属于固定训练模型，不对应真实设备实测值。",
+    "symptom": "无线图标显示已连接，但竞技指令延迟约 179 ms 且频繁丢包；有线 RJ45 对照正常，重启路由器和重装网卡驱动没有改善",
+    "targetFps": 55,
+    "seed": 116003,
+    "rootCause": "wifiAntenna",
+    "componentConditions": {
+      "wifiAntenna": "root",
+      "network": "normal",
+      "driver": "normal",
+      "operatingSystem": "normal"
+    },
+    "initialMetrics": {
+      "fps": 59.8,
+      "cpuUtilization": 25.6,
+      "cpuTemperature": 42,
+      "cpuThrottle": 0,
+      "gpuUtilization": 10.9,
+      "networkLatencyMs": 178.7,
+      "packetLossPercent": 31.2,
+      "wifiSignalDbm": -83.7,
+      "wifiNegotiatedSpeedMbps": 111
+    },
+    "repairedMetrics": {
+      "fps": 59.8,
+      "cpuUtilization": 25.6,
+      "cpuTemperature": 42,
+      "cpuThrottle": 0,
+      "gpuUtilization": 10.9,
+      "networkLatencyMs": 22.7,
+      "packetLossPercent": 0,
+      "wifiSignalDbm": -55,
+      "wifiNegotiatedSpeedMbps": 300
+    },
+    "partReadings": {
+      "wifiAntenna": {
+        "role": "无线天线通过馈线连接无线网卡射频接口，负责收发 Wi-Fi 信号",
+        "initial": "信号 -83.7 dBm · 协商 111 Mbps · 延迟 178.7 ms · 丢包 31.2%",
+        "pending": "天线组件已复位并锁紧，等待同一接入点与负载复测",
+        "repaired": "信号 -55 dBm · 协商 300 Mbps · 延迟 22.7 ms · 丢包 0%",
+        "status": {
+          "initial": "信号微弱",
+          "pending": "等待复测",
+          "repaired": "链路稳定"
+        },
+        "currentConfiguration": "桌面 PCIe Wi-Fi 网卡 · 双外置天线 · 训练路由器距离 2 m",
+        "normalReference": "在本固定训练模型中，健康天线约 -55 dBm/300 Mbps；信号、协商速率和丢包必须结合距离与环境对照，不能单看图标格数",
+        "causeExplanation": "天线馈线接头松脱导致射频信号衰减，网卡仍能连接但协商速率下降；链路容量不足放大同一负载下的延迟和丢包",
+        "treatmentAdvice": "确认路由器距离与频道环境不变，检查天线接头和馈线是否松脱/折损，复位或替换天线组件后用相同服务器及负载复测"
+      },
+      "network": {
+        "role": "无线网卡将主机数据调制并连接至接入点",
+        "initial": "网卡自检正常 · 设备持续连接 · 有线对照正常",
+        "pending": "保留同一无线网卡和驱动，作为天线维修的健康对照",
+        "repaired": "原网卡保持连接 · 同一接入点协商速率恢复",
+        "status": {
+          "initial": "工作正常",
+          "pending": "对照项正常",
+          "repaired": "保持正常"
+        },
+        "currentConfiguration": "PCIe 无线网卡已识别 · 无设备错误与复位记录",
+        "normalReference": "若网卡本体损坏，设备状态或有线/无线接口通常会出现对应异常；天线维修后原卡恢复时不应更换网卡",
+        "causeExplanation": "网卡在天线复位后无需重启或更换就恢复健康信号，说明射频接口卡本体正常",
+        "treatmentAdvice": "先核对信号强度和已知良好天线，再检查驱动；避免把天线问题误判为网卡损坏"
+      },
+      "driver": {
+        "role": "驱动管理无线网卡设备状态、连接和数据收发",
+        "initial": "驱动稳定 · 无断连、设备重置或错误码",
+        "pending": "驱动与网络配置保持不变，排除软件变量",
+        "repaired": "原驱动正常 · 连接稳定 · 同负载延迟恢复",
+        "status": {
+          "initial": "工作正常",
+          "pending": "对照项正常",
+          "repaired": "保持正常"
+        },
+        "currentConfiguration": "已签名稳定版无线网卡驱动 · 无错误事件",
+        "normalReference": "驱动故障通常会留下重置、断连、设备错误或版本回归证据，物理信号弱应先检查天线链路",
+        "causeExplanation": "驱动日志和设备状态始终正常；调整天线后无需改变软件即可恢复",
+        "treatmentAdvice": "保存驱动日志和版本信息；除非观察到驱动错误或回归，不要用重装驱动代替射频链路检查"
+      },
+      "operatingSystem": {
+        "role": "操作系统呈现无线网络状态并调度应用流量",
+        "initial": "地址与网关有效 · 路由器距离稳定 · 有线对照正常",
+        "pending": "网络配置、服务器和无线负载均保持原值",
+        "repaired": "原配置不变 · 同一无线接入点的丢包已清除",
+        "status": {
+          "initial": "运行正常",
+          "pending": "排除变量",
+          "repaired": "对照正常"
+        },
+        "currentConfiguration": "系统网络栈正常 · 同一接入点可持续连接",
+        "normalReference": "保持接入点、距离、频道、服务器和负载相同，前后对比物理信号与网络结果",
+        "causeExplanation": "操作系统地址和路由未改变，天线维修后网络恢复，系统不是根因",
+        "treatmentAdvice": "不要先重置网络配置；对照有线链路和无线射频读数，避免删除健康的系统设置"
+      }
+    },
+    "choices": [
+      {
+        "id": "wifiAntenna",
+        "label": "天线馈线或外置天线接头松脱",
+        "clue": "固定路由器距离后比较信号 dBm、协商速率、延迟和丢包，并检查天线接头"
+      },
+      {
+        "id": "network",
+        "label": "无线网卡射频/控制器损坏",
+        "clue": "查看设备错误、断连与复位记录，并用已知良好天线交叉验证"
+      },
+      {
+        "id": "driver",
+        "label": "无线网卡驱动持续重置或版本回归",
+        "clue": "比对驱动日志、设备错误码和连接重置时间"
+      },
+      {
+        "id": "operatingSystem",
+        "label": "系统网络栈或地址配置异常",
+        "clue": "确认地址、网关、路由和固定服务器访问，再与有线对照结果比较"
+      }
+    ],
+    "wrongFeedback": {
+      "network": "无线网卡没有错误或断连；天线复位后原网卡就恢复协商速率，因此不需要换网卡。",
+      "driver": "日志中没有驱动重置或版本回归；物理信号读数异常，调整天线后原驱动继续正常。",
+      "operatingSystem": "地址、网关和有线对照一直正常；保持系统配置不变，仅复位天线后丢包就消失。"
+    },
+    "causeChain": {
+      "initial": [
+        "路由器距离、频道和流量负载固定，避免把环境变化误当成维修结果",
+        "天线馈线接头松脱，训练模型的接收信号降至 -83.7 dBm，协商速率跌到 111 Mbps",
+        "240 Mbps 竞技流量超过弱无线链路能力，排队延迟约 178.7 ms 并产生丢包",
+        "无线网卡、驱动、系统网络栈和有线 RJ45 对照均正常"
+      ],
+      "repaired": [
+        "检查 PCIe 无线网卡外接天线和馈线接头，排除松脱与折损",
+        "重新锁紧天线接头或装上已知良好的同规格天线组件，不改变路由器和系统设置",
+        "信号恢复至 -55 dBm，协商速率回到 300 Mbps",
+        "在原接入点、服务器及 240 Mbps 训练负载下复测，延迟降到 22.7 ms、丢包为 0%"
+      ]
+    },
+    "repair": {
+      "title": "复位并检查无线天线馈线",
+      "detail": "关闭虚拟工位的无线电源，检查两根天线和射频馈线接口；重新锁紧接头并摆正天线。若馈线破损，使用已知良好同规格天线组件替换",
+      "time": "约 8 分钟",
+      "confirmation": "固定原路由器、距离、服务器和流量负载后，信号、协商带宽、延迟与丢包均应恢复",
+      "pendingStatus": "天线接头已复位，等待原无线负载复测",
+      "repairedStatus": "Wi-Fi 信号与协商速率恢复，同一负载丢包已清除",
+      "workflow": "hardware-bench",
+      "domain": "hardware"
+    },
+    "completionMessage": "无线图标显示已连接不代表射频链路质量。把信号强度、协商带宽、延迟、丢包与固定接入点/距离一起观察，才可以区分天线、网卡、驱动和系统问题。此案例用确定性教学模型展示趋势，不代表真实 Wi-Fi 跑分。",
+    "hint": "确认路由器、距离和有线对照没有变化后，关注信号 dBm 与协商速率：若设备在线但两项都低，再检查天线与馈线接头。"
+  }
+}

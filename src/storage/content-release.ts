@@ -1,5 +1,6 @@
 import {
   SIMULATION_RULES_VERSION,
+  type CpuCacheAccessPattern,
   type ExperimentVariable,
   type SimulationComponentId,
   type WorkloadId,
@@ -7,7 +8,7 @@ import {
 import type { AdventureFollowUp, AdventureFollowUpCopies, AdventureMissionCopies, AdventureMissionData } from '../game/adventure-mission';
 import type { GameCase } from '../game/types';
 import { buildChallengeWorldDocumentSchema } from '../../apps/api/builder-content.mjs';
-import type { BuildChallenge } from '../content/hardware';
+import { CURRENT_HARDWARE_CATALOG_VERSION, type BuildChallenge } from '../content/hardware';
 import { clinicCaseWorldDocumentSchema } from '../../apps/api/clinic-content.mjs';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -131,6 +132,50 @@ function parseMissionDocument(value: unknown, expectedId: string): Omit<Adventur
       new Set(value.scanRoute).size !== value.scanRoute.length) return null;
     scanRoute = value.scanRoute as SimulationComponentId[];
   }
+  let cpuCache: AdventureMissionData['cpuCache'];
+  if (value.cpuCache !== undefined) {
+    const source = value.cpuCache;
+    if (!isRecord(source) || Object.keys(source).length !== 4 ||
+        !['rulesVersion', 'cacheCapacityMb', 'workingSetMb', 'accessPattern'].every((key) => Object.hasOwn(source, key)) ||
+        source.rulesVersion !== 'cpu-cache-v2' ||
+        typeof source.cacheCapacityMb !== 'number' || !Number.isInteger(source.cacheCapacityMb) || source.cacheCapacityMb < 1 || source.cacheCapacityMb > 64 ||
+        typeof source.workingSetMb !== 'number' || !Number.isInteger(source.workingSetMb) || source.workingSetMb < 16 || source.workingSetMb > 4096 ||
+        !['repeated', 'sequential', 'random'].includes(String(source.accessPattern)) ||
+        expectedId !== 'cpu' || value.component !== 'cpu' || value.expected !== 'CPU' || value.faultAmount !== 0 || value.workload !== 'game-1080p' ||
+        !Array.isArray(value.scanRoute) || !value.scanRoute.includes('cpu') || !value.scanRoute.includes('memory')) return null;
+    cpuCache = {
+      rulesVersion: 'cpu-cache-v2',
+      cacheCapacityMb: source.cacheCapacityMb,
+      workingSetMb: source.workingSetMb,
+      accessPattern: source.accessPattern as CpuCacheAccessPattern,
+    };
+  }
+  let virtualMemory: AdventureMissionData['virtualMemory'];
+  if (value.virtualMemory !== undefined) {
+    const source = value.virtualMemory;
+    if (!isRecord(source)) return null;
+    const { physicalMemoryGb, pagingFileCapacityGb, commitChargeGb, fieldPatchCapacityGb, recoveredCapacityGb } = source;
+    if (typeof physicalMemoryGb !== 'number' || !Number.isFinite(physicalMemoryGb) ||
+        typeof pagingFileCapacityGb !== 'number' || !Number.isFinite(pagingFileCapacityGb) ||
+        typeof commitChargeGb !== 'number' || !Number.isFinite(commitChargeGb) ||
+        typeof fieldPatchCapacityGb !== 'number' || !Number.isFinite(fieldPatchCapacityGb) ||
+        typeof recoveredCapacityGb !== 'number' || !Number.isFinite(recoveredCapacityGb) ||
+        physicalMemoryGb < 4 || physicalMemoryGb > 128 ||
+        pagingFileCapacityGb < 0 || pagingFileCapacityGb > 256 ||
+        commitChargeGb < 1 || commitChargeGb > 512 ||
+        fieldPatchCapacityGb < 0 || fieldPatchCapacityGb > 256 ||
+        recoveredCapacityGb < fieldPatchCapacityGb || recoveredCapacityGb > 256 ||
+        commitChargeGb <= physicalMemoryGb + pagingFileCapacityGb ||
+        commitChargeGb >= physicalMemoryGb + fieldPatchCapacityGb ||
+        expectedId !== 'operating-system' || value.component !== 'operatingSystem' || value.expected !== '操作系统' || value.faultAmount !== 0 || value.workload !== 'game-1080p') return null;
+    virtualMemory = {
+      physicalMemoryGb,
+      pagingFileCapacityGb,
+      commitChargeGb,
+      fieldPatchCapacityGb,
+      recoveredCapacityGb,
+    };
+  }
   return {
     workload: value.workload as WorkloadId,
     component: value.component as SimulationComponentId,
@@ -139,6 +184,8 @@ function parseMissionDocument(value: unknown, expectedId: string): Omit<Adventur
     expected: value.expected,
     ...(variable === undefined ? {} : { variable }),
     ...(scanRoute === undefined ? {} : { scanRoute }),
+    ...(cpuCache === undefined ? {} : { cpuCache }),
+    ...(virtualMemory === undefined ? {} : { virtualMemory }),
   };
 }
 
@@ -214,6 +261,139 @@ export async function fetchLatestAdventureMissions(
   } catch {
     return null;
   }
+}
+
+type ClinicReleaseIndex = { version: string; hashes: Map<string, string> };
+export type VersionedClinicCase = { gameCase: GameCase; contentVersion: string };
+
+let clinicReleaseIndexPromise: Promise<ClinicReleaseIndex | null> | null = null;
+let clinicIndexStartedAt = 0;
+let clinicIndexTtlMs = 15000;
+const latestClinicCaseCache = new Map<string, Promise<VersionedClinicCase | null>>();
+
+function getLatestClinicReleaseIndex(): Promise<ClinicReleaseIndex | null> {
+  if (clinicReleaseIndexPromise && Date.now() - clinicIndexStartedAt < clinicIndexTtlMs) return clinicReleaseIndexPromise;
+  clinicIndexStartedAt = Date.now();
+  clinicReleaseIndexPromise = (async () => {
+    try {
+      const response = await fetch('/api/content/latest', {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(4000),
+      });
+      if (!response.ok) return null;
+      const payload: unknown = await response.json();
+      if (!isRecord(payload) || !isRecord(payload.release)) return null;
+      const release = payload.release;
+      if (typeof release.content_version !== 'string' || !isRecord(release.manifest_json)) return null;
+      const manifest = release.manifest_json;
+      if (manifest.contentVersion !== release.content_version || manifest.simulationVersion !== SIMULATION_RULES_VERSION || !Array.isArray(manifest.worlds)) return null;
+      const hashes = new Map<string, string>();
+      for (const world of manifest.worlds) {
+        if (!isRecord(world) || world.type !== 'clinic' || typeof world.id !== 'string' || typeof world.sha256 !== 'string') continue;
+        const id = world.id.toLowerCase();
+        const hash = world.sha256.toLowerCase();
+        if (!/^pc-\d{3}$/.test(id) || !/^[a-f0-9]{64}$/.test(hash) || hashes.has(id)) return null;
+        hashes.set(id, hash);
+      }
+      return hashes.size > 0 ? { version: release.content_version, hashes } : null;
+    } catch {
+      return null;
+    }
+  })();
+  const pending = clinicReleaseIndexPromise;
+  void pending.then((release) => {
+    if (clinicReleaseIndexPromise === pending) clinicIndexTtlMs = release ? 15000 : 3000;
+  });
+  return pending;
+}
+
+export function refreshClinicReleaseIndex(): Promise<ClinicReleaseIndex | null> {
+  clinicReleaseIndexPromise = null;
+  return getLatestClinicReleaseIndex();
+}
+
+export async function fetchLatestClinicCaseWithVersion(caseId: string): Promise<VersionedClinicCase | null> {
+  const id = caseId.toLowerCase();
+  if (!/^pc-\d{3}$/.test(id)) return Promise.resolve(null);
+  const release = await getLatestClinicReleaseIndex();
+  if (!release) return null;
+  const cacheKey = release.version + ':' + id;
+  const cached = latestClinicCaseCache.get(cacheKey);
+  if (cached) return cached;
+  const pending = (async () => {
+    const expectedHash = release.hashes.get(id);
+    if (!expectedHash) {
+      console.warn('[PC WORLD] Clinic case is falling back to bundled content because the release index has no matching entry.', id);
+      return null;
+    }
+    try {
+      const response = await fetch('/api/content/' + encodeURIComponent(release.version) + '/worlds/' + encodeURIComponent(id), {
+        headers: { Accept: 'application/json' },
+        cache: 'force-cache',
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!response.ok) {
+        console.warn('[PC WORLD] Clinic case release request failed; bundled content will be used.', id, response.status);
+        return null;
+      }
+      const payload: unknown = await response.json();
+      if (!isRecord(payload) || payload.contentVersion !== release.version || payload.worldId !== id || payload.contentHash !== expectedHash) {
+        console.warn('[PC WORLD] Clinic case release metadata did not match its manifest; bundled content will be used.', id);
+        return null;
+      }
+      const document = clinicCaseWorldDocumentSchema.safeParse(payload.document);
+      if (!document.success) {
+        console.warn('[PC WORLD] Clinic case release failed the client schema; bundled content will be used.', id,
+          JSON.stringify(document.error.issues.map(({ path, message }) => ({ path: path.join('.'), message }))));
+        return null;
+      }
+      const gameCase = document.data.gameCase as GameCase;
+      if (gameCase.id.toLowerCase() === id) return { gameCase, contentVersion: release.version };
+      console.warn('[PC WORLD] Clinic case release ID did not match its request; bundled content will be used.', id, gameCase.id);
+      return null;
+    } catch (error) {
+      console.warn('[PC WORLD] Clinic case release could not be reached; bundled content will be used.', id,
+        error instanceof Error ? error.message : 'unknown error');
+      return null;
+    }
+  })();
+  latestClinicCaseCache.set(cacheKey, pending);
+  if (latestClinicCaseCache.size > 4) {
+    const oldest = latestClinicCaseCache.keys().next().value;
+    if (oldest && oldest !== cacheKey) latestClinicCaseCache.delete(oldest);
+  }
+  void pending.then((loadedCase) => {
+    if (!loadedCase && latestClinicCaseCache.get(cacheKey) === pending) latestClinicCaseCache.delete(cacheKey);
+  });
+  return pending;
+}
+
+/** Fetch an immutable clinic case release for report review/replay, including retired releases. */
+export async function fetchClinicCaseAtVersion(caseId: string, contentVersion: string): Promise<VersionedClinicCase | null> {
+  const id = caseId.toLowerCase();
+  if (!/^pc-\d{3}$/.test(id) || !/^[A-Za-z0-9][A-Za-z0-9._-]{2,99}$/.test(contentVersion)) return null;
+  try {
+    const response = await fetch('/api/content/' + encodeURIComponent(contentVersion) + '/worlds/' + encodeURIComponent(id), {
+      headers: { Accept: 'application/json' },
+      cache: 'force-cache',
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (!response.ok) return null;
+    const payload: unknown = await response.json();
+    if (!isRecord(payload) || payload.contentVersion !== contentVersion || payload.worldId !== id ||
+        typeof payload.contentHash !== 'string' || !/^[a-f0-9]{64}$/.test(payload.contentHash)) return null;
+    const document = clinicCaseWorldDocumentSchema.safeParse(payload.document);
+    if (!document.success) return null;
+    const gameCase = document.data.gameCase as GameCase;
+    return gameCase.id.toLowerCase() === id ? { gameCase, contentVersion } : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchLatestClinicCase(caseId: string): Promise<GameCase | null> {
+  return (await fetchLatestClinicCaseWithVersion(caseId))?.gameCase ?? null;
 }
 
 export async function fetchLatestClinicCases(
@@ -317,7 +497,7 @@ export async function fetchLatestBuildChallenges(
     const challenges = loaded as BuildChallenge[];
     if (new Set(challenges.map((challenge) => challenge.id.toLowerCase())).size !== challenges.length) return null;
     return {
-      contentVersion: release.content_version + '-hw2',
+      contentVersion: release.content_version + '-hw' + CURRENT_HARDWARE_CATALOG_VERSION,
       challenges: challenges.sort((left, right) => knownChallengeIds.findIndex((id) => id.toLowerCase() === left.id.toLowerCase()) -
         knownChallengeIds.findIndex((id) => id.toLowerCase() === right.id.toLowerCase())),
     };

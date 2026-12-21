@@ -1,19 +1,34 @@
-import { useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import {
   getHardwarePart,
   starterBuildChallenge,
   vramSurvivalChallenge,
   graduationChallenge,
-  hardwareCategories,
-  hardwareCatalog,
+  laptopFieldOpsChallenge,
+  caseAirflowChallenge,
+  powerCablingChallenge,
+  sffBuildChallenge,
+  ssdThermalChallenge,
+  displaySignalChallenge,
+  vrmSustainedChallenge,
+  pcieExpansionChallenge,
+  storageTopologyChallenge,
+  networkUplinkChallenge,
+  getDefaultBuildSelection,
+  getBuildCategories,
+  getBuildHardwarePart,
+  getBuildParts,
   CURRENT_HARDWARE_CATALOG_VERSION,
   type BuildSelection,
   type BuildChallenge as BuildChallengeData,
   type BuildSubmission,
-  type HardwareCategory,
+  type BuildComponentCategory,
 } from '../content/hardware';
 import { evaluateBuild, hasBuildResultForRules } from '../simulation/build-compatibility';
 import { ApiError, submitBuildLeaderboardResult } from '../storage/cloud-progress';
+import { playGameSfx } from '../audio/game-sfx';
+import { BuildHardwareComparison } from './BuildHardwareComparison';
+import './BuilderChallenge.css';
 
 type BuilderChallengeProps = {
   focusChallengeId?: string;
@@ -33,6 +48,47 @@ const issueKindLabels = {
   requirement: '任务要求',
 } as const;
 
+const linkedConflictParts: Record<string, BuildComponentCategory[]> = {
+  'case-board-size': ['case', 'motherboard'],
+  'case-psu-size': ['case', 'psu'],
+  'case-volume-target': ['case'],
+  'gpu-clearance': ['case', 'gpu'],
+  'cooler-clearance': ['case', 'cooler'],
+  'display-connector': ['monitor', 'videoCable'],
+  'pcie-slot-conflict': ['motherboard', 'captureCard'],
+  'pcie-gpu-lane-share': ['motherboard', 'gpu', 'captureCard'],
+  'storage-shared-sata-port': ['motherboard', 'storage', 'secondaryStorage'],
+  'network-antenna-interface': ['networkAdapter', 'networkAntenna'],
+  'network-antenna-missing': ['networkAdapter', 'networkAntenna'],
+  'network-throughput-target': ['networkAdapter', 'networkAntenna'],
+  'network-latency-target': ['networkAdapter', 'networkAntenna'],
+};
+
+const compactBuildIssueLabels: Record<string, string> = {
+  'case-board-size': '主板尺寸不匹配',
+  'case-psu-size': '电源外形不匹配',
+  'case-volume-target': '机箱体积超限',
+  'gpu-clearance': '显卡长度超限',
+  'cooler-clearance': '散热器高度超限',
+  'vram-target': '显存容量不足',
+  'case-airflow-target': '风道风量不足',
+  'display-resolution-target': '面板分辨率不足',
+  'display-refresh-target': '面板刷新不足',
+  'display-connector': '视频线接口不匹配',
+  'display-cable-bandwidth': '线缆无法承载目标模式',
+  'pcie-slot-conflict': '扩展槽通道不足',
+  'pcie-gpu-lane-share': 'GPU 通道被共享',
+  'capture-throughput-target': '采集卡流送能力不足',
+  'storage-shared-sata-port': 'M.2_2 让 SATA 系统盘掉线',
+  'secondary-storage-speed-target': '扩展盘读取不足',
+  'network-antenna-interface': '网卡与天线不匹配',
+  'network-antenna-missing': '无线天线未接齐',
+  'network-throughput-target': '回传吞吐不足',
+  'network-latency-target': '指挥延迟过高',
+};
+
+const BuilderAssemblyPreview = lazy(() => import('../scene/BuilderAssemblyPreview').then((module) => ({ default: module.BuilderAssemblyPreview })));
+
 export function BuilderChallenge({
   focusChallengeId,
   challenges,
@@ -47,10 +103,22 @@ export function BuilderChallenge({
 }: BuilderChallengeProps) {
   const [submitted, setSubmitted] = useState(false);
   const [submittedScoreDelta, setSubmittedScoreDelta] = useState<number | null>(null);
+  const [focusedPartId, setFocusedPartId] = useState<BuildComponentCategory | null>(null);
+  const [focusRequest, setFocusRequest] = useState(0);
   const [rankedStatus, setRankedStatus] = useState<'idle' | 'submitting' | 'submitted' | 'login' | 'error'>('idle');
   const [rankedMessage, setRankedMessage] = useState('');
   const starterChallenge = challenges.find((item) => item.id === starterBuildChallenge.id) ?? starterBuildChallenge;
   const graduationChallengeData = challenges.find((item) => item.id === graduationChallenge.id) ?? graduationChallenge;
+  const laptopChallenge = challenges.find((item) => item.id === laptopFieldOpsChallenge.id) ?? laptopFieldOpsChallenge;
+  const caseAirflowChallengeData = challenges.find((item) => item.id === caseAirflowChallenge.id) ?? caseAirflowChallenge;
+  const powerCablingChallengeData = challenges.find((item) => item.id === powerCablingChallenge.id) ?? powerCablingChallenge;
+  const sffBuildChallengeData = challenges.find((item) => item.id === sffBuildChallenge.id) ?? sffBuildChallenge;
+  const ssdThermalChallengeData = challenges.find((item) => item.id === ssdThermalChallenge.id) ?? ssdThermalChallenge;
+  const displaySignalChallengeData = challenges.find((item) => item.id === displaySignalChallenge.id) ?? displaySignalChallenge;
+  const vrmSustainedChallengeData = challenges.find((item) => item.id === vrmSustainedChallenge.id) ?? vrmSustainedChallenge;
+  const pcieExpansionChallengeData = challenges.find((item) => item.id === pcieExpansionChallenge.id) ?? pcieExpansionChallenge;
+  const storageTopologyChallengeData = challenges.find((item) => item.id === storageTopologyChallenge.id) ?? storageTopologyChallenge;
+  const networkUplinkChallengeData = challenges.find((item) => item.id === networkUplinkChallenge.id) ?? networkUplinkChallenge;
   const vramChallenge = challenges.find((item) => item.id === vramSurvivalChallenge.id) ?? vramSurvivalChallenge;
   const starterCompleted = completedChallengeIds.includes(starterChallenge.id);
   const defaultChallengeId = graduationUnlocked
@@ -61,10 +129,22 @@ export function BuilderChallenge({
   const normalizedFocusId = focusChallengeId?.toUpperCase();
   const focusIsAvailable = normalizedFocusId === starterChallenge.id ||
     (normalizedFocusId === vramChallenge.id && starterCompleted) ||
-    (normalizedFocusId === graduationChallengeData.id && graduationUnlocked);
-  const initialChallengeId = focusIsAvailable ? normalizedFocusId! : defaultChallengeId;
+    (normalizedFocusId === graduationChallengeData.id && graduationUnlocked) ||
+    (normalizedFocusId === laptopChallenge.id && starterCompleted) ||
+    (normalizedFocusId === caseAirflowChallengeData.id && starterCompleted) ||
+    (normalizedFocusId === powerCablingChallengeData.id && starterCompleted) ||
+    (normalizedFocusId === sffBuildChallengeData.id && starterCompleted) ||
+    (normalizedFocusId === ssdThermalChallengeData.id && starterCompleted) ||
+    (normalizedFocusId === displaySignalChallengeData.id && starterCompleted) ||
+    (normalizedFocusId === vrmSustainedChallengeData.id && starterCompleted) ||
+    (normalizedFocusId === storageTopologyChallengeData.id && starterCompleted) ||
+    (normalizedFocusId === networkUplinkChallengeData.id && starterCompleted);
+  const pcieFocusAvailable = normalizedFocusId === pcieExpansionChallengeData.id && starterCompleted;
+  const finalFocusIsAvailable = focusIsAvailable || pcieFocusAvailable;
+  const initialChallengeId = finalFocusIsAvailable ? normalizedFocusId! : defaultChallengeId;
   const [challengeId, setChallengeId] = useState(initialChallengeId);
-  const [draftSelection, setDraftSelection] = useState(() => completedResults[initialChallengeId]?.selection ?? selection);
+  const [draftSelection, setDraftSelection] = useState(() => completedResults[initialChallengeId]?.selection ??
+    ([caseAirflowChallengeData.id, powerCablingChallengeData.id, sffBuildChallengeData.id, ssdThermalChallengeData.id, displaySignalChallengeData.id, vrmSustainedChallengeData.id, pcieExpansionChallengeData.id, storageTopologyChallengeData.id, networkUplinkChallengeData.id].includes(initialChallengeId) ? getDefaultBuildSelection(initialChallengeId) : selection));
   const challenge = challenges.find((item) => item.id === challengeId) ?? starterChallenge;
   const completed = completedChallengeIds.includes(challenge.id);
   const completedResult = completedResults[challenge.id];
@@ -73,25 +153,143 @@ export function BuilderChallenge({
     : undefined;
   const isGraduation = challenge.id === graduationChallengeData.id;
   const isVramChallenge = challenge.id === vramChallenge.id;
+  const isLaptopChallenge = challenge.deviceFormFactor === 'laptop';
+  const isPowerCablingChallenge = challenge.requiredComponentCategories?.includes('powerCabling') === true;
+  const isSffChallenge = challenge.maximumCaseVolumeLiters !== undefined;
+  const isSsdThermalChallenge = challenge.requiredComponentCategories?.includes('ssdCooling') === true;
+  const isDisplayChallenge = challenge.requiredComponentCategories?.includes('monitor') === true;
+  const isVrmSustainedChallenge = challenge.targetCpuLoadPercent !== undefined;
+  const isPcieExpansionChallenge = challenge.requiredComponentCategories?.includes('captureCard') === true;
+  const isStorageTopologyChallenge = challenge.requiredComponentCategories?.includes('secondaryStorage') === true;
+  const isNetworkUplinkChallenge = challenge.requiredComponentCategories?.includes('networkAdapter') === true;
+  const challengeCategories = getBuildCategories(challenge);
+  useEffect(() => {
+    if (!focusedPartId) return;
+    const mobileAssemblyPicker = window.matchMedia('(max-width: 720px)').matches;
+    const stageAssemblyPicker = window.matchMedia('(min-width: 1100px)').matches;
+    const selector = document.getElementById(mobileAssemblyPicker || stageAssemblyPicker ? 'builder-stage-part-select' : `part-${focusedPartId}`);
+    selector?.focus({ preventScroll: true });
+    if (!mobileAssemblyPicker && !stageAssemblyPicker) {
+      selector?.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'center',
+      });
+    }
+  }, [challenge.id, focusRequest, focusedPartId]);
   const report = evaluateBuild(draftSelection, challenge);
+  const selectedNetworkAdapter = getBuildHardwarePart('networkAdapter', draftSelection.networkAdapter ?? '');
+  const selectedNetworkAntenna = getBuildHardwarePart('networkAntenna', draftSelection.networkAntenna ?? '');
+  const displaySignalState = report.issues.some((issue) => issue.id === 'display-connector')
+    ? 'disconnected' as const
+    : report.issues.some((issue) => issue.id === 'display-refresh-target' || issue.id === 'display-cable-bandwidth')
+      ? 'limited' as const
+      : 'ready' as const;
+  const missionTelemetry = isSsdThermalChallenge
+    ? `NVMe 实况：${report.storageControllerTemperatureC ?? '—'}°C · 热降速 ${report.storageThermalThrottlePercent ?? '—'}% · 稳态读取 ${report.storageThermallyLimitedReadMbps?.toLocaleString('zh-CN') ?? '—'} / ${challenge.minStorageReadMb?.toLocaleString('zh-CN') ?? '—'} MB/s`
+      : isDisplayChallenge
+      ? `${displaySignalState === 'disconnected' ? '信号中断' : displaySignalState === 'limited' ? '信号受限' : '信号已达标'} · 渲染等级 ${getHardwarePart('gpu', draftSelection.gpu)?.tier ?? 0}/${challenge.minGpuTier} · 输出 ${report.displayWidthPx ?? 0}×${report.displayHeightPx ?? 0} @ ${report.displayRefreshHz ?? 0} Hz → 目标 ${challenge.minimumDisplayWidthPx}×${challenge.minimumDisplayHeightPx} @ ${challenge.minimumDisplayRefreshHz} Hz`
+      : isVrmSustainedChallenge
+        ? `CPU ${challenge.targetCpuLoadPercent}% 持续负载 · VRM ${report.motherboardVrmTemperatureC ?? '—'}°C · 功率限制 ${report.motherboardVrmPowerLimitPercent ?? '—'}% · 有效 CPU 等级 ${report.effectiveCpuTier ?? '—'} / ${challenge.minCpuTier}`
+        : isPcieExpansionChallenge
+          ? (() => {
+            const board = getHardwarePart('motherboard', draftSelection.motherboard);
+            const card = getBuildHardwarePart('captureCard', draftSelection.captureCard ?? '');
+            return `GPU 通道 x${board?.gpuPcieLanesWithCaptureCard ?? 0} / 目标 x${challenge.minimumGpuPcieLanesWithCaptureCard} · 扩展卡 x${card && 'requiredPcieLanes' in card ? card.requiredPcieLanes : 0} / 主板槽 x${board?.secondaryPcieSlotLanes ?? 0} · 流送 ${card && 'streamThroughputMbps' in card ? card.streamThroughputMbps.toLocaleString('zh-CN') : 0} / ${challenge.minimumCaptureCardThroughputMbps?.toLocaleString('zh-CN')} 教学 Mbps`;
+          })()
+        : isStorageTopologyChallenge
+          ? (() => {
+            const board = getHardwarePart('motherboard', draftSelection.motherboard);
+            const primary = getHardwarePart('storage', draftSelection.storage);
+            const expansion = getBuildHardwarePart('secondaryStorage', draftSelection.secondaryStorage ?? '');
+            const shared = challenge.primarySataPort !== undefined && expansion?.interface === 'M.2 NVMe' && primary?.interface === 'SATA' && board?.m2Slot2DisablesSataPorts?.includes(challenge.primarySataPort);
+            return `主盘 SATA_${challenge.primarySataPort} · 扩展盘 M.2_2 ${expansion && 'readSpeedMb' in expansion ? expansion.readSpeedMb.toLocaleString('zh-CN') : 0}/${challenge.minimumSecondaryStorageReadMb?.toLocaleString('zh-CN')} MB/s · ${shared ? '端口冲突' : '两盘链路可用'}`;
+          })()
+        : isNetworkUplinkChallenge
+          ? `标称 ${selectedNetworkAdapter && 'nominalLinkMbps' in selectedNetworkAdapter ? selectedNetworkAdapter.nominalLinkMbps.toLocaleString('zh-CN') : '—'} Mbps · 可用 ${report.networkThroughputMbps?.toLocaleString('zh-CN') ?? '—'} / ${challenge.minimumNetworkThroughputMbps?.toLocaleString('zh-CN')} Mbps · 延迟 ${report.networkLatencyMs ?? '—'} / ≤${challenge.maximumNetworkLatencyMs} ms · 丢包趋势 ${report.networkPacketLossPercent ?? '—'}%`
+      : undefined;
+  const selectedCaseCooling = getBuildHardwarePart('caseCooling', draftSelection.caseCooling ?? '');
+  const selectedPowerCabling = getBuildHardwarePart('powerCabling', draftSelection.powerCabling ?? '');
+  const selectedSsdCooling = getBuildHardwarePart('ssdCooling', draftSelection.ssdCooling ?? '');
+  const selectedMonitor = getBuildHardwarePart('monitor', draftSelection.monitor ?? '');
+  const selectedVideoCable = getBuildHardwarePart('videoCable', draftSelection.videoCable ?? '');
+  const selectedCaptureCard = getBuildHardwarePart('captureCard', draftSelection.captureCard ?? '');
+  const assemblyParts = challengeCategories.map(({ id, label }) => {
+    const relatedIssues = report.issues.filter((issue) => issue.category === id || linkedConflictParts[issue.id]?.includes(id));
+    const primaryIssue = relatedIssues.find((issue) => issue.category === id) ?? relatedIssues[0];
+    return {
+      id,
+      label,
+      name: getBuildHardwarePart(id, draftSelection[id] ?? '')?.name ?? '',
+      selectedId: draftSelection[id] ?? '',
+      choices: getBuildParts(id).map(({ id: partId, name }) => ({ id: partId, name })),
+      fanCount: selectedCaseCooling && 'fanCount' in selectedCaseCooling && id === 'caseCooling' ? selectedCaseCooling.fanCount : undefined,
+      fanSizeMm: selectedCaseCooling && 'fanSizeMm' in selectedCaseCooling && id === 'caseCooling' ? selectedCaseCooling.fanSizeMm : undefined,
+      airflowCfm: selectedCaseCooling && 'airflowCfm' in selectedCaseCooling && id === 'caseCooling' ? selectedCaseCooling.airflowCfm : undefined,
+      atx24PinConnected: selectedPowerCabling && 'atx24PinConnected' in selectedPowerCabling && id === 'powerCabling' ? selectedPowerCabling.atx24PinConnected : undefined,
+      cpuEpsConnected: selectedPowerCabling && 'cpuEpsConnector' in selectedPowerCabling && id === 'powerCabling' ? selectedPowerCabling.cpuEpsConnector === 'EPS-8-pin' : undefined,
+      gpuPowerConnected: selectedPowerCabling && 'gpuConnectors' in selectedPowerCabling && id === 'powerCabling' ? selectedPowerCabling.gpuConnectors.length > 0 : undefined,
+      gpuPowerConnector: id === 'gpu' ? getHardwarePart('gpu', draftSelection.gpu)?.powerConnector : undefined,
+      heatsinkEfficiencyPercent: selectedSsdCooling && 'heatsinkEfficiencyPercent' in selectedSsdCooling && id === 'ssdCooling' ? selectedSsdCooling.heatsinkEfficiencyPercent : undefined,
+      resolutionWidthPx: selectedMonitor && 'resolutionWidthPx' in selectedMonitor && id === 'monitor' ? selectedMonitor.resolutionWidthPx : undefined,
+      resolutionHeightPx: selectedMonitor && 'resolutionHeightPx' in selectedMonitor && id === 'monitor' ? selectedMonitor.resolutionHeightPx : undefined,
+      refreshHz: selectedMonitor && 'refreshHz' in selectedMonitor && id === 'monitor' ? selectedMonitor.refreshHz : undefined,
+      vrmTemperatureC: id === 'motherboard' && isVrmSustainedChallenge ? report.motherboardVrmTemperatureC : undefined,
+      vrmPowerLimitPercent: id === 'motherboard' && isVrmSustainedChallenge ? report.motherboardVrmPowerLimitPercent : undefined,
+      vrmCoolingEfficiencyPercent: id === 'motherboard' && isVrmSustainedChallenge ? report.motherboardVrmCoolingEfficiencyPercent : undefined,
+      pcieSlotLanes: id === 'motherboard' && isPcieExpansionChallenge ? getHardwarePart('motherboard', draftSelection.motherboard)?.secondaryPcieSlotLanes : undefined,
+      gpuPcieLanesWithCaptureCard: id === 'motherboard' && isPcieExpansionChallenge ? getHardwarePart('motherboard', draftSelection.motherboard)?.gpuPcieLanesWithCaptureCard : undefined,
+      captureCardRequiredLanes: id === 'captureCard' && selectedCaptureCard && 'requiredPcieLanes' in selectedCaptureCard ? selectedCaptureCard.requiredPcieLanes : undefined,
+      captureCardThroughputMbps: id === 'captureCard' && selectedCaptureCard && 'streamThroughputMbps' in selectedCaptureCard ? selectedCaptureCard.streamThroughputMbps : undefined,
+      networkAdapterInterface: id === 'networkAdapter' && selectedNetworkAdapter && 'interface' in selectedNetworkAdapter ? selectedNetworkAdapter.interface : undefined,
+      networkAdapterAntennaPorts: id === 'networkAdapter' && selectedNetworkAdapter && 'antennaPorts' in selectedNetworkAdapter ? selectedNetworkAdapter.antennaPorts : undefined,
+      networkAntennaCount: id === 'networkAntenna' && selectedNetworkAntenna && 'connectedAntennas' in selectedNetworkAntenna ? selectedNetworkAntenna.connectedAntennas : undefined,
+      networkSignalQualityPercent: id === 'networkAntenna' && selectedNetworkAntenna && 'modeledSignalQualityPercent' in selectedNetworkAntenna ? selectedNetworkAntenna.modeledSignalQualityPercent : undefined,
+      networkThroughputMbps: isNetworkUplinkChallenge ? report.networkThroughputMbps : undefined,
+      networkLatencyMs: isNetworkUplinkChallenge ? report.networkLatencyMs : undefined,
+      connectors: selectedMonitor && 'connectors' in selectedMonitor && id === 'monitor' ? selectedMonitor.connectors : undefined,
+      cableConnector: selectedVideoCable && 'connector' in selectedVideoCable && id === 'videoCable' ? selectedVideoCable.connector : undefined,
+      cableMaxWidthPx: selectedVideoCable && 'maxWidthPx' in selectedVideoCable && id === 'videoCable' ? selectedVideoCable.maxWidthPx : undefined,
+      cableMaxHeightPx: selectedVideoCable && 'maxHeightPx' in selectedVideoCable && id === 'videoCable' ? selectedVideoCable.maxHeightPx : undefined,
+      cableMaxRefreshHz: selectedVideoCable && 'maxRefreshHz' in selectedVideoCable && id === 'videoCable' ? selectedVideoCable.maxRefreshHz : undefined,
+      displaySignalState: id === 'monitor' && isDisplayChallenge ? displaySignalState : undefined,
+      connectorMismatch: id === 'videoCable' && report.issues.some((issue) => issue.id === 'display-connector'),
+      cableBandwidthLimited: id === 'videoCable' && report.issues.some((issue) => issue.id === 'display-cable-bandwidth'),
+      compactCase: id === 'case' && draftSelection.case === 'case-sff-12l',
+      miniItxBoard: id === 'motherboard' && getHardwarePart('motherboard', draftSelection.motherboard)?.formFactor === 'Mini-ITX',
+      sfxPsu: id === 'psu' && getHardwarePart('psu', draftSelection.psu)?.formFactor === 'SFX',
+      lowProfileCooler: id === 'cooler' && (getHardwarePart('cooler', draftSelection.cooler)?.heightMm ?? Infinity) <= 65,
+      issue: relatedIssues.length > 0,
+      issueMessage: relatedIssues.map((issue) => compactBuildIssueLabels[issue.id] ?? issue.title).join(' · '),
+      issueDetail: primaryIssue?.detail,
+    };
+  });
+  const focusedPartLabel = challengeCategories.find(({ id }) => id === focusedPartId)?.label;
   const selectedCpu = getHardwarePart('cpu', draftSelection.cpu);
   const selectedMemory = getHardwarePart('memory', draftSelection.memory);
   const selectedPsu = getHardwarePart('psu', draftSelection.psu);
-  const powerRatio = selectedPsu ? selectedPsu.wattageW / Math.max(report.estimatedSystemPowerW, 1) : 0;
+  const selectedLaptopMemory = getBuildHardwarePart('laptopMemory', draftSelection.laptopMemory ?? '');
+  const selectedBattery = getBuildHardwarePart('battery', draftSelection.battery ?? '');
+  const selectedAdapter = getBuildHardwarePart('adapter', draftSelection.adapter ?? '');
+  const selectedLaptopPlatform = getBuildHardwarePart('laptopPlatform', draftSelection.laptopPlatform ?? '');
+  const laptopMobileWorkload = selectedLaptopPlatform && 'mobileWorkloadPowerW' in selectedLaptopPlatform ? selectedLaptopPlatform.mobileWorkloadPowerW : 0;
+  const laptopAdapterRatio = selectedAdapter && 'wattageW' in selectedAdapter ? selectedAdapter.wattageW / Math.max(report.estimatedSystemPowerW, 1) : 0;
+  const powerRatio = isLaptopChallenge ? laptopAdapterRatio : selectedPsu ? selectedPsu.wattageW / Math.max(report.estimatedSystemPowerW, 1) : 0;
   const savedBuildDetails = completedResult && (
     <details className="builder-saved-config">
       <summary>查看已保存的结案配置 · {completedResult.contentVersion ?? '旧档规则'}</summary>
       <ul>
-        {hardwareCategories.map(({ id, label }) => (
-          <li key={id}><span>{label}</span><strong>{getHardwarePart(id, completedResult.selection[id])?.name ?? '未记录'}</strong></li>
+        {getBuildCategories(completedResult.challengeSnapshot ?? challenge).map(({ id, label }) => (
+          <li key={id}><span>{label}</span><strong>{getBuildHardwarePart(id, completedResult.selection[id] ?? '')?.name ?? '未记录'}</strong></li>
         ))}
       </ul>
     </details>
   );
 
-  function choosePart(category: HardwareCategory, id: string) {
+  function choosePart(category: BuildComponentCategory, id: string) {
     const nextSelection = { ...draftSelection, [category]: id };
+    if (draftSelection[category] !== id) playGameSfx('ui');
     setDraftSelection(nextSelection);
+    setFocusedPartId(category);
     onSelectionChange(nextSelection);
     setSubmitted(false);
     setSubmittedScoreDelta(null);
@@ -99,8 +297,14 @@ export function BuilderChallenge({
     setRankedMessage('');
   }
 
+  function focusAssemblyPart(category: BuildComponentCategory) {
+    setFocusedPartId(category);
+    setFocusRequest((request) => request + 1);
+  }
+
   function submitBuild() {
     if (!report.passed) return;
+    playGameSfx('victory');
     setSubmitted(true);
     setSubmittedScoreDelta(comparableResult ? report.score - comparableResult.score : null);
     setRankedStatus('idle');
@@ -114,6 +318,20 @@ export function BuilderChallenge({
       estimatedSystemPowerW: report.estimatedSystemPowerW,
       powerHeadroomW: report.powerHeadroomW,
       usableMemoryGb: report.usableMemoryGb,
+      ...(report.batteryRuntimeMinutes !== undefined ? { batteryRuntimeMinutes: report.batteryRuntimeMinutes } : {}),
+      ...(report.adapterHeadroomW !== undefined ? { adapterHeadroomW: report.adapterHeadroomW } : {}),
+      ...(report.caseAirflowCfm !== undefined ? { caseAirflowCfm: report.caseAirflowCfm } : {}),
+      ...(report.powerCableIntegrityPercent !== undefined ? { powerCableIntegrityPercent: report.powerCableIntegrityPercent } : {}),
+      ...(report.storageControllerTemperatureC !== undefined ? { storageControllerTemperatureC: report.storageControllerTemperatureC } : {}),
+      ...(report.storageThermalThrottlePercent !== undefined ? { storageThermalThrottlePercent: report.storageThermalThrottlePercent } : {}),
+      ...(report.storageHeatsinkEfficiencyPercent !== undefined ? { storageHeatsinkEfficiencyPercent: report.storageHeatsinkEfficiencyPercent } : {}),
+      ...(report.storageThermallyLimitedReadMbps !== undefined ? { storageThermallyLimitedReadMbps: report.storageThermallyLimitedReadMbps } : {}),
+      ...(report.displayWidthPx !== undefined ? { displayWidthPx: report.displayWidthPx } : {}),
+      ...(report.displayHeightPx !== undefined ? { displayHeightPx: report.displayHeightPx } : {}),
+      ...(report.displayRefreshHz !== undefined ? { displayRefreshHz: report.displayRefreshHz } : {}),
+      ...(report.networkThroughputMbps !== undefined ? { networkThroughputMbps: report.networkThroughputMbps } : {}),
+      ...(report.networkLatencyMs !== undefined ? { networkLatencyMs: report.networkLatencyMs } : {}),
+      ...(report.networkPacketLossPercent !== undefined ? { networkPacketLossPercent: report.networkPacketLossPercent } : {}),
       challengeSnapshot: { ...challenge, workloadWeights: { ...challenge.workloadWeights } },
       contentVersion,
       hardwareCatalogVersion: CURRENT_HARDWARE_CATALOG_VERSION,
@@ -123,8 +341,20 @@ export function BuilderChallenge({
   function chooseChallenge(nextId: string) {
     if (nextId === vramChallenge.id && !starterCompleted) return;
     if (nextId === graduationChallengeData.id && !graduationUnlocked) return;
+    if (nextId === laptopChallenge.id && !starterCompleted) return;
+    if (nextId === caseAirflowChallengeData.id && !starterCompleted) return;
+    if (nextId === powerCablingChallengeData.id && !starterCompleted) return;
+    if (nextId === sffBuildChallengeData.id && !starterCompleted) return;
+    if (nextId === ssdThermalChallengeData.id && !starterCompleted) return;
+    if (nextId === displaySignalChallengeData.id && !starterCompleted) return;
+    if (nextId === vrmSustainedChallengeData.id && !starterCompleted) return;
+    if (nextId === pcieExpansionChallengeData.id && !starterCompleted) return;
+    if (nextId === storageTopologyChallengeData.id && !starterCompleted) return;
+    if (nextId === networkUplinkChallengeData.id && !starterCompleted) return;
     setChallengeId(nextId);
-    const savedSelection = completedResults[nextId]?.selection;
+    setFocusedPartId(null);
+    const savedSelection = completedResults[nextId]?.selection ??
+      ([caseAirflowChallengeData.id, powerCablingChallengeData.id, sffBuildChallengeData.id, ssdThermalChallengeData.id, displaySignalChallengeData.id, vrmSustainedChallengeData.id, pcieExpansionChallengeData.id, storageTopologyChallengeData.id, networkUplinkChallengeData.id].includes(nextId) ? getDefaultBuildSelection(nextId) : undefined);
     if (savedSelection) {
       setDraftSelection(savedSelection);
       onSelectionChange(savedSelection);
@@ -165,21 +395,39 @@ export function BuilderChallenge({
 
   return (
     <section className="builder-layout" aria-label="整机配置挑战">
+      <Suspense fallback={<div className="builder-assembly-loading" role="status">正在唤醒装配舱…</div>}>
+        <BuilderAssemblyPreview key={challenge.id} laptop={isLaptopChallenge} parts={assemblyParts} missionTitle={challenge.title} missionBrief={challenge.brief} missionGap={report.issues[0] ? { title: report.issues[0].title, detail: report.issues[0].detail } : undefined} missionTelemetry={missionTelemetry} passed={report.passed} submitted={submitted} focusedPartId={focusedPartId} onFocusPart={focusAssemblyPart} onChangePart={choosePart} onPreviewPart={(category, id) => {
+          const trial = evaluateBuild({ ...draftSelection, [category]: id }, challenge);
+          const before = new Set(report.issues.map((issue) => issue.id));
+          const after = new Set(trial.issues.map((issue) => issue.id));
+          return {
+            score: trial.score, delta: trial.score - report.score, passed: trial.passed,
+            resolved: report.issues.filter((issue) => !after.has(issue.id)).map((issue) => issue.title),
+            added: trial.issues.filter((issue) => !before.has(issue.id)).map((issue) => issue.title),
+            remaining: trial.issues.length,
+          };
+        }} />
+      </Suspense>
       <aside className="builder-brief">
         <div className="eyebrow"><span className="eyebrow-line" /> BUILD CHALLENGE</div>
+        {!isLaptopChallenge && <BuildHardwareComparison challenge={challenge} selection={draftSelection} />}
         <div className="builder-challenge-switch" role="group" aria-label="选择装机任务">
           {challenges.map((item) => {
             const locked = item.id === vramChallenge.id
               ? !starterCompleted
-              : item.id === graduationChallengeData.id && !graduationUnlocked;
+              : item.id === graduationChallengeData.id
+                ? !graduationUnlocked
+                : (item.id === laptopChallenge.id || item.id === caseAirflowChallengeData.id || item.id === powerCablingChallengeData.id || item.id === sffBuildChallengeData.id || item.id === ssdThermalChallengeData.id || item.id === displaySignalChallengeData.id || item.id === vrmSustainedChallengeData.id || item.id === pcieExpansionChallengeData.id || item.id === storageTopologyChallengeData.id || item.id === networkUplinkChallengeData.id) && !starterCompleted;
             const done = completedChallengeIds.includes(item.id);
-            const stageLabel = item.id === starterChallenge.id ? '练习' : item.id === graduationChallengeData.id ? '毕业' : '进阶';
+            const stageLabel = item.id === starterChallenge.id ? '练习' : item.id === graduationChallengeData.id ? '毕业' : item.id === laptopChallenge.id ? '移动' : item.id === caseAirflowChallengeData.id ? '风道' : item.id === powerCablingChallengeData.id ? '线束' : item.id === sffBuildChallengeData.id ? '迷你' : item.id === ssdThermalChallengeData.id ? '存储' : item.id === displaySignalChallengeData.id ? '画面' : item.id === vrmSustainedChallengeData.id ? '供电' : item.id === pcieExpansionChallengeData.id ? '扩展' : item.id === storageTopologyChallengeData.id ? '双盘' : item.id === networkUplinkChallengeData.id ? '网络' : '进阶';
             return (
               <button
                 className={challenge.id === item.id ? 'challenge-switch-active' : ''}
                 key={item.id}
+                data-challenge-id={item.id}
                 onClick={() => chooseChallenge(item.id)}
                 disabled={locked}
+                aria-label={`${item.title}${done ? '，已完成' : locked ? '，未解锁' : ''}`}
                 aria-pressed={challenge.id === item.id}
               >
                 <span>{stageLabel}</span>{done ? '✓' : locked ? '🔒' : ''}
@@ -190,9 +438,17 @@ export function BuilderChallenge({
         <div className="builder-case-id">任务编号 <span>{challenge.id}</span><span className="builder-content-version">规则版本 {contentVersion}</span></div>
         <h1>{challenge.title}</h1>
         <p className="builder-description">{challenge.brief}</p>
-        {!graduationUnlocked && <div className="graduation-lock-note">突破冒险世界全部 13 个区域，并通过基础装机任务，解锁终局整机挑战。</div>}
+        {!graduationUnlocked && !isLaptopChallenge && <div className="graduation-lock-note">突破冒险世界全部 13 个区域，并通过基础装机任务，解锁终局整机挑战。</div>}
 
-        <div className="builder-quick-metrics">
+        {isLaptopChallenge ? <div className="builder-quick-metrics">
+          <span>移动设备实战读数</span>
+          <div><span>笔记本可用内存</span><strong className={report.usableMemoryGb < challenge.minMemoryGb ? 'bad-text' : ''}>{report.usableMemoryGb} GB · {selectedLaptopMemory?.name ?? '未配置'}</strong></div>
+          <div><span>估算游戏续航</span><strong className={(report.batteryRuntimeMinutes ?? 0) < (challenge.targetBatteryRuntimeMinutes ?? 0) ? 'bad-text' : ''}>{report.batteryRuntimeMinutes ?? 0} 分钟</strong></div>
+          <div><span>适配器余量</span><strong className={(report.adapterHeadroomW ?? 0) < 0 ? 'bad-text' : ''}>{report.adapterHeadroomW ?? 0} W</strong></div>
+          <div><span>电池 / 适配器</span><strong>{selectedBattery?.name ?? '未选择'} / {selectedAdapter?.name ?? '未选择'}</strong></div>
+          <div><span>满载与移动负载</span><strong>{report.estimatedSystemPowerW} W / {laptopMobileWorkload} W</strong></div>
+          <small>续航按电池可用容量与本局移动负载估算；实际会受亮度、网络、温度和帧率影响。</small>
+        </div> : <div className="builder-quick-metrics">
           <span>整机模拟读数</span>
           <div><span>已安装内存</span><strong>{getHardwarePart('memory', draftSelection.memory)?.capacityGb ?? 0} GB</strong></div>
           <div><span>系统可用内存</span><strong className={report.usableMemoryGb < challenge.minMemoryGb ? 'bad-text' : ''}>{report.usableMemoryGb} GB</strong></div>
@@ -201,41 +457,80 @@ export function BuilderChallenge({
           <div><span>CPU / 主板 / 系统上限</span><strong>{report.platformMemoryLimitGb} GB</strong></div>
           <div><span>预估负载</span><strong>{report.estimatedSystemPowerW} W</strong></div>
           <div><span>电源余量 / 负载比</span><strong className={report.powerHeadroomW < 0 ? 'bad-text' : ''}>{report.powerHeadroomW} W · {powerRatio.toFixed(2)}×</strong></div>
+          {challenge.minimumCaseAirflowCfm !== undefined && <div><span>机箱风道 / 挑战目标</span><strong className={(report.caseAirflowCfm ?? 0) < challenge.minimumCaseAirflowCfm ? 'bad-text' : ''}>{report.caseAirflowCfm ?? 0} / {challenge.minimumCaseAirflowCfm} CFM · {selectedCaseCooling && 'fanCount' in selectedCaseCooling ? `${selectedCaseCooling.fanCount} 把 ${selectedCaseCooling.fanSizeMm} mm` : '未配置'}</strong></div>}
+          {isSffChallenge && <div><span>机箱体积 / 上限</span><strong className={report.issues.some(({ id }) => id === 'case-volume-target') ? 'bad-text' : ''}>{getHardwarePart('case', draftSelection.case)?.volumeLiters ?? '—'} / {challenge.maximumCaseVolumeLiters} L · {getHardwarePart('motherboard', draftSelection.motherboard)?.formFactor} / {getHardwarePart('psu', draftSelection.psu)?.formFactor ?? 'ATX'}</strong></div>}
+          {isPowerCablingChallenge && <div><span>线束接点 / 挑战底线</span><strong className={(report.powerCableIntegrityPercent ?? 0) < (challenge.minimumPowerCableIntegrityPercent ?? 0) ? 'bad-text' : ''}>{report.powerCableIntegrityPercent ?? 0}% / {challenge.minimumPowerCableIntegrityPercent ?? 0}% · {selectedPowerCabling && 'atx24PinConnected' in selectedPowerCabling && selectedPowerCabling.atx24PinConnected ? '24-pin 已连接' : '24-pin 未连接'}</strong></div>}
+          {isSsdThermalChallenge && <div><span>SSD 控制器 / 稳态读取</span><strong className={(report.storageThermalThrottlePercent ?? 0) > 0 ? 'bad-text' : ''}>{report.storageControllerTemperatureC ?? '—'}°C · 降速 {report.storageThermalThrottlePercent ?? 0}% · {report.storageThermallyLimitedReadMbps ?? 0} MB/s</strong></div>}
+          {isVrmSustainedChallenge && <>
+            <div><span>CPU 持续负载</span><strong>{challenge.targetCpuLoadPercent}% · CPU 原始等级 {selectedCpu?.tier ?? 0}</strong></div>
+            <div><span>主板 VRM 教学实况</span><strong className={(report.motherboardVrmPowerLimitPercent ?? 0) > 0 ? 'bad-text' : ''}>{report.motherboardVrmTemperatureC ?? '—'}°C · 功率限制 {report.motherboardVrmPowerLimitPercent ?? 0}%</strong></div>
+            <div><span>持续 CPU 有效等级 / 目标</span><strong className={(report.effectiveCpuTier ?? 0) < challenge.minCpuTier ? 'bad-text' : ''}>{report.effectiveCpuTier ?? '—'} / {challenge.minCpuTier} · VRM 教学热管理 {report.motherboardVrmCoolingEfficiencyPercent ?? '—'}%</strong></div>
+            <small>温度、功率限制和 CPU 等级由本关简化模型演示因果，不是实测硬件数据或真实跑分。</small>
+          </>}
+          {isPcieExpansionChallenge && <>
+            <div><span>GPU 链路 / 任务目标</span><strong className={(getHardwarePart('motherboard', draftSelection.motherboard)?.gpuPcieLanesWithCaptureCard ?? 0) < (challenge.minimumGpuPcieLanesWithCaptureCard ?? 0) ? 'bad-text' : ''}>x{getHardwarePart('motherboard', draftSelection.motherboard)?.gpuPcieLanesWithCaptureCard ?? 0} / x{challenge.minimumGpuPcieLanesWithCaptureCard}</strong></div>
+            <div><span>扩展卡需求 / 主板槽</span><strong className={(getHardwarePart('motherboard', draftSelection.motherboard)?.secondaryPcieSlotLanes ?? 0) < (selectedCaptureCard && 'requiredPcieLanes' in selectedCaptureCard ? selectedCaptureCard.requiredPcieLanes : 0) ? 'bad-text' : ''}>x{selectedCaptureCard && 'requiredPcieLanes' in selectedCaptureCard ? selectedCaptureCard.requiredPcieLanes : 0} / x{getHardwarePart('motherboard', draftSelection.motherboard)?.secondaryPcieSlotLanes ?? 0}</strong></div>
+            <div><span>采集流送能力 / 目标</span><strong className={(selectedCaptureCard && 'streamThroughputMbps' in selectedCaptureCard ? selectedCaptureCard.streamThroughputMbps : 0) < (challenge.minimumCaptureCardThroughputMbps ?? 0) ? 'bad-text' : ''}>{selectedCaptureCard && 'streamThroughputMbps' in selectedCaptureCard ? selectedCaptureCard.streamThroughputMbps.toLocaleString('zh-CN') : 0} / {challenge.minimumCaptureCardThroughputMbps?.toLocaleString('zh-CN')} 教学 Mbps</strong></div>
+            <small>插槽外形、实际电气通道和主板分配拓扑都要核对；GPU x 值与采集卡流送数值是本局虚构训练参数。</small>
+          </>}
+          {isNetworkUplinkChallenge && <>
+            <div><i className="target-check">✓</i><span>可用吞吐 ≥ {challenge.minimumNetworkThroughputMbps?.toLocaleString('zh-CN')} 教学 Mbps</span></div>
+            <div><i className="target-check">✓</i><span>指挥延迟 ≤ {challenge.maximumNetworkLatencyMs} ms · Wi-Fi 需要接齐两根天线</span></div>
+          </>}
+          {isDisplayChallenge && <>
+            <div><span>GPU 教学渲染能力</span><strong className={(getHardwarePart('gpu', draftSelection.gpu)?.tier ?? 0) < challenge.minGpuTier ? 'bad-text' : ''}>性能等级 {getHardwarePart('gpu', draftSelection.gpu)?.tier ?? 0} / 目标 {challenge.minGpuTier}</strong></div>
+            <div><span>最终显示输出</span><strong className={(report.displayRefreshHz ?? 0) < (challenge.minimumDisplayRefreshHz ?? 0) ? 'bad-text' : ''}>{report.displayWidthPx ?? 0} × {report.displayHeightPx ?? 0} @ {report.displayRefreshHz ?? 0} Hz</strong></div>
+            <small>GPU 负责渲染帧；面板刷新率和视频链路决定可输出的画面模式。性能等级是教学模型，不是实测 FPS。</small>
+          </>}
           <small>平台可用内存取 CPU 控制器、主板和系统三者最低值；功耗按 CPU/GPU 标称值加其他部件 100 W 估算，不代表实测。</small>
           {selectedCpu?.specSourceUrl && <a className="builder-spec-source" href={selectedCpu.specSourceUrl} target="_blank" rel="noreferrer">查看处理器官方规格 ↗</a>}
-        </div>
+        </div>}
 
         <div className="builder-targets">
           <div className="section-label"><span>任务目标</span><span>用途优先</span></div>
           <div><i className="target-check">✓</i><span>{challenge.scenario}</span></div>
-          <div><i className="target-check">✓</i><span>CPU 性能等级 ≥ {challenge.minCpuTier}</span></div>
-          <div><i className="target-check">✓</i><span>GPU 性能等级 ≥ {challenge.minGpuTier}</span></div>
+          <div><i className="target-check">✓</i><span>{isLaptopChallenge ? '笔记本 CPU' : 'CPU'} 性能等级 ≥ {challenge.minCpuTier}</span></div>
+          <div><i className="target-check">✓</i><span>{isLaptopChallenge ? '笔记本 GPU' : 'GPU'} 性能等级 ≥ {challenge.minGpuTier}</span></div>
           <div><i className="target-check">✓</i><span>系统可用内存 ≥ {challenge.minMemoryGb} GB</span></div>
           <div><i className="target-check">✓</i><span>显卡显存 ≥ {challenge.minVramGb} GB（本局纹理约 {challenge.textureWorkingSetGb} GB）</span></div>
           <div><i className="target-check">✓</i><span>存储 ≥ {challenge.minStorageGb / 1000} TB</span></div>
           <div><i className="target-check">✓</i><span>读取能力 ≥ {challenge.minStorageReadMb.toLocaleString('zh-CN')} MB/s</span></div>
+          {challenge.minimumCaseAirflowCfm !== undefined && <div><i className="target-check">✓</i><span>机箱风扇额定风量 ≥ {challenge.minimumCaseAirflowCfm} CFM · 安装尺寸和数量必须匹配</span></div>}
+          {isSffChallenge && <div><i className="target-check">✓</i><span>机箱 ≤ {challenge.maximumCaseVolumeLiters} L · Mini-ITX 主板 · SFX 电源 · 显卡与散热器都要通过空间检查</span></div>}
+          {isPowerCablingChallenge && <div><i className="target-check">✓</i><span>接好主板 ATX 24-pin、CPU/EPS 与显卡专用 PCIe 线；模块化线材匹配电源，接点 ≥ {challenge.minimumPowerCableIntegrityPercent ?? 0}%</span></div>}
+          {isSsdThermalChallenge && <div><i className="target-check">✓</i><span>NVMe 稳态读取 ≥ {challenge.minStorageReadMb.toLocaleString('zh-CN')} MB/s · 散热效率 ≥ {challenge.minimumStorageHeatsinkEfficiencyPercent}%</span></div>}
+          {isDisplayChallenge && <>
+            <div><i className="target-check">✓</i><span>显示器 ≥ {challenge.minimumDisplayWidthPx} × {challenge.minimumDisplayHeightPx} · 刷新率 ≥ {challenge.minimumDisplayRefreshHz} Hz</span></div>
+            <div><i className="target-check">✓</i><span>视频线接口匹配，并能承载目标分辨率与刷新模式</span></div>
+          </>}
+          {isVrmSustainedChallenge && <div><i className="target-check">✓</i><span>VRM 热管理 ≥ {challenge.minimumVrmCoolingEfficiencyPercent}% · 持续 CPU 等级 ≥ {challenge.minCpuTier}</span></div>}
+          {isPcieExpansionChallenge && <>
+            <div><i className="target-check">✓</i><span>PCIe 采集卡至少 x4 · 主板扩展槽要提供足够电气通道</span></div>
+            <div><i className="target-check">✓</i><span>插卡后 GPU 保持 x{challenge.minimumGpuPcieLanesWithCaptureCard} · 采集流送 ≥ {challenge.minimumCaptureCardThroughputMbps?.toLocaleString('zh-CN')} 教学 Mbps</span></div>
+          </>}
+          {isLaptopChallenge && <div><i className="target-check">✓</i><span>游戏续航 ≥ {challenge.targetBatteryRuntimeMinutes ?? 0} 分钟 · 原装协议适配器供电</span></div>}
         </div>
 
         <div className="builder-progress-card">
           <span className="progress-status-dot" />
-          <div><strong>{completed ? (isGraduation ? '陌生用途挑战已通过' : isVramChallenge ? '进阶配置挑战已通过' : '练习配置已通过') : '等待提交配置'}</strong><small>{challenge.scoreModelVersion === 2 ? '达到交付底线即可通关；性能余量、稳定储备和能效会拉开方案评分' : '兼容和最低性能要求通过后可结案；同时比较稳定性与能效'}</small></div>
+          <div><strong>{completed ? (isLaptopChallenge ? '移动设备挑战已通过' : isGraduation ? '陌生用途挑战已通过' : isVramChallenge ? '进阶配置挑战已通过' : challenge.id === caseAirflowChallengeData.id ? '风道挑战已通过' : isPowerCablingChallenge ? '线束挑战已通过' : isSffChallenge ? '迷你主机挑战已通过' : isSsdThermalChallenge ? '存储热战挑战已通过' : isDisplayChallenge ? '画面链路挑战已通过' : isVrmSustainedChallenge ? 'VRM 持续负载挑战已通过' : isPcieExpansionChallenge ? '扩展通道挑战已通过' : isNetworkUplinkChallenge ? '战术回传挑战已通过' : '练习配置已通过') : '等待提交配置'}</strong><small>{challenge.scoreModelVersion === 2 ? '达到交付底线即可通关；性能余量、稳定储备和能效会拉开方案评分' : '兼容和最低性能要求通过后可结案；同时比较稳定性与能效'}</small></div>
         </div>
       </aside>
 
       <div className="builder-parts-panel">
         <div className="builder-panel-heading">
           <div><div className="eyebrow"><span className="eyebrow-line" /> COMPONENT SELECTION</div><h2>选择整机部件</h2></div>
-          <span className="parts-count">{hardwareCategories.length} 个部件位</span>
+          <span className="parts-count">{focusedPartLabel ? `已定位 · ${focusedPartLabel}` : `${challengeCategories.length} 个部件位`}</span>
         </div>
 
         <div className="builder-parts-grid">
-          {hardwareCategories.map(({ id, label, hint }, index) => {
-            const selectedPart = getHardwarePart(id, draftSelection[id]);
-            const choices = hardwareCatalog[id];
+          {challengeCategories.map(({ id, label, hint }, index) => {
+            const selectedPart = getBuildHardwarePart(id, draftSelection[id] ?? '');
+            const choices = getBuildParts(id);
             const hasIssue = report.issues.some((issue) => issue.category === id);
 
             return (
-              <article className={'builder-part-card ' + (hasIssue ? 'builder-part-warning' : '')} key={id}>
+              <article className={'builder-part-card ' + (hasIssue ? 'builder-part-warning ' : '') + (focusedPartId === id ? 'builder-part-focused' : '')} key={id}>
                 <div className="builder-part-topline">
                   <span className="builder-part-index">0{index + 1}</span>
                   <span className="builder-part-title">{label}</span>
@@ -244,14 +539,14 @@ export function BuilderChallenge({
                   </span>
                 </div>
                 <label className="sr-only" htmlFor={`part-${id}`}>{label}型号</label>
-                <select id={`part-${id}`} value={draftSelection[id]} onChange={(event) => choosePart(id, event.target.value)}>
+                <select id={`part-${id}`} value={draftSelection[id] ?? ''} onChange={(event) => choosePart(id, event.target.value)}>
                   {choices.map((part) => (
                     <option value={part.id} key={part.id}>{part.name}</option>
                   ))}
                 </select>
                 <div className="builder-part-summary">{selectedPart?.summary}</div>
                 <p>{selectedPart?.detail || hint}</p>
-                {selectedPart?.specSourceUrl
+                {selectedPart && 'specSourceUrl' in selectedPart && selectedPart.specSourceUrl
                   ? <a className="builder-part-data-note" href={selectedPart.specSourceUrl} target="_blank" rel="noreferrer">厂商规格 · {selectedPart.specCheckedAt ?? '未注明'} 核对 · 游戏性能等级为相对模型 ↗</a>
                   : <span className="builder-part-data-note">教学模拟参数 · 非特定商品</span>}
               </article>
@@ -297,7 +592,9 @@ export function BuilderChallenge({
           <div><span>能效</span><strong>{report.efficiencyScore}</strong><i><b style={{ width: `${report.efficiencyScore}%` }} /></i></div>
         </div>
         {challenge.scoreModelVersion === 2 && <small className="builder-score-model-note">评分模型 V2：每项达到任务底线约为 70 分；额外性能与散热/供电余量可继续加分，能效按本任务负载估算。</small>}
-        <div className="builder-power-summary">已装 RAM {selectedMemory?.capacityGb ?? 0} GB · 启用内存通道 {report.activeMemoryChannels}/{report.memoryChannelsSupported} · 占用 DIMM {report.memorySlotsUsed}/{report.memorySlotsTotal} · 平台上限 {report.platformMemoryLimitGb} GB · 负载 {report.estimatedSystemPowerW} W · 电源余量 {report.powerHeadroomW} W</div>
+        {isLaptopChallenge
+          ? <div className="builder-power-summary">笔记本内存 {selectedLaptopMemory && 'capacityGb' in selectedLaptopMemory ? selectedLaptopMemory.capacityGb : 0} GB · 通道 {report.activeMemoryChannels}/{report.memoryChannelsSupported} · 电池健康度 {selectedBattery && 'healthPercent' in selectedBattery ? selectedBattery.healthPercent : 0}% · 游戏续航 {report.batteryRuntimeMinutes ?? 0} 分钟 · 适配器余量 {report.adapterHeadroomW ?? 0} W</div>
+          : <div className="builder-power-summary">已装 RAM {selectedMemory?.capacityGb ?? 0} GB · 启用内存通道 {report.activeMemoryChannels}/{report.memoryChannelsSupported} · 占用 DIMM {report.memorySlotsUsed}/{report.memorySlotsTotal} · 平台上限 {report.platformMemoryLimitGb} GB · 负载 {report.estimatedSystemPowerW} W · 电源余量 {report.powerHeadroomW} W</div>}
 
         {report.insights.length > 0 && (
           <div className="build-insight-list" aria-label="配置取舍情报">
@@ -342,6 +639,17 @@ export function BuilderChallenge({
               </article>
             ))}
           </div>
+        )}
+
+        {isStorageTopologyChallenge && (
+          <details className="build-reference-note">
+            <summary>查看真实主板的端口共享示例</summary>
+            <p>先核对主板型号、插槽模式和手册中的共享表。不同主板可能在不同条件下禁用 SATA 端口。本局使用虚构拓扑。</p>
+            <ul>
+              <li><a href="https://dlcdnets.asus.com/pub/ASUS/mb/LGA1200/TUF_GAMING_H570-PRO/E17649_TUF_GAMING_H570-PRO_UM_web.pdf#page=10" target="_blank" rel="noreferrer">华硕 TUF GAMING H570-PRO 手册</a> · M.2_2 使用 SATA 模式时，SATA6G_2 不可用。</li>
+              <li><a href="https://dlcdnets.asus.com/pub/ASUS/mb/LGA1200/PRIME_Z490-A/E17233_PRIME_Z490-A_UM_V2_WEB.pdf#page=11" target="_blank" rel="noreferrer">华硕 PRIME Z490-A 手册</a> · M.2_2 使用 PCIe x4 时，SATA6G_5/6 不可用。</li>
+            </ul>
+          </details>
         )}
 
         <div className="builder-report-footer">

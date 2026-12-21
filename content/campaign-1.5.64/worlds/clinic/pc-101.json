@@ -1,0 +1,179 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-101",
+  "gameCase": {
+    "id": "PC-101",
+    "name": "内存告急，系统盘也满了",
+    "headline": [
+      "应用频繁卡住",
+      "文件也无法保存"
+    ],
+    "description": "两个独立故障同时挤压数据链。分别找出内存容量和系统盘余量的病根，不能只修好其中一个。",
+    "symptom": "多开应用后卡顿，文件保存失败，页面文件任务排队",
+    "targetFps": 80,
+    "seed": 101101,
+    "rootCause": "memory",
+    "rootCauses": [
+      "memory",
+      "storage"
+    ],
+    "rootCauseExplanations": {
+      "memory": "16 GB 应用工作集超过 4 GB 内存容量，换页请求持续增加。",
+      "storage": "系统盘只剩 1 GB，无法稳定承接页面文件写入和用户保存任务。"
+    },
+    "componentConditions": {
+      "memory": "root",
+      "storage": "root",
+      "cpu": "complication",
+      "gpu": "normal",
+      "cooling": "normal"
+    },
+    "initialMetrics": {
+      "fps": 32,
+      "cpuUtilization": 86,
+      "cpuTemperature": 73,
+      "cpuThrottle": 0,
+      "gpuUtilization": 31,
+      "memoryUtilization": 98,
+      "storageActivity": 99
+    },
+    "repairedMetrics": {
+      "fps": 108,
+      "cpuUtilization": 68,
+      "cpuTemperature": 66,
+      "cpuThrottle": 0,
+      "gpuUtilization": 70,
+      "memoryUtilization": 58,
+      "storageActivity": 14
+    },
+    "partReadings": {
+      "memory": {
+        "role": "暂存正在运行的应用工作集",
+        "initial": "4 GB · 工作集 16 GB · 内存压力 98%",
+        "pending": "容量已扩展 · 等待复测",
+        "repaired": "24 GB · 工作集有余量",
+        "status": {
+          "initial": "病根之一",
+          "pending": "等待复测",
+          "repaired": "恢复正常"
+        },
+        "currentConfiguration": "16 GB DDR5 双通道 · 教学配置",
+        "normalReference": "工作集留有余量，不持续换页或挤占系统资源",
+        "causeExplanation": "16 GB 应用工作集超过 4 GB 内存容量，换页请求持续增加。",
+        "treatmentAdvice": "扩展工作集容量并释放虚拟系统盘空间，复测两条数据链"
+      },
+      "storage": {
+        "role": "保存系统与文件，也承接页面文件读写",
+        "initial": "系统盘仅余 1 GB · 写入失败",
+        "pending": "空间已释放 · 等待复测",
+        "repaired": "系统盘余量 160 GB · 写入正常",
+        "status": {
+          "initial": "病根之一",
+          "pending": "等待复测",
+          "repaired": "恢复正常"
+        },
+        "currentConfiguration": "1 TB NVMe SSD · 教学配置",
+        "normalReference": "保留至少 15% 可用空间，队列延迟处于教学正常区间",
+        "causeExplanation": "系统盘只剩 1 GB，无法稳定承接页面文件写入和用户保存任务。",
+        "treatmentAdvice": "扩展工作集容量并释放虚拟系统盘空间，复测两条数据链"
+      },
+      "cpu": {
+        "role": "处理应用任务并向显卡提交工作",
+        "initial": "扫描发现异常信号，需结合整机读数判断",
+        "pending": "维修操作已执行 · 等待同一任务复测",
+        "repaired": "修复后应回到正常参照范围",
+        "status": {
+          "initial": "受到连带影响",
+          "pending": "等待复测",
+          "repaired": "等待复测确认"
+        },
+        "currentConfiguration": "6 核 12 线程桌面处理器 · 教学型号",
+        "normalReference": "任务队列可在目标时间内完成，且温度与占用不过载",
+        "causeExplanation": "内存、存储设备 是本案病根；该部件的异常属于被连带影响的结果。",
+        "treatmentAdvice": "先处理 内存、存储设备 全部病根，再复测该部件；不要只治疗并发症。"
+      },
+      "gpu": {
+        "role": "并行处理图形任务，并使用独立显存暂存纹理",
+        "initial": "初始观测未发现异常信号",
+        "pending": "维修操作已执行 · 等待同一任务复测",
+        "repaired": "对照部件保持正常",
+        "status": {
+          "initial": "对照正常",
+          "pending": "等待复测",
+          "repaired": "保持正常"
+        },
+        "currentConfiguration": "独立显卡 · 8 GB 显存 · 教学型号",
+        "normalReference": "显存工作集不超过容量，渲染队列能按目标帧时间处理",
+        "causeExplanation": "当前读数用于和异常部件对照，没有发现与本案相关的故障。",
+        "treatmentAdvice": "不需要更换或维修；保留为本案正常参照。"
+      },
+      "cooling": {
+        "role": "把处理器与显卡产生的热量传到机箱空气中",
+        "initial": "初始观测未发现异常信号",
+        "pending": "维修操作已执行 · 等待同一任务复测",
+        "repaired": "对照部件保持正常",
+        "status": {
+          "initial": "对照正常",
+          "pending": "等待复测",
+          "repaired": "保持正常"
+        },
+        "currentConfiguration": "双风扇塔式风冷 · 教学型号",
+        "normalReference": "持续负载温度低于教学阈值，CPU 不降频",
+        "causeExplanation": "当前读数用于和异常部件对照，没有发现与本案相关的故障。",
+        "treatmentAdvice": "不需要更换或维修；保留为本案正常参照。"
+      }
+    },
+    "choices": [
+      {
+        "id": "memory",
+        "label": "内存容量不足",
+        "clue": "工作集超过容量，页面文件请求增加"
+      },
+      {
+        "id": "storage",
+        "label": "系统盘可用空间不足",
+        "clue": "空余空间太少，页面文件与保存任务无法落盘"
+      },
+      {
+        "id": "cpu",
+        "label": "处理器性能不足",
+        "clue": "CPU 可能忙于等待数据，也可能是任务能力不足"
+      },
+      {
+        "id": "gpu",
+        "label": "显卡算力不足",
+        "clue": "对照显卡队列，确认画面计算是否真的达到上限"
+      }
+    ],
+    "wrongFeedback": {
+      "cpu": "处理器占用升高是数据等待后的表现之一；检查工作集和系统盘读写条件。",
+      "gpu": "显卡利用率偏低，没有达到图形算力上限。继续沿数据读写链追踪。"
+    },
+    "causeChain": {
+      "initial": [
+        "应用工作集达到 16 GB，超过 4 GB 内存容量",
+        "页面文件读写开始挤占系统盘队列",
+        "系统盘只余 1 GB，写入与换页同时失败",
+        "多个应用卡顿，文件也无法保存"
+      ],
+      "repaired": [
+        "扩展虚拟内存容量并释放系统盘空间",
+        "页面文件请求恢复，写入队列不再饱和",
+        "应用拥有稳定工作集，文件保存成功",
+        "同一任务复测达到目标帧率"
+      ]
+    },
+    "repair": {
+      "title": "同时恢复内存与系统盘余量",
+      "detail": "扩展工作集容量并释放虚拟系统盘空间，复测两条数据链",
+      "time": "约 3 分钟",
+      "confirmation": "内存容量和系统盘余量均已修复，等待检查换页与写入链。",
+      "pendingStatus": "两项根因已处理，等待复测",
+      "repairedStatus": "内存与存储链均恢复",
+      "workflow": "system-console",
+      "domain": "software"
+    },
+    "completionMessage": "一个症状可能同时有多个独立病根。内存不足会增加页面文件访问，系统盘空间不足又会让换页和文件写入失败；两项都要修好才算结案。",
+    "hint": "同时检查工作集是否超过内存容量，以及系统盘是否有足够空间承接换页和文件写入。"
+  }
+}

@@ -1,0 +1,173 @@
+{
+  "schemaVersion": 1,
+  "worldId": "boot-rollback-relay",
+  "scenario": {
+    "id": "rollback-relay",
+    "title": "回滚救援 · 点亮归航",
+    "intro": "一台救援终端在更新后失去启动与图形输出。沿恢复点、签名驱动和显示自检的证据链行动，保留用户数据并把设备安全带回战区。",
+    "steps": [
+      {
+        "id": "post-memory-channel",
+        "phase": "01 · POST",
+        "title": "从 DRAM 自检中脱困",
+        "evidence": "维修后第一次启动，主板 DRAM 指示灯常亮；只安装一条内存时可以进入固件。",
+        "question": "怎样排查第二条内存加入后无法通过 POST？",
+        "hint": "单条能启动、双条失败，优先核对插槽组合、卡扣和内存训练。",
+        "options": [
+          {
+            "id": "reseat-dual-channel",
+            "label": "断电后按主板推荐槽位重装两条内存，再训练",
+            "detail": "核对双通道插槽并让固件重新训练内存。"
+          },
+          {
+            "id": "force-2400",
+            "label": "直接把内存频率拉到最高档",
+            "detail": "提高频率会增加训练压力，无法先排除接触问题。"
+          },
+          {
+            "id": "replace-gpu",
+            "label": "换显卡后继续启动",
+            "detail": "POST 停在 DRAM，自检还没进入显卡初始化。"
+          }
+        ],
+        "correctOptionId": "reseat-dual-channel",
+        "explanation": "双通道要匹配主板推荐槽位；接触和训练稳定后，POST 才会继续。"
+      },
+      {
+        "id": "firmware-mode-mbr",
+        "phase": "02 · UEFI",
+        "title": "让固件模式匹配系统盘",
+        "evidence": "旧系统以 MBR/Legacy 模式安装；固件更新后切成 UEFI Only，启动项随之消失。",
+        "question": "要先恢复已有系统，应怎样处理固件启动模式？",
+        "hint": "当前目标是启动已有 MBR 系统；不要把 GPT/UEFI 规则套到所有磁盘上。",
+        "options": [
+          {
+            "id": "restore-legacy",
+            "label": "启用 Legacy/CSM 并验证原系统启动项",
+            "detail": "匹配这套 MBR 安装时使用的启动路径。"
+          },
+          {
+            "id": "disable-storage",
+            "label": "关闭 SATA/NVMe 控制器",
+            "detail": "控制器关闭后系统盘会从固件中消失。"
+          },
+          {
+            "id": "change-refresh-mode",
+            "label": "把显示器改为 60 Hz",
+            "detail": "显示刷新率与固件读取 MBR 启动项无关。"
+          }
+        ],
+        "correctOptionId": "restore-legacy",
+        "explanation": "启动模式要和已有安装路径匹配；迁移需要对应转换，不能只切换一个开关。"
+      },
+      {
+        "id": "boot-target-rescue",
+        "phase": "03 · BOOT DEVICE",
+        "title": "从救援介质启动",
+        "evidence": "本次目标是运行已插入的 UEFI 救援盘；系统盘可识别，但 PXE 网络里没有部署服务器。",
+        "question": "这次行动应优先选择哪个启动入口？",
+        "hint": "入口要匹配当前任务；这次明确要运行救援环境，不是进入本机桌面。",
+        "options": [
+          {
+            "id": "uefi-rescue-usb",
+            "label": "UEFI: 救援 USB",
+            "detail": "介质中有本次需要的维护环境。"
+          },
+          {
+            "id": "pxe-without-server",
+            "label": "PXE 网络启动",
+            "detail": "现场没有 PXE 服务器，网络入口没有映像可交接。"
+          },
+          {
+            "id": "local-manager",
+            "label": "本机 Windows Boot Manager",
+            "detail": "它会启动本机系统，不会进入救援环境。"
+          }
+        ],
+        "correctOptionId": "uefi-rescue-usb",
+        "explanation": "启动顺序应按当前目标选择含有所需环境的介质。"
+      },
+      {
+        "id": "os-update-recovery",
+        "phase": "04 · OS RECOVERY",
+        "title": "回滚失败的系统更新",
+        "evidence": "恢复环境可访问个人数据卷；更新日志显示最近的系统更新中断，且保留了安装前恢复点。",
+        "question": "怎样先恢复启动，同时保留原系统和用户数据？",
+        "hint": "选择能撤销最近一次变更、又保留数据卷的恢复路径。",
+        "options": [
+          {
+            "id": "rollback-failed-update",
+            "label": "从恢复环境撤销最近的失败更新",
+            "detail": "使用已验证恢复点回退该更新，再检查启动与数据卷。"
+          },
+          {
+            "id": "format-system-volume",
+            "label": "格式化系统卷并放弃用户数据",
+            "detail": "会扩大损失范围，且没有证据说明文件系统需要格式化。"
+          },
+          {
+            "id": "disable-all-updates",
+            "label": "永久关闭所有系统更新服务",
+            "detail": "不能修复这次中断的启动状态，也会移除后续安全维护。"
+          }
+        ],
+        "correctOptionId": "rollback-failed-update",
+        "explanation": "有可验证恢复点时，先撤销最近一次失败变更并确认数据状态；不要先格式化或永久关闭安全更新。"
+      },
+      {
+        "id": "signed-display-driver",
+        "phase": "05 · DEVICE DRIVER",
+        "title": "恢复签名图形驱动",
+        "evidence": "系统已进入桌面，显卡设备仍在线；事件日志显示新驱动安装后出现启动错误，上一版签名驱动包保留在恢复点。",
+        "question": "怎样在保持设备安全的前提下恢复图形功能？",
+        "hint": "使用匹配设备的已签名回退包，并在重启后检查设备事件。",
+        "options": [
+          {
+            "id": "rollback-signed-gpu-driver",
+            "label": "回退到已签名的设备匹配版本并复测",
+            "detail": "保留签名检查，撤销有日志关联的驱动变更。"
+          },
+          {
+            "id": "disable-driver-signature",
+            "label": "关闭驱动签名检查并安装来源不明的包",
+            "detail": "会绕开系统保护，且不符合本次有安全回退包的证据。"
+          },
+          {
+            "id": "replace-healthy-graphics-card",
+            "label": "更换仍被系统正常枚举的显卡",
+            "detail": "设备在线并无硬件错误，日志指向最近的驱动变更。"
+          }
+        ],
+        "correctOptionId": "rollback-signed-gpu-driver",
+        "explanation": "优先使用设备匹配且带签名的已知良好驱动回退版本；不要为了绕过故障关闭签名保护。"
+      },
+      {
+        "id": "restore-display-mode",
+        "phase": "06 · DISPLAY",
+        "title": "校准可用的显示模式",
+        "evidence": "驱动恢复后，笔记本原生面板和连接链路自检通过；系统仍沿用恢复环境的 60 Hz 安全输出模式。",
+        "question": "应如何恢复日常显示并确认仍在设备能力范围内？",
+        "hint": "依据面板自检上限选择模式，避免强制使用更高且未验证的刷新率。",
+        "options": [
+          {
+            "id": "restore-supported-panel-rate",
+            "label": "恢复到面板支持的 144 Hz 并验证画面稳定",
+            "detail": "链路与面板都报告支持该模式，重启后再确认输出状态。"
+          },
+          {
+            "id": "force-unsupported-240hz",
+            "label": "不查规格，强制选择 240 Hz",
+            "detail": "超过已确认的面板能力可能导致黑屏或无信号。"
+          },
+          {
+            "id": "uninstall-working-driver",
+            "label": "卸载刚恢复的签名驱动",
+            "detail": "会破坏已通过检查的图形路径，不能校准显示模式。"
+          }
+        ],
+        "correctOptionId": "restore-supported-panel-rate",
+        "explanation": "显示模式要匹配面板与输出链路能力；使用自检确认支持的刷新率，而不是追求更大的数字。"
+      }
+    ]
+  }
+}

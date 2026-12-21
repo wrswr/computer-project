@@ -1,0 +1,161 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-114",
+  "gameCase": {
+    "id": "PC-114",
+    "name": "网线明明插着，游戏却一直掉包？",
+    "headline": [
+      "局域网竞技突然高延迟",
+      "检查网线与 RJ45 物理链路"
+    ],
+    "description": "一台桌面电脑的有线网卡自检和驱动都正常，但竞技训练中出现高延迟与丢包，链路只协商到 100 Mbps。检查网线弯折、RJ45 卡扣和协商速率，替换合格线缆后用同一网络负载复测。",
+    "symptom": "网卡状态显示已连接，但对战延迟忽高忽低、语音断续；更换服务器无效，系统与显卡没有异常",
+    "targetFps": 60,
+    "deviceFormFactor": "desktop",
+    "seed": 114001,
+    "rootCause": "networkCable",
+    "componentConditions": {
+      "networkCable": "root",
+      "network": "normal",
+      "driver": "normal",
+      "operatingSystem": "normal"
+    },
+    "initialMetrics": {
+      "fps": 60.7,
+      "cpuUtilization": 25.6,
+      "cpuTemperature": 42,
+      "cpuThrottle": 0,
+      "gpuUtilization": 10.9,
+      "networkLatencyMs": 191,
+      "packetLossPercent": 36,
+      "networkLinkSpeedMbps": 100,
+      "networkLinkErrorsPercent": 6.5
+    },
+    "repairedMetrics": {
+      "fps": 60.7,
+      "cpuUtilization": 25.6,
+      "cpuTemperature": 42,
+      "cpuThrottle": 0,
+      "gpuUtilization": 10.9,
+      "networkLatencyMs": 22.7,
+      "packetLossPercent": 0,
+      "networkLinkSpeedMbps": 1000,
+      "networkLinkErrorsPercent": 0
+    },
+    "partReadings": {
+      "networkCable": {
+        "role": "RJ45 网线负责在电脑网卡与交换机之间传输以太网信号",
+        "initial": "100 Mbps · 估算物理层误码 6.5% · 网络延迟 191 ms",
+        "pending": "线缆已更换并重新插牢，等待相同负载复测",
+        "repaired": "1000 Mbps · 估算物理层误码 0% · 网络延迟 22.7 ms",
+        "status": {
+          "initial": "链路降速",
+          "pending": "等待复测",
+          "repaired": "千兆稳定"
+        },
+        "currentConfiguration": "电脑 RJ45 网口至交换机 · Cat5e 或更高规格短跳线",
+        "normalReference": "两端卡扣应锁定且链路按两端共同支持的速率稳定协商；千兆链路通常需要四对线芯全部正常",
+        "causeExplanation": "线缆内部线芯或水晶头接触不良让物理链路降到 100 Mbps 并产生误码；电脑网卡仍健康",
+        "treatmentAdvice": "先检查两端卡扣与弯折，再用已知良好的合格跳线交叉验证；确认千兆协商和误码恢复，不要先重装网卡驱动"
+      },
+      "network": {
+        "role": "有线网卡把电脑数据转换为以太网信号并报告链路状态",
+        "initial": "网卡健康 100% · 链路已连接 · 延迟 191 ms · 丢包 36%",
+        "pending": "网卡保留原驱动和接口，作为线缆更换的正常对照",
+        "repaired": "网卡健康 100% · 千兆链路稳定 · 延迟 22.7 ms · 丢包 0%",
+        "status": {
+          "initial": "硬件正常",
+          "pending": "保持原状",
+          "repaired": "对照正常"
+        },
+        "currentConfiguration": "板载千兆以太网控制器 · 驱动已加载 · 自检通过",
+        "normalReference": "链路协商速率与物理误码用于判断电脑网卡至交换机之间的信号质量",
+        "causeExplanation": "网卡硬件、驱动与接口均工作正常；更换线缆后链路恢复，无需替换网卡",
+        "treatmentAdvice": "先检查线缆和两端插接；只有已知良好线缆仍无法协商或自检失败时，才处理网卡"
+      },
+      "driver": {
+        "role": "有线网卡驱动负责操作系统与网卡控制器之间的通信",
+        "initial": "驱动已加载 · 无重置事件 · 物理链路协商 100 Mbps",
+        "pending": "驱动版本不变，不执行无关升级或重装",
+        "repaired": "原驱动正常 · 物理链路协商恢复至 1000 Mbps",
+        "status": {
+          "initial": "工作正常",
+          "pending": "对照项正常",
+          "repaired": "保持正常"
+        },
+        "currentConfiguration": "已签名稳定版有线网卡驱动 · 设备无错误状态",
+        "normalReference": "驱动故障会出现设备错误、重置或接口不可用；单独的降速须结合物理层读数判断",
+        "causeExplanation": "操作系统持续识别网卡且驱动没有重置；物理线缆修复后即恢复千兆",
+        "treatmentAdvice": "避免为了高延迟盲目重装驱动；先比对接口状态、协商速率和物理误码"
+      },
+      "operatingSystem": {
+        "role": "操作系统调度网络请求并呈现延迟、丢包等应用结果",
+        "initial": "系统网络栈正常 · 网卡设备已连接 · 上游物理链路仅 100 Mbps",
+        "pending": "保留系统网络配置，以相同服务器和负载复测",
+        "repaired": "系统配置未变 · 线路修复后延迟与丢包恢复正常",
+        "status": {
+          "initial": "运行正常",
+          "pending": "排除变量",
+          "repaired": "对照正常"
+        },
+        "currentConfiguration": "DHCP 地址与网关有效 · 网络接口已启用",
+        "normalReference": "线路修复前后必须固定服务器、网络负载和系统配置，才能比较链路表现",
+        "causeExplanation": "系统配置没有改变；修复物理线路后同一负载立即通过，系统不是根因",
+        "treatmentAdvice": "同条件复测并记录链路速度、延迟与丢包；避免把物理故障误判为系统故障"
+      }
+    },
+    "choices": [
+      {
+        "id": "networkCable",
+        "label": "网线线芯或 RJ45 接触异常，物理链路降速",
+        "clue": "查看两端卡扣、弯折、协商速率和误码，再换已知良好的网线交叉验证"
+      },
+      {
+        "id": "network",
+        "label": "网卡接口或控制器故障",
+        "clue": "确认自检、设备状态以及良好线缆下的链路协商表现"
+      },
+      {
+        "id": "driver",
+        "label": "网卡驱动不兼容或不断重置",
+        "clue": "查看设备错误状态、驱动版本和接口重置事件"
+      },
+      {
+        "id": "operatingSystem",
+        "label": "系统网络配置或协议栈故障",
+        "clue": "核对地址、网关与相同服务器复测，并与物理链路统计对照"
+      }
+    ],
+    "wrongFeedback": {
+      "network": "网卡自检、设备状态和驱动都正常；换上良好线缆后同一网卡恢复千兆，因此无需换网卡。",
+      "driver": "没有驱动错误或接口重置，物理层却显示降速和误码；替换线缆后原驱动继续正常。",
+      "operatingSystem": "系统地址和网络栈保持不变；同一服务器、同一负载在线缆更换后恢复，说明根因在物理链路。"
+    },
+    "causeChain": {
+      "initial": [
+        "网线线芯或 RJ45 接触异常，千兆链路只能协商到 100 Mbps",
+        "物理层误码与拥塞叠加，竞技流量出现高延迟和丢包",
+        "网卡自检、驱动、系统地址和路由均正常",
+        "仅更换服务器或重装驱动不能修复线缆信号质量"
+      ],
+      "repaired": [
+        "检查插头卡扣和线缆弯折，再安装已知良好的 Cat5e 或更高规格跳线",
+        "确认 RJ45 两端卡扣到位，等待交换机和网卡重新协商",
+        "链路恢复 1000 Mbps，教学模型误码估计降至 0%",
+        "使用原网络负载复测延迟和丢包，同时保留正常网卡与驱动"
+      ]
+    },
+    "repair": {
+      "title": "更换网线并重新锁定 RJ45 接口",
+      "detail": "检查两端卡扣和线缆弯折；用已知良好的 Cat5e 或更高规格跳线替换，再确认两端接口扣紧并等待链路重新协商",
+      "time": "约 5 分钟",
+      "confirmation": "物理链路应稳定协商到千兆，误码与丢包恢复正常；使用原服务器和网络负载复测延迟",
+      "pendingStatus": "网线已更换，等待相同竞技网络负载复测",
+      "repairedStatus": "RJ45 链路千兆稳定，延迟和丢包已恢复",
+      "workflow": "hardware-bench",
+      "domain": "hardware"
+    },
+    "completionMessage": "显示‘已连接’只说明网卡发现了链路，不代表线缆质量正常。把协商速度、误码、延迟和丢包放在一起观察，再通过已知良好线缆交叉验证，才能把网卡、驱动和 RJ45 物理问题分开。",
+    "hint": "先观察协商速率。健康千兆网卡却只协商到 100 Mbps，并且更换已知良好的线缆后恢复时，根因通常在网线或水晶头的物理连接。"
+  }
+}

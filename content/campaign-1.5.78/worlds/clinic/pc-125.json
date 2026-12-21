@@ -1,0 +1,166 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-125",
+  "gameCase": {
+    "id": "PC-125",
+    "name": "电源额定功率充足，显卡为什么仍然掉帧？",
+    "headline": [
+      "高负载团战时显卡性能突然下坠",
+      "检查并修复 GPU 的 PCIe 辅助供电线"
+    ],
+    "description": "训练机搭载健康的高功率电源与显卡，但团战负载下显卡供电保护持续介入。系统功耗低于电源额定能力，电源自检、显卡压力测试和驱动版本均正常。断电后检查显卡 PCIe 辅助供电线束的插头锁止与接触状态；更换或重新固定合格线束，保留原电源与显卡进行同负载复测。",
+    "symptom": "桌面和轻负载正常，一进入 1080p 团战场景帧率就跌破目标；电源没有过载，显卡温度和驱动也正常。",
+    "targetFps": 110,
+    "seed": 125041,
+    "rootCause": "gpuPowerCable",
+    "componentConditions": {
+      "gpuPowerCable": "root",
+      "psu": "normal",
+      "gpu": "normal",
+      "driver": "normal"
+    },
+    "initialMetrics": {
+      "fps": 88.3,
+      "cpuUtilization": 46.2,
+      "cpuTemperature": 49,
+      "cpuThrottle": 0,
+      "gpuUtilization": 100,
+      "storageActivity": 34.6,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "gpuPowerLimit": 0,
+      "bootStatus": "就绪",
+      "displayRefreshHz": 144,
+      "gpuPowerConnectorIntegrityPercent": 35
+    },
+    "repairedMetrics": {
+      "fps": 119.2,
+      "cpuUtilization": 46.2,
+      "cpuTemperature": 49,
+      "cpuThrottle": 0,
+      "gpuUtilization": 47.3,
+      "storageActivity": 34.6,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "gpuPowerLimit": 0,
+      "bootStatus": "就绪",
+      "displayRefreshHz": 144,
+      "gpuPowerConnectorIntegrityPercent": 100
+    },
+    "partReadings": {
+      "gpuPowerCable": {
+        "role": "从电源向显卡 PCIe 辅助供电接口输送高负载电流的线束与锁止插头",
+        "initial": "插头锁止不完整 · 接触完整度 35% · GPU 功率保护介入",
+        "pending": "等待断电检查、整理线束并确认插头卡扣完全锁止",
+        "repaired": "插头接触完整度 100% · GPU 辅助供电稳定",
+        "status": {
+          "initial": "供电接点异常 · 病根",
+          "pending": "等待同负载复测",
+          "repaired": "辅助供电恢复"
+        },
+        "currentConfiguration": "PCIe 8-pin 显卡辅助供电线插头未完全锁止，接触电阻升高；本例为虚拟教学故障",
+        "normalReference": "关机并切断交流电后检查插头和线束；正确规格的接口应完全插入、卡扣锁定，端子无烧蚀与松动",
+        "causeExplanation": "电源额定功率和输出自检均正常，但显卡端接触完整度只有 35%；线束接触异常使 GPU 可用供电能力下降并触发自身保护",
+        "treatmentAdvice": "停止高负载并断电，检查插头/端子和线束规格；若有变色、熔损或松动则更换兼容线束，禁止带电插拔，完成后重新锁止并复测"
+      },
+      "psu": {
+        "role": "把交流输入转换为整机各路直流电源，并经显卡线束供电",
+        "initial": "额定 850 W · 电源自检通过 · 整机负载低于额定能力",
+        "pending": "保留原电源作为对照，检查故障发生在电源输出之后的线束接点",
+        "repaired": "原 850 W 电源继续使用 · 整机功率余量充足",
+        "status": {
+          "initial": "额定功率充足 · 正常对照",
+          "pending": "不换电源",
+          "repaired": "原电源正常"
+        },
+        "currentConfiguration": "额定 850 W 电源已通过本机负载和输出稳定性自检",
+        "normalReference": "本案实测整机需求低于 850 W 额定能力，功率余量和电源电压状态符合训练机标准",
+        "causeExplanation": "电源能提供足够功率；问题发生在电源到 GPU 之间的辅助线缆接触点，更换电源不会修复原线束接点",
+        "treatmentAdvice": "记录额定功率、负载余量和输出状态；证据正常时保留电源，检查线束、接口锁止和显卡端子"
+      },
+      "gpu": {
+        "role": "执行游戏图形渲染，并通过 PCIe 插槽与辅助供电接口获取功率",
+        "initial": "显卡芯片自检与温度正常 · 辅助供电保护限制可用性能",
+        "pending": "保留原显卡，先修复外部供电接点而不更换图形芯片",
+        "repaired": "原显卡持续运行 · 接点修复后同负载渲染性能恢复",
+        "status": {
+          "initial": "显卡本体正常",
+          "pending": "不换显卡",
+          "repaired": "本体对照正常"
+        },
+        "currentConfiguration": "显卡压力自检通过、温度正常，故障期间保护限制只在辅助供电接点异常时出现",
+        "normalReference": "核心温度、安全自检和显存测试通过；有供电保护记录时还需检查 PCIe 辅助供电接口",
+        "causeExplanation": "显卡本体在供电接点恢复后以原设置通过同负载压力测试，芯片和显存没有故障证据",
+        "treatmentAdvice": "先确认插槽和辅助供电，再检查温度、显存与驱动；不要把保护性限频直接当作显卡芯片损坏"
+      },
+      "driver": {
+        "role": "操作系统向显卡提交图形命令并启用硬件加速",
+        "initial": "签名驱动版本稳定 · GPU 设备无错误代码 · 硬件加速已启用",
+        "pending": "保持当前驱动和图形配置，排除软件变量",
+        "repaired": "原驱动保持不变 · 硬件供电恢复后性能通过复测",
+        "status": {
+          "initial": "驱动正常",
+          "pending": "不重装驱动",
+          "repaired": "软件对照正常"
+        },
+        "currentConfiguration": "已验证签名的显卡驱动，设备管理状态正常",
+        "normalReference": "设备无驱动错误且轻负载图形加速正常；高负载掉速需和温度、供电遥测一起判断",
+        "causeExplanation": "驱动和配置保持不变时，仅修复线束接点即可恢复性能；驱动重装不是本案的因果修复",
+        "treatmentAdvice": "保存驱动版本、设备状态和遥测日志；有明确设备错误时才按驱动故障处理"
+      }
+    },
+    "choices": [
+      {
+        "id": "gpuPowerCable",
+        "label": "显卡 PCIe 辅助供电线接触不良，GPU 触发供电保护",
+        "clue": "对照插头锁止、接触完整度和供电保护遥测；先确认断电状态"
+      },
+      {
+        "id": "psu",
+        "label": "整机电源额定功率不足，负载超出电源能力",
+        "clue": "核对电源额定功率、整机负载和电压稳定性"
+      },
+      {
+        "id": "gpu",
+        "label": "显卡核心或显存故障，压力测试中发生硬件错误",
+        "clue": "查看显卡自检、温度、显存测试和错误日志"
+      },
+      {
+        "id": "driver",
+        "label": "显卡驱动回退到低性能兼容模式",
+        "clue": "检查驱动签名、设备状态、加速路径和版本变更记录"
+      }
+    ],
+    "wrongFeedback": {
+      "psu": "850 W 电源自检通过，当前整机负载低于额定能力且功率余量充足；对照显卡端插头锁止与供电遥测。",
+      "gpu": "核心温度、显存测试和设备自检均正常；供电接点恢复后同一张显卡可稳定通过原负载。",
+      "driver": "驱动签名和设备状态正常，软件配置未变；症状随辅助供电接触完整度恢复而消失。"
+    },
+    "causeChain": {
+      "initial": [
+        "固定同一张 GPU、850 W 电源、驱动和 1080p 团战负载；电源容量高于当前整机需求",
+        "电源输出自检、显卡温度、设备状态与显存压力测试均正常",
+        "显卡 PCIe 辅助供电插头接触完整度只有 35%，线束没有稳定锁止",
+        "高负载电流经过异常接点时 GPU 供电保护介入，可用图形性能下降且帧率未达任务目标"
+      ],
+      "repaired": [
+        "关闭训练机并切断交流电，确认无带电插拔风险后检查线束、端子与插头锁止",
+        "对端子松动或损坏的教学部件更换兼容 PCIe 线束，按接口规格完全插入并锁止",
+        "保留原 850 W 电源、显卡、驱动与图形配置，只改变显卡辅助供电连接状态",
+        "恢复插头接触完整度后执行同一场景负载复测，确认保护解除、帧率达到目标"
+      ]
+    },
+    "repair": {
+      "title": "断电后检查并恢复显卡 PCIe 辅助供电线连接",
+      "detail": "停止高负载并切断交流电。检查显卡供电接口、线束规格、端子和锁止卡扣；对损坏线束使用兼容线束更换，确认插头完全到位后再通电。",
+      "time": "约 5 分钟",
+      "confirmation": "辅助供电线已检查并锁止。保留原 GPU、电源、驱动和游戏负载执行复测。",
+      "pendingStatus": "已断电检查供电线束 · 等待接点和同负载复测",
+      "repairedStatus": "GPU 辅助供电稳定 · 原电源与显卡通过同负载复测",
+      "workflow": "hardware-bench",
+      "domain": "hardware"
+    },
+    "completionMessage": "850 W 电源和 GPU 本体都正常，根因在两者之间的显卡辅助供电接点。按规范断电、检查兼容线束并锁止插头，才能让高负载下的供电保护解除；仅换更大功率电源或重装驱动都不会修好松动的接点。",
+    "hint": "先把“电源能供多少功率”和“功率能否经线束稳定到达显卡”分开检查。比对额定功率/整机负载、GPU 保护记录和断电后的插头锁止状态。"
+  }
+}

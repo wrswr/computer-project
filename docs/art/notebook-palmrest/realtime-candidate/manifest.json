@@ -1,0 +1,64 @@
+{
+  "units": "meters",
+  "up": "+Y",
+  "nodes": [
+    {
+      "name": "palmrest_upper_deck",
+      "triangles": 974
+    },
+    {
+      "name": "palmrest_structural_midframe",
+      "triangles": 1690
+    },
+    {
+      "name": "palmrest_bottom_cover_mating_rim",
+      "triangles": 1512
+    },
+    {
+      "name": "palmrest_base_screw_bosses",
+      "triangles": 5504
+    },
+    {
+      "name": "palmrest_cover_clip_receivers",
+      "triangles": 6480
+    },
+    {
+      "name": "palmrest_keyboard_seating_rails",
+      "triangles": 1728
+    },
+    {
+      "name": "palmrest_keyboard_backing_pan",
+      "triangles": 696
+    },
+    {
+      "name": "palmrest_touchpad_support",
+      "triangles": 1072
+    },
+    {
+      "name": "palmrest_removable_touchpad_bracket",
+      "triangles": 444
+    },
+    {
+      "name": "palmrest_touchpad_bracket_screw_1",
+      "triangles": 440
+    },
+    {
+      "name": "palmrest_touchpad_bracket_screw_2",
+      "triangles": 440
+    },
+    {
+      "name": "palmrest_touchpad_bracket_screw_3",
+      "triangles": 440
+    },
+    {
+      "name": "palmrest_hinge_reinforcement",
+      "triangles": 728
+    },
+    {
+      "name": "palmrest_board_battery_mounts",
+      "triangles": 2084
+    }
+  ],
+  "triangles": 24232,
+  "bytes": 1145556
+}

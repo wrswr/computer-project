@@ -1,0 +1,32 @@
+{
+  "units": "meters",
+  "up": "+Y",
+  "nodes": [
+    {
+      "name": "rtc_adhesive_pad",
+      "triangles": 284
+    },
+    {
+      "name": "rtc_battery",
+      "triangles": 1124
+    },
+    {
+      "name": "rtc_header.002",
+      "triangles": 864
+    },
+    {
+      "name": "rtc_plug.002",
+      "triangles": 864
+    },
+    {
+      "name": "rtc_plug_lock",
+      "triangles": 108
+    },
+    {
+      "name": "rtc_harness.002",
+      "triangles": 104
+    }
+  ],
+  "triangles": 3348,
+  "bytes": 173368
+}

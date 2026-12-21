@@ -1,0 +1,188 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-137",
+  "gameCase": {
+    "id": "PC-137",
+    "name": "扩展坞一接入，外接屏就锁在 60 Hz",
+    "headline": [
+      "笔记本与显示器都正常",
+      "检查 USB-C 扩展坞的视频通道"
+    ],
+    "description": "笔记本 GPU 可稳定渲染约 120 FPS，144 Hz 外接屏和支持当前模式的视频线也都正常；画面经过本局教学模型中的 USB-C 扩展坞后，输出上限只有 60 Hz。更换明确支持当前分辨率/刷新率的扩展坞，再用相同工况复测。刷新率上限是本局教学模型参数，实际产品能力以厂商规格为准。",
+    "symptom": "游戏帧率计数约 120 FPS，但连接扩展坞的 144 Hz 外接屏始终显示 60 Hz；直连显示器后刷新率恢复正常。",
+    "targetFps": 120,
+    "deviceFormFactor": "laptop",
+    "seed": 137021,
+    "rootCause": "displayDock",
+    "componentConditions": {
+      "displayDock": "root",
+      "displayCable": "normal",
+      "display": "normal",
+      "gpu": "normal",
+      "driver": "normal"
+    },
+    "initialMetrics": {
+      "fps": 120.2,
+      "cpuUtilization": 76.9,
+      "cpuTemperature": 63.1,
+      "cpuThrottle": 0,
+      "gpuUtilization": 84.8,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "displayRefreshHz": 60,
+      "displayCableMaxRefreshHz": 144,
+      "displayDockMaxRefreshHz": 60
+    },
+    "repairedMetrics": {
+      "fps": 120.2,
+      "cpuUtilization": 76.9,
+      "cpuTemperature": 63.1,
+      "cpuThrottle": 0,
+      "gpuUtilization": 84.8,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "displayRefreshHz": 144,
+      "displayCableMaxRefreshHz": 144,
+      "displayDockMaxRefreshHz": 144
+    },
+    "partReadings": {
+      "displayDock": {
+        "role": "USB-C 扩展坞把笔记本的视频信号转接至外接屏；本局模型单独记录扩展坞内部显示通道的模式上限。",
+        "initial": "扩展坞输出上限 60 Hz · 视频线能力 144 Hz · 屏幕收到 60 Hz · GPU 渲染 120.2 FPS",
+        "pending": "旧扩展坞已断开 · 等待更换后协商显示模式",
+        "repaired": "扩展坞输出上限 144 Hz · 屏幕收到 144 Hz · GPU 渲染仍为 120.2 FPS",
+        "status": {
+          "pending": "等待同工况复测",
+          "initial": "根因 · 扩展坞限频",
+          "repaired": "显示通道已恢复"
+        },
+        "currentConfiguration": "本局教学用 USB-C 扩展坞模型 · 当前模式输出上限 60 Hz；实际产品能力需核对型号规格",
+        "normalReference": "扩展坞、线缆、显示器和 GPU 输出能力应分别核验；其中任一环节都可能限制屏幕收到的刷新率。",
+        "causeExplanation": "本局模型中扩展坞内部显示通道上限为 60 Hz，线缆和屏幕可达 144 Hz，因此瓶颈位于扩展坞。",
+        "treatmentAdvice": "核对扩展坞在目标分辨率下的厂商显示模式表；改用明确支持目标模式的型号后复测，不把不同型号的能力泛化为统一标准。"
+      },
+      "displayCable": {
+        "role": "USB-C 上行线与显示输出线共同承载数据和视频；本案线缆带宽足够。",
+        "initial": "视频线模式上限 144 Hz · 屏幕输出 60 Hz · GPU 渲染 120.2 FPS",
+        "pending": "保留原线缆，仅替换扩展坞",
+        "repaired": "原视频线仍为 144 Hz · 屏幕输出升至 144 Hz",
+        "status": {
+          "pending": "原件保留",
+          "initial": "正常对照 · 线缆余量充足",
+          "repaired": "正常 · 状态不变"
+        },
+        "currentConfiguration": "支持本局 144 Hz 显示模式的视频线 · 接头与链路正常",
+        "normalReference": "线缆能力不低于目标显示模式时，不能仅凭屏幕输出偏低就判定线缆损坏。",
+        "causeExplanation": "线缆上限高于本案扩展坞上限；更换扩展坞、保留线缆即可恢复输出。",
+        "treatmentAdvice": "固定视频线并对照其模式能力与显示器 OSD；若线缆能力已满足目标模式，应继续检查扩展坞。"
+      },
+      "display": {
+        "role": "外接显示器面板按收到的视频时序刷新画面；本案面板支持 144 Hz。",
+        "initial": "面板健康 100% · 支持 144 Hz · 当前收到 60 Hz 信号",
+        "pending": "面板和 OSD 设置保持不变，作为对照",
+        "repaired": "面板健康 100% · 收到 144 Hz 信号",
+        "status": {
+          "pending": "原件保留",
+          "initial": "正常对照",
+          "repaired": "正常 · 状态不变"
+        },
+        "currentConfiguration": "健康 144 Hz 外接显示器 · 自检和 OSD 正常",
+        "normalReference": "面板能力与当前输入信号刷新率是两个读数；低输入刷新率不等于面板故障。",
+        "causeExplanation": "显示器直连时能达到目标刷新率；经扩展坞时才受限，因此屏幕本体正常。",
+        "treatmentAdvice": "通过 OSD 和直连对照确认面板能力，避免误换正常显示器。"
+      },
+      "gpu": {
+        "role": "GPU 按游戏负载生成画面帧；本案渲染速度正常。",
+        "initial": "GPU 利用率 84.8% · 渲染 120.2 FPS · 显示输出 60 Hz",
+        "pending": "保持 GPU、画质与游戏负载不变",
+        "repaired": "GPU 仍渲染 120.2 FPS · 屏幕输出恢复 144 Hz",
+        "status": {
+          "pending": "保持原状",
+          "initial": "渲染正常",
+          "repaired": "正常 · 性能不变"
+        },
+        "currentConfiguration": "笔记本独立 GPU · 图形负载和输出驱动正常",
+        "normalReference": "渲染 FPS 与屏幕收到的刷新率分别描述画面生成和显示链路，不应混为一项性能读数。",
+        "causeExplanation": "GPU 前后始终能生成约 120 FPS；仅更换扩展坞后屏幕输出刷新率改变。",
+        "treatmentAdvice": "固定分辨率、画质和负载，对照 GPU FPS 与 OSD 刷新率，先定位显示链路限制。"
+      },
+      "driver": {
+        "role": "显卡驱动管理渲染和显示模式；本案驱动可正常提供 144 Hz 模式。",
+        "initial": "驱动状态正常 · 144 Hz 模式可用 · GPU 渲染 120.2 FPS",
+        "pending": "保持驱动与显示设置不变",
+        "repaired": "原驱动不变 · 扩展坞输出 144 Hz",
+        "status": {
+          "pending": "原件保留",
+          "initial": "正常对照",
+          "repaired": "正常 · 状态不变"
+        },
+        "currentConfiguration": "稳定版显卡驱动 · 可选择 144 Hz 输出模式",
+        "normalReference": "驱动无重置且直连输出正常时，应沿扩展坞及其接口能力继续检查。",
+        "causeExplanation": "驱动与显示模式无变化；替换扩展坞后输出恢复。",
+        "treatmentAdvice": "查看驱动日志和可选显示模式，并使用直连对照；没有证据时不要重装驱动。"
+      }
+    },
+    "choices": [
+      {
+        "label": "USB-C 扩展坞显示通道上限不足",
+        "id": "displayDock",
+        "clue": "对比扩展坞型号模式表、直连结果和扩展坞后输出刷新率"
+      },
+      {
+        "label": "视频线带宽不足",
+        "id": "displayCable",
+        "clue": "核对线缆模式能力是否低于目标刷新率"
+      },
+      {
+        "label": "外接显示器面板只能工作在 60 Hz",
+        "id": "display",
+        "clue": "查看 OSD、自检与直连另一视频源的能力"
+      },
+      {
+        "label": "GPU 无法渲染高帧率画面",
+        "id": "gpu",
+        "clue": "分别查看 GPU 渲染 FPS 与屏幕 OSD 刷新率"
+      },
+      {
+        "label": "显卡驱动未提供高刷新率模式",
+        "id": "driver",
+        "clue": "比较驱动可选模式、驱动日志和直连结果"
+      }
+    ],
+    "wrongFeedback": {
+      "displayCable": "本案线缆可支持 144 Hz，直连显示器也能达到目标刷新率；保持原线缆并替换扩展坞即可复测。",
+      "display": "显示器 OSD 与直连结果证明面板支持 144 Hz；经扩展坞时才被限制。",
+      "gpu": "GPU 已渲染约 120.2 FPS；更换扩展坞后 GPU 读数不变、屏幕输出升至 144 Hz。",
+      "driver": "驱动与可选 144 Hz 模式正常；输出变化由扩展坞决定，不需要盲目重装驱动。"
+    },
+    "causeChain": {
+      "initial": [
+        "笔记本 GPU 稳定渲染约 120.2 FPS，外接显示器支持 144 Hz。",
+        "视频线能力为 144 Hz；直连显示器可以输出 144 Hz，经本局扩展坞模型后上限为 60 Hz。",
+        "显示器实际只收到 60 Hz，降低游戏画质无法改变扩展坞的输出模式上限。",
+        "本案刷新率为教学模型数据；真实扩展坞应按具体型号、分辨率和接口组合查询厂商规格。"
+      ],
+      "repaired": [
+        "保持游戏负载、GPU、显示器、驱动和原视频线不变。",
+        "断开旧扩展坞，安装明确支持目标显示模式的替代型号。",
+        "核对扩展坞输出能力、系统模式与显示器 OSD 均为 144 Hz。",
+        "同一负载仍渲染约 120.2 FPS；屏幕输出由 60 Hz 提升到 144 Hz。"
+      ]
+    },
+    "repair": {
+      "title": "更换支持目标显示模式的 USB-C 扩展坞",
+      "detail": "确认笔记本接口、目标分辨率/刷新率和扩展坞厂商模式表相符；保持原视频线、显示器与游戏设置不变，替换扩展坞并重新协商输出模式。",
+      "time": "约 8 分钟",
+      "confirmation": "扩展坞和显示器 OSD 已协商到 144 Hz，GPU 仍以约 120.2 FPS 渲染？",
+      "pendingStatus": "旧扩展坞已断开 · 等待新扩展坞同工况复测",
+      "repairedStatus": "扩展坞输出已恢复到目标模式 · 渲染帧率不变",
+      "workflow": "hardware-bench",
+      "domain": "hardware"
+    },
+    "completionMessage": "显示链路由 GPU、线缆、扩展坞和屏幕共同组成。分开记录 GPU 渲染 FPS 与屏幕实际收到的刷新率，再用直连对照和型号规格定位具体环节。扩展坞的模式能力随型号、分辨率及接口组合而异。",
+    "hint": "先把显示器直连笔记本做对照：直连正常、经扩展坞受限，并且线缆与面板能力足够时，继续检查扩展坞的目标模式规格。",
+    "rootCauseExplanations": {
+      "displayDock": "GPU 渲染约 120.2 FPS、线缆与显示器都能支持 144 Hz；本局扩展坞模型输出上限为 60 Hz。"
+    }
+  }
+}

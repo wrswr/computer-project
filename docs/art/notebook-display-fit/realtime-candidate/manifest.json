@@ -1,0 +1,1794 @@
+{
+  "file": "notebook-display-fit.glb",
+  "units": "meters",
+  "up": "+Y",
+  "bytes": 1565508,
+  "triangles": 32918,
+  "nodes": [
+    {
+      "name": "fit_left_display-hinge_base_leaf",
+      "parent": "fit_left_display-hinge_asset",
+      "translation": [
+        0,
+        0.46000003814697266,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_left_display-hinge_base_screw_left",
+      "parent": "fit_left_display-hinge_asset",
+      "translation": [
+        -1.100000023841858,
+        0.20000006258487701,
+        -1.4300000667572021
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_left_display-hinge_base_screw_right",
+      "parent": "fit_left_display-hinge_asset",
+      "translation": [
+        1.100000023841858,
+        0.20000006258487701,
+        -1.4300000667572021
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_left_display-hinge_shaft",
+      "parent": "fit_left_display-hinge_asset",
+      "translation": [
+        0,
+        0.46000003814697266,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_left_display-hinge_asset",
+      "parent": "fit_left_hinge_base",
+      "translation": [
+        0,
+        0.057653337717056274,
+        0.4563727378845215
+      ],
+      "rotation": [
+        -0.7501111030578613,
+        0,
+        0,
+        0.6613118648529053
+      ],
+      "mesh": false
+    },
+    {
+      "name": "fit_left_hinge_base",
+      "parent": "mobile_display_fit_asset",
+      "translation": [
+        -0.1080000028014183,
+        0.0027000000700354576,
+        0.11900000274181366
+      ],
+      "mesh": false
+    },
+    {
+      "name": "fit_left_display-hinge_display_screw_1",
+      "parent": "fit_left_display-hinge_display_leaf",
+      "translation": [
+        0,
+        0.09999987483024597,
+        -1.1500002145767212
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_left_display-hinge_display_screw_2",
+      "parent": "fit_left_display-hinge_display_leaf",
+      "translation": [
+        0,
+        0.09999968856573105,
+        -2.2699999809265137
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_left_display-hinge_display_leaf",
+      "parent": "fit_lid_pivot",
+      "translation": [
+        -0.1080000028014183,
+        0,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_aux_base_route_anchor",
+      "parent": "fit_lid_center",
+      "translation": [
+        0.1080000028014183,
+        0.0010000000474974513,
+        0.1289999932050705
+      ],
+      "mesh": false
+    },
+    {
+      "name": "Coax service lead.003",
+      "parent": "fit_aux_exit_tail",
+      "translation": [
+        0.1080000028014183,
+        -0.0016499999910593033,
+        0.11264999955892563
+      ],
+      "rotation": [
+        0.8290925025939941,
+        0,
+        0,
+        0.5591114163398743
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Coax service lead.004",
+      "parent": "fit_aux_exit_tail",
+      "translation": [
+        0.1080000028014183,
+        -0.0026000000070780516,
+        0.11949999630451202
+      ],
+      "rotation": [
+        0.70710688829422,
+        0,
+        0,
+        0.7071066498756409
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Coax service lead.005",
+      "parent": "fit_aux_exit_tail",
+      "translation": [
+        0.1080000028014183,
+        -0.0007999999797903001,
+        0.1264999955892563
+      ],
+      "rotation": [
+        0.4559030532836914,
+        0,
+        0,
+        0.8900294303894043
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_aux_exit_tail",
+      "parent": "fit_lid_center",
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "mesh": false
+    },
+    {
+      "name": "fit_camera_board_anchor",
+      "parent": "fit_lid_center",
+      "translation": [
+        0,
+        0.0031500000040978193,
+        -0.09749999642372131
+      ],
+      "mesh": false
+    },
+    {
+      "name": "Camera carrier standoff",
+      "parent": "fit_camera_mounts",
+      "translation": [
+        -0.027400000020861626,
+        0.00019999999494757503,
+        -0.10320000350475311
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Camera carrier standoff.001",
+      "parent": "fit_camera_mounts",
+      "translation": [
+        0.027400000020861626,
+        0.00019999999494757503,
+        -0.10320000350475311
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_camera_mounts",
+      "parent": "fit_lid_center",
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "mesh": false
+    },
+    {
+      "name": "Camera light seal",
+      "parent": "fit_camera_optical_gasket",
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Microphone acoustic seal",
+      "parent": "fit_camera_optical_gasket",
+      "translation": [
+        -0.017000000923871994,
+        -0.0005899998359382153,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Microphone acoustic seal.001",
+      "parent": "fit_camera_optical_gasket",
+      "translation": [
+        0.017000000923871994,
+        -0.0005899998359382153,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_camera_optical_gasket",
+      "parent": "fit_lid_center",
+      "translation": [
+        0,
+        0.0066999997943639755,
+        -0.09749999642372131
+      ],
+      "mesh": false
+    },
+    {
+      "name": "fit_display_panel_anchor",
+      "parent": "fit_lid_center",
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "mesh": false
+    },
+    {
+      "name": "fit_edp_base_route_anchor",
+      "parent": "fit_lid_center",
+      "translation": [
+        0.03799999877810478,
+        0.0020000000949949026,
+        0.13199999928474426
+      ],
+      "mesh": false
+    },
+    {
+      "name": "Screen flex extension",
+      "parent": "fit_edp_exit_tail",
+      "translation": [
+        0.03999999910593033,
+        0.005200000014156103,
+        0.12199999392032623
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Screen flex extension.001",
+      "parent": "fit_edp_exit_tail",
+      "translation": [
+        0.038999997079372406,
+        0.003599999938160181,
+        0.12825000286102295
+      ],
+      "rotation": [
+        0.1985793113708496,
+        -0.12730029225349426,
+        0.026022566482424736,
+        0.9714338779449463
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_edp_exit_tail",
+      "parent": "fit_lid_center",
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "mesh": false
+    },
+    {
+      "name": "fit_edp_panel_connector_anchor",
+      "parent": "fit_lid_center",
+      "translation": [
+        0.03999999910593033,
+        0.0035000001080334187,
+        0.0949999988079071
+      ],
+      "mesh": false
+    },
+    {
+      "name": "Adapter web",
+      "parent": "fit_left_hinge_adapter",
+      "translation": [
+        -0.0037499964237213135,
+        0.0007800000021234155,
+        0.10574999451637268
+      ],
+      "rotation": [
+        0.6110657453536987,
+        0.3558071553707123,
+        -0.3558071255683899,
+        0.6110656261444092
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Adapter web.001",
+      "parent": "fit_left_hinge_adapter",
+      "translation": [
+        0.0037499964237213135,
+        0.0007800000021234155,
+        0.10574999451637268
+      ],
+      "rotation": [
+        0.6110657453536987,
+        -0.3558071553707123,
+        0.3558071255683899,
+        0.6110656261444092
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Adapter web.002",
+      "parent": "fit_left_hinge_adapter",
+      "translation": [
+        0,
+        0.0007800000021234155,
+        0.1018500030040741
+      ],
+      "rotation": [
+        0,
+        -0.7071068286895752,
+        0.7071068286895752,
+        5.338509012631221e-08
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Leaf seating shoulder",
+      "parent": "fit_left_hinge_adapter",
+      "translation": [
+        0,
+        0.0016499999910593033,
+        0.10750000178813934
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Leaf seating shoulder.001",
+      "parent": "fit_left_hinge_adapter",
+      "translation": [
+        0,
+        0.0016499999910593033,
+        0.09629999846220016
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Open adapter plate eye",
+      "parent": "fit_left_hinge_adapter",
+      "translation": [
+        -0.007799997925758362,
+        0.0007800000021234155,
+        0.1046999990940094
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Open adapter plate eye.001",
+      "parent": "fit_left_hinge_adapter",
+      "translation": [
+        0.007799997925758362,
+        0.0007800000021234155,
+        0.1046999990940094
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Open adapter plate eye.002",
+      "parent": "fit_left_hinge_adapter",
+      "translation": [
+        0,
+        0.0007800000021234155,
+        0.10750000178813934
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Open adapter plate eye.003",
+      "parent": "fit_left_hinge_adapter",
+      "translation": [
+        0,
+        0.0007800000021234155,
+        0.09629999846220016
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_left_hinge_adapter",
+      "parent": "fit_lid_center",
+      "translation": [
+        -0.1080000028014183,
+        0,
+        0
+      ],
+      "mesh": false
+    },
+    {
+      "name": "fit_main_base_route_anchor",
+      "parent": "fit_lid_center",
+      "translation": [
+        -0.1080000028014183,
+        0.0010000000474974513,
+        0.1289999932050705
+      ],
+      "mesh": false
+    },
+    {
+      "name": "Coax service lead",
+      "parent": "fit_main_exit_tail",
+      "translation": [
+        -0.1080000028014183,
+        -0.0016499999910593033,
+        0.11264999955892563
+      ],
+      "rotation": [
+        0.8290925025939941,
+        0,
+        0,
+        0.5591114163398743
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Coax service lead.001",
+      "parent": "fit_main_exit_tail",
+      "translation": [
+        -0.1080000028014183,
+        -0.0026000000070780516,
+        0.11949999630451202
+      ],
+      "rotation": [
+        0.70710688829422,
+        0,
+        0,
+        0.7071066498756409
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Coax service lead.002",
+      "parent": "fit_main_exit_tail",
+      "translation": [
+        -0.1080000028014183,
+        -0.0007999999797903001,
+        0.1264999955892563
+      ],
+      "rotation": [
+        0.4559030532836914,
+        0,
+        0,
+        0.8900294303894043
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_main_exit_tail",
+      "parent": "fit_lid_center",
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "mesh": false
+    },
+    {
+      "name": "fit_lcd_color_filter",
+      "parent": "fit_notebook_lcd_panel_asset",
+      "translation": [
+        0,
+        0.503000020980835,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_lcd_diffuser",
+      "parent": "fit_notebook_lcd_panel_asset",
+      "translation": [
+        0,
+        0.2929999828338623,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_lcd_edp_cable",
+      "parent": "fit_lcd_edp_plug",
+      "translation": [
+        0,
+        0.09999999403953552,
+        0.2800006866455078
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_lcd_edp_plug",
+      "parent": "fit_lcd_edp_header",
+      "translation": [
+        0,
+        0.06999999284744263,
+        0.4499998092651367
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_lcd_edp_header",
+      "parent": "fit_lcd_driver_board",
+      "translation": [
+        4,
+        0.06999999284744263,
+        0.3000001907348633
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_lcd_driver_board",
+      "parent": "fit_notebook_lcd_panel_asset",
+      "translation": [
+        0,
+        0.2800000011920929,
+        9.19999885559082
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_lcd_edge_led_rail",
+      "parent": "fit_notebook_lcd_panel_asset",
+      "translation": [
+        0,
+        0.11999999731779099,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_lcd_front_edge_frame",
+      "parent": "fit_notebook_lcd_panel_asset",
+      "translation": [
+        0,
+        0.5859999656677246,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_lcd_front_polarizer",
+      "parent": "fit_notebook_lcd_panel_asset",
+      "translation": [
+        0,
+        0.5519999861717224,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_lcd_light_guide",
+      "parent": "fit_notebook_lcd_panel_asset",
+      "translation": [
+        0,
+        0.20000000298023224,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_lcd_liquid_crystal",
+      "parent": "fit_notebook_lcd_panel_asset",
+      "translation": [
+        0,
+        0.45500001311302185,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_lcd_panel_cof_flex",
+      "parent": "fit_notebook_lcd_panel_asset",
+      "translation": [
+        0,
+        0.3499999940395355,
+        8.649999618530273
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_lcd_prism_film",
+      "parent": "fit_notebook_lcd_panel_asset",
+      "translation": [
+        0,
+        0.3269999623298645,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_lcd_rear_polarizer",
+      "parent": "fit_notebook_lcd_panel_asset",
+      "translation": [
+        0,
+        0.36000001430511475,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_lcd_rear_tray",
+      "parent": "fit_notebook_lcd_panel_asset",
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_lcd_reflector",
+      "parent": "fit_notebook_lcd_panel_asset",
+      "translation": [
+        0,
+        0.10000000149011612,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_lcd_tft_glass",
+      "parent": "fit_notebook_lcd_panel_asset",
+      "translation": [
+        0,
+        0.40599995851516724,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_notebook_lcd_panel_asset",
+      "parent": "fit_lid_center",
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "mesh": false
+    },
+    {
+      "name": "fit_webcam_cable_lock",
+      "parent": "fit_webcam_cable_header",
+      "translation": [
+        0,
+        0.1640000194311142,
+        -0.125
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_webcam_cable_header",
+      "parent": "fit_webcam_camera_board",
+      "translation": [
+        2.380000114440918,
+        0.050999999046325684,
+        0.07500000298023224
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_webcam_lens_module",
+      "parent": "fit_webcam_camera_board",
+      "translation": [
+        0,
+        0.04800000041723251,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_webcam_microphone_left",
+      "parent": "fit_webcam_camera_board",
+      "translation": [
+        -1.7000000476837158,
+        0.04800000041723251,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_webcam_microphone_right",
+      "parent": "fit_webcam_camera_board",
+      "translation": [
+        1.7000000476837158,
+        0.04800000041723251,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_webcam_camera_board",
+      "parent": "fit_notebook_webcam_asset",
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_webcam_flex_cable",
+      "parent": "fit_notebook_webcam_asset",
+      "translation": [
+        2.380000114440918,
+        0.14000000059604645,
+        0.27000001072883606
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_webcam_mount_screw_1",
+      "parent": "fit_notebook_webcam_asset",
+      "translation": [
+        -2.740000009536743,
+        0.07500000298023224,
+        -0.5699999332427979
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_webcam_mount_screw_2",
+      "parent": "fit_notebook_webcam_asset",
+      "translation": [
+        2.740000009536743,
+        0.07500000298023224,
+        -0.5699999332427979
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_notebook_webcam_asset",
+      "parent": "fit_lid_center",
+      "translation": [
+        0,
+        0.0031500000040978193,
+        -0.09749999642372131
+      ],
+      "mesh": false
+    },
+    {
+      "name": "Adapter web.003",
+      "parent": "fit_right_hinge_adapter",
+      "translation": [
+        -0.0037499964237213135,
+        0.0007800000021234155,
+        0.10574999451637268
+      ],
+      "rotation": [
+        0.6110657453536987,
+        0.3558071553707123,
+        -0.3558071255683899,
+        0.6110656261444092
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Adapter web.004",
+      "parent": "fit_right_hinge_adapter",
+      "translation": [
+        0.0037499964237213135,
+        0.0007800000021234155,
+        0.10574999451637268
+      ],
+      "rotation": [
+        0.6110657453536987,
+        -0.3558071553707123,
+        0.3558071255683899,
+        0.6110656261444092
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Adapter web.005",
+      "parent": "fit_right_hinge_adapter",
+      "translation": [
+        0,
+        0.0007800000021234155,
+        0.1018500030040741
+      ],
+      "rotation": [
+        0,
+        -0.7071068286895752,
+        0.7071068286895752,
+        5.338509012631221e-08
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Leaf seating shoulder.002",
+      "parent": "fit_right_hinge_adapter",
+      "translation": [
+        0,
+        0.0016499999910593033,
+        0.10750000178813934
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Leaf seating shoulder.003",
+      "parent": "fit_right_hinge_adapter",
+      "translation": [
+        0,
+        0.0016499999910593033,
+        0.09629999846220016
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Open adapter plate eye.004",
+      "parent": "fit_right_hinge_adapter",
+      "translation": [
+        -0.007799997925758362,
+        0.0007800000021234155,
+        0.1046999990940094
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Open adapter plate eye.005",
+      "parent": "fit_right_hinge_adapter",
+      "translation": [
+        0.007799997925758362,
+        0.0007800000021234155,
+        0.1046999990940094
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Open adapter plate eye.006",
+      "parent": "fit_right_hinge_adapter",
+      "translation": [
+        0,
+        0.0007800000021234155,
+        0.10750000178813934
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Open adapter plate eye.007",
+      "parent": "fit_right_hinge_adapter",
+      "translation": [
+        0,
+        0.0007800000021234155,
+        0.09629999846220016
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_right_hinge_adapter",
+      "parent": "fit_lid_center",
+      "translation": [
+        0.1080000028014183,
+        0,
+        0
+      ],
+      "mesh": false
+    },
+    {
+      "name": "Matte front bezel.001",
+      "parent": "front_bezel.001",
+      "translation": [
+        0,
+        0,
+        0.2750000059604645
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Molded bezel snap tab.012",
+      "parent": "front_bezel.001",
+      "translation": [
+        -12,
+        -0.1600000262260437,
+        10.890000343322754
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Molded bezel snap tab.013",
+      "parent": "front_bezel.001",
+      "translation": [
+        -12,
+        -0.1600000262260437,
+        -10.380000114440918
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Molded bezel snap tab.014",
+      "parent": "front_bezel.001",
+      "translation": [
+        -7,
+        -0.1600000262260437,
+        10.890000343322754
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Molded bezel snap tab.015",
+      "parent": "front_bezel.001",
+      "translation": [
+        -7,
+        -0.1600000262260437,
+        -10.380000114440918
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Molded bezel snap tab.016",
+      "parent": "front_bezel.001",
+      "translation": [
+        -3,
+        -0.1600000262260437,
+        10.890000343322754
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Molded bezel snap tab.017",
+      "parent": "front_bezel.001",
+      "translation": [
+        -3,
+        -0.1600000262260437,
+        -10.380000114440918
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Molded bezel snap tab.018",
+      "parent": "front_bezel.001",
+      "translation": [
+        3,
+        -0.1600000262260437,
+        10.890000343322754
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Molded bezel snap tab.019",
+      "parent": "front_bezel.001",
+      "translation": [
+        3,
+        -0.1600000262260437,
+        -10.380000114440918
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Molded bezel snap tab.020",
+      "parent": "front_bezel.001",
+      "translation": [
+        7,
+        -0.1600000262260437,
+        10.890000343322754
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Molded bezel snap tab.021",
+      "parent": "front_bezel.001",
+      "translation": [
+        7,
+        -0.1600000262260437,
+        -10.380000114440918
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Molded bezel snap tab.022",
+      "parent": "front_bezel.001",
+      "translation": [
+        12,
+        -0.1600000262260437,
+        10.890000343322754
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Molded bezel snap tab.023",
+      "parent": "front_bezel.001",
+      "translation": [
+        12,
+        -0.1600000262260437,
+        -10.380000114440918
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Side latch.008",
+      "parent": "front_bezel.001",
+      "translation": [
+        -15.939998626708984,
+        -0.1600000262260437,
+        6
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Side latch.009",
+      "parent": "front_bezel.001",
+      "translation": [
+        -15.939998626708984,
+        -0.1600000262260437,
+        2
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Side latch.010",
+      "parent": "front_bezel.001",
+      "translation": [
+        -15.939998626708984,
+        -0.1600000262260437,
+        -2
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Side latch.011",
+      "parent": "front_bezel.001",
+      "translation": [
+        -15.939998626708984,
+        -0.1600000262260437,
+        -6
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Side latch.012",
+      "parent": "front_bezel.001",
+      "translation": [
+        15.939998626708984,
+        -0.1600000262260437,
+        6
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Side latch.013",
+      "parent": "front_bezel.001",
+      "translation": [
+        15.939998626708984,
+        -0.1600000262260437,
+        2
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Side latch.014",
+      "parent": "front_bezel.001",
+      "translation": [
+        15.939998626708984,
+        -0.1600000262260437,
+        -2
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Side latch.015",
+      "parent": "front_bezel.001",
+      "translation": [
+        15.939998626708984,
+        -0.1600000262260437,
+        -6
+      ],
+      "mesh": true
+    },
+    {
+      "name": "front_bezel.001",
+      "parent": "display_shell.001",
+      "translation": [
+        0,
+        0.7899999618530273,
+        0
+      ],
+      "mesh": false
+    },
+    {
+      "name": "Anodized closed back.001",
+      "parent": "rear_cover.001",
+      "translation": [
+        0,
+        -0.24500000476837158,
+        0.2750000059604645
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Antenna foil.006",
+      "parent": "antenna_left.001",
+      "translation": [
+        -0.4399995803833008,
+        0.056999996304512024,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Antenna foil.007",
+      "parent": "antenna_left.001",
+      "translation": [
+        0,
+        0.056999996304512024,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Antenna foil.008",
+      "parent": "antenna_left.001",
+      "translation": [
+        0.4400005340576172,
+        0.056999996304512024,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Bonded antenna substrate.002",
+      "parent": "antenna_left.001",
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Simplified coax route",
+      "parent": "antenna_left.001",
+      "translation": [
+        -3.1349992752075195,
+        0.020000003278255463,
+        0.17499923706054688
+      ],
+      "rotation": [
+        0,
+        -0.9931783080101013,
+        0,
+        0.11660566926002502
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Simplified coax route.001",
+      "parent": "antenna_left.001",
+      "translation": [
+        -3.8699989318847656,
+        0.020000003278255463,
+        2.1749982833862305
+      ],
+      "rotation": [
+        0,
+        -0.7071068286895752,
+        0,
+        0.7071068286895752
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Simplified coax route.002",
+      "parent": "antenna_left.001",
+      "translation": [
+        -3.8699989318847656,
+        0.020000003278255463,
+        9.499999046325684
+      ],
+      "rotation": [
+        0,
+        -0.7071068286895752,
+        0,
+        0.7071068286895752
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Simplified coax route.003",
+      "parent": "antenna_left.001",
+      "translation": [
+        -3.8699989318847656,
+        0.020000003278255463,
+        17.589998245239258
+      ],
+      "rotation": [
+        0,
+        -0.7071068286895752,
+        0,
+        0.7071068286895752
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Simplified coax route.004",
+      "parent": "antenna_left.001",
+      "translation": [
+        -1.3350000381469727,
+        0.020000003278255463,
+        20.69499969482422
+      ],
+      "rotation": [
+        0,
+        -0.10004643350839615,
+        0,
+        0.9949827790260315
+      ],
+      "mesh": true
+    },
+    {
+      "name": "antenna_left.001",
+      "parent": "rear_cover.001",
+      "translation": [
+        -12,
+        -0.09000000357627869,
+        -10.180000305175781
+      ],
+      "mesh": false
+    },
+    {
+      "name": "Antenna foil.009",
+      "parent": "antenna_right.001",
+      "translation": [
+        -0.4400005340576172,
+        0.056999996304512024,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Antenna foil.010",
+      "parent": "antenna_right.001",
+      "translation": [
+        0,
+        0.056999996304512024,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Antenna foil.011",
+      "parent": "antenna_right.001",
+      "translation": [
+        0.4399995803833008,
+        0.056999996304512024,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Bonded antenna substrate.003",
+      "parent": "antenna_right.001",
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Simplified coax route.005",
+      "parent": "antenna_right.001",
+      "translation": [
+        3.1349992752075195,
+        0.020000003278255463,
+        0.17499923706054688
+      ],
+      "rotation": [
+        0,
+        -0.11660570651292801,
+        0,
+        0.9931783080101013
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Simplified coax route.006",
+      "parent": "antenna_right.001",
+      "translation": [
+        3.8699989318847656,
+        0.020000003278255463,
+        2.1749982833862305
+      ],
+      "rotation": [
+        0,
+        -0.7071068286895752,
+        0,
+        0.7071068286895752
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Simplified coax route.007",
+      "parent": "antenna_right.001",
+      "translation": [
+        3.8699989318847656,
+        0.020000003278255463,
+        9.499999046325684
+      ],
+      "rotation": [
+        0,
+        -0.7071068286895752,
+        0,
+        0.7071068286895752
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Simplified coax route.008",
+      "parent": "antenna_right.001",
+      "translation": [
+        3.8699989318847656,
+        0.020000003278255463,
+        17.589998245239258
+      ],
+      "rotation": [
+        0,
+        -0.7071068286895752,
+        0,
+        0.7071068286895752
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Simplified coax route.009",
+      "parent": "antenna_right.001",
+      "translation": [
+        1.3350000381469727,
+        0.020000003278255463,
+        20.69499969482422
+      ],
+      "rotation": [
+        0,
+        -0.9949827790260315,
+        0,
+        0.10004643350839615
+      ],
+      "mesh": true
+    },
+    {
+      "name": "antenna_right.001",
+      "parent": "rear_cover.001",
+      "translation": [
+        12,
+        -0.09000000357627869,
+        -10.180000305175781
+      ],
+      "mesh": false
+    },
+    {
+      "name": "Cable insulation pad.001",
+      "parent": "edp_cable_guides.001",
+      "translation": [
+        4,
+        -0.11299999803304672,
+        10.539999961853027
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Strain relief side stop.002",
+      "parent": "edp_cable_guides.001",
+      "translation": [
+        3.0199999809265137,
+        0.019999999552965164,
+        10.489999771118164
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Strain relief side stop.003",
+      "parent": "edp_cable_guides.001",
+      "translation": [
+        4.979999542236328,
+        0.019999999552965164,
+        10.489999771118164
+      ],
+      "mesh": true
+    },
+    {
+      "name": "edp_cable_guides.001",
+      "parent": "rear_cover.001",
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "mesh": false
+    },
+    {
+      "name": "Hinge load spreader under rear cover.002",
+      "parent": "hinge_left.001",
+      "translation": [
+        0,
+        -0.07999999821186066,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Raised threaded insert.004",
+      "parent": "hinge_left.001",
+      "translation": [
+        -0.7800006866455078,
+        0.11999999731779099,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Raised threaded insert.005",
+      "parent": "hinge_left.001",
+      "translation": [
+        0.779998779296875,
+        0.11999999731779099,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "hinge_left.001",
+      "parent": "rear_cover.001",
+      "translation": [
+        -10.800000190734863,
+        0,
+        10.470000267028809
+      ],
+      "mesh": false
+    },
+    {
+      "name": "Hinge load spreader under rear cover.003",
+      "parent": "hinge_right.001",
+      "translation": [
+        0,
+        -0.07999999821186066,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Raised threaded insert.006",
+      "parent": "hinge_right.001",
+      "translation": [
+        -0.779998779296875,
+        0.11999999731779099,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Raised threaded insert.007",
+      "parent": "hinge_right.001",
+      "translation": [
+        0.7800006866455078,
+        0.11999999731779099,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "hinge_right.001",
+      "parent": "rear_cover.001",
+      "translation": [
+        10.800000190734863,
+        0,
+        10.470000267028809
+      ],
+      "mesh": false
+    },
+    {
+      "name": "Removable adhesive seat.002",
+      "parent": "panel_supports.001",
+      "translation": [
+        -9,
+        -0.10599999129772186,
+        -8.90999984741211
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Removable adhesive seat.003",
+      "parent": "panel_supports.001",
+      "translation": [
+        9,
+        -0.10599999129772186,
+        -8.90999984741211
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Support pad against panel rear tray.008",
+      "parent": "panel_supports.001",
+      "translation": [
+        -15.469999313354492,
+        -0.10299999266862869,
+        7.599999904632568
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Support pad against panel rear tray.009",
+      "parent": "panel_supports.001",
+      "translation": [
+        -15.469999313354492,
+        -0.10299999266862869,
+        3.0999996662139893
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Support pad against panel rear tray.010",
+      "parent": "panel_supports.001",
+      "translation": [
+        -15.469999313354492,
+        -0.10299999266862869,
+        -3.0999996662139893
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Support pad against panel rear tray.011",
+      "parent": "panel_supports.001",
+      "translation": [
+        -15.469999313354492,
+        -0.10299999266862869,
+        -7.599999904632568
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Support pad against panel rear tray.012",
+      "parent": "panel_supports.001",
+      "translation": [
+        15.469999313354492,
+        -0.10299999266862869,
+        7.599999904632568
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Support pad against panel rear tray.013",
+      "parent": "panel_supports.001",
+      "translation": [
+        15.469999313354492,
+        -0.10299999266862869,
+        3.0999996662139893
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Support pad against panel rear tray.014",
+      "parent": "panel_supports.001",
+      "translation": [
+        15.469999313354492,
+        -0.10299999266862869,
+        -3.0999996662139893
+      ],
+      "mesh": true
+    },
+    {
+      "name": "Support pad against panel rear tray.015",
+      "parent": "panel_supports.001",
+      "translation": [
+        15.469999313354492,
+        -0.10299999266862869,
+        -7.599999904632568
+      ],
+      "mesh": true
+    },
+    {
+      "name": "panel_supports.001",
+      "parent": "rear_cover.001",
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "mesh": false
+    },
+    {
+      "name": "Rounded raised perimeter.001",
+      "parent": "rear_cover.001",
+      "translation": [
+        0,
+        0.11999999731779099,
+        0.2750000059604645
+      ],
+      "mesh": true
+    },
+    {
+      "name": "rear_cover.001",
+      "parent": "display_shell.001",
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "mesh": false
+    },
+    {
+      "name": "display_shell.001",
+      "parent": "fit_shell_centimeter_basis",
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "mesh": false
+    },
+    {
+      "name": "fit_shell_centimeter_basis",
+      "parent": "fit_lid_center",
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.009999999776482582,
+        0.009999999776482582,
+        0.009999999776482582
+      ],
+      "mesh": false
+    },
+    {
+      "name": "fit_lid_center",
+      "parent": "fit_lid_pivot",
+      "translation": [
+        0,
+        -0.0027000000700354576,
+        -0.11900000274181366
+      ],
+      "mesh": false
+    },
+    {
+      "name": "fit_right_display-hinge_display_screw_1",
+      "parent": "fit_right_display-hinge_display_leaf",
+      "translation": [
+        0,
+        0.09999987483024597,
+        -1.1500002145767212
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_right_display-hinge_display_screw_2",
+      "parent": "fit_right_display-hinge_display_leaf",
+      "translation": [
+        0,
+        0.09999968856573105,
+        -2.2699999809265137
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_right_display-hinge_display_leaf",
+      "parent": "fit_lid_pivot",
+      "translation": [
+        0.1080000028014183,
+        0,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_lid_pivot",
+      "parent": "mobile_display_fit_asset",
+      "translation": [
+        0,
+        0.0027000000700354576,
+        0.11900000274181366
+      ],
+      "mesh": false
+    },
+    {
+      "name": "fit_right_display-hinge_base_leaf",
+      "parent": "fit_right_display-hinge_asset",
+      "translation": [
+        0,
+        0.46000003814697266,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_right_display-hinge_base_screw_left",
+      "parent": "fit_right_display-hinge_asset",
+      "translation": [
+        -1.100000023841858,
+        0.20000006258487701,
+        -1.4300000667572021
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_right_display-hinge_base_screw_right",
+      "parent": "fit_right_display-hinge_asset",
+      "translation": [
+        1.100000023841858,
+        0.20000006258487701,
+        -1.4300000667572021
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_right_display-hinge_shaft",
+      "parent": "fit_right_display-hinge_asset",
+      "translation": [
+        0,
+        0.46000003814697266,
+        0
+      ],
+      "mesh": true
+    },
+    {
+      "name": "fit_right_display-hinge_asset",
+      "parent": "fit_right_hinge_base",
+      "translation": [
+        0,
+        0.057653337717056274,
+        0.4563727378845215
+      ],
+      "rotation": [
+        -0.7501111030578613,
+        0,
+        0,
+        0.6613118648529053
+      ],
+      "mesh": false
+    },
+    {
+      "name": "fit_right_hinge_base",
+      "parent": "mobile_display_fit_asset",
+      "translation": [
+        0.1080000028014183,
+        0.0027000000700354576,
+        0.11900000274181366
+      ],
+      "mesh": false
+    },
+    {
+      "name": "mobile_display_fit_asset",
+      "parent": null,
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "mesh": false
+    }
+  ]
+}

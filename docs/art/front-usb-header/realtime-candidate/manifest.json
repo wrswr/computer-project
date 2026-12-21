@@ -1,0 +1,24 @@
+{
+  "units": "meters",
+  "up": "+Y",
+  "nodes": [
+    {
+      "name": "usb3_header",
+      "triangles": 660
+    },
+    {
+      "name": "usb3_pins",
+      "triangles": 228
+    },
+    {
+      "name": "usb3_plug",
+      "triangles": 1716
+    },
+    {
+      "name": "usb3_cable",
+      "triangles": 752
+    }
+  ],
+  "triangles": 3356,
+  "bytes": 195036
+}

@@ -1,0 +1,172 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-109",
+  "gameCase": {
+    "id": "PC-109",
+    "name": "系统盘空间充足，为什么游戏存档写不进去？",
+    "headline": [
+      "应用写入失败",
+      "磁盘却有空余"
+    ],
+    "description": "系统盘仍在线，健康度正常且剩余空间充足；但更新、存档和缓存都无法写入。根据恢复日志判断故障发生在文件系统层还是硬盘本身。",
+    "symptom": "游戏能启动，但存档和更新持续报写入失败；重启后仍然如此",
+    "targetFps": 90,
+    "deviceFormFactor": "desktop",
+    "seed": 109059,
+    "rootCause": "operatingSystem",
+    "componentConditions": {
+      "operatingSystem": "root",
+      "storage": "complication",
+      "firmware": "normal"
+    },
+    "initialMetrics": {
+      "fps": 89.4,
+      "cpuUtilization": 76.9,
+      "cpuTemperature": 63.1,
+      "cpuThrottle": 0,
+      "gpuUtilization": 84.8,
+      "storageActivity": 100
+    },
+    "repairedMetrics": {
+      "fps": 120.3,
+      "cpuUtilization": 76.9,
+      "cpuTemperature": 63.1,
+      "cpuThrottle": 0,
+      "gpuUtilization": 84.8,
+      "storageActivity": 34.6
+    },
+    "partReadings": {
+      "operatingSystem": {
+        "role": "管理卷挂载、文件系统元数据与应用写入",
+        "initial": "系统卷只读挂载 · 剩余 120 GB · 写入失败",
+        "pending": "文件系统修复完成，等待重新挂载与写入复测",
+        "repaired": "系统卷读写挂载正常 · 同一存档写入成功",
+        "status": {
+          "initial": "文件系统只读",
+          "pending": "等待复测",
+          "repaired": "读写恢复"
+        },
+        "currentConfiguration": "NVMe 系统卷 · NTFS 教学模型 · 元数据日志异常",
+        "normalReference": "磁盘健康且空间充足时，系统卷应以读写模式挂载并接受应用写入",
+        "causeExplanation": "异常关机造成元数据日志不一致，系统进入只读保护；这是文件系统状态，不是盘片/闪存介质损坏",
+        "treatmentAdvice": "先备份虚拟用户数据，在恢复环境检查并修复文件系统元数据，再以原工况复测"
+      },
+      "storage": {
+        "role": "保存系统、文件系统元数据和游戏存档",
+        "initial": "NVMe 在线 · 健康度 98% · 剩余空间 120 GB · 队列饱和",
+        "pending": "硬盘保持原状，作为文件系统修复前后的对照",
+        "repaired": "同一块 NVMe 在线 · 写入队列恢复正常",
+        "status": {
+          "initial": "设备在线但写入受阻",
+          "pending": "保持原盘",
+          "repaired": "设备正常"
+        },
+        "currentConfiguration": "1 TB NVMe · SMART 教学读数正常 · 空余空间充足",
+        "normalReference": "设备在线、健康度正常且可用空间充足时，应先查文件系统挂载状态与系统日志",
+        "causeExplanation": "存储活动升高是只读文件系统触发写入重试的结果；容量和介质健康度均正常",
+        "treatmentAdvice": "保留硬盘，不要把软件元数据损坏误处理成换盘或清理空间"
+      },
+      "firmware": {
+        "role": "枚举 NVMe 并把启动控制权交给操作系统",
+        "initial": "UEFI 已识别系统盘 · 启动正常 · 存储自检通过",
+        "pending": "固件与启动顺序保持不变",
+        "repaired": "原启动链不变 · 操作系统与文件系统复测通过",
+        "status": {
+          "initial": "固件正常",
+          "pending": "对照项正常",
+          "repaired": "固件正常"
+        },
+        "currentConfiguration": "UEFI 启动正常 · NVMe 位于首选启动项",
+        "normalReference": "设备能启动且系统盘持续在线时，写入失败应继续沿 OS 和文件系统日志排查",
+        "causeExplanation": "固件已完成系统盘枚举与启动移交；只读状态由操作系统文件系统保护机制报告",
+        "treatmentAdvice": "不需要重置 BIOS 或更换系统盘；在虚拟恢复环境检查卷状态"
+      }
+    },
+    "choices": [
+      {
+        "id": "operatingSystem",
+        "label": "文件系统元数据异常后只读挂载",
+        "clue": "比较卷挂载状态、异常关机记录与系统恢复日志"
+      },
+      {
+        "id": "storage",
+        "label": "NVMe 闪存介质损坏",
+        "clue": "核对设备是否在线、健康度与介质错误计数"
+      },
+      {
+        "id": "firmware",
+        "label": "BIOS/UEFI 无法识别启动盘",
+        "clue": "确认 POST 与启动状态是否能进入操作系统"
+      }
+    ],
+    "wrongFeedback": {
+      "storage": "NVMe 在线、健康读数正常且仍有 120 GB 空余；系统日志指出卷以只读模式挂载，故障在文件系统层。",
+      "firmware": "系统已正常进入游戏，UEFI 也持续识别启动盘；请查看操作系统卷挂载与恢复日志。"
+    },
+    "causeChain": {
+      "initial": [
+        "异常关机后文件系统日志/元数据不一致",
+        "系统将卷切换为只读保护，拒绝存档和更新写入",
+        "应用重复重试造成存储队列升高",
+        "同一游戏负载帧率下降且写入失败持续存在"
+      ],
+      "repaired": [
+        "在虚拟恢复环境确认系统盘健康与剩余空间",
+        "备份教学存档并修复文件系统元数据",
+        "系统卷以读写模式重新挂载",
+        "同一游戏负载写入与帧率复测通过"
+      ]
+    },
+    "maintenanceConsole": {
+      "station": "虚拟恢复环境 · 文件系统维护台",
+      "evidence": [
+        "NVMe 枚举日志 · 系统盘在线，健康度 98%，无介质错误。",
+        "卷空间检查 · 可用 120 GB，排除空间耗尽。",
+        "挂载事件 · 异常关机后系统卷被保护性挂载为只读。",
+        "恢复日志 · 文件系统元数据日志未完成提交；UEFI 启动和显卡驱动均正常。"
+      ],
+      "actions": [
+        {
+          "id": "repair-filesystem-journal",
+          "label": "备份后检查并修复文件系统元数据",
+          "detail": "在虚拟恢复环境检查文件系统日志，修复一致性后以读写模式重新挂载。",
+          "correct": true,
+          "feedback": "文件系统元数据已修复。保留原 NVMe，在同一游戏与写入工况下复测。"
+        },
+        {
+          "id": "replace-healthy-nvme",
+          "label": "直接更换健康的 NVMe",
+          "detail": "跳过卷状态证据并替换仍在线的系统盘。",
+          "correct": false,
+          "feedback": "换盘没有修复文件系统元数据，故障会随系统卷迁移；先检查恢复日志并保护用户数据。"
+        },
+        {
+          "id": "free-space-cleanup",
+          "label": "删除文件腾出更多磁盘空间",
+          "detail": "清理一个仍有 120 GB 空余的系统卷。",
+          "correct": false,
+          "feedback": "卷空间充足；当前是只读挂载，清理空间不能恢复写入权限。"
+        },
+        {
+          "id": "reset-uefi-filesystem",
+          "label": "重置 UEFI 并重装显卡驱动",
+          "detail": "改动启动正常的固件和图形驱动。",
+          "correct": false,
+          "feedback": "UEFI 已启动系统，显卡驱动也没有异常证据；问题出在文件系统挂载层。"
+        }
+      ]
+    },
+    "repair": {
+      "title": "修复系统卷文件系统元数据",
+      "detail": "先在虚拟恢复环境保护数据，再依据系统日志修复元数据并恢复读写挂载；不更换健康的 NVMe",
+      "time": "约 5 分钟",
+      "confirmation": "系统卷已恢复读写。使用原游戏负载和同一存档写入任务复测。",
+      "pendingStatus": "文件系统修复完成，等待写入复测",
+      "repairedStatus": "文件系统读写与游戏存档恢复",
+      "workflow": "system-console",
+      "domain": "software"
+    },
+    "completionMessage": "磁盘有空余不代表文件系统可写。设备健康、剩余空间、卷挂载模式和恢复日志能区分硬盘故障与系统软件故障。",
+    "hint": "先对照 SMART、剩余空间和挂载事件；只读保护出现时不要直接格式化或换盘。"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "worldId": "arena-firmware-check",
+  "scenario": {
+    "id": "firmware-check",
+    "title": "固件检查没有通过",
+    "symptom": "主板供电正常，但固件阶段没有交出启动权。",
+    "rootComponent": "firmware",
+    "rootLabel": "BIOS/UEFI",
+    "expectedSignals": [
+      "boot-chain-failure"
+    ],
+    "workload": "boot-check",
+    "setup": {
+      "componentHealth": {
+        "firmware": 10
+      }
+    },
+    "goal": "boot",
+    "debrief": "主板完成自检后，UEFI 才会枚举设备并移交启动控制权。固件阶段失败时应先恢复固件检查。",
+    "practiceSeed": 40021
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "units": "meters",
+  "up": "+Y",
+  "assets": [
+    {
+      "file": "pwm4.glb",
+      "nodes": [
+        {
+          "name": "pwm4_pins",
+          "triangles": 432
+        },
+        {
+          "name": "pwm4_header",
+          "triangles": 432
+        },
+        {
+          "name": "pwm4_plug",
+          "triangles": 1608
+        },
+        {
+          "name": "pwm4_leads",
+          "triangles": 208
+        }
+      ],
+      "triangles": 2680,
+      "bytes": 144868
+    },
+    {
+      "file": "cable-clip.glb",
+      "nodes": [
+        {
+          "name": "cable-clip_base",
+          "triangles": 756
+        },
+        {
+          "name": "cable-clip_lid",
+          "triangles": 776
+        },
+        {
+          "name": "cable-clip_cable_route",
+          "triangles": 176
+        }
+      ],
+      "triangles": 1708,
+      "bytes": 82184
+    }
+  ]
+}

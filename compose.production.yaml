@@ -170,11 +170,37 @@ services:
         condition: service_healthy
       realtime:
         condition: service_healthy
+      alertmanager:
+        condition: service_started
     restart: unless-stopped
     networks:
       - gateway
       - monitoring
       - observability
+
+  alertmanager:
+    image: ${ALERTMANAGER_IMAGE:-prom/alertmanager:v0.35.1}
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+    ports:
+      - "127.0.0.1:${ALERTMANAGER_PORT:-9093}:9093"
+    secrets:
+      - pcworld_alert_webhook_url
+    volumes:
+      - ./deploy/monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager_data:/alertmanager
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    networks:
+      - monitoring
+      - notifications_egress
 
   grafana:
     image: ${GRAFANA_IMAGE:-grafana/grafana:13.3.2-slim}
@@ -210,6 +236,11 @@ volumes:
   postgres_data:
   prometheus_data:
   grafana_data:
+  alertmanager_data:
+
+secrets:
+  pcworld_alert_webhook_url:
+    file: ${ALERT_WEBHOOK_URL_FILE:?Set ALERT_WEBHOOK_URL_FILE to a private webhook URL file}
 
 networks:
   edge: {}
@@ -224,3 +255,4 @@ networks:
     driver: bridge
     driver_opts:
       com.docker.network.bridge.enable_ip_masquerade: "false"
+  notifications_egress: {}

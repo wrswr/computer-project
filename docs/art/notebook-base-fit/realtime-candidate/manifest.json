@@ -1,0 +1,2735 @@
+{
+  "file": "notebook-base-fit.glb",
+  "units": "meters",
+  "up": "+Y",
+  "bytes": 3123560,
+  "triangles": 61844,
+  "nodes": [
+    {
+      "name": "Extended captive or removable shank.001",
+      "parent": "base_captive_screw_1",
+      "translation": [
+        0,
+        -0.003920000046491623,
+        0
+      ],
+      "mesh": 0
+    },
+    {
+      "name": "base_captive_screw_1",
+      "parent": "base_cover",
+      "translation": [
+        -0.1419999897480011,
+        0.0010000001639127731,
+        -0.09549999982118607
+      ],
+      "mesh": 1
+    },
+    {
+      "name": "Extended captive or removable shank.004",
+      "parent": "base_captive_screw_2",
+      "translation": [
+        0,
+        -0.003920000046491623,
+        0
+      ],
+      "mesh": 2
+    },
+    {
+      "name": "base_captive_screw_2",
+      "parent": "base_cover",
+      "translation": [
+        0.1419999897480011,
+        0.0010000001639127731,
+        -0.09549999982118607
+      ],
+      "mesh": 3
+    },
+    {
+      "name": "base_clip_front_1",
+      "parent": "base_cover",
+      "translation": [
+        -0.11999999731779099,
+        -0.0008000005036592484,
+        0.1046999990940094
+      ],
+      "mesh": 4
+    },
+    {
+      "name": "base_clip_front_2",
+      "parent": "base_cover",
+      "translation": [
+        -0.07000000029802322,
+        -0.0008000005036592484,
+        0.1046999990940094
+      ],
+      "mesh": 5
+    },
+    {
+      "name": "base_clip_front_3",
+      "parent": "base_cover",
+      "translation": [
+        -0.019999999552965164,
+        -0.0008000005036592484,
+        0.1046999990940094
+      ],
+      "mesh": 6
+    },
+    {
+      "name": "base_clip_front_4",
+      "parent": "base_cover",
+      "translation": [
+        0.019999999552965164,
+        -0.0008000005036592484,
+        0.1046999990940094
+      ],
+      "mesh": 7
+    },
+    {
+      "name": "base_clip_front_5",
+      "parent": "base_cover",
+      "translation": [
+        0.07000000029802322,
+        -0.0008000005036592484,
+        0.1046999990940094
+      ],
+      "mesh": 8
+    },
+    {
+      "name": "base_clip_front_6",
+      "parent": "base_cover",
+      "translation": [
+        0.11999999731779099,
+        -0.0008000005036592484,
+        0.1046999990940094
+      ],
+      "mesh": 9
+    },
+    {
+      "name": "base_clip_left_1",
+      "parent": "base_cover",
+      "translation": [
+        -0.15699999034404755,
+        -0.0008000005036592484,
+        0.05999999865889549
+      ],
+      "rotation": [
+        0,
+        0.7071066498756409,
+        0,
+        0.70710688829422
+      ],
+      "mesh": 10
+    },
+    {
+      "name": "base_clip_left_2",
+      "parent": "base_cover",
+      "translation": [
+        -0.15699999034404755,
+        -0.0008000005036592484,
+        0.012000000104308128
+      ],
+      "rotation": [
+        0,
+        0.7071066498756409,
+        0,
+        0.70710688829422
+      ],
+      "mesh": 11
+    },
+    {
+      "name": "base_clip_left_3",
+      "parent": "base_cover",
+      "translation": [
+        -0.15699999034404755,
+        -0.0008000005036592484,
+        -0.032999999821186066
+      ],
+      "rotation": [
+        0,
+        0.7071066498756409,
+        0,
+        0.70710688829422
+      ],
+      "mesh": 12
+    },
+    {
+      "name": "base_clip_left_4",
+      "parent": "base_cover",
+      "translation": [
+        -0.15699999034404755,
+        -0.0008000005036592484,
+        -0.0729999989271164
+      ],
+      "rotation": [
+        0,
+        0.7071066498756409,
+        0,
+        0.70710688829422
+      ],
+      "mesh": 13
+    },
+    {
+      "name": "base_clip_rear_1",
+      "parent": "base_cover",
+      "translation": [
+        -0.11999999731779099,
+        -0.0008000005036592484,
+        -0.1046999990940094
+      ],
+      "rotation": [
+        0,
+        -1,
+        0,
+        7.549790126404332e-08
+      ],
+      "mesh": 14
+    },
+    {
+      "name": "base_clip_rear_2",
+      "parent": "base_cover",
+      "translation": [
+        -0.07000000029802322,
+        -0.0008000005036592484,
+        -0.1046999990940094
+      ],
+      "rotation": [
+        0,
+        -1,
+        0,
+        7.549790126404332e-08
+      ],
+      "mesh": 15
+    },
+    {
+      "name": "base_clip_rear_3",
+      "parent": "base_cover",
+      "translation": [
+        -0.019999999552965164,
+        -0.0008000005036592484,
+        -0.1046999990940094
+      ],
+      "rotation": [
+        0,
+        -1,
+        0,
+        7.549790126404332e-08
+      ],
+      "mesh": 16
+    },
+    {
+      "name": "base_clip_rear_4",
+      "parent": "base_cover",
+      "translation": [
+        0.019999999552965164,
+        -0.0008000005036592484,
+        -0.1046999990940094
+      ],
+      "rotation": [
+        0,
+        -1,
+        0,
+        7.549790126404332e-08
+      ],
+      "mesh": 17
+    },
+    {
+      "name": "base_clip_rear_5",
+      "parent": "base_cover",
+      "translation": [
+        0.07000000029802322,
+        -0.0008000005036592484,
+        -0.1046999990940094
+      ],
+      "rotation": [
+        0,
+        -1,
+        0,
+        7.549790126404332e-08
+      ],
+      "mesh": 18
+    },
+    {
+      "name": "base_clip_rear_6",
+      "parent": "base_cover",
+      "translation": [
+        0.11999999731779099,
+        -0.0008000005036592484,
+        -0.1046999990940094
+      ],
+      "rotation": [
+        0,
+        -1,
+        0,
+        7.549790126404332e-08
+      ],
+      "mesh": 19
+    },
+    {
+      "name": "base_clip_right_1",
+      "parent": "base_cover",
+      "translation": [
+        0.15699999034404755,
+        -0.0008000005036592484,
+        0.05999999865889549
+      ],
+      "rotation": [
+        0,
+        -0.7071066498756409,
+        0,
+        0.70710688829422
+      ],
+      "mesh": 20
+    },
+    {
+      "name": "base_clip_right_2",
+      "parent": "base_cover",
+      "translation": [
+        0.15699999034404755,
+        -0.0008000005036592484,
+        0.012000000104308128
+      ],
+      "rotation": [
+        0,
+        -0.7071066498756409,
+        0,
+        0.70710688829422
+      ],
+      "mesh": 21
+    },
+    {
+      "name": "base_clip_right_3",
+      "parent": "base_cover",
+      "translation": [
+        0.15699999034404755,
+        -0.0008000005036592484,
+        -0.032999999821186066
+      ],
+      "rotation": [
+        0,
+        -0.7071066498756409,
+        0,
+        0.70710688829422
+      ],
+      "mesh": 22
+    },
+    {
+      "name": "base_clip_right_4",
+      "parent": "base_cover",
+      "translation": [
+        0.15699999034404755,
+        -0.0008000005036592484,
+        -0.0729999989271164
+      ],
+      "rotation": [
+        0,
+        -0.7071066498756409,
+        0,
+        0.70710688829422
+      ],
+      "mesh": 23
+    },
+    {
+      "name": "base_feet",
+      "parent": "base_cover",
+      "mesh": 24
+    },
+    {
+      "name": "base_cover",
+      "parent": "notebook_base_cover_asset",
+      "mesh": 25
+    },
+    {
+      "name": "Extended captive or removable shank.007",
+      "parent": "base_screw_3",
+      "translation": [
+        0,
+        -0.003920000046491623,
+        0
+      ],
+      "mesh": 26
+    },
+    {
+      "name": "base_screw_3",
+      "parent": "notebook_base_cover_asset",
+      "translation": [
+        -0.1419999897480011,
+        0.0010000001639127731,
+        -0.008999999612569809
+      ],
+      "mesh": 27
+    },
+    {
+      "name": "Extended captive or removable shank",
+      "parent": "base_screw_4",
+      "translation": [
+        0,
+        -0.003920000046491623,
+        0
+      ],
+      "mesh": 28
+    },
+    {
+      "name": "base_screw_4",
+      "parent": "notebook_base_cover_asset",
+      "translation": [
+        0.1419999897480011,
+        0.0010000001639127731,
+        -0.008999999612569809
+      ],
+      "mesh": 29
+    },
+    {
+      "name": "Extended captive or removable shank.002",
+      "parent": "base_screw_5",
+      "translation": [
+        0,
+        -0.003920000046491623,
+        0
+      ],
+      "mesh": 30
+    },
+    {
+      "name": "base_screw_5",
+      "parent": "notebook_base_cover_asset",
+      "translation": [
+        -0.1419999897480011,
+        0.0010000001639127731,
+        0.0925000011920929
+      ],
+      "mesh": 31
+    },
+    {
+      "name": "Extended captive or removable shank.005",
+      "parent": "base_screw_6",
+      "translation": [
+        0,
+        -0.003920000046491623,
+        0
+      ],
+      "mesh": 32
+    },
+    {
+      "name": "base_screw_6",
+      "parent": "notebook_base_cover_asset",
+      "translation": [
+        0.1419999897480011,
+        0.0010000001639127731,
+        0.0925000011920929
+      ],
+      "mesh": 33
+    },
+    {
+      "name": "Extended captive or removable shank.003",
+      "parent": "base_screw_7",
+      "translation": [
+        0,
+        -0.003920000046491623,
+        0
+      ],
+      "mesh": 34
+    },
+    {
+      "name": "base_screw_7",
+      "parent": "notebook_base_cover_asset",
+      "translation": [
+        -0.051500000059604645,
+        0.0010000001639127731,
+        0.0925000011920929
+      ],
+      "mesh": 35
+    },
+    {
+      "name": "Extended captive or removable shank.006",
+      "parent": "base_screw_8",
+      "translation": [
+        0,
+        -0.003920000046491623,
+        0
+      ],
+      "mesh": 36
+    },
+    {
+      "name": "base_screw_8",
+      "parent": "notebook_base_cover_asset",
+      "translation": [
+        0.051500000059604645,
+        0.0010000001639127731,
+        0.0925000011920929
+      ],
+      "mesh": 37
+    },
+    {
+      "name": "notebook_base_cover_asset",
+      "parent": "fit_base_cover_release"
+    },
+    {
+      "name": "fit_base_cover_release",
+      "parent": "mobile_base_fit_asset",
+      "translation": [
+        0,
+        -0.02319999970495701,
+        0
+      ]
+    },
+    {
+      "name": "Cross-drive marking",
+      "parent": "fit_pcb_screw_01",
+      "translation": [
+        0,
+        -0.0008730003610253334,
+        0
+      ],
+      "mesh": 38
+    },
+    {
+      "name": "Cross-drive marking.001",
+      "parent": "fit_pcb_screw_01",
+      "translation": [
+        0,
+        -0.0008730003610253334,
+        0
+      ],
+      "rotation": [
+        0,
+        0.7071068286895752,
+        0,
+        0.7071068286895752
+      ],
+      "mesh": 39
+    },
+    {
+      "name": "PCB screw shoulder",
+      "parent": "fit_pcb_screw_01",
+      "translation": [
+        0,
+        -0.0005000000819563866,
+        0
+      ],
+      "mesh": 40
+    },
+    {
+      "name": "PCB screw threaded core",
+      "parent": "fit_pcb_screw_01",
+      "translation": [
+        0,
+        0.0010000001639127731,
+        0
+      ],
+      "mesh": 41
+    },
+    {
+      "name": "fit_pcb_screw_01",
+      "parent": "fit_mainboard_fasteners",
+      "translation": [
+        0.11699999868869781,
+        -0.0010000001639127731,
+        0.02800000086426735
+      ]
+    },
+    {
+      "name": "Cross-drive marking.002",
+      "parent": "fit_pcb_screw_02",
+      "translation": [
+        0,
+        -0.0008730003610253334,
+        0
+      ],
+      "mesh": 42
+    },
+    {
+      "name": "Cross-drive marking.003",
+      "parent": "fit_pcb_screw_02",
+      "translation": [
+        0,
+        -0.0008730003610253334,
+        0
+      ],
+      "rotation": [
+        0,
+        0.7071068286895752,
+        0,
+        0.7071068286895752
+      ],
+      "mesh": 43
+    },
+    {
+      "name": "PCB screw shoulder.001",
+      "parent": "fit_pcb_screw_02",
+      "translation": [
+        0,
+        -0.0005000000819563866,
+        0
+      ],
+      "mesh": 44
+    },
+    {
+      "name": "PCB screw threaded core.001",
+      "parent": "fit_pcb_screw_02",
+      "translation": [
+        0,
+        0.0010000001639127731,
+        0
+      ],
+      "mesh": 45
+    },
+    {
+      "name": "fit_pcb_screw_02",
+      "parent": "fit_mainboard_fasteners",
+      "translation": [
+        0.0689999982714653,
+        -0.0010000001639127731,
+        0.03500000014901161
+      ]
+    },
+    {
+      "name": "Cross-drive marking.004",
+      "parent": "fit_pcb_screw_03",
+      "translation": [
+        0,
+        -0.0008730003610253334,
+        0
+      ],
+      "mesh": 46
+    },
+    {
+      "name": "Cross-drive marking.005",
+      "parent": "fit_pcb_screw_03",
+      "translation": [
+        0,
+        -0.0008730003610253334,
+        0
+      ],
+      "rotation": [
+        0,
+        0.7071068286895752,
+        0,
+        0.7071068286895752
+      ],
+      "mesh": 47
+    },
+    {
+      "name": "PCB screw shoulder.002",
+      "parent": "fit_pcb_screw_03",
+      "translation": [
+        0,
+        -0.0005000000819563866,
+        0
+      ],
+      "mesh": 48
+    },
+    {
+      "name": "PCB screw threaded core.002",
+      "parent": "fit_pcb_screw_03",
+      "translation": [
+        0,
+        0.0010000001639127731,
+        0
+      ],
+      "mesh": 49
+    },
+    {
+      "name": "fit_pcb_screw_03",
+      "parent": "fit_mainboard_fasteners",
+      "translation": [
+        -0.0689999982714653,
+        -0.0010000001639127731,
+        0.03500000014901161
+      ]
+    },
+    {
+      "name": "Cross-drive marking.006",
+      "parent": "fit_pcb_screw_04",
+      "translation": [
+        0,
+        -0.0008730003610253334,
+        0
+      ],
+      "mesh": 50
+    },
+    {
+      "name": "Cross-drive marking.007",
+      "parent": "fit_pcb_screw_04",
+      "translation": [
+        0,
+        -0.0008730003610253334,
+        0
+      ],
+      "rotation": [
+        0,
+        0.7071068286895752,
+        0,
+        0.7071068286895752
+      ],
+      "mesh": 51
+    },
+    {
+      "name": "PCB screw shoulder.003",
+      "parent": "fit_pcb_screw_04",
+      "translation": [
+        0,
+        -0.0005000000819563866,
+        0
+      ],
+      "mesh": 52
+    },
+    {
+      "name": "PCB screw threaded core.003",
+      "parent": "fit_pcb_screw_04",
+      "translation": [
+        0,
+        0.0010000001639127731,
+        0
+      ],
+      "mesh": 53
+    },
+    {
+      "name": "fit_pcb_screw_04",
+      "parent": "fit_mainboard_fasteners",
+      "translation": [
+        -0.11699999868869781,
+        -0.0010000001639127731,
+        0.02800000086426735
+      ]
+    },
+    {
+      "name": "Cross-drive marking.008",
+      "parent": "fit_pcb_screw_05",
+      "translation": [
+        0,
+        -0.0008730003610253334,
+        0
+      ],
+      "mesh": 54
+    },
+    {
+      "name": "Cross-drive marking.009",
+      "parent": "fit_pcb_screw_05",
+      "translation": [
+        0,
+        -0.0008730003610253334,
+        0
+      ],
+      "rotation": [
+        0,
+        0.7071068286895752,
+        0,
+        0.7071068286895752
+      ],
+      "mesh": 55
+    },
+    {
+      "name": "PCB screw shoulder.004",
+      "parent": "fit_pcb_screw_05",
+      "translation": [
+        0,
+        -0.0005000000819563866,
+        0
+      ],
+      "mesh": 56
+    },
+    {
+      "name": "PCB screw threaded core.004",
+      "parent": "fit_pcb_screw_05",
+      "translation": [
+        0,
+        0.0010000001639127731,
+        0
+      ],
+      "mesh": 57
+    },
+    {
+      "name": "fit_pcb_screw_05",
+      "parent": "fit_mainboard_fasteners",
+      "translation": [
+        0.08900000154972076,
+        -0.0010000001639127731,
+        -0.07400000095367432
+      ]
+    },
+    {
+      "name": "Cross-drive marking.010",
+      "parent": "fit_pcb_screw_06",
+      "translation": [
+        0,
+        -0.0008730003610253334,
+        0
+      ],
+      "mesh": 58
+    },
+    {
+      "name": "Cross-drive marking.011",
+      "parent": "fit_pcb_screw_06",
+      "translation": [
+        0,
+        -0.0008730003610253334,
+        0
+      ],
+      "rotation": [
+        0,
+        0.7071068286895752,
+        0,
+        0.7071068286895752
+      ],
+      "mesh": 59
+    },
+    {
+      "name": "PCB screw shoulder.005",
+      "parent": "fit_pcb_screw_06",
+      "translation": [
+        0,
+        -0.0005000000819563866,
+        0
+      ],
+      "mesh": 60
+    },
+    {
+      "name": "PCB screw threaded core.005",
+      "parent": "fit_pcb_screw_06",
+      "translation": [
+        0,
+        0.0010000001639127731,
+        0
+      ],
+      "mesh": 61
+    },
+    {
+      "name": "fit_pcb_screw_06",
+      "parent": "fit_mainboard_fasteners",
+      "translation": [
+        -0.09399999678134918,
+        -0.0010000001639127731,
+        -0.07400000095367432
+      ]
+    },
+    {
+      "name": "Cross-drive marking.012",
+      "parent": "fit_pcb_screw_07",
+      "translation": [
+        0,
+        -0.0008730003610253334,
+        0
+      ],
+      "mesh": 62
+    },
+    {
+      "name": "Cross-drive marking.013",
+      "parent": "fit_pcb_screw_07",
+      "translation": [
+        0,
+        -0.0008730003610253334,
+        0
+      ],
+      "rotation": [
+        0,
+        0.7071068286895752,
+        0,
+        0.7071068286895752
+      ],
+      "mesh": 63
+    },
+    {
+      "name": "PCB screw shoulder.006",
+      "parent": "fit_pcb_screw_07",
+      "translation": [
+        0,
+        -0.0005000000819563866,
+        0
+      ],
+      "mesh": 64
+    },
+    {
+      "name": "PCB screw threaded core.006",
+      "parent": "fit_pcb_screw_07",
+      "translation": [
+        0,
+        0.0010000001639127731,
+        0
+      ],
+      "mesh": 65
+    },
+    {
+      "name": "fit_pcb_screw_07",
+      "parent": "fit_mainboard_fasteners",
+      "translation": [
+        0,
+        -0.0010000001639127731,
+        -0.07500000298023224
+      ]
+    },
+    {
+      "name": "fit_mainboard_fasteners",
+      "parent": "fit_mainboard_release"
+    },
+    {
+      "name": "mobile_battery_connector",
+      "parent": "notebook_mainboard_asset",
+      "translation": [
+        0.029999999329447746,
+        0.0007999995723366737,
+        0.056299999356269836
+      ],
+      "mesh": 66
+    },
+    {
+      "name": "mobile_cpu_bga_soldered",
+      "parent": "notebook_mainboard_asset",
+      "translation": [
+        -0.03799999877810478,
+        0.0007999995723366737,
+        -0.03200000151991844
+      ],
+      "mesh": 67
+    },
+    {
+      "name": "mobile_edp_connector",
+      "parent": "notebook_mainboard_asset",
+      "translation": [
+        -0.07000000029802322,
+        0.0007999995723366737,
+        -0.04699999839067459
+      ],
+      "mesh": 68
+    },
+    {
+      "name": "mobile_fan_connector",
+      "parent": "notebook_mainboard_asset",
+      "translation": [
+        -0.07400000095367432,
+        0.0007999995723366737,
+        -0.019999999552965164
+      ],
+      "mesh": 69
+    },
+    {
+      "name": "mobile_io_flex_connector",
+      "parent": "notebook_mainboard_asset",
+      "translation": [
+        0.09999999403953552,
+        0.0007999995723366737,
+        0.012000000104308128
+      ],
+      "mesh": 70
+    },
+    {
+      "name": "mobile_keyboard_connector",
+      "parent": "notebook_mainboard_asset",
+      "translation": [
+        -0.03200000151991844,
+        0.0007999995723366737,
+        0.056199997663497925
+      ],
+      "mesh": 71
+    },
+    {
+      "name": "mobile_left_usb_c_ports",
+      "parent": "notebook_mainboard_asset",
+      "translation": [
+        -0.12199999392032623,
+        0.0007999995723366737,
+        -0.02799999713897705
+      ],
+      "mesh": 72
+    },
+    {
+      "name": "mobile_nvme_module",
+      "parent": "mobile_nvme_socket",
+      "translation": [
+        0,
+        0.0014000004157423973,
+        0.04119999706745148
+      ],
+      "mesh": 73
+    },
+    {
+      "name": "mobile_nvme_socket",
+      "parent": "notebook_mainboard_asset",
+      "translation": [
+        0.08899999409914017,
+        0.0007999995723366737,
+        -0.02449999749660492
+      ],
+      "mesh": 74
+    },
+    {
+      "name": "mobile_pcb",
+      "parent": "notebook_mainboard_asset",
+      "mesh": 75
+    },
+    {
+      "name": "mobile_right_usb_c_ports",
+      "parent": "notebook_mainboard_asset",
+      "translation": [
+        0.12199999392032623,
+        0.0007999995723366737,
+        -0.02799999713897705
+      ],
+      "mesh": 76
+    },
+    {
+      "name": "mobile_sodimm_module_1",
+      "parent": "mobile_sodimm_socket_1",
+      "translation": [
+        0,
+        0.0017999997362494469,
+        0.016499999910593033
+      ],
+      "mesh": 77
+    },
+    {
+      "name": "mobile_sodimm_socket_1",
+      "parent": "notebook_mainboard_asset",
+      "translation": [
+        -0.03799999877810478,
+        0.0007999995723366737,
+        0.017999999225139618
+      ],
+      "mesh": 78
+    },
+    {
+      "name": "mobile_sodimm_module_2",
+      "parent": "mobile_sodimm_socket_2",
+      "translation": [
+        0,
+        0.0017999997362494469,
+        0.016499999910593033
+      ],
+      "mesh": 79
+    },
+    {
+      "name": "mobile_sodimm_socket_2",
+      "parent": "notebook_mainboard_asset",
+      "translation": [
+        0.03799999877810478,
+        0.0007999995723366737,
+        0.017999999225139618
+      ],
+      "mesh": 80
+    },
+    {
+      "name": "mobile_speaker_connector",
+      "parent": "notebook_mainboard_asset",
+      "translation": [
+        0.05400000140070915,
+        0.0007999995723366737,
+        0.05349999666213989
+      ],
+      "mesh": 81
+    },
+    {
+      "name": "mobile_touchpad_connector",
+      "parent": "notebook_mainboard_asset",
+      "translation": [
+        0.0010000000474974513,
+        0.0007999995723366737,
+        0.056199997663497925
+      ],
+      "mesh": 82
+    },
+    {
+      "name": "mobile_vrm",
+      "parent": "notebook_mainboard_asset",
+      "translation": [
+        -0.004999999888241291,
+        0.0007999995723366737,
+        -0.03359999880194664
+      ],
+      "mesh": 83
+    },
+    {
+      "name": "mobile_wlan_module",
+      "parent": "mobile_wlan_socket",
+      "translation": [
+        0,
+        0.0014000004157423973,
+        0.016200000420212746
+      ],
+      "mesh": 84
+    },
+    {
+      "name": "mobile_wlan_socket",
+      "parent": "notebook_mainboard_asset",
+      "translation": [
+        -0.08999999612569809,
+        0.0007999995723366737,
+        0.0030000004917383194
+      ],
+      "mesh": 85
+    },
+    {
+      "name": "notebook_mainboard_asset",
+      "parent": "fit_mainboard_release"
+    },
+    {
+      "name": "fit_mainboard_release",
+      "parent": "mobile_base_fit_asset",
+      "translation": [
+        0,
+        -0.013100000098347664,
+        -0.02199999988079071
+      ]
+    },
+    {
+      "name": "fit_board_edp_header_anchor",
+      "parent": "fit_mounting_anchors",
+      "translation": [
+        0.07000000029802322,
+        -0.013899999670684338,
+        -0.0689999982714653
+      ]
+    },
+    {
+      "name": "fit_board_wlan_area_anchor",
+      "parent": "fit_mounting_anchors",
+      "translation": [
+        0.09000000357627869,
+        -0.013899999670684338,
+        -0.01899999938905239
+      ]
+    },
+    {
+      "name": "fit_display_aux_exit_anchor",
+      "parent": "fit_mounting_anchors",
+      "translation": [
+        0.1080000028014183,
+        -0.017000000923871994,
+        -0.10000000149011612
+      ]
+    },
+    {
+      "name": "fit_display_axis_center_anchor",
+      "parent": "fit_mounting_anchors",
+      "translation": [
+        0,
+        -0.003800000064074993,
+        -0.10300000011920929
+      ]
+    },
+    {
+      "name": "fit_display_edp_exit_anchor",
+      "parent": "fit_mounting_anchors",
+      "translation": [
+        0.03999999910593033,
+        -0.017000000923871994,
+        -0.10000000149011612
+      ]
+    },
+    {
+      "name": "fit_display_hinge_left_anchor",
+      "parent": "fit_mounting_anchors",
+      "translation": [
+        -0.1080000028014183,
+        -0.003800000064074993,
+        -0.10300000011920929
+      ]
+    },
+    {
+      "name": "fit_display_hinge_right_anchor",
+      "parent": "fit_mounting_anchors",
+      "translation": [
+        0.1080000028014183,
+        -0.003800000064074993,
+        -0.10300000011920929
+      ]
+    },
+    {
+      "name": "fit_display_main_exit_anchor",
+      "parent": "fit_mounting_anchors",
+      "translation": [
+        -0.1080000028014183,
+        -0.017000000923871994,
+        -0.10000000149011612
+      ]
+    },
+    {
+      "name": "fit_keyboard_window_anchor",
+      "parent": "fit_mounting_anchors",
+      "translation": [
+        0,
+        0,
+        -0.04050000011920929
+      ]
+    },
+    {
+      "name": "fit_touchpad_window_anchor",
+      "parent": "fit_mounting_anchors",
+      "translation": [
+        0,
+        0,
+        0.052299998700618744
+      ]
+    },
+    {
+      "name": "fit_mounting_anchors",
+      "parent": "mobile_base_fit_asset"
+    },
+    {
+      "name": "Removable illustrative cable stage.010",
+      "parent": "fit_base_aux_guide",
+      "translation": [
+        0.1184999942779541,
+        -0.017999999225139618,
+        -0.09549999982118607
+      ],
+      "rotation": [
+        0.008775254711508751,
+        -0.200874462723732,
+        -0.04275234043598175,
+        0.9786443114280701
+      ],
+      "mesh": 86
+    },
+    {
+      "name": "Removable illustrative cable stage.011",
+      "parent": "fit_base_aux_guide",
+      "translation": [
+        0.13249999284744263,
+        -0.01899999938905239,
+        -0.08799999952316284
+      ],
+      "rotation": [
+        0,
+        -0.3469456732273102,
+        0,
+        0.9378852248191833
+      ],
+      "mesh": 87
+    },
+    {
+      "name": "Removable illustrative cable stage.012",
+      "parent": "fit_base_aux_guide",
+      "translation": [
+        0.13600000739097595,
+        -0.01899999938905239,
+        -0.057500001043081284
+      ],
+      "rotation": [
+        0,
+        -0.7071068286895752,
+        0,
+        0.7071067094802856
+      ],
+      "mesh": 88
+    },
+    {
+      "name": "Removable illustrative cable stage.013",
+      "parent": "fit_base_aux_guide",
+      "translation": [
+        0.1210000067949295,
+        -0.01899999938905239,
+        -0.024000000208616257
+      ],
+      "rotation": [
+        0,
+        -0.981956422328949,
+        0,
+        0.18910741806030273
+      ],
+      "mesh": 89
+    },
+    {
+      "name": "Removable illustrative cable stage.014",
+      "parent": "fit_base_aux_guide",
+      "translation": [
+        0.09950000047683716,
+        -0.017999999225139618,
+        -0.013000000268220901
+      ],
+      "rotation": [
+        -0.05740471929311752,
+        -0.9449955821037292,
+        0.01952461525797844,
+        0.3214138150215149
+      ],
+      "mesh": 90
+    },
+    {
+      "name": "fit_base_aux_guide",
+      "parent": "fit_base_harness"
+    },
+    {
+      "name": "Removable illustrative cable stage",
+      "parent": "fit_base_edp_guide",
+      "translation": [
+        0.041999999433755875,
+        -0.017000000923871994,
+        -0.09650000184774399
+      ],
+      "rotation": [
+        0,
+        -0.5019266605377197,
+        0,
+        0.8649101853370667
+      ],
+      "mesh": 91
+    },
+    {
+      "name": "Removable illustrative cable stage.001",
+      "parent": "fit_base_edp_guide",
+      "translation": [
+        0.05649999901652336,
+        -0.017000000923871994,
+        -0.09000000357627869
+      ],
+      "rotation": [
+        0,
+        -0.11750052869319916,
+        0,
+        0.9930728077888489
+      ],
+      "mesh": 92
+    },
+    {
+      "name": "Removable illustrative cable stage.002",
+      "parent": "fit_base_edp_guide",
+      "translation": [
+        0.06949999928474426,
+        -0.016499999910593033,
+        -0.07999999821186066
+      ],
+      "rotation": [
+        -0.024229656904935837,
+        -0.6810208559036255,
+        0.026022089645266533,
+        0.7314003109931946
+      ],
+      "mesh": 93
+    },
+    {
+      "name": "Removable illustrative cable stage.003",
+      "parent": "fit_base_edp_guide",
+      "translation": [
+        0.07000000029802322,
+        -0.014949999749660492,
+        -0.07099999487400055
+      ],
+      "rotation": [
+        -0.16926471889019012,
+        -0.6865489482879639,
+        0.16926468908786774,
+        0.6865489482879639
+      ],
+      "mesh": 94
+    },
+    {
+      "name": "fit_base_edp_guide",
+      "parent": "fit_base_harness"
+    },
+    {
+      "name": "Removable illustrative cable stage.004",
+      "parent": "fit_base_main_guide",
+      "translation": [
+        -0.101500004529953,
+        -0.017500000074505806,
+        -0.09800000488758087
+      ],
+      "rotation": [
+        0.00545511906966567,
+        -0.14859583973884583,
+        -0.03627855330705643,
+        0.988217294216156
+      ],
+      "mesh": 95
+    },
+    {
+      "name": "Removable illustrative cable stage.005",
+      "parent": "fit_base_main_guide",
+      "translation": [
+        0.005499999970197678,
+        -0.017999999225139618,
+        -0.09549999982118607
+      ],
+      "rotation": [
+        0,
+        -0.0024777573999017477,
+        0,
+        0.9999970197677612
+      ],
+      "mesh": 96
+    },
+    {
+      "name": "Removable illustrative cable stage.006",
+      "parent": "fit_base_main_guide",
+      "translation": [
+        0.1184999942779541,
+        -0.017999999225139618,
+        -0.09049999713897705
+      ],
+      "rotation": [
+        0,
+        -0.17191943526268005,
+        0,
+        0.9851111173629761
+      ],
+      "mesh": 97
+    },
+    {
+      "name": "Removable illustrative cable stage.007",
+      "parent": "fit_base_main_guide",
+      "translation": [
+        0.13199999928474426,
+        -0.017999999225139618,
+        -0.057500001043081284
+      ],
+      "rotation": [
+        0,
+        -0.694598376750946,
+        0,
+        0.7193977236747742
+      ],
+      "mesh": 98
+    },
+    {
+      "name": "Removable illustrative cable stage.008",
+      "parent": "fit_base_main_guide",
+      "translation": [
+        0.1185000017285347,
+        -0.017999999225139618,
+        -0.026000000536441803
+      ],
+      "rotation": [
+        0,
+        -0.9948016405105591,
+        0,
+        0.1018320843577385
+      ],
+      "mesh": 99
+    },
+    {
+      "name": "Removable illustrative cable stage.009",
+      "parent": "fit_base_main_guide",
+      "translation": [
+        0.0949999988079071,
+        -0.017500000074505806,
+        -0.01549999974668026
+      ],
+      "rotation": [
+        -0.020051181316375732,
+        -0.9400577545166016,
+        0.007259536534547806,
+        0.34034785628318787
+      ],
+      "mesh": 100
+    },
+    {
+      "name": "fit_base_main_guide",
+      "parent": "fit_base_harness"
+    },
+    {
+      "name": "fit_base_harness",
+      "parent": "notebook_palmrest_asset"
+    },
+    {
+      "name": "Extension sleeve coaxial with shell screw",
+      "parent": "fit_cover_screw_receiver_01",
+      "mesh": 101
+    },
+    {
+      "name": "fit_cover_screw_receiver_01",
+      "parent": "fit_cover_fastening",
+      "translation": [
+        -0.1420000046491623,
+        -0.017500000074505806,
+        -0.09549999982118607
+      ]
+    },
+    {
+      "name": "Extension sleeve coaxial with shell screw.001",
+      "parent": "fit_cover_screw_receiver_02",
+      "mesh": 102
+    },
+    {
+      "name": "fit_cover_screw_receiver_02",
+      "parent": "fit_cover_fastening",
+      "translation": [
+        0.1420000046491623,
+        -0.017500000074505806,
+        -0.09549999982118607
+      ]
+    },
+    {
+      "name": "Extension sleeve coaxial with shell screw.002",
+      "parent": "fit_cover_screw_receiver_03",
+      "mesh": 103
+    },
+    {
+      "name": "fit_cover_screw_receiver_03",
+      "parent": "fit_cover_fastening",
+      "translation": [
+        -0.1420000046491623,
+        -0.017500000074505806,
+        -0.008999999612569809
+      ]
+    },
+    {
+      "name": "Extension sleeve coaxial with shell screw.003",
+      "parent": "fit_cover_screw_receiver_04",
+      "mesh": 104
+    },
+    {
+      "name": "fit_cover_screw_receiver_04",
+      "parent": "fit_cover_fastening",
+      "translation": [
+        0.1420000046491623,
+        -0.017500000074505806,
+        -0.008999999612569809
+      ]
+    },
+    {
+      "name": "Extension sleeve coaxial with shell screw.004",
+      "parent": "fit_cover_screw_receiver_05",
+      "mesh": 105
+    },
+    {
+      "name": "fit_cover_screw_receiver_05",
+      "parent": "fit_cover_fastening",
+      "translation": [
+        -0.1420000046491623,
+        -0.017500000074505806,
+        0.0925000011920929
+      ]
+    },
+    {
+      "name": "Extension sleeve coaxial with shell screw.005",
+      "parent": "fit_cover_screw_receiver_06",
+      "mesh": 106
+    },
+    {
+      "name": "fit_cover_screw_receiver_06",
+      "parent": "fit_cover_fastening",
+      "translation": [
+        0.1420000046491623,
+        -0.017500000074505806,
+        0.0925000011920929
+      ]
+    },
+    {
+      "name": "Extension sleeve coaxial with shell screw.006",
+      "parent": "fit_cover_screw_receiver_07",
+      "mesh": 107
+    },
+    {
+      "name": "fit_cover_screw_receiver_07",
+      "parent": "fit_cover_fastening",
+      "translation": [
+        -0.051500000059604645,
+        -0.017500000074505806,
+        0.0925000011920929
+      ]
+    },
+    {
+      "name": "Extension sleeve coaxial with shell screw.007",
+      "parent": "fit_cover_screw_receiver_08",
+      "mesh": 108
+    },
+    {
+      "name": "fit_cover_screw_receiver_08",
+      "parent": "fit_cover_fastening",
+      "translation": [
+        0.051500000059604645,
+        -0.017500000074505806,
+        0.0925000011920929
+      ]
+    },
+    {
+      "name": "fit_cover_fastening",
+      "parent": "notebook_palmrest_asset"
+    },
+    {
+      "name": "Crossmember return tab",
+      "parent": "fit_carrier_rail_1",
+      "translation": [
+        -0.1370999962091446,
+        0.0020000003278255463,
+        0
+      ],
+      "mesh": 109
+    },
+    {
+      "name": "Crossmember return tab.001",
+      "parent": "fit_carrier_rail_1",
+      "translation": [
+        0.1370999962091446,
+        0.0020000003278255463,
+        0
+      ],
+      "mesh": 110
+    },
+    {
+      "name": "PCB carrier folded crossmember",
+      "parent": "fit_carrier_rail_1",
+      "mesh": 111
+    },
+    {
+      "name": "fit_carrier_rail_1",
+      "parent": "fit_pcb_support_carrier",
+      "translation": [
+        0,
+        -0.010900000110268593,
+        -0.07199999690055847
+      ]
+    },
+    {
+      "name": "Crossmember return tab.002",
+      "parent": "fit_carrier_rail_2",
+      "translation": [
+        -0.11209999769926071,
+        0.0020000003278255463,
+        0
+      ],
+      "mesh": 112
+    },
+    {
+      "name": "Crossmember return tab.003",
+      "parent": "fit_carrier_rail_2",
+      "translation": [
+        0.11209999769926071,
+        0.0020000003278255463,
+        0
+      ],
+      "mesh": 113
+    },
+    {
+      "name": "PCB carrier folded crossmember.001",
+      "parent": "fit_carrier_rail_2",
+      "mesh": 114
+    },
+    {
+      "name": "fit_carrier_rail_2",
+      "parent": "fit_pcb_support_carrier",
+      "translation": [
+        0,
+        -0.010900000110268593,
+        0.030500000342726707
+      ]
+    },
+    {
+      "name": "Board mounting post",
+      "parent": "fit_pcb_socket_01",
+      "translation": [
+        0,
+        -0.011590000241994858,
+        0
+      ],
+      "mesh": 115
+    },
+    {
+      "name": "fit_pcb_socket_01",
+      "parent": "fit_pcb_support_carrier",
+      "translation": [
+        0.11699999868869781,
+        0,
+        0.02800000086426735
+      ]
+    },
+    {
+      "name": "Board mounting post.001",
+      "parent": "fit_pcb_socket_02",
+      "translation": [
+        0,
+        -0.011590000241994858,
+        0
+      ],
+      "mesh": 116
+    },
+    {
+      "name": "fit_pcb_socket_02",
+      "parent": "fit_pcb_support_carrier",
+      "translation": [
+        0.0689999982714653,
+        0,
+        0.03500000014901161
+      ]
+    },
+    {
+      "name": "Board mounting post.002",
+      "parent": "fit_pcb_socket_03",
+      "translation": [
+        0,
+        -0.011590000241994858,
+        0
+      ],
+      "mesh": 117
+    },
+    {
+      "name": "fit_pcb_socket_03",
+      "parent": "fit_pcb_support_carrier",
+      "translation": [
+        -0.0689999982714653,
+        0,
+        0.03500000014901161
+      ]
+    },
+    {
+      "name": "Board mounting post.003",
+      "parent": "fit_pcb_socket_04",
+      "translation": [
+        0,
+        -0.011590000241994858,
+        0
+      ],
+      "mesh": 118
+    },
+    {
+      "name": "fit_pcb_socket_04",
+      "parent": "fit_pcb_support_carrier",
+      "translation": [
+        -0.11699999868869781,
+        0,
+        0.02800000086426735
+      ]
+    },
+    {
+      "name": "Board mounting post.004",
+      "parent": "fit_pcb_socket_05",
+      "translation": [
+        0,
+        -0.011590000241994858,
+        0
+      ],
+      "mesh": 119
+    },
+    {
+      "name": "fit_pcb_socket_05",
+      "parent": "fit_pcb_support_carrier",
+      "translation": [
+        0.08900000154972076,
+        0,
+        -0.07400000095367432
+      ]
+    },
+    {
+      "name": "Board mounting post.005",
+      "parent": "fit_pcb_socket_06",
+      "translation": [
+        0,
+        -0.011590000241994858,
+        0
+      ],
+      "mesh": 120
+    },
+    {
+      "name": "fit_pcb_socket_06",
+      "parent": "fit_pcb_support_carrier",
+      "translation": [
+        -0.09399999678134918,
+        0,
+        -0.07400000095367432
+      ]
+    },
+    {
+      "name": "Board mounting post.006",
+      "parent": "fit_pcb_socket_07",
+      "translation": [
+        0,
+        -0.011590000241994858,
+        0
+      ],
+      "mesh": 121
+    },
+    {
+      "name": "fit_pcb_socket_07",
+      "parent": "fit_pcb_support_carrier",
+      "translation": [
+        0,
+        0,
+        -0.07500000298023224
+      ]
+    },
+    {
+      "name": "fit_pcb_support_carrier",
+      "parent": "notebook_palmrest_asset"
+    },
+    {
+      "name": "Hook landing below flexible tongue",
+      "parent": "fit_receiver_front_1",
+      "translation": [
+        0,
+        0.001499999314546585,
+        -0.0014500021934509277
+      ],
+      "mesh": 122
+    },
+    {
+      "name": "Receiver cheek outside hook width",
+      "parent": "fit_receiver_front_1",
+      "translation": [
+        -0.0037499964237213135,
+        -0.0006000008434057236,
+        0.00029999762773513794
+      ],
+      "mesh": 123
+    },
+    {
+      "name": "Receiver cheek outside hook width.001",
+      "parent": "fit_receiver_front_1",
+      "translation": [
+        0.0037499964237213135,
+        -0.0006000008434057236,
+        0.00029999762773513794
+      ],
+      "mesh": 124
+    },
+    {
+      "name": "fit_receiver_front_1",
+      "parent": "fit_perimeter_receivers",
+      "translation": [
+        -0.11999999731779099,
+        -0.029100000858306885,
+        0.10209999978542328
+      ]
+    },
+    {
+      "name": "Hook landing below flexible tongue.001",
+      "parent": "fit_receiver_front_2",
+      "translation": [
+        0,
+        0.001499999314546585,
+        -0.0014500021934509277
+      ],
+      "mesh": 125
+    },
+    {
+      "name": "Receiver cheek outside hook width.002",
+      "parent": "fit_receiver_front_2",
+      "translation": [
+        -0.0037499964237213135,
+        -0.0006000008434057236,
+        0.00029999762773513794
+      ],
+      "mesh": 126
+    },
+    {
+      "name": "Receiver cheek outside hook width.003",
+      "parent": "fit_receiver_front_2",
+      "translation": [
+        0.0037499964237213135,
+        -0.0006000008434057236,
+        0.00029999762773513794
+      ],
+      "mesh": 127
+    },
+    {
+      "name": "fit_receiver_front_2",
+      "parent": "fit_perimeter_receivers",
+      "translation": [
+        -0.07000000029802322,
+        -0.029100000858306885,
+        0.10209999978542328
+      ]
+    },
+    {
+      "name": "Hook landing below flexible tongue.002",
+      "parent": "fit_receiver_front_3",
+      "translation": [
+        0,
+        0.001499999314546585,
+        -0.0014500021934509277
+      ],
+      "mesh": 128
+    },
+    {
+      "name": "Receiver cheek outside hook width.004",
+      "parent": "fit_receiver_front_3",
+      "translation": [
+        -0.003750000149011612,
+        -0.0006000008434057236,
+        0.00029999762773513794
+      ],
+      "mesh": 129
+    },
+    {
+      "name": "Receiver cheek outside hook width.005",
+      "parent": "fit_receiver_front_3",
+      "translation": [
+        0.003750000149011612,
+        -0.0006000008434057236,
+        0.00029999762773513794
+      ],
+      "mesh": 130
+    },
+    {
+      "name": "fit_receiver_front_3",
+      "parent": "fit_perimeter_receivers",
+      "translation": [
+        -0.019999999552965164,
+        -0.029100000858306885,
+        0.10209999978542328
+      ]
+    },
+    {
+      "name": "Hook landing below flexible tongue.003",
+      "parent": "fit_receiver_front_4",
+      "translation": [
+        0,
+        0.001499999314546585,
+        -0.0014500021934509277
+      ],
+      "mesh": 131
+    },
+    {
+      "name": "Receiver cheek outside hook width.006",
+      "parent": "fit_receiver_front_4",
+      "translation": [
+        -0.003750000149011612,
+        -0.0006000008434057236,
+        0.00029999762773513794
+      ],
+      "mesh": 132
+    },
+    {
+      "name": "Receiver cheek outside hook width.007",
+      "parent": "fit_receiver_front_4",
+      "translation": [
+        0.003750000149011612,
+        -0.0006000008434057236,
+        0.00029999762773513794
+      ],
+      "mesh": 133
+    },
+    {
+      "name": "fit_receiver_front_4",
+      "parent": "fit_perimeter_receivers",
+      "translation": [
+        0.019999999552965164,
+        -0.029100000858306885,
+        0.10209999978542328
+      ]
+    },
+    {
+      "name": "Hook landing below flexible tongue.004",
+      "parent": "fit_receiver_front_5",
+      "translation": [
+        0,
+        0.001499999314546585,
+        -0.0014500021934509277
+      ],
+      "mesh": 134
+    },
+    {
+      "name": "Receiver cheek outside hook width.008",
+      "parent": "fit_receiver_front_5",
+      "translation": [
+        -0.0037499964237213135,
+        -0.0006000008434057236,
+        0.00029999762773513794
+      ],
+      "mesh": 135
+    },
+    {
+      "name": "Receiver cheek outside hook width.009",
+      "parent": "fit_receiver_front_5",
+      "translation": [
+        0.0037499964237213135,
+        -0.0006000008434057236,
+        0.00029999762773513794
+      ],
+      "mesh": 136
+    },
+    {
+      "name": "fit_receiver_front_5",
+      "parent": "fit_perimeter_receivers",
+      "translation": [
+        0.07000000029802322,
+        -0.029100000858306885,
+        0.10209999978542328
+      ]
+    },
+    {
+      "name": "Hook landing below flexible tongue.005",
+      "parent": "fit_receiver_front_6",
+      "translation": [
+        0,
+        0.001499999314546585,
+        -0.0014500021934509277
+      ],
+      "mesh": 137
+    },
+    {
+      "name": "Receiver cheek outside hook width.010",
+      "parent": "fit_receiver_front_6",
+      "translation": [
+        -0.0037499964237213135,
+        -0.0006000008434057236,
+        0.00029999762773513794
+      ],
+      "mesh": 138
+    },
+    {
+      "name": "Receiver cheek outside hook width.011",
+      "parent": "fit_receiver_front_6",
+      "translation": [
+        0.0037499964237213135,
+        -0.0006000008434057236,
+        0.00029999762773513794
+      ],
+      "mesh": 139
+    },
+    {
+      "name": "fit_receiver_front_6",
+      "parent": "fit_perimeter_receivers",
+      "translation": [
+        0.11999999731779099,
+        -0.029100000858306885,
+        0.10209999978542328
+      ]
+    },
+    {
+      "name": "Hook landing below flexible tongue.006",
+      "parent": "fit_receiver_left_1",
+      "translation": [
+        0,
+        0.001499999314546585,
+        -0.0014499982353299856
+      ],
+      "mesh": 140
+    },
+    {
+      "name": "Receiver cheek outside hook width.012",
+      "parent": "fit_receiver_left_1",
+      "translation": [
+        -0.0037500017788261175,
+        -0.0006000008434057236,
+        0.00030001020058989525
+      ],
+      "mesh": 141
+    },
+    {
+      "name": "Receiver cheek outside hook width.013",
+      "parent": "fit_receiver_left_1",
+      "translation": [
+        0.0037499985191971064,
+        -0.0006000008434057236,
+        0.00030000784317962825
+      ],
+      "mesh": 142
+    },
+    {
+      "name": "fit_receiver_left_1",
+      "parent": "fit_perimeter_receivers",
+      "translation": [
+        -0.15959998965263367,
+        -0.029100000858306885,
+        0.05999999865889549
+      ],
+      "rotation": [
+        0,
+        0.7071066498756409,
+        0,
+        0.70710688829422
+      ]
+    },
+    {
+      "name": "Hook landing below flexible tongue.007",
+      "parent": "fit_receiver_left_2",
+      "translation": [
+        0,
+        0.001499999314546585,
+        -0.0014499984681606293
+      ],
+      "mesh": 143
+    },
+    {
+      "name": "Receiver cheek outside hook width.014",
+      "parent": "fit_receiver_left_2",
+      "translation": [
+        -0.0037499989848583937,
+        -0.0006000008434057236,
+        0.0003000100259669125
+      ],
+      "mesh": 144
+    },
+    {
+      "name": "Receiver cheek outside hook width.015",
+      "parent": "fit_receiver_left_2",
+      "translation": [
+        0.0037500003818422556,
+        -0.0006000008434057236,
+        0.0003000076685566455
+      ],
+      "mesh": 145
+    },
+    {
+      "name": "fit_receiver_left_2",
+      "parent": "fit_perimeter_receivers",
+      "translation": [
+        -0.15959998965263367,
+        -0.029100000858306885,
+        0.011999999172985554
+      ],
+      "rotation": [
+        0,
+        0.7071066498756409,
+        0,
+        0.70710688829422
+      ]
+    },
+    {
+      "name": "Hook landing below flexible tongue.008",
+      "parent": "fit_receiver_left_3",
+      "translation": [
+        0,
+        0.001499999314546585,
+        -0.0014499976532533765
+      ],
+      "mesh": 146
+    },
+    {
+      "name": "Receiver cheek outside hook width.016",
+      "parent": "fit_receiver_left_3",
+      "translation": [
+        -0.0037500017788261175,
+        -0.0006000008434057236,
+        0.00030001081177033484
+      ],
+      "mesh": 147
+    },
+    {
+      "name": "Receiver cheek outside hook width.017",
+      "parent": "fit_receiver_left_3",
+      "translation": [
+        0.0037499985191971064,
+        -0.0006000008434057236,
+        0.00030000845436006784
+      ],
+      "mesh": 148
+    },
+    {
+      "name": "fit_receiver_left_3",
+      "parent": "fit_perimeter_receivers",
+      "translation": [
+        -0.15959998965263367,
+        -0.029100000858306885,
+        -0.032999999821186066
+      ],
+      "rotation": [
+        0,
+        0.7071066498756409,
+        0,
+        0.70710688829422
+      ]
+    },
+    {
+      "name": "Hook landing below flexible tongue.009",
+      "parent": "fit_receiver_left_4",
+      "translation": [
+        0,
+        0.001499999314546585,
+        -0.00144999532494694
+      ],
+      "mesh": 149
+    },
+    {
+      "name": "Receiver cheek outside hook width.018",
+      "parent": "fit_receiver_left_4",
+      "translation": [
+        -0.0037499943282455206,
+        -0.0006000008434057236,
+        0.0003000131400767714
+      ],
+      "mesh": 150
+    },
+    {
+      "name": "Receiver cheek outside hook width.019",
+      "parent": "fit_receiver_left_4",
+      "translation": [
+        0.0037499985191971064,
+        -0.0006000008434057236,
+        0.0003000107826665044
+      ],
+      "mesh": 151
+    },
+    {
+      "name": "fit_receiver_left_4",
+      "parent": "fit_perimeter_receivers",
+      "translation": [
+        -0.15959998965263367,
+        -0.029100000858306885,
+        -0.0729999989271164
+      ],
+      "rotation": [
+        0,
+        0.7071066498756409,
+        0,
+        0.70710688829422
+      ]
+    },
+    {
+      "name": "Hook landing below flexible tongue.010",
+      "parent": "fit_receiver_rear_1",
+      "translation": [
+        0,
+        0.001499999314546585,
+        -0.0014499989338219166
+      ],
+      "mesh": 152
+    },
+    {
+      "name": "Receiver cheek outside hook width.020",
+      "parent": "fit_receiver_rear_1",
+      "translation": [
+        -0.003749996889382601,
+        -0.0006000008434057236,
+        0.0003000002761837095
+      ],
+      "mesh": 153
+    },
+    {
+      "name": "Receiver cheek outside hook width.021",
+      "parent": "fit_receiver_rear_1",
+      "translation": [
+        0.003749995958060026,
+        -0.0006000008434057236,
+        0.0003000014112330973
+      ],
+      "mesh": 154
+    },
+    {
+      "name": "fit_receiver_rear_1",
+      "parent": "fit_perimeter_receivers",
+      "translation": [
+        -0.11999999731779099,
+        -0.029100000858306885,
+        -0.10209999978542328
+      ],
+      "rotation": [
+        0,
+        -1,
+        0,
+        7.549790126404332e-08
+      ]
+    },
+    {
+      "name": "Hook landing below flexible tongue.011",
+      "parent": "fit_receiver_rear_2",
+      "translation": [
+        0,
+        0.001499999314546585,
+        -0.0014499990502372384
+      ],
+      "mesh": 155
+    },
+    {
+      "name": "Receiver cheek outside hook width.022",
+      "parent": "fit_receiver_rear_2",
+      "translation": [
+        -0.003749996889382601,
+        -0.0006000008434057236,
+        0.00030000018887221813
+      ],
+      "mesh": 156
+    },
+    {
+      "name": "Receiver cheek outside hook width.023",
+      "parent": "fit_receiver_rear_2",
+      "translation": [
+        0.003749995958060026,
+        -0.0006000008434057236,
+        0.00030000132392160594
+      ],
+      "mesh": 157
+    },
+    {
+      "name": "fit_receiver_rear_2",
+      "parent": "fit_perimeter_receivers",
+      "translation": [
+        -0.07000000029802322,
+        -0.029100000858306885,
+        -0.10209999978542328
+      ],
+      "rotation": [
+        0,
+        -1,
+        0,
+        7.549790126404332e-08
+      ]
+    },
+    {
+      "name": "Hook landing below flexible tongue.012",
+      "parent": "fit_receiver_rear_3",
+      "translation": [
+        0,
+        0.001499999314546585,
+        -0.0014499991666525602
+      ],
+      "mesh": 158
+    },
+    {
+      "name": "Receiver cheek outside hook width.024",
+      "parent": "fit_receiver_rear_3",
+      "translation": [
+        -0.0037500006146728992,
+        -0.0006000008434057236,
+        0.0003000000724568963
+      ],
+      "mesh": 159
+    },
+    {
+      "name": "Receiver cheek outside hook width.025",
+      "parent": "fit_receiver_rear_3",
+      "translation": [
+        0.0037499996833503246,
+        -0.0006000008434057236,
+        0.0003000012075062841
+      ],
+      "mesh": 160
+    },
+    {
+      "name": "fit_receiver_rear_3",
+      "parent": "fit_perimeter_receivers",
+      "translation": [
+        -0.019999999552965164,
+        -0.029100000858306885,
+        -0.10209999978542328
+      ],
+      "rotation": [
+        0,
+        -1,
+        0,
+        7.549790126404332e-08
+      ]
+    },
+    {
+      "name": "Hook landing below flexible tongue.013",
+      "parent": "fit_receiver_rear_4",
+      "translation": [
+        0,
+        0.001499999314546585,
+        -0.0014500052202492952
+      ],
+      "mesh": 161
+    },
+    {
+      "name": "Receiver cheek outside hook width.026",
+      "parent": "fit_receiver_rear_4",
+      "translation": [
+        -0.0037500006146728992,
+        -0.0006000008434057236,
+        0.00029999404796399176
+      ],
+      "mesh": 162
+    },
+    {
+      "name": "Receiver cheek outside hook width.027",
+      "parent": "fit_receiver_rear_4",
+      "translation": [
+        0.0037499996833503246,
+        -0.0006000008434057236,
+        0.0002999951830133796
+      ],
+      "mesh": 163
+    },
+    {
+      "name": "fit_receiver_rear_4",
+      "parent": "fit_perimeter_receivers",
+      "translation": [
+        0.019999999552965164,
+        -0.029100000858306885,
+        -0.10209999978542328
+      ],
+      "rotation": [
+        0,
+        -1,
+        0,
+        7.549790126404332e-08
+      ]
+    },
+    {
+      "name": "Hook landing below flexible tongue.014",
+      "parent": "fit_receiver_rear_5",
+      "translation": [
+        0,
+        0.001499999314546585,
+        -0.001450005336664617
+      ],
+      "mesh": 164
+    },
+    {
+      "name": "Receiver cheek outside hook width.028",
+      "parent": "fit_receiver_rear_5",
+      "translation": [
+        -0.003749996889382601,
+        -0.0006000008434057236,
+        0.00029999393154866993
+      ],
+      "mesh": 165
+    },
+    {
+      "name": "Receiver cheek outside hook width.029",
+      "parent": "fit_receiver_rear_5",
+      "translation": [
+        0.003749995958060026,
+        -0.0006000008434057236,
+        0.00029999506659805775
+      ],
+      "mesh": 166
+    },
+    {
+      "name": "fit_receiver_rear_5",
+      "parent": "fit_perimeter_receivers",
+      "translation": [
+        0.07000000029802322,
+        -0.029100000858306885,
+        -0.10209999978542328
+      ],
+      "rotation": [
+        0,
+        -1,
+        0,
+        7.549790126404332e-08
+      ]
+    },
+    {
+      "name": "Hook landing below flexible tongue.015",
+      "parent": "fit_receiver_rear_6",
+      "translation": [
+        0,
+        0.001499999314546585,
+        -0.0014500054530799389
+      ],
+      "mesh": 167
+    },
+    {
+      "name": "Receiver cheek outside hook width.030",
+      "parent": "fit_receiver_rear_6",
+      "translation": [
+        -0.003749996889382601,
+        -0.0006000008434057236,
+        0.00029999384423717856
+      ],
+      "mesh": 168
+    },
+    {
+      "name": "Receiver cheek outside hook width.031",
+      "parent": "fit_receiver_rear_6",
+      "translation": [
+        0.003749995958060026,
+        -0.0006000008434057236,
+        0.0002999949792865664
+      ],
+      "mesh": 169
+    },
+    {
+      "name": "fit_receiver_rear_6",
+      "parent": "fit_perimeter_receivers",
+      "translation": [
+        0.11999999731779099,
+        -0.029100000858306885,
+        -0.10209999978542328
+      ],
+      "rotation": [
+        0,
+        -1,
+        0,
+        7.549790126404332e-08
+      ]
+    },
+    {
+      "name": "Hook landing below flexible tongue.016",
+      "parent": "fit_receiver_right_1",
+      "translation": [
+        0,
+        0.001499999314546585,
+        -0.0014499982353299856
+      ],
+      "mesh": 170
+    },
+    {
+      "name": "Receiver cheek outside hook width.032",
+      "parent": "fit_receiver_right_1",
+      "translation": [
+        -0.0037499985191971064,
+        -0.0006000008434057236,
+        0.00030000784317962825
+      ],
+      "mesh": 171
+    },
+    {
+      "name": "Receiver cheek outside hook width.033",
+      "parent": "fit_receiver_right_1",
+      "translation": [
+        0.0037500017788261175,
+        -0.0006000008434057236,
+        0.00030001020058989525
+      ],
+      "mesh": 172
+    },
+    {
+      "name": "fit_receiver_right_1",
+      "parent": "fit_perimeter_receivers",
+      "translation": [
+        0.15959998965263367,
+        -0.029100000858306885,
+        0.05999999865889549
+      ],
+      "rotation": [
+        0,
+        -0.7071066498756409,
+        0,
+        0.70710688829422
+      ]
+    },
+    {
+      "name": "Hook landing below flexible tongue.017",
+      "parent": "fit_receiver_right_2",
+      "translation": [
+        0,
+        0.001499999314546585,
+        -0.0014499984681606293
+      ],
+      "mesh": 173
+    },
+    {
+      "name": "Receiver cheek outside hook width.034",
+      "parent": "fit_receiver_right_2",
+      "translation": [
+        -0.0037500003818422556,
+        -0.0006000008434057236,
+        0.0003000076685566455
+      ],
+      "mesh": 174
+    },
+    {
+      "name": "Receiver cheek outside hook width.035",
+      "parent": "fit_receiver_right_2",
+      "translation": [
+        0.0037499989848583937,
+        -0.0006000008434057236,
+        0.0003000100259669125
+      ],
+      "mesh": 175
+    },
+    {
+      "name": "fit_receiver_right_2",
+      "parent": "fit_perimeter_receivers",
+      "translation": [
+        0.15959998965263367,
+        -0.029100000858306885,
+        0.011999999172985554
+      ],
+      "rotation": [
+        0,
+        -0.7071066498756409,
+        0,
+        0.70710688829422
+      ]
+    },
+    {
+      "name": "Hook landing below flexible tongue.018",
+      "parent": "fit_receiver_right_3",
+      "translation": [
+        0,
+        0.001499999314546585,
+        -0.0014499976532533765
+      ],
+      "mesh": 176
+    },
+    {
+      "name": "Receiver cheek outside hook width.036",
+      "parent": "fit_receiver_right_3",
+      "translation": [
+        -0.0037499985191971064,
+        -0.0006000008434057236,
+        0.00030000845436006784
+      ],
+      "mesh": 177
+    },
+    {
+      "name": "Receiver cheek outside hook width.037",
+      "parent": "fit_receiver_right_3",
+      "translation": [
+        0.0037500017788261175,
+        -0.0006000008434057236,
+        0.00030001081177033484
+      ],
+      "mesh": 178
+    },
+    {
+      "name": "fit_receiver_right_3",
+      "parent": "fit_perimeter_receivers",
+      "translation": [
+        0.15959998965263367,
+        -0.029100000858306885,
+        -0.032999999821186066
+      ],
+      "rotation": [
+        0,
+        -0.7071066498756409,
+        0,
+        0.70710688829422
+      ]
+    },
+    {
+      "name": "Hook landing below flexible tongue.019",
+      "parent": "fit_receiver_right_4",
+      "translation": [
+        0,
+        0.001499999314546585,
+        -0.00144999532494694
+      ],
+      "mesh": 179
+    },
+    {
+      "name": "Receiver cheek outside hook width.038",
+      "parent": "fit_receiver_right_4",
+      "translation": [
+        -0.0037499985191971064,
+        -0.0006000008434057236,
+        0.0003000107826665044
+      ],
+      "mesh": 180
+    },
+    {
+      "name": "Receiver cheek outside hook width.039",
+      "parent": "fit_receiver_right_4",
+      "translation": [
+        0.0037499943282455206,
+        -0.0006000008434057236,
+        0.0003000131400767714
+      ],
+      "mesh": 181
+    },
+    {
+      "name": "fit_receiver_right_4",
+      "parent": "fit_perimeter_receivers",
+      "translation": [
+        0.15959998965263367,
+        -0.029100000858306885,
+        -0.0729999989271164
+      ],
+      "rotation": [
+        0,
+        -0.7071066498756409,
+        0,
+        0.70710688829422
+      ]
+    },
+    {
+      "name": "fit_perimeter_receivers",
+      "parent": "notebook_palmrest_asset"
+    },
+    {
+      "name": "palmrest_base_screw_bosses",
+      "parent": "palmrest_structural_midframe",
+      "translation": [
+        0,
+        -0.007899999618530273,
+        0
+      ],
+      "mesh": 182
+    },
+    {
+      "name": "palmrest_bottom_cover_mating_rim",
+      "parent": "palmrest_structural_midframe",
+      "translation": [
+        0,
+        -0.00950000062584877,
+        0
+      ],
+      "mesh": 183
+    },
+    {
+      "name": "palmrest_hinge_reinforcement",
+      "parent": "palmrest_structural_midframe",
+      "translation": [
+        0,
+        -0.004799999762326479,
+        -0.09449999779462814
+      ],
+      "mesh": 184
+    },
+    {
+      "name": "palmrest_keyboard_backing_pan",
+      "parent": "palmrest_structural_midframe",
+      "translation": [
+        0,
+        -0.003200000151991844,
+        -0.04050000011920929
+      ],
+      "mesh": 185
+    },
+    {
+      "name": "palmrest_keyboard_seating_rails",
+      "parent": "palmrest_structural_midframe",
+      "translation": [
+        0,
+        -0.0018000002019107342,
+        -0.04050000011920929
+      ],
+      "mesh": 186
+    },
+    {
+      "name": "palmrest_touchpad_bracket_screw_1",
+      "parent": "palmrest_removable_touchpad_bracket",
+      "translation": [
+        -0.04599999636411667,
+        -0.00139999995008111,
+        0
+      ],
+      "mesh": 187
+    },
+    {
+      "name": "palmrest_touchpad_bracket_screw_2",
+      "parent": "palmrest_removable_touchpad_bracket",
+      "translation": [
+        0,
+        -0.00139999995008111,
+        0
+      ],
+      "mesh": 188
+    },
+    {
+      "name": "palmrest_touchpad_bracket_screw_3",
+      "parent": "palmrest_removable_touchpad_bracket",
+      "translation": [
+        0.04599999636411667,
+        -0.00139999995008111,
+        0
+      ],
+      "mesh": 189
+    },
+    {
+      "name": "palmrest_removable_touchpad_bracket",
+      "parent": "palmrest_structural_midframe",
+      "translation": [
+        0,
+        -0.003399999812245369,
+        0.09109999239444733
+      ],
+      "mesh": 190
+    },
+    {
+      "name": "palmrest_touchpad_support",
+      "parent": "palmrest_structural_midframe",
+      "translation": [
+        0,
+        -0.0018000002019107342,
+        0.052299998700618744
+      ],
+      "mesh": 191
+    },
+    {
+      "name": "palmrest_structural_midframe",
+      "parent": "palmrest_upper_deck",
+      "translation": [
+        0,
+        -0.004000000189989805,
+        0
+      ],
+      "mesh": 192
+    },
+    {
+      "name": "palmrest_upper_deck",
+      "parent": "notebook_palmrest_asset",
+      "mesh": 193
+    },
+    {
+      "name": "notebook_palmrest_asset",
+      "parent": "mobile_base_fit_asset"
+    },
+    {
+      "name": "mobile_base_fit_asset",
+      "parent": null
+    }
+  ]
+}

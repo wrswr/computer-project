@@ -1,0 +1,242 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-128",
+  "gameCase": {
+    "id": "PC-128",
+    "name": "充电器和线都正常：USB-C PD 控制器只给 15 W",
+    "headline": [
+      "百瓦充电器只收到安全档功率",
+      "检查 USB-C PD 控制器与供电合同"
+    ],
+    "description": "训练笔记本使用健康的 100 W USB-C 适配器和带 E-Marker 的 5 A 线缆，但 PD 事件记录显示控制器只建立默认 15 W 合同。电池健康但电量为零，游戏负载因平台供电不足降频。对照充电器、线缆标记、PD 协商功率和主机输入；断电检修 USB-C 控制器小板后，以相同电量与游戏负载复测。",
+    "symptom": "使用原装百瓦 USB-C 充电器仍被限制低功耗；系统只显示“已连接电源”，但游戏帧率明显下降。",
+    "targetFps": 80,
+    "deviceFormFactor": "laptop",
+    "seed": 128031,
+    "rootCause": "usbPdController",
+    "componentConditions": {
+      "usbPdController": "root",
+      "usbPdCable": "normal",
+      "adapter": "normal",
+      "battery": "normal",
+      "dcJack": "normal",
+      "cpu": "complication",
+      "gpu": "complication"
+    },
+    "initialMetrics": {
+      "fps": 39.7,
+      "cpuUtilization": 100,
+      "cpuTemperature": 74.4,
+      "cpuThrottle": 0,
+      "gpuUtilization": 100,
+      "memoryUtilization": 37.5,
+      "storageActivity": 34.6,
+      "gpuPowerLimit": 0,
+      "batteryRuntimeMinutes": 0,
+      "batteryChargePercent": 0,
+      "adapterAvailablePowerW": 100,
+      "dcInputAvailablePowerW": 15,
+      "dcInputIntegrityPercent": 100,
+      "portablePowerDemandW": 100,
+      "portablePowerRatio": 0.15,
+      "portablePowerLimited": true,
+      "usbPdCableRatedPowerW": 100,
+      "usbPdNegotiatedPowerW": 15,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "displayRefreshHz": 144
+    },
+    "repairedMetrics": {
+      "fps": 121.4,
+      "cpuUtilization": 41.4,
+      "cpuTemperature": 47.3,
+      "cpuThrottle": 0,
+      "gpuUtilization": 45.9,
+      "memoryUtilization": 37.5,
+      "storageActivity": 34.6,
+      "gpuPowerLimit": 0,
+      "batteryRuntimeMinutes": 0,
+      "batteryChargePercent": 0,
+      "adapterAvailablePowerW": 100,
+      "dcInputAvailablePowerW": 100,
+      "dcInputIntegrityPercent": 100,
+      "portablePowerDemandW": 100,
+      "portablePowerRatio": 1,
+      "portablePowerLimited": false,
+      "usbPdCableRatedPowerW": 100,
+      "usbPdNegotiatedPowerW": 100,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "displayRefreshHz": 144
+    },
+    "partReadings": {
+      "usbPdController": {
+        "role": "笔记本 USB-C PD 控制器协商适配器、电源线与主板之间支持的电压/电流合同。",
+        "initial": "控制器健康 35% · 电源来源 100 W · 协商仅 15 W · 主机输入 15 W",
+        "pending": "笔记本已关机并断开适配器与电池，等待检查 USB-C PD 小板和连接器",
+        "repaired": "控制器恢复 · 原适配器和线缆协商 100 W · 主机输入 100 W",
+        "status": {
+          "initial": "PD 合同协商失败 · 病根",
+          "pending": "等待控制器检修",
+          "repaired": "高功率供电合同恢复"
+        },
+        "currentConfiguration": "可维护 USB-C I/O/PD 控制器小板 · 设备日志反复退回安全 15 W 档",
+        "normalReference": "适配器、带 E-Marker 的线缆和设备都支持 100 W 时，PD 控制器应协商到共同支持的高功率档；15 W 仅为本案默认安全档。",
+        "causeExplanation": "控制器只建立 15 W 合同 → 主机输入限制 → 固件同时压低 CPU 与 GPU 功率 → 游戏帧率下降。",
+        "treatmentAdvice": "断电并断开内置电池后检查 USB-C 端口和 PD 小板；根据维修手册更换/重新固定可更换模块并检查焊点，禁止带电插拔或短接端子。"
+      },
+      "usbPdCable": {
+        "role": "带 E-Marker 的 USB-C 5 A 供电线承载 USB Power Delivery 高功率合同。",
+        "initial": "E-Marker 识别 5 A · 线缆额定 100 W · 无异常温升",
+        "pending": "保持同一条 100 W 线缆不变，用作已知良好对照",
+        "repaired": "原线缆仍支持 100 W · 实际 PD 合同恢复 100 W",
+        "status": {
+          "initial": "线缆规格正常 · 对照",
+          "pending": "不换线",
+          "repaired": "对照正常"
+        },
+        "currentConfiguration": "已知良好 USB-C 5 A E-Marker 供电线 · 额定 100 W",
+        "normalReference": "额定 100 W 线缆可承载本案合同；只看到 USB-C 外形不能推断线缆电流能力，应读取 E-Marker。",
+        "causeExplanation": "线缆额定能力高于低功率合同；维修 PD 控制器后同一根线恢复百瓦输入。",
+        "treatmentAdvice": "核对 E-Marker 与线缆规格；证据证明 100 W 合规时保留线缆，不要盲目换线。"
+      },
+      "adapter": {
+        "role": "USB-C 适配器提供设备可协商的电压和电流档位。",
+        "initial": "适配器健康 · 支持 100 W · USB-C PD 输出稳定",
+        "pending": "原适配器保持不变，作为电源来源对照",
+        "repaired": "原适配器仍提供 100 W 能力 · 实际输入按协商合同传输",
+        "status": {
+          "initial": "百瓦输出正常 · 对照",
+          "pending": "不换充电器",
+          "repaired": "对照正常"
+        },
+        "currentConfiguration": "健康的 100 W USB-C PD 适配器 · 规格与本训练笔记本兼容",
+        "normalReference": "适配器额定能力为 100 W；真正到达电脑的功率还要受线缆、控制器协商和端口接触影响。",
+        "causeExplanation": "上游充电器可提供百瓦，限制发生在笔记本端的 PD 合同协商。",
+        "treatmentAdvice": "读取适配器铭牌和设备可协商档位；额定输出足够时保留适配器。"
+      },
+      "battery": {
+        "role": "笔记本电池为移动状态供电，并可在有电量时短时缓冲外部输入缺口。",
+        "initial": "健康度 100% · 当前电量 0% · 无电量缓冲",
+        "pending": "保留健康电池作为原状态对照",
+        "repaired": "电池仍健康 · 电量保持 0% · 主机输入已恢复",
+        "status": {
+          "initial": "健康但无电量 · 对照",
+          "pending": "不换电池",
+          "repaired": "对照正常"
+        },
+        "currentConfiguration": "70 Wh 电池组 · 健康度正常但本案电量为零",
+        "normalReference": "电池电量为零时不能持续补足 85 W 输入缺口；电池健康不等于外部供电合同正常。",
+        "causeExplanation": "健康电池没有可用电量，因此低功率来自 PD 合同；维修后原电池状态不变。",
+        "treatmentAdvice": "检查电池健康与当前电量；电池健康时不要为 USB-C 协商故障换电池。"
+      },
+      "dcJack": {
+        "role": "传统 DC-in 插孔承载圆口适配器供电，本训练任务由 USB-C PD 端口供电。",
+        "initial": "传统 DC-in 未使用 · 不属于当前电源路径",
+        "pending": "继续保持未使用",
+        "repaired": "仍未使用 · USB-C PD 输入恢复",
+        "status": {
+          "initial": "当前路径未使用 · 对照",
+          "pending": "不检修此接口",
+          "repaired": "未使用"
+        },
+        "currentConfiguration": "本机本场景采用 USB-C PD，不从传统 DC-in 插孔输入",
+        "normalReference": "供电路径从 USB-C 端口进入；不应把未使用的 DC-in 插孔误诊为输入压降来源。",
+        "causeExplanation": "同一 PD 路径在控制器恢复协商后传入 100 W，传统 DC 插孔没有参与处理。",
+        "treatmentAdvice": "先追踪当前适配器连接到哪个接口；本案保持 DC-in 原样。"
+      },
+      "cpu": {
+        "role": "处理器在共享平台输入功率受限时降低可用性能。",
+        "initial": "温度正常 · 因主机输入仅 15 W 出现平台限速",
+        "pending": "保留健康 CPU 作为受影响部件对照",
+        "repaired": "原 CPU 保持不变 · 100 W 合同恢复后性能回升",
+        "status": {
+          "initial": "供电并发症",
+          "pending": "不换 CPU",
+          "repaired": "供电恢复后正常"
+        },
+        "currentConfiguration": "健康移动平台 CPU · 温度与驱动正常",
+        "normalReference": "CPU/GPU 同时降功率且温度正常时，优先检查共享输入供电。",
+        "causeExplanation": "CPU 限速由平台仅获得 15 W 引起；修复 PD 合同后原 CPU 同工况复测。",
+        "treatmentAdvice": "比较适配器输出、PD 合同和主机输入功率，再判断受影响的芯片。"
+      },
+      "gpu": {
+        "role": "独立显卡在共享平台供电不足时降低图形功率。",
+        "initial": "GPU 健康、温度与驱动正常 · 与 CPU 同时受输入功率限制",
+        "pending": "保留健康 GPU 作为受影响部件对照",
+        "repaired": "原 GPU 不变 · 共享平台供电恢复后帧率达标",
+        "status": {
+          "initial": "供电并发症",
+          "pending": "不换显卡",
+          "repaired": "供电恢复后正常"
+        },
+        "currentConfiguration": "移动平台独立 GPU · 驱动和散热正常",
+        "normalReference": "当 CPU 和 GPU 同时降功率但温度正常，不应只换其中一颗芯片。",
+        "causeExplanation": "GPU 功率受 USB-C 输入合同限制；合同恢复后同负载画面帧率恢复。",
+        "treatmentAdvice": "结合 CPU/GPU 同步限制和 PD 输入瓦数定位共享上游供电。"
+      }
+    },
+    "choices": [
+      {
+        "id": "usbPdController",
+        "label": "笔记本 USB-C PD 控制器故障，只建立 15 W 安全合同",
+        "clue": "对照来源、线缆 E-Marker、控制器事件、PD 合同与主机输入读数。"
+      },
+      {
+        "id": "usbPdCable",
+        "label": "USB-C 供电线不支持高电流或 E-Marker 识别失败",
+        "clue": "检查线缆身份、额定电流和协商功率，区分线缆能力与主机控制器。"
+      },
+      {
+        "id": "adapter",
+        "label": "USB-C 适配器额定输出不足",
+        "clue": "检查充电器 PD 输出档位和健康状态，确认它是否为供电瓶颈。"
+      },
+      {
+        "id": "battery",
+        "label": "笔记本电池老化，无法缓冲功率缺口",
+        "clue": "读取电池健康和电量，确认是否具备短时功率缓冲条件。"
+      }
+    ],
+    "wrongFeedback": {
+      "usbPdCable": "线缆 E-Marker 显示 5 A/100 W，规格高于当前负载；PD 日志记录的是笔记本控制器退回 15 W。先检查控制器和端口。",
+      "adapter": "适配器已验证可稳定输出 100 W，高于本案 85 W 教学负载需求；电脑只收到 15 W 是下游协商失败。",
+      "battery": "电池健康度 100% 但电量为 0%，无法解释 100 W 适配器被协商成 15 W；应追查 USB-C PD 合同。"
+    },
+    "causeChain": {
+      "initial": [
+        "100 W 适配器与 5 A E-Marker 线缆均通过独立规格检查",
+        "USB-C PD 控制器事件记录协商失败并回退到 15 W 安全合同",
+        "主机输入只有 15 W，电池电量为零无法补足负载缺口",
+        "CPU 与 GPU 同时受到平台功率限制，固定游戏负载帧率跌破目标"
+      ],
+      "repaired": [
+        "关机、断开适配器并按维修规程隔离内置电池",
+        "检查 USB-C 端口、PD 控制器小板、固定件和焊点",
+        "更换/重新固定符合机型维修规格的控制器模块",
+        "保持原电池、适配器、线缆和游戏负载，验证重新协商到 100 W 并复测帧率"
+      ]
+    },
+    "repair": {
+      "workflow": "hardware-bench",
+      "domain": "hardware",
+      "title": "断电检修 USB-C PD 控制器小板",
+      "detail": "完全关机并断开适配器，依照机型维修手册隔离内置电池；检查 USB-C 端口、小板连接器和焊点，重新固定或更换兼容的 PD 控制器/I/O 小板。禁止带电插拔、短接端子或在不明电路上自行返修。",
+      "time": "约 12 分钟",
+      "confirmation": "控制器模块已检查并正确安装。保持原 100 W 适配器、线缆、电池电量与游戏负载，复测 PD 合同、主机输入和帧率。",
+      "pendingStatus": "PD 控制器小板已拆检，等待按手册维护并装回",
+      "repairedStatus": "USB-C PD 控制器已建立 100 W 合同 · 同负载帧率复测通过"
+    },
+    "completionMessage": "USB-C 外形相同不表示数据速度、供电档位或线缆能力相同。本案先确认适配器输出与 E-Marker，再追查控制器为什么停在 15 W 安全合同；只修故障层，电池和充电器保持原样。",
+    "hint": "适配器和 E-Marker 线缆都支持 100 W，电脑输入却只有 15 W；读取 PD 控制器协商事件。",
+    "rootCauseExplanations": {
+      "usbPdController": "PD 控制器没有完成 20 V 高功率协商，只维持 USB-C 默认安全供电合同；CPU 和 GPU 的共同限速是供电不足引起的并发症。",
+      "usbPdCable": "线缆 E-Marker 确认支持 5 A/100 W，且同一条线在恢复 PD 合同后可以稳定传输 100 W。",
+      "adapter": "适配器健康并能提供 100 W；输入到电脑只有 15 W 是 PD 合同未建立，不是充电器额定功率不够。",
+      "battery": "电池健康度 100% 但当前电量为 0%，不能替未建立的 USB-C 高功率合同补足电力。",
+      "dcJack": "本案由 USB-C PD 端口供电；传统 DC-in 插孔不在当前供电路径中。",
+      "cpu": "处理器温度正常，但平台供电只有 15 W；CPU 降频是系统保护反应，不是处理器本身故障。",
+      "gpu": "显卡温度、驱动和健康度正常；与 CPU 同时降功率说明问题位于共享平台输入供电。"
+    }
+  }
+}

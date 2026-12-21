@@ -1,0 +1,86 @@
+{
+  "rulesVersion": "pc-world-match-1",
+  "contentVersion": "pc-world-content-v1",
+  "seed": 20261213,
+  "scenarioIds": [
+    "disk-full",
+    "memory-paging",
+    "psu-limit",
+    "vram-pressure",
+    "thermal-throttle",
+    "cpu-gpu-wait"
+  ],
+  "rounds": [
+    {
+      "roundIndex": 0,
+      "scenarioId": "disk-full",
+      "engineerSide": 1,
+      "auditorSide": 2,
+      "rootCause": "storage",
+      "correctActionId": "restore-storage-space",
+      "engineer": { "component": "storage", "repairActionId": "restore-storage-space", "causeCorrect": true, "treatmentCorrect": true, "points": 100 },
+      "auditor": { "component": "storage", "causeCorrect": true, "points": 100 },
+      "audienceVotes": { "1": 0, "2": 0 }
+    },
+    {
+      "roundIndex": 1,
+      "scenarioId": "memory-paging",
+      "engineerSide": 2,
+      "auditorSide": 1,
+      "rootCause": "memory",
+      "correctActionId": "reduce-memory-pressure",
+      "engineer": { "component": "memory", "repairActionId": "reduce-memory-pressure", "causeCorrect": true, "treatmentCorrect": true, "points": 100 },
+      "auditor": { "component": "memory", "causeCorrect": true, "points": 100 },
+      "audienceVotes": { "1": 0, "2": 0 }
+    },
+    {
+      "roundIndex": 2,
+      "scenarioId": "psu-limit",
+      "engineerSide": 1,
+      "auditorSide": 2,
+      "rootCause": "psu",
+      "correctActionId": "restore-power-headroom",
+      "engineer": { "component": "psu", "repairActionId": "restore-power-headroom", "causeCorrect": true, "treatmentCorrect": true, "points": 100 },
+      "auditor": { "component": "psu", "causeCorrect": true, "points": 100 },
+      "audienceVotes": { "1": 0, "2": 0 }
+    },
+    {
+      "roundIndex": 3,
+      "scenarioId": "vram-pressure",
+      "engineerSide": 2,
+      "auditorSide": 1,
+      "rootCause": "gpu",
+      "correctActionId": "reduce-vram-workload",
+      "engineer": { "component": "gpu", "repairActionId": "reduce-vram-workload", "causeCorrect": true, "treatmentCorrect": true, "points": 100 },
+      "auditor": { "component": "gpu", "causeCorrect": true, "points": 100 },
+      "audienceVotes": { "1": 0, "2": 0 }
+    },
+    {
+      "roundIndex": 4,
+      "scenarioId": "thermal-throttle",
+      "engineerSide": 1,
+      "auditorSide": 2,
+      "rootCause": "cooling",
+      "correctActionId": "restore-airflow",
+      "engineer": { "component": "cooling", "repairActionId": "restore-airflow", "causeCorrect": true, "treatmentCorrect": true, "points": 100 },
+      "auditor": { "component": "cooling", "causeCorrect": true, "points": 100 },
+      "audienceVotes": { "1": 0, "2": 0 }
+    },
+    {
+      "roundIndex": 5,
+      "scenarioId": "cpu-gpu-wait",
+      "engineerSide": 2,
+      "auditorSide": 1,
+      "rootCause": "cpu",
+      "correctActionId": "match-cpu-capacity",
+      "engineer": { "component": "cpu", "repairActionId": "match-cpu-capacity", "causeCorrect": true, "treatmentCorrect": true, "points": 100 },
+      "auditor": { "component": "cpu", "causeCorrect": true, "points": 100 },
+      "audienceVotes": { "1": 0, "2": 0 }
+    }
+  ],
+  "audienceVotes": {},
+  "finalScores": { "1": 600, "2": 600 },
+  "winnerSide": null,
+  "reason": "all-rounds-resolved",
+  "finishedAt": "2026-12-13T00:00:00.000Z"
+}

@@ -1,0 +1,52 @@
+[
+  {
+    "part": "cpu",
+    "bytes": 253880,
+    "material_batches": 5
+  },
+  {
+    "part": "memory",
+    "bytes": 411760,
+    "material_batches": 5
+  },
+  {
+    "part": "storage",
+    "bytes": 56340,
+    "material_batches": 5
+  },
+  {
+    "part": "cooler",
+    "bytes": 294800,
+    "material_batches": 5
+  },
+  {
+    "part": "gpu",
+    "bytes": 369856,
+    "material_batches": 9
+  },
+  {
+    "part": "psu",
+    "bytes": 175468,
+    "material_batches": 6
+  },
+  {
+    "part": "case",
+    "bytes": 649596,
+    "material_batches": 6
+  },
+  {
+    "part": "sidePanel",
+    "bytes": 45108,
+    "material_batches": 4
+  },
+  {
+    "part": "backPanel",
+    "bytes": 37976,
+    "material_batches": 3
+  },
+  {
+    "part": "powerCabling",
+    "bytes": 308580,
+    "material_batches": 3
+  }
+]

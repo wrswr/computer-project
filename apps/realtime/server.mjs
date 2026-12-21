@@ -45,14 +45,30 @@ async function shutdown(exitCode) {
   if (exitCode !== undefined) process.exit(exitCode);
 }
 
-realtime = await attachRealtime(app, pool, {
+const realtimeOptions = {
   webOrigin: (process.env.WEB_ORIGINS ?? process.env.WEB_ORIGIN ?? 'http://localhost:5173')
     .split(',').map((value) => value.trim()).filter(Boolean),
   onAuthorityLost: (error) => {
     app.log.fatal({ err: error }, 'stopping realtime process after losing database authority');
     void shutdown(1);
   },
-});
+};
+
+const startupDeadline = Date.now() + Number(process.env.REALTIME_STARTUP_RETRY_MS ?? 60_000);
+let startupAttempt = 0;
+while (!realtime) {
+  try {
+    realtime = await attachRealtime(app, pool, realtimeOptions);
+  } catch (error) {
+    const details = `${error?.code ?? ''} ${error?.message ?? error}`;
+    const transientDatabaseFailure = /ECONNREFUSED|ECONNRESET|ETIMEDOUT|EHOSTUNREACH|ENETUNREACH|connection timeout|connection terminated/i.test(details);
+    if (!transientDatabaseFailure || Date.now() >= startupDeadline) throw error;
+    const delayMs = Math.min(5_000, 250 * (2 ** Math.min(startupAttempt, 4)));
+    startupAttempt += 1;
+    app.log.warn({ attempt: startupAttempt, retryInMs: delayMs, err: error }, 'database is not ready for realtime authority; retrying startup');
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+  }
+}
 const port = Number(process.env.PORT ?? 3100);
 await app.listen({ host: '0.0.0.0', port });
 app.log.info({ port }, 'PC WORLD realtime service listening');

@@ -1,0 +1,44 @@
+{
+  "units": "meters",
+  "up": "+Y",
+  "nodes": [
+    {
+      "name": "dcin_jack",
+      "triangles": 1328
+    },
+    {
+      "name": "dcin_mounting_bracket",
+      "triangles": 560
+    },
+    {
+      "name": "dcin_bracket_screw",
+      "triangles": 544
+    },
+    {
+      "name": "dcin_board_socket",
+      "triangles": 1296
+    },
+    {
+      "name": "dcin_internal_plug",
+      "triangles": 1728
+    },
+    {
+      "name": "dcin_internal_plug_lock",
+      "triangles": 108
+    },
+    {
+      "name": "dcin_dc_harness",
+      "triangles": 312
+    },
+    {
+      "name": "dcin_adapter_plug",
+      "triangles": 1048
+    },
+    {
+      "name": "dcin_adapter_cable",
+      "triangles": 600
+    }
+  ],
+  "triangles": 7524,
+  "bytes": 357324
+}

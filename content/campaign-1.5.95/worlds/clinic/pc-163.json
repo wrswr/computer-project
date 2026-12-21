@@ -1,0 +1,187 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-163",
+  "gameCase": {
+    "id": "PC-163",
+    "name": "迷你主机有风声却持续掉帧：低矮鼓风机老化",
+    "headline": [
+      "12 L 迷你主机持续过热",
+      "风扇在转，风道为何没气流？"
+    ],
+    "description": "这台 12 L Mini-ITX 训练机玩游戏十几分钟后温度上升、帧率下滑。系统还能读到风扇转速，但转速远低于额定值；CPU、热管散热器和柜外进出风空间均正常。沿着风机转速、风道与温度曲线定位根因，再核对 45 mm、5 V 和微型 PWM 接口，安全断电后更换并以同一持续负载复测。读数为合成教学模型。",
+    "symptom": "游戏初段流畅，随后出现风扇异响、温度爬升和保护性降频；设备没有被塞进柜格。",
+    "targetFps": 110,
+    "seed": 163045,
+    "rootCause": "fan",
+    "componentConditions": {
+      "fan": "root",
+      "cooling": "normal",
+      "case": "normal",
+      "cpu": "complication"
+    },
+    "initialMetrics": {
+      "fps": 96.9,
+      "gpuRenderFps": 96.9,
+      "cpuUtilization": 76.9,
+      "cpuTemperature": 94,
+      "cpuThrottle": 20.1,
+      "gpuUtilization": 67.7,
+      "systemPowerW": 383,
+      "powerHeadroomW": 267
+    },
+    "repairedMetrics": {
+      "fps": 121.4,
+      "gpuRenderFps": 121.4,
+      "cpuUtilization": 76.9,
+      "cpuTemperature": 63.1,
+      "cpuThrottle": 0,
+      "gpuUtilization": 84.8,
+      "systemPowerW": 418,
+      "powerHeadroomW": 232
+    },
+    "partReadings": {
+      "fan": {
+        "role": "迷你主机低矮鼓风机把空气导过鳍片并排出热量；听见风声不代表达到额定转速或气流。",
+        "initial": "45 mm 风机约 700 RPM · 训练健康度 35% · CPU 94°C 并持续升温",
+        "pending": "整机已断电并隔离风机线束 · 等待匹配鼓风机安装后复测",
+        "repaired": "匹配风机达到 2000 RPM · CPU 63.1°C · 同负载复测通过",
+        "status": {
+          "initial": "根因 · 风量不足",
+          "pending": "维修中 · 等待复测",
+          "repaired": "已恢复 · 风量正常"
+        },
+        "currentConfiguration": "12 L Mini-ITX · 45 mm 低矮风机 · 5 V 四针微型 PWM · 原风机轴承/叶轮磨损",
+        "normalReference": "对照本机风机额定响应与持续负载温度；风扇能转但低于训练额定转速，仍无法带走足够热量。",
+        "causeExplanation": "低矮鼓风机轴承/叶轮老化，转速约 700 RPM、训练有效气流下降 → 鳍片热量排出不足 → CPU 保护性降频 → 固定负载帧率下跌。",
+        "treatmentAdvice": "断电并隔离风机连接器，核对机型、导风罩、叶轮方向、电压和针脚后更换；禁止用 12 V 大风扇或转接线试装。"
+      },
+      "cooling": {
+        "role": "热管和鳍片把 CPU 热量传到风道；本案散热器接触与鳍片状态正常。",
+        "initial": "热管接触与鳍片换热效率正常 · 风机转速偏低",
+        "pending": "保留健康热管、鳍片和导热界面",
+        "repaired": "原散热器保持不动 · 匹配风机恢复气流",
+        "status": {
+          "initial": "正常对照 · 散热器正常",
+          "pending": "正常 · 保留",
+          "repaired": "正常 · 保留"
+        },
+        "currentConfiguration": "低矮热管散热器固定正常 · 鳍片洁净 · 导热界面正常",
+        "normalReference": "持续负载下先区分热量传递和空气搬运；健康鳍片仍需要风机维持有效气流。",
+        "causeExplanation": "热管和接触面检查正常；热量传到鳍片后因鼓风机转速过低而无法及时排出。",
+        "treatmentAdvice": "保留散热器和导热界面，先修复风机，再用同负载观察温度。"
+      },
+      "case": {
+        "role": "小型机外壳形成受控进风与排风路径；机箱周围空间会影响空气交换。",
+        "initial": "主机放在开放台面 · 进风侧与排风侧无遮挡",
+        "pending": "保持原摆位，不改变外部通风条件",
+        "repaired": "原摆位不变 · 同负载空气交换正常",
+        "status": {
+          "initial": "正常对照 · 净空充足",
+          "pending": "正常 · 保持",
+          "repaired": "正常 · 保持"
+        },
+        "currentConfiguration": "设备周围留有厂商建议的通风空间，柜门/墙面未堵住风口。",
+        "normalReference": "外部净空正常时，检查机内风机、导风罩与散热器，不应把所有高温归因于摆放。",
+        "causeExplanation": "主机外部通风空间充足；异常只在内部鼓风机低速时出现。",
+        "treatmentAdvice": "无需挪动或更换机箱；保持现有通风条件做对照复测。"
+      },
+      "cpu": {
+        "role": "CPU 执行游戏逻辑并在过热时降低频率以保护芯片。",
+        "initial": "芯片自检正常 · CPU 94°C · 保护性降频 20.1%",
+        "pending": "CPU 保持原样 · 等待风量修复后的温度复测",
+        "repaired": "CPU 63.1°C · 保护性降频解除 · 同负载帧率达标",
+        "status": {
+          "initial": "并发症 · 热降频",
+          "pending": "正常 · 未更换",
+          "repaired": "恢复 · 无降频"
+        },
+        "currentConfiguration": "训练级 6 核 CPU · 自检通过 · 电压/负载设置不变",
+        "normalReference": "芯片健康状态需结合温度、有效性能和同负载结果判断；过热降频通常是保护行为。",
+        "causeExplanation": "CPU 高温是有效气流下降的下游症状；只更换 CPU 无法恢复风机转速。",
+        "treatmentAdvice": "保留健康 CPU，修好散热气流后使用相同负载复测。"
+      }
+    },
+    "choices": [
+      {
+        "id": "fan",
+        "label": "迷你主机鼓风机转速/风量不足",
+        "clue": "核对 45 mm 额定规格、实际转速与持续负载温升。"
+      },
+      {
+        "id": "cooling",
+        "label": "热管或散热鳍片失效",
+        "clue": "检查接触、热管和鳍片；本机这些项目已有正常对照。"
+      },
+      {
+        "id": "case",
+        "label": "机箱外部通风净空不足",
+        "clue": "查看风口摆位；本案主机在开放台面且周围没有遮挡。"
+      },
+      {
+        "id": "cpu",
+        "label": "CPU 芯片性能或本体异常",
+        "clue": "对照芯片自检、温度和降频；芯片异常能否解释风机转速读数？"
+      }
+    ],
+    "wrongFeedback": {
+      "cooling": "热管接触、鳍片和导热界面均正常。换散热器不能让已经低速的鼓风机恢复额定气流。",
+      "case": "主机放在开放台面，外部进出风净空充足。只调整位置不会修复内部风机转速。",
+      "cpu": "CPU 自检通过；帧率随温升和保护性降频下降。先修复低转速风机，不要把热保护误判成芯片故障。"
+    },
+    "causeChain": {
+      "initial": [
+        "主机外部净空、热管和鳍片均通过检查",
+        "45 mm 鼓风机虽在转动，但只有约 700 RPM，低于训练额定响应",
+        "鳍片获得的气流不足，CPU 温度升至 94°C",
+        "CPU 触发 20.1% 保护性降频，固定负载帧率降至 96.9 FPS"
+      ],
+      "repaired": [
+        "安全关闭训练机，断开外部电源并隔离风机线束",
+        "按导风罩核对 45 mm 尺寸、5 V 额定电压和微型 PWM 接口",
+        "安装匹配鼓风机并确认叶轮方向与导风罩密合",
+        "以原 seed 和持续负载复测：风机 2000 RPM、CPU 63.1°C、降频解除、帧率 121.4 FPS"
+      ]
+    },
+    "repair": {
+      "title": "断电更换匹配的 45 mm 迷你主机鼓风机",
+      "detail": "关闭训练机并拔除外部电源；按虚拟维修台流程隔离风机线束。核对导风罩尺寸、5 V 标签、插座针脚和叶轮送风方向后安装匹配件。先确认线束固定且无异物，再以同一持续负载复测。切勿带电插拔或用转接线强装更高电压风机。",
+      "time": "约 5 分钟（虚拟维修台）",
+      "confirmation": "已关闭训练机、拔除外部电源并隔离风机线束；45 mm / 5 V / 微型 PWM 规格与导风罩方向均核对一致，进入同负载复测。",
+      "pendingStatus": "风机已更换 · 训练转速恢复至 2000 RPM · 等待同负载热稳态复测",
+      "repairedStatus": "鼓风机风量恢复 · CPU 热降频解除",
+      "workflow": "hardware-bench",
+      "domain": "hardware",
+      "preRepairChecks": [
+        {
+          "id": "mini-pc-power-isolation",
+          "label": "训练机已关机并拔除外部电源；风机插头已断电隔离，未带电插拔。"
+        },
+        {
+          "id": "mini-pc-fan-spec-check",
+          "label": "已核对本机 45 mm 导风罩、5 V 标签、微型 PWM 针脚和叶轮方向；不使用 12 V 桌面风扇或转接线。"
+        }
+      ]
+    },
+    "replacementPlan": {
+      "category": "miniPcFan",
+      "optionPartIds": [
+        "mini-pc-blower-45mm-5v-pwm",
+        "mini-pc-blower-60mm-12v",
+        "desktop-fan-120mm-12v"
+      ],
+      "compatiblePartIds": [
+        "mini-pc-blower-45mm-5v-pwm"
+      ],
+      "rejectionReasons": {
+        "mini-pc-blower-60mm-12v": "该风机外形为 60 mm 且额定 12 V，超过本机 45 mm 低矮导风罩空间，供电规格也不匹配；不可用转接线强装。",
+        "desktop-fan-120mm-12v": "标准 120 mm 桌面风扇无法放入微型风机位，安装孔、导风罩、供电电压和气流方向均不匹配。"
+      }
+    },
+    "completionMessage": "风机有声音，只说明叶轮还在转。45 mm 鼓风机的读数只有 700 RPM，低于训练额定响应；核对尺寸、电压和接口后断电更换，才能恢复鳍片气流。该模拟读数不是现实硬件基准。",
+    "hint": "先检查外部净空和散热器，再对照风机标签、读数和持续负载温升。规格必须同时匹配尺寸、供电和连接器。",
+    "deviceFormFactor": "mini-pc",
+    "rootCauseExplanations": {
+      "fan": "本案 45 mm 低矮鼓风机老化，实际转速与风量不足。热管和外部净空正常；匹配 5 V 微型 PWM 风机后，在同一持续负载下温度、降频与帧率恢复。"
+    }
+  }
+}

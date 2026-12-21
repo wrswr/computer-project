@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "worldId": "motherboard",
+  "workload": "boot-check",
+  "component": "motherboard",
+  "faultAmount": 85,
+  "expected": "主板",
+  "scanRoute": [
+    "motherboard",
+    "firmware",
+    "storage"
+  ]
+}

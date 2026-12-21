@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "worldId": "arena-os-boot",
+  "scenario": {
+    "id": "os-boot",
+    "title": "系统引导文件失联",
+    "symptom": "固件已完成自检，启动链在载入系统前中断。",
+    "rootComponent": "operatingSystem",
+    "rootLabel": "操作系统",
+    "expectedSignals": [
+      "boot-chain-failure"
+    ],
+    "workload": "boot-check",
+    "setup": {
+      "componentHealth": {
+        "operatingSystem": 10
+      }
+    },
+    "goal": "boot",
+    "debrief": "固件能通过并不代表系统文件完整。启动设备可见但操作系统引导损坏时，应修复系统启动链而非更换 GPU。",
+    "practiceSeed": 41032
+  }
+}

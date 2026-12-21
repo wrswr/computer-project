@@ -1,0 +1,802 @@
+{
+  "units": "meters",
+  "up": "+Y",
+  "assets": [
+    {
+      "source": "notebook-base-fit/realtime-candidate/notebook-base-fit.glb",
+      "file": "notebook-base-fit-transforms.glb",
+      "bytes": 3123720,
+      "adjusted_nodes": [
+        {
+          "node": "notebook_base_cover_asset",
+          "parent": "fit_base_cover_release",
+          "before": {},
+          "after": {
+            "rotation": [
+              0,
+              0,
+              1,
+              0
+            ]
+          }
+        },
+        {
+          "node": "notebook_mainboard_asset",
+          "parent": "fit_mainboard_release",
+          "before": {},
+          "after": {
+            "rotation": [
+              0,
+              0,
+              1,
+              0
+            ]
+          }
+        },
+        {
+          "node": "fit_receiver_front_1",
+          "parent": "fit_perimeter_receivers",
+          "before": {
+            "translation": [
+              -0.11999999731779099,
+              -0.029100000858306885,
+              0.10209999978542328
+            ]
+          },
+          "after": {
+            "translation": [
+              0.11999999731779099,
+              -0.017299998551607132,
+              0.10209999978542328
+            ],
+            "rotation": [
+              0,
+              0,
+              1,
+              0
+            ]
+          }
+        },
+        {
+          "node": "fit_receiver_front_2",
+          "parent": "fit_perimeter_receivers",
+          "before": {
+            "translation": [
+              -0.07000000029802322,
+              -0.029100000858306885,
+              0.10209999978542328
+            ]
+          },
+          "after": {
+            "translation": [
+              0.07000000029802322,
+              -0.017299998551607132,
+              0.10209999978542328
+            ],
+            "rotation": [
+              0,
+              0,
+              1,
+              0
+            ]
+          }
+        },
+        {
+          "node": "fit_receiver_front_3",
+          "parent": "fit_perimeter_receivers",
+          "before": {
+            "translation": [
+              -0.019999999552965164,
+              -0.029100000858306885,
+              0.10209999978542328
+            ]
+          },
+          "after": {
+            "translation": [
+              0.019999999552965164,
+              -0.017299998551607132,
+              0.10209999978542328
+            ],
+            "rotation": [
+              0,
+              0,
+              1,
+              0
+            ]
+          }
+        },
+        {
+          "node": "fit_receiver_front_4",
+          "parent": "fit_perimeter_receivers",
+          "before": {
+            "translation": [
+              0.019999999552965164,
+              -0.029100000858306885,
+              0.10209999978542328
+            ]
+          },
+          "after": {
+            "translation": [
+              -0.019999999552965164,
+              -0.017299998551607132,
+              0.10209999978542328
+            ],
+            "rotation": [
+              0,
+              0,
+              1,
+              0
+            ]
+          }
+        },
+        {
+          "node": "fit_receiver_front_5",
+          "parent": "fit_perimeter_receivers",
+          "before": {
+            "translation": [
+              0.07000000029802322,
+              -0.029100000858306885,
+              0.10209999978542328
+            ]
+          },
+          "after": {
+            "translation": [
+              -0.07000000029802322,
+              -0.017299998551607132,
+              0.10209999978542328
+            ],
+            "rotation": [
+              0,
+              0,
+              1,
+              0
+            ]
+          }
+        },
+        {
+          "node": "fit_receiver_front_6",
+          "parent": "fit_perimeter_receivers",
+          "before": {
+            "translation": [
+              0.11999999731779099,
+              -0.029100000858306885,
+              0.10209999978542328
+            ]
+          },
+          "after": {
+            "translation": [
+              -0.11999999731779099,
+              -0.017299998551607132,
+              0.10209999978542328
+            ],
+            "rotation": [
+              0,
+              0,
+              1,
+              0
+            ]
+          }
+        },
+        {
+          "node": "fit_receiver_left_1",
+          "parent": "fit_perimeter_receivers",
+          "before": {
+            "translation": [
+              -0.15959998965263367,
+              -0.029100000858306885,
+              0.05999999865889549
+            ],
+            "rotation": [
+              0,
+              0.7071066498756409,
+              0,
+              0.70710688829422
+            ]
+          },
+          "after": {
+            "translation": [
+              0.15959998965263367,
+              -0.017299998551607132,
+              0.05999999865889549
+            ],
+            "rotation": [
+              -0.7071066498756409,
+              0,
+              0.70710688829422,
+              0
+            ]
+          }
+        },
+        {
+          "node": "fit_receiver_left_2",
+          "parent": "fit_perimeter_receivers",
+          "before": {
+            "translation": [
+              -0.15959998965263367,
+              -0.029100000858306885,
+              0.011999999172985554
+            ],
+            "rotation": [
+              0,
+              0.7071066498756409,
+              0,
+              0.70710688829422
+            ]
+          },
+          "after": {
+            "translation": [
+              0.15959998965263367,
+              -0.017299998551607132,
+              0.011999999172985554
+            ],
+            "rotation": [
+              -0.7071066498756409,
+              0,
+              0.70710688829422,
+              0
+            ]
+          }
+        },
+        {
+          "node": "fit_receiver_left_3",
+          "parent": "fit_perimeter_receivers",
+          "before": {
+            "translation": [
+              -0.15959998965263367,
+              -0.029100000858306885,
+              -0.032999999821186066
+            ],
+            "rotation": [
+              0,
+              0.7071066498756409,
+              0,
+              0.70710688829422
+            ]
+          },
+          "after": {
+            "translation": [
+              0.15959998965263367,
+              -0.017299998551607132,
+              -0.032999999821186066
+            ],
+            "rotation": [
+              -0.7071066498756409,
+              0,
+              0.70710688829422,
+              0
+            ]
+          }
+        },
+        {
+          "node": "fit_receiver_left_4",
+          "parent": "fit_perimeter_receivers",
+          "before": {
+            "translation": [
+              -0.15959998965263367,
+              -0.029100000858306885,
+              -0.0729999989271164
+            ],
+            "rotation": [
+              0,
+              0.7071066498756409,
+              0,
+              0.70710688829422
+            ]
+          },
+          "after": {
+            "translation": [
+              0.15959998965263367,
+              -0.017299998551607132,
+              -0.0729999989271164
+            ],
+            "rotation": [
+              -0.7071066498756409,
+              0,
+              0.70710688829422,
+              0
+            ]
+          }
+        },
+        {
+          "node": "fit_receiver_rear_1",
+          "parent": "fit_perimeter_receivers",
+          "before": {
+            "translation": [
+              -0.11999999731779099,
+              -0.029100000858306885,
+              -0.10209999978542328
+            ],
+            "rotation": [
+              0,
+              -1,
+              0,
+              7.549790126404332e-08
+            ]
+          },
+          "after": {
+            "translation": [
+              0.11999999731779099,
+              -0.017299998551607132,
+              -0.10209999978542328
+            ],
+            "rotation": [
+              1,
+              0,
+              7.549790126404332e-08,
+              0
+            ]
+          }
+        },
+        {
+          "node": "fit_receiver_rear_2",
+          "parent": "fit_perimeter_receivers",
+          "before": {
+            "translation": [
+              -0.07000000029802322,
+              -0.029100000858306885,
+              -0.10209999978542328
+            ],
+            "rotation": [
+              0,
+              -1,
+              0,
+              7.549790126404332e-08
+            ]
+          },
+          "after": {
+            "translation": [
+              0.07000000029802322,
+              -0.017299998551607132,
+              -0.10209999978542328
+            ],
+            "rotation": [
+              1,
+              0,
+              7.549790126404332e-08,
+              0
+            ]
+          }
+        },
+        {
+          "node": "fit_receiver_rear_3",
+          "parent": "fit_perimeter_receivers",
+          "before": {
+            "translation": [
+              -0.019999999552965164,
+              -0.029100000858306885,
+              -0.10209999978542328
+            ],
+            "rotation": [
+              0,
+              -1,
+              0,
+              7.549790126404332e-08
+            ]
+          },
+          "after": {
+            "translation": [
+              0.019999999552965164,
+              -0.017299998551607132,
+              -0.10209999978542328
+            ],
+            "rotation": [
+              1,
+              0,
+              7.549790126404332e-08,
+              0
+            ]
+          }
+        },
+        {
+          "node": "fit_receiver_rear_4",
+          "parent": "fit_perimeter_receivers",
+          "before": {
+            "translation": [
+              0.019999999552965164,
+              -0.029100000858306885,
+              -0.10209999978542328
+            ],
+            "rotation": [
+              0,
+              -1,
+              0,
+              7.549790126404332e-08
+            ]
+          },
+          "after": {
+            "translation": [
+              -0.019999999552965164,
+              -0.017299998551607132,
+              -0.10209999978542328
+            ],
+            "rotation": [
+              1,
+              0,
+              7.549790126404332e-08,
+              0
+            ]
+          }
+        },
+        {
+          "node": "fit_receiver_rear_5",
+          "parent": "fit_perimeter_receivers",
+          "before": {
+            "translation": [
+              0.07000000029802322,
+              -0.029100000858306885,
+              -0.10209999978542328
+            ],
+            "rotation": [
+              0,
+              -1,
+              0,
+              7.549790126404332e-08
+            ]
+          },
+          "after": {
+            "translation": [
+              -0.07000000029802322,
+              -0.017299998551607132,
+              -0.10209999978542328
+            ],
+            "rotation": [
+              1,
+              0,
+              7.549790126404332e-08,
+              0
+            ]
+          }
+        },
+        {
+          "node": "fit_receiver_rear_6",
+          "parent": "fit_perimeter_receivers",
+          "before": {
+            "translation": [
+              0.11999999731779099,
+              -0.029100000858306885,
+              -0.10209999978542328
+            ],
+            "rotation": [
+              0,
+              -1,
+              0,
+              7.549790126404332e-08
+            ]
+          },
+          "after": {
+            "translation": [
+              -0.11999999731779099,
+              -0.017299998551607132,
+              -0.10209999978542328
+            ],
+            "rotation": [
+              1,
+              0,
+              7.549790126404332e-08,
+              0
+            ]
+          }
+        },
+        {
+          "node": "fit_receiver_right_1",
+          "parent": "fit_perimeter_receivers",
+          "before": {
+            "translation": [
+              0.15959998965263367,
+              -0.029100000858306885,
+              0.05999999865889549
+            ],
+            "rotation": [
+              0,
+              -0.7071066498756409,
+              0,
+              0.70710688829422
+            ]
+          },
+          "after": {
+            "translation": [
+              -0.15959998965263367,
+              -0.017299998551607132,
+              0.05999999865889549
+            ],
+            "rotation": [
+              0.7071066498756409,
+              0,
+              0.70710688829422,
+              0
+            ]
+          }
+        },
+        {
+          "node": "fit_receiver_right_2",
+          "parent": "fit_perimeter_receivers",
+          "before": {
+            "translation": [
+              0.15959998965263367,
+              -0.029100000858306885,
+              0.011999999172985554
+            ],
+            "rotation": [
+              0,
+              -0.7071066498756409,
+              0,
+              0.70710688829422
+            ]
+          },
+          "after": {
+            "translation": [
+              -0.15959998965263367,
+              -0.017299998551607132,
+              0.011999999172985554
+            ],
+            "rotation": [
+              0.7071066498756409,
+              0,
+              0.70710688829422,
+              0
+            ]
+          }
+        },
+        {
+          "node": "fit_receiver_right_3",
+          "parent": "fit_perimeter_receivers",
+          "before": {
+            "translation": [
+              0.15959998965263367,
+              -0.029100000858306885,
+              -0.032999999821186066
+            ],
+            "rotation": [
+              0,
+              -0.7071066498756409,
+              0,
+              0.70710688829422
+            ]
+          },
+          "after": {
+            "translation": [
+              -0.15959998965263367,
+              -0.017299998551607132,
+              -0.032999999821186066
+            ],
+            "rotation": [
+              0.7071066498756409,
+              0,
+              0.70710688829422,
+              0
+            ]
+          }
+        },
+        {
+          "node": "fit_receiver_right_4",
+          "parent": "fit_perimeter_receivers",
+          "before": {
+            "translation": [
+              0.15959998965263367,
+              -0.029100000858306885,
+              -0.0729999989271164
+            ],
+            "rotation": [
+              0,
+              -0.7071066498756409,
+              0,
+              0.70710688829422
+            ]
+          },
+          "after": {
+            "translation": [
+              -0.15959998965263367,
+              -0.017299998551607132,
+              -0.0729999989271164
+            ],
+            "rotation": [
+              0.7071066498756409,
+              0,
+              0.70710688829422,
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "source": "notebook-cooling-fit/realtime-candidate/notebook-cooling-fit.glb",
+      "file": "notebook-cooling-fit-transforms.glb",
+      "bytes": 306924,
+      "adjusted_nodes": [
+        {
+          "node": "fit_cooling_fan_housing",
+          "parent": "mobile_cooling_fit_asset",
+          "before": {
+            "translation": [
+              -0.06599999964237213,
+              -0.016680000349879265,
+              -0.06800000369548798
+            ],
+            "scale": [
+              0.8600000143051147,
+              0.5199999809265137,
+              0.7400000095367432
+            ]
+          },
+          "after": {
+            "translation": [
+              -0.06599999964237213,
+              -0.016680000349879265,
+              -0.06800000369548798
+            ],
+            "rotation": [
+              0,
+              0,
+              1,
+              0
+            ],
+            "scale": [
+              0.8600000143051147,
+              0.5199999809265137,
+              0.7400000095367432
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "source": "notebook-display-fit/realtime-candidate/notebook-display-fit.glb",
+      "file": "notebook-display-fit-transforms.glb",
+      "bytes": 1565668,
+      "adjusted_nodes": [
+        {
+          "node": "fit_left_display-hinge_asset",
+          "parent": "fit_left_hinge_base",
+          "before": {
+            "translation": [
+              0,
+              0.057653337717056274,
+              0.4563727378845215
+            ],
+            "rotation": [
+              -0.7501111030578613,
+              0,
+              0,
+              0.6613118648529053
+            ]
+          },
+          "after": {
+            "translation": [
+              0.0,
+              0.0005765333771705627,
+              0.004563727378845215
+            ],
+            "rotation": [
+              -0.7501111030578613,
+              0,
+              0,
+              0.6613118648529053
+            ],
+            "scale": [
+              0.01,
+              0.01,
+              0.01
+            ]
+          }
+        },
+        {
+          "node": "fit_left_display-hinge_display_leaf",
+          "parent": "fit_lid_pivot",
+          "before": {
+            "translation": [
+              -0.1080000028014183,
+              0,
+              0
+            ]
+          },
+          "after": {
+            "translation": [
+              -0.1080000028014183,
+              0,
+              0
+            ],
+            "scale": [
+              0.01,
+              0.01,
+              0.01
+            ]
+          }
+        },
+        {
+          "node": "fit_notebook_lcd_panel_asset",
+          "parent": "fit_lid_center",
+          "before": {},
+          "after": {
+            "scale": [
+              0.01,
+              0.01,
+              0.01
+            ]
+          }
+        },
+        {
+          "node": "fit_notebook_webcam_asset",
+          "parent": "fit_lid_center",
+          "before": {
+            "translation": [
+              0,
+              0.0031500000040978193,
+              -0.09749999642372131
+            ]
+          },
+          "after": {
+            "translation": [
+              0,
+              0.0031500000040978193,
+              -0.09749999642372131
+            ],
+            "scale": [
+              0.01,
+              0.01,
+              0.01
+            ]
+          }
+        },
+        {
+          "node": "fit_right_display-hinge_display_leaf",
+          "parent": "fit_lid_pivot",
+          "before": {
+            "translation": [
+              0.1080000028014183,
+              0,
+              0
+            ]
+          },
+          "after": {
+            "translation": [
+              0.1080000028014183,
+              0,
+              0
+            ],
+            "scale": [
+              0.01,
+              0.01,
+              0.01
+            ]
+          }
+        },
+        {
+          "node": "fit_right_display-hinge_asset",
+          "parent": "fit_right_hinge_base",
+          "before": {
+            "translation": [
+              0,
+              0.057653337717056274,
+              0.4563727378845215
+            ],
+            "rotation": [
+              -0.7501111030578613,
+              0,
+              0,
+              0.6613118648529053
+            ]
+          },
+          "after": {
+            "translation": [
+              0.0,
+              0.0005765333771705627,
+              0.004563727378845215
+            ],
+            "rotation": [
+              -0.7501111030578613,
+              0,
+              0,
+              0.6613118648529053
+            ],
+            "scale": [
+              0.01,
+              0.01,
+              0.01
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

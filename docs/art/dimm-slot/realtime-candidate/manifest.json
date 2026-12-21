@@ -1,0 +1,52 @@
+{
+  "units": "meters",
+  "up": "+Y",
+  "source": "dimm-slot.blend",
+  "material": "glTF metallic-roughness, constant factors",
+  "assets": {
+    "dimm-slot": {
+      "file": "dimm-slot.glb",
+      "bytes": 221304,
+      "nodes": [
+        {
+          "id": "socket_housing",
+          "triangles": 1080,
+          "material_slots": 2
+        },
+        {
+          "id": "reference_dimm",
+          "triangles": 736,
+          "material_slots": 4
+        },
+        {
+          "id": "spring_contacts",
+          "triangles": 564,
+          "material_slots": 1
+        },
+        {
+          "id": "latch_left",
+          "triangles": 820,
+          "material_slots": 2
+        },
+        {
+          "id": "latch_right",
+          "triangles": 820,
+          "material_slots": 2
+        }
+      ],
+      "bounds_m_y_up": {
+        "min": [
+          -0.07209,
+          0.0,
+          -0.0038
+        ],
+        "max": [
+          0.07209,
+          0.0351,
+          0.0038
+        ]
+      },
+      "triangles": 4020
+    }
+  }
+}

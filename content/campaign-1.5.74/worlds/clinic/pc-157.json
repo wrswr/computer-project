@@ -1,0 +1,239 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-157",
+  "gameCase": {
+    "id": "PC-157",
+    "name": "素材盘读取重试飙升，换散热片有用吗？",
+    "headline": [
+      "决赛素材反复卡顿",
+      "读取重试吞掉吞吐"
+    ],
+    "description": "决赛地图重复加载时出现长停顿和贴图延迟。合成 SMART 摘要显示介质健康指数 22%、读取重试 58.5%，但控制器温度 65°C、热降速 0%，PCIe 4.0 x4 链路上限 1,200 MB/s，NVMe 驱动和内存均正常。先把训练素材复制到安全位置，再判断应修散热、链路还是更换健康介质。百分比、重试和吞吐是本关教学模型，不代表不同厂商 SMART 字段的统一算法。",
+    "symptom": "相同素材反复读取时卡顿；健康日志中介质重试增加，但温度没有随吞吐下降而升高。",
+    "targetFps": 55,
+    "seed": 157157,
+    "rootCause": "storage",
+    "componentConditions": {
+      "storage": "root",
+      "storageLink": "normal",
+      "storageHeatsink": "normal",
+      "driver": "normal",
+      "cooling": "normal",
+      "memory": "normal"
+    },
+    "replacementPlan": {
+      "category": "storage",
+      "optionPartIds": [
+        "storage-sata-1tb",
+        "storage-nvme-512",
+        "storage-nvme-1tb",
+        "storage-nvme-2tb"
+      ],
+      "compatiblePartIds": [
+        "storage-nvme-1tb",
+        "storage-nvme-2tb"
+      ],
+      "rejectionReasons": {
+        "storage-sata-1tb": "本局持续读取目标为 620 MB/s；该训练 SATA 盘的标称能力约 550 MB/s。",
+        "storage-nvme-512": "本局素材库需要至少 1 TB 空间；512 GB 容量不足。"
+      }
+    },
+    "initialMetrics": {
+      "fps": 19.1,
+      "gpuRenderFps": 19.1,
+      "cpuUtilization": 69.5,
+      "cpuTemperature": 57.2,
+      "cpuThrottle": 0,
+      "gpuUtilization": 65.2,
+      "memoryUtilization": 87.5,
+      "vramUtilization": 75,
+      "gpuMemoryOverflowGb": 0,
+      "storageActivity": 100,
+      "storageFreeSpaceGb": 100,
+      "storageControllerTemperatureC": 65,
+      "storageThermalThrottlePercent": 0,
+      "storageHeatsinkEfficiencyPercent": 100,
+      "storageThermallyLimitedReadMbps": 900,
+      "storageMediaHealthPercent": 22,
+      "storageMediaRetryPercent": 58.5,
+      "storageMediaReadCapacityMbps": 373.5,
+      "gpuPowerLimit": 0,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "systemPowerW": 369.4,
+      "powerHeadroomW": 280.6,
+      "stabilityScore": 100,
+      "bootStatus": "就绪",
+      "storageLinkMaxReadMbps": 1200,
+      "displayRefreshHz": 144
+    },
+    "repairedMetrics": {
+      "fps": 59.9,
+      "gpuRenderFps": 59.9,
+      "cpuUtilization": 69.5,
+      "cpuTemperature": 57.2,
+      "cpuThrottle": 0,
+      "gpuUtilization": 65.2,
+      "memoryUtilization": 87.5,
+      "vramUtilization": 75,
+      "gpuMemoryOverflowGb": 0,
+      "storageActivity": 51.7,
+      "storageFreeSpaceGb": 100,
+      "storageControllerTemperatureC": 39.6,
+      "storageThermalThrottlePercent": 0,
+      "storageHeatsinkEfficiencyPercent": 100,
+      "storageThermallyLimitedReadMbps": 5000,
+      "storageMediaHealthPercent": 100,
+      "storageMediaRetryPercent": 0,
+      "storageMediaReadCapacityMbps": 5000,
+      "gpuPowerLimit": 0,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "systemPowerW": 369.4,
+      "powerHeadroomW": 280.6,
+      "stabilityScore": 100,
+      "bootStatus": "就绪",
+      "storageLinkMaxReadMbps": 1200,
+      "displayRefreshHz": 144
+    },
+    "partReadings": {
+      "storage": {
+        "role": "保存并读取游戏地图、贴图和项目素材的 NVMe 介质。",
+        "initial": "训练介质健康 22% · 读取重试 58.5% · 有效读取 373.5 MB/s · 队列饱和",
+        "pending": "素材副本已校验 · 旧盘已断开 · 等待新盘同负载复测",
+        "repaired": "训练介质健康 100% · 读取重试 0% · 有效读取 5,000 MB/s · 同工况达标",
+        "status": {
+          "initial": "介质退化 · 读取重试",
+          "pending": "等待更换并恢复素材",
+          "repaired": "健康介质 · 复测通过"
+        },
+        "currentConfiguration": "训练用 PCIe 4.0 NVMe 2 TB · 介质健康指数 22%",
+        "normalReference": "将健康摘要、读取重试和吞吐放在同一时间线上；厂商 SMART 字段含义和阈值依型号而异。",
+        "causeExplanation": "健康指数降低同时读取重试升高，介质有效吞吐低于 620 MB/s 任务需求；控制器温度和 PCIe 链路保持正常。",
+        "treatmentAdvice": "先确认素材副本可读且容量充足，再更换兼容 NVMe 盘、恢复素材并用相同负载复测。不要先格式化唯一副本。"
+      },
+      "storageLink": {
+        "role": "主板 M.2 插槽和 PCIe 链路，为 SSD 提供数据通道。",
+        "initial": "PCIe 4.0 x4 · 教学上限 1,200 MB/s · 未降宽",
+        "pending": "保留 x4 插槽与链路 · 等待新介质复测",
+        "repaired": "PCIe 4.0 x4 · 链路状态不变",
+        "status": {
+          "initial": "正常对照",
+          "pending": "状态不变",
+          "repaired": "正常对照 · 保留"
+        },
+        "currentConfiguration": "PCIe 4.0 x4 训练链路",
+        "normalReference": "链路上限高于任务需求且没有重试/降宽迹象时，不应把链路当作介质健康度问题。",
+        "causeExplanation": "链路能力为 1,200 MB/s，高于本局 620 MB/s 需求；维修前后链路不变。",
+        "treatmentAdvice": "保留健康链路，用介质健康和错误重试证据定位 SSD 本体。"
+      },
+      "storageHeatsink": {
+        "role": "M.2 控制器散热片和导热垫，控制持续负载下的温度。",
+        "initial": "控制器 65°C · 热降速 0% · 接触效率 100%",
+        "pending": "散热片和导热垫保持原样",
+        "repaired": "控制器维持教学安全温度 · 热降速 0%",
+        "status": {
+          "initial": "正常对照",
+          "pending": "状态不变",
+          "repaired": "状态不变"
+        },
+        "currentConfiguration": "主板 M.2 散热片已正确贴合",
+        "normalReference": "若温度与热降速正常、吞吐仍受限，继续比对介质健康和读取重试。",
+        "causeExplanation": "65°C 与 0% 热降速不支持散热片接触故障；换散热片不会恢复 NAND 介质健康。",
+        "treatmentAdvice": "保留已验证正常的散热片，不要用热路径维修掩盖介质退化。"
+      },
+      "driver": {
+        "role": "NVMe 控制器驱动和 DMA 数据传输路径。",
+        "initial": "NVMe 原生驱动 · DMA 正常 · 无 PIO 回退",
+        "pending": "驱动和系统设置保持不变",
+        "repaired": "原驱动与 DMA 路径继续正常",
+        "status": {
+          "initial": "正常对照",
+          "pending": "状态不变",
+          "repaired": "状态不变"
+        },
+        "currentConfiguration": "虚拟 NVMe 原生驱动",
+        "normalReference": "驱动模式异常会出现控制器路径或 DMA 证据；此案没有该信号。",
+        "causeExplanation": "驱动、DMA 与 PCIe 链路健康；SMART 训练摘要只在旧介质上显示异常。",
+        "treatmentAdvice": "保留驱动版本，避免重装软件造成额外变因。"
+      },
+      "memory": {
+        "role": "缓存当前关卡的地图和素材。",
+        "initial": "32 GB · 工作集占用 87.5% · 无内存溢出",
+        "pending": "容量和工作集不变",
+        "repaired": "32 GB · 同一工作集 · 无内存溢出",
+        "status": {
+          "initial": "容量充足",
+          "pending": "正常对照",
+          "repaired": "状态不变"
+        },
+        "currentConfiguration": "32 GB DDR5 训练配置",
+        "normalReference": "工作集未触发持续换页时，不能用加内存解释介质健康告警。",
+        "causeExplanation": "内存读数和换页路径未变；介质读取重试是本案的直接异常。",
+        "treatmentAdvice": "保留内存配置，只更换退化的存储介质。"
+      }
+    },
+    "choices": [
+      {
+        "id": "storage",
+        "label": "NVMe 介质退化、读取重试升高",
+        "clue": "将健康摘要、重试和同负载有效吞吐放在一起看"
+      },
+      {
+        "id": "storageHeatsink",
+        "label": "M.2 散热片接触不良",
+        "clue": "比较控制器温度与热降速是否能解释吞吐下降"
+      },
+      {
+        "id": "storageLink",
+        "label": "PCIe 链路降宽",
+        "clue": "读取协商通道和链路上限"
+      },
+      {
+        "id": "driver",
+        "label": "NVMe 驱动退回低效传输",
+        "clue": "查看 DMA 和控制器驱动模式"
+      },
+      {
+        "id": "memory",
+        "label": "运行内存不足导致换页",
+        "clue": "观察工作集、溢出和内存压力"
+      }
+    ],
+    "wrongFeedback": {
+      "storageHeatsink": "控制器 65°C、热降速 0%，散热片接触正常；温度不能解释 58.5% 的读取重试。",
+      "storageLink": "PCIe 4.0 x4 上限 1,200 MB/s，高于 620 MB/s 需求，链路没有降宽。",
+      "driver": "NVMe 原生驱动和 DMA 正常，未出现 PIO 回退；异常随旧介质健康摘要出现。",
+      "memory": "32 GB 工作集占用 87.5%，没有溢出；本案直接证据是介质重试和低有效读取。"
+    },
+    "causeChain": {
+      "initial": [
+        "重复读取决赛素材时，训练介质健康指数为 22%，合成读取重试达到 58.5%。",
+        "介质有效读取能力约 373.5 MB/s，低于本局 620 MB/s 需求，队列持续饱和。",
+        "控制器温度 65°C、热降速 0%，PCIe 4.0 x4 与 NVMe 驱动均正常。",
+        "CPU、GPU、内存和素材文件都保持健康；证据集中在 SSD 介质。"
+      ],
+      "repaired": [
+        "先复制素材到安全位置并校验副本，确认目标盘容量满足素材库需要。",
+        "选择兼容的 1 TB 或 2 TB NVMe 训练盘，更换旧盘；不改散热片、PCIe 链路、驱动或内存。",
+        "恢复素材并重新核对文件，再运行相同的 4K 读取负载。",
+        "介质健康指数回到 100%、重试归零；本局有效读取超过目标，帧率恢复到 59.9 FPS。"
+      ]
+    },
+    "repair": {
+      "title": "校验素材备份后更换健康 NVMe 介质",
+      "detail": "先将素材复制到本关安全暂存区并校验可读，再选择容量足够且兼容的 NVMe 盘。更换后恢复素材，保持散热、PCIe 链路、驱动、内存和负载不变。不得格式化唯一素材副本。",
+      "time": "约 12 分钟",
+      "confirmation": "安全副本已校验、目标容量满足素材库、旧盘已断开且新盘识别正常？",
+      "pendingStatus": "素材副本已确认 · 新 NVMe 已安装 · 等待恢复素材与复测",
+      "repairedStatus": "介质重试归零 · 同一素材负载复测通过",
+      "workflow": "hardware-bench",
+      "domain": "hardware"
+    },
+    "completionMessage": "热降速、PCIe 链路和介质健康是不同故障。温度与链路正常时，健康摘要和读取重试共同指向介质退化；先备份，再更换并用同一素材复测。",
+    "hint": "先确认素材副本，再对照健康指数、读取重试、控制器温度和 PCIe x4 链路。温度正常而重试升高时，不要反复拆装散热片。",
+    "rootCauseExplanations": {
+      "storage": "训练介质健康指数只有 22%，读取重试达到 58.5%，有效读取降到 373.5 MB/s；更换健康 NVMe 并恢复素材后，读取重试归零。温度和 PCIe 链路维持正常。"
+    }
+  }
+}

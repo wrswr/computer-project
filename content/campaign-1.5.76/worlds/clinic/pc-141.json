@@ -1,0 +1,198 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-141",
+  "gameCase": {
+    "id": "PC-141",
+    "name": "CPU没坏，游戏为什么只跑两颗核心？",
+    "headline": [
+      "旧启动器把游戏进程限制在 2/16 个逻辑处理器",
+      "CPU 温度正常，先查进程亲和性"
+    ],
+    "description": "这台虚拟训练机有 16 个逻辑处理器，CPU、主板、散热和显卡驱动自检都正常。迁移过来的训练启动器却给游戏进程保留了只允许两个逻辑处理器运行的亲和性掩码。同一 1080p 游戏负载只跑到 36 FPS。请在隔离系统维护台对照进程允许的处理器、整机遥测和启动器设置；这是教学模型，不会读取真实电脑。",
+    "symptom": "游戏突然严重掉帧，但整机 CPU 使用率看起来不高；温度、主板供电和硬件自检都正常。重装游戏和显卡驱动没有改善。",
+    "targetFps": 95,
+    "seed": 141041,
+    "rootCause": "operatingSystem",
+    "componentConditions": {
+      "operatingSystem": "root",
+      "cpu": "complication",
+      "gpu": "normal",
+      "driver": "normal",
+      "cooling": "normal",
+      "motherboard": "normal"
+    },
+    "initialMetrics": {
+      "fps": 36,
+      "cpuUtilization": 100,
+      "cpuTemperature": 74.4,
+      "cpuThrottle": 0,
+      "gpuUtilization": 13.9,
+      "processAffinityAllowedLogicalProcessors": 2,
+      "processAffinitySystemLogicalProcessors": 16
+    },
+    "repairedMetrics": {
+      "fps": 119.3,
+      "cpuUtilization": 41.4,
+      "cpuTemperature": 47.3,
+      "cpuThrottle": 0,
+      "gpuUtilization": 45.9,
+      "processAffinityAllowedLogicalProcessors": 16,
+      "processAffinitySystemLogicalProcessors": 16
+    },
+    "partReadings": {
+      "operatingSystem": {
+        "role": "虚拟系统中的启动器兼容性覆盖与游戏进程调度范围",
+        "initial": "游戏进程仅允许 2/16 个逻辑处理器运行 · 同负载 36 FPS",
+        "pending": "已记录原亲和性掩码与启动器设置，等待清除旧覆盖并重新启动训练游戏",
+        "repaired": "游戏进程允许 16/16 个逻辑处理器运行 · 同负载 119.3 FPS",
+        "status": {
+          "initial": "进程调度范围异常 · 病根",
+          "pending": "等待同负载复测",
+          "repaired": "默认调度恢复"
+        },
+        "currentConfiguration": "虚拟训练 CPU 有 16 个逻辑处理器；旧启动器的继承配置只允许游戏进程使用 2 个",
+        "normalReference": "亲和性掩码限定进程线程可以在哪些逻辑处理器上运行；它不代表 CPU 核心损坏或全机 CPU 性能上限降低",
+        "causeExplanation": "CPU 与散热正常；问题只影响训练游戏进程的可调度逻辑处理器数量，解除进程级限制后同负载恢复",
+        "treatmentAdvice": "先比较游戏进程允许的处理器集合和整机逻辑处理器清单；在虚拟维护台移除过期启动器覆盖并回到系统默认调度"
+      },
+      "cpu": {
+        "role": "CPU 为游戏主线程和渲染提交提供处理能力",
+        "initial": "芯片健康 100% · 游戏线程可用 2/16 个逻辑处理器 · 温度 74.4°C · 热降频 0%",
+        "pending": "保留 CPU、BIOS、供电和散热状态，不更换硬件",
+        "repaired": "原 CPU 健康 100% · 游戏允许使用 16/16 个逻辑处理器 · 同负载 119.3 FPS",
+        "status": {
+          "initial": "受进程调度限制 · 并发症",
+          "pending": "原件保持不动",
+          "repaired": "硬件正常"
+        },
+        "currentConfiguration": "训练 CPU 与 BIOS 默认设置均正常；限制来自游戏进程允许的处理器集合",
+        "normalReference": "进程只被允许在部分逻辑处理器运行时，局部饱和可以与较低的整机平均利用率同时出现",
+        "causeExplanation": "恢复游戏进程的默认调度范围后，原 CPU 性能立即恢复；没有 CPU 错误或温度降频证据",
+        "treatmentAdvice": "将进程级调度范围、温度/有效频率与整机负载分开检查，不要仅凭低帧更换 CPU"
+      },
+      "driver": {
+        "role": "显卡驱动提交图形工作并与 GPU 配合渲染",
+        "initial": "驱动版本未变化 · 无设备重置 · GPU 温度与设备状态正常",
+        "pending": "固定显卡驱动作为对照，不执行重装",
+        "repaired": "原显卡驱动保持不变 · GPU 获得正常的游戏渲染任务",
+        "status": {
+          "initial": "驱动正常 · 对照",
+          "pending": "版本不变",
+          "repaired": "对照正常"
+        },
+        "normalReference": "驱动故障应结合版本变更、设备重置和驱动日志；本案变化只出现在启动器记录的进程亲和性",
+        "causeExplanation": "显卡驱动没有变化；GPU 利用率偏低是 CPU 线程范围受限后的下游表现",
+        "treatmentAdvice": "先固定驱动版本并核对设备事件，再比较应用进程设置与系统调度",
+        "currentConfiguration": "WHQL 稳定版显卡驱动 · 版本未变 · 无设备重置事件"
+      },
+      "cooling": {
+        "role": "散热系统控制 CPU 温度并避免保护性降频",
+        "initial": "CPU 74.4°C · 热降频 0% · 风扇与散热遥测正常",
+        "pending": "保持原散热曲线和部件作为对照",
+        "repaired": "散热硬件未改动 · CPU 47.3°C · 热降频仍为 0%",
+        "status": {
+          "initial": "散热正常 · 对照",
+          "pending": "不拆散热器",
+          "repaired": "对照正常"
+        },
+        "normalReference": "没有触发热降频；进程亲和性恢复后同一 CPU 的温度随有效负载下降",
+        "causeExplanation": "维修前后散热状态没有变化，帧率恢复来自进程调度范围而非重涂导热材料",
+        "treatmentAdvice": "同时看温度和 throttle 计数；温度数字本身不能证明散热器损坏",
+        "currentConfiguration": "风扇/散热器运转正常 · CPU 74.4°C · 热降频计数 0%"
+      }
+    },
+    "choices": [
+      {
+        "id": "operatingSystem",
+        "label": "启动器给游戏进程留下过窄的亲和性掩码",
+        "clue": "比较游戏进程允许的逻辑处理器与训练机总数，查看启动器迁移记录"
+      },
+      {
+        "id": "cpu",
+        "label": "CPU 核心老化或损坏",
+        "clue": "检查硬件自检、有效频率、温度及多负载稳定性"
+      },
+      {
+        "id": "driver",
+        "label": "显卡驱动损坏导致 GPU 无法满载",
+        "clue": "核对驱动版本、设备重置日志与 GPU 收到的提交任务"
+      },
+      {
+        "id": "cooling",
+        "label": "散热器接触不良触发热降频",
+        "clue": "同时检查温度、风扇曲线和 thermal throttle 计数"
+      }
+    ],
+    "wrongFeedback": {
+      "cpu": "CPU 自检正常、温度 74.4°C 且没有热降频；虚拟任务台显示游戏进程只允许使用 2/16 个逻辑处理器，更换 CPU 无法清除这个进程设置。",
+      "driver": "驱动版本固定且没有设备重置，GPU 低利用率是游戏线程受限的结果；重装驱动不会恢复进程亲和性。",
+      "cooling": "散热遥测正常且 thermal throttle 为 0%；此处要区分进程调度范围与温度保护。"
+    },
+    "causeChain": {
+      "initial": [
+        "固定训练机、游戏版本和 1080p 负载；CPU、主板、散热与显卡驱动自检通过",
+        "迁移的训练启动器给游戏进程保留旧亲和性掩码，只允许 2/16 个逻辑处理器运行",
+        "游戏可用 CPU 处理能力受限，CPU 局部饱和、GPU 等待任务，同负载只有 36 FPS",
+        "CPU 温度 74.4°C、热降频 0%，网络/存储与内存未饱和，排除硬件替换路线"
+      ],
+      "repaired": [
+        "保存虚拟启动器设置和进程允许处理器清单",
+        "在隔离系统维护台清除该游戏专属的旧亲和性覆盖，恢复系统默认调度范围",
+        "CPU、显卡驱动、BIOS、散热、存储与负载均保持不变",
+        "相同 seed、配置和 1080p 负载复测：允许 16/16 个逻辑处理器，模型帧率恢复至 119.3 FPS"
+      ]
+    },
+    "maintenanceConsole": {
+      "station": "虚拟系统维护台 · 游戏进程调度",
+      "evidence": [
+        "训练机清单：16 个逻辑处理器；CPU/主板自检通过，BIOS 为默认值。",
+        "虚拟任务监视器：该游戏进程仅允许逻辑处理器 1 与 2；系统其余处理器未被该进程调度。",
+        "训练启动器迁移记录：兼容配置中保存了旧亲和性掩码 0x0003；该记录只作用于此训练游戏进程。",
+        "同负载遥测：CPU 74.4°C、热降频 0%、游戏 CPU 满载、GPU 利用率 13.9%、帧率 36 FPS。",
+        "安全边界：本台是合成训练数据；维修只改变虚拟游戏进程设置，不访问玩家电脑。"
+      ],
+      "actions": [
+        {
+          "id": "restore-default-process-affinity",
+          "label": "移除游戏专属旧亲和性覆盖并恢复默认调度",
+          "detail": "保存日志，只清理训练启动器为此游戏保留的过窄亲和性掩码；不改全局策略。",
+          "correct": true,
+          "feedback": "虚拟启动器的进程亲和性覆盖已清除。以相同训练机和负载复测 CPU、GPU 与帧率。"
+        },
+        {
+          "id": "set-realtime-priority",
+          "label": "把游戏进程优先级调成实时",
+          "detail": "只改变优先级，不扩大进程允许运行的逻辑处理器集合。",
+          "correct": false,
+          "feedback": "优先级不能清除 2/16 的亲和性限制；实时优先级还可能挤压其他关键任务。"
+        },
+        {
+          "id": "replace-healthy-cpu",
+          "label": "更换健康 CPU",
+          "detail": "跳过进程设置与自检证据，直接更换处理器。",
+          "correct": false,
+          "feedback": "CPU 自检与温度正常；更换处理器不会清除训练启动器保存的进程亲和性掩码。"
+        },
+        {
+          "id": "reinstall-graphics-driver",
+          "label": "清理并重装显卡驱动",
+          "detail": "改动没有设备重置或版本回归证据的驱动。",
+          "correct": false,
+          "feedback": "显卡驱动正常；GPU 利用率偏低是 CPU 线程调度范围受限后的结果。"
+        }
+      ]
+    },
+    "repair": {
+      "title": "清除游戏专属旧亲和性覆盖",
+      "detail": "在隔离训练启动器中备份设置，移除只作用于该游戏进程的旧处理器亲和性掩码，恢复系统默认调度范围；不修改真实主机或其它进程。",
+      "time": "约 3 分钟",
+      "confirmation": "虚拟启动器覆盖已移除。保持整机硬件、驱动、BIOS 与游戏负载不变，重新启动游戏进程并复测。",
+      "pendingStatus": "已记录原亲和性掩码，等待同负载复测",
+      "repairedStatus": "游戏进程恢复默认调度，硬件对照保持不变",
+      "workflow": "system-console",
+      "domain": "software"
+    },
+    "completionMessage": "进程亲和性决定线程允许在哪些逻辑处理器上运行。整机 CPU 型号与健康状态正常，也可能因某个应用进程沿用旧限制而掉帧。先查进程范围和任务记录，再做最小化修复；这是明确标注的训练模型，不代表真实跑分或真实系统操作。",
+    "hint": "先把游戏进程允许的处理器与整机处理器清单对照，再检查启动器迁移记录。温度正常、整机其他逻辑处理器未被该进程使用时，别先换 CPU。"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "worldId": "build-creator-002",
+  "challenge": {
+    "id": "BUILD-CREATOR-002",
+    "title": "毕业挑战：配置视频剪辑工作站",
+    "brief": "一位创作者要剪辑多轨 4K 视频。先守住 32 GB 内存和 2 TB 素材盘底线，再在处理器余量、显卡性能、稳定储备与整机能效之间做取舍。",
+    "scenario": "多轨 4K 视频剪辑",
+    "minCpuTier": 2,
+    "minGpuTier": 2,
+    "minMemoryGb": 32,
+    "minVramGb": 8,
+    "textureWorkingSetGb": 8,
+    "minStorageGb": 2000,
+    "minStorageReadMb": 4000,
+    "efficiencyReferencePowerW": 270,
+    "minimumPowerHeadroomRatio": 1.25,
+    "minimumCoolingHeadroomRatio": 1.2,
+    "workloadWeights": {
+      "cpu": 0.4,
+      "gpu": 0.2,
+      "memory": 0.2,
+      "storage": 0.2
+    },
+    "scoreModelVersion": 2
+  }
+}

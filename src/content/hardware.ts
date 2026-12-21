@@ -1,3 +1,4 @@
+import { defaultBuildSelection } from './build-default-selection.ts';
 export type HardwareCategory =
   | 'cpu'
   | 'motherboard'
@@ -8,8 +9,19 @@ export type HardwareCategory =
   | 'psu'
   | 'case'
   | 'operatingSystem';
+export type LaptopCategory = 'laptopPlatform' | 'laptopMemory' | 'battery' | 'adapter';
+export type CaseCoolingCategory = 'caseCooling';
+export type PowerCablingCategory = 'powerCabling';
+export type SsdCoolingCategory = 'ssdCooling';
+export type DisplayCategory = 'monitor' | 'videoCable';
+export type CaptureCardCategory = 'captureCard';
+export type SecondaryStorageCategory = 'secondaryStorage';
+export type NetworkAdapterCategory = 'networkAdapter';
+export type NetworkAntennaCategory = 'networkAntenna';
+export type DesktopOptionalCategory = CaseCoolingCategory | PowerCablingCategory | SsdCoolingCategory | DisplayCategory | CaptureCardCategory | SecondaryStorageCategory | NetworkAdapterCategory | NetworkAntennaCategory;
+export type BuildComponentCategory = HardwareCategory | LaptopCategory | DesktopOptionalCategory;
 
-export type HardwarePartBase<C extends HardwareCategory> = {
+export type HardwarePartBase<C extends HardwareCategory | DisplayCategory> = {
   id: string;
   category: C;
   name: string;
@@ -19,8 +31,8 @@ export type HardwarePartBase<C extends HardwareCategory> = {
   specCheckedAt?: string;
 };
 
-export type HardwareCatalogVersion = 1 | 2;
-export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 2;
+export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
+export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 12;
 
 export type CpuPart = HardwarePartBase<'cpu'> & {
   socket: string;
@@ -41,6 +53,13 @@ export type MotherboardPart = HardwarePartBase<'motherboard'> & {
   maxMemoryGb: number;
   m2Slots: number;
   sataPorts: number;
+  /** Simplified in-game VRM heat-management profile; not a real board benchmark. */
+  vrmCoolingEfficiencyPercent?: number;
+  /** Fictional V10 training topology. Values describe the modeled slot with a capture card installed. */
+  secondaryPcieSlotLanes?: 1 | 4;
+  gpuPcieLanesWithCaptureCard?: 8 | 16;
+  /** Fictional training topology: installing an NVMe in M.2_2 disables these SATA ports. */
+  m2Slot2DisablesSataPorts?: Array<1 | 2 | 3 | 4>;
 };
 export type MemoryPart = HardwarePartBase<'memory'> & {
   generation: 'DDR4' | 'DDR5';
@@ -68,17 +87,193 @@ export type CoolerPart = HardwarePartBase<'cooler'> & {
 export type PsuPart = HardwarePartBase<'psu'> & {
   wattageW: number;
   connectors: string[];
+  cableFamily: string;
+  modular: boolean;
+  formFactor?: 'ATX' | 'SFX';
 };
 export type CasePart = HardwarePartBase<'case'> & {
   formFactors: Array<'Mini-ITX' | 'mATX' | 'ATX'>;
+  psuFormFactors?: Array<'ATX' | 'SFX'>;
+  volumeLiters?: number;
   gpuClearanceMm: number;
   coolerClearanceMm: number;
+  supportedFanSizesMm: Array<120 | 140>;
+  fanMounts120mm: number;
+  fanMounts140mm: number;
 };
 
 export type OperatingSystemPart = HardwarePartBase<'operatingSystem'> & {
   architecture: '32-bit' | '64-bit';
   maxUsableMemoryGb: number;
 };
+export type CaseCoolingPart = {
+  id: string;
+  category: 'caseCooling';
+  name: string;
+  summary: string;
+  detail: string;
+  fanSizeMm: 120 | 140;
+  fanCount: number;
+  airflowCfm: number;
+  connector: '3-pin DC' | '4-pin PWM';
+};
+export type PowerCablingPart = {
+  id: string;
+  category: 'powerCabling';
+  name: string;
+  summary: string;
+  detail: string;
+  compatiblePsuCableFamilies: string[];
+  atx24PinConnected: boolean;
+  cpuEpsConnector: 'EPS-8-pin' | 'PCIe-8-pin' | 'none';
+  gpuConnectors: string[];
+  dedicatedGpuCables: number;
+  contactIntegrityPercent: number;
+};
+export type SsdCoolingPart = {
+  id: string;
+  category: 'ssdCooling';
+  name: string;
+  summary: string;
+  detail: string;
+  compatibleStorageInterfaces: StoragePart['interface'][];
+  heatsinkEfficiencyPercent: number;
+};
+export type MonitorPart = HardwarePartBase<'monitor'> & {
+  resolutionWidthPx: number;
+  resolutionHeightPx: number;
+  refreshHz: number;
+  connectors: Array<'HDMI' | 'DisplayPort'>;
+};
+export type VideoCablePart = HardwarePartBase<'videoCable'> & {
+  connector: 'HDMI' | 'DisplayPort';
+  maxWidthPx: number;
+  maxHeightPx: number;
+  maxRefreshHz: number;
+};
+export type CaptureCardPart = {
+  id: string;
+  category: 'captureCard';
+  name: string;
+  summary: string;
+  detail: string;
+  requiredPcieLanes: 1 | 4;
+  streamThroughputMbps: number;
+};
+export type SecondaryStoragePart = Omit<StoragePart, 'category'> & { category: 'secondaryStorage' };
+export type NetworkAdapterPart = {
+  id: string;
+  category: 'networkAdapter';
+  name: string;
+  summary: string;
+  detail: string;
+  interface: '1GbE' | '2.5GbE' | 'Wi-Fi 6E';
+  nominalLinkMbps: number;
+  usableThroughputMbps: number;
+  baseLatencyMs: number;
+  antennaPorts: 0 | 2;
+};
+export type NetworkAntennaPart = {
+  id: string;
+  category: 'networkAntenna';
+  name: string;
+  summary: string;
+  detail: string;
+  connectedAntennas: 0 | 1 | 2;
+  modeledSignalQualityPercent: number;
+};
+
+export type LaptopPlatformPart = {
+  id: string;
+  category: 'laptopPlatform';
+  name: string;
+  summary: string;
+  detail: string;
+  cpuTier: number;
+  gpuTier: number;
+  memoryGeneration: 'DDR5' | 'LPDDR5';
+  memoryForm: 'SO-DIMM' | 'LPDDR5-soldered';
+  memoryChannels: number;
+  memorySlots: number;
+  maxMemoryGb: number;
+  vramGb: number;
+  storageInterfaces: Array<'M.2 NVMe' | 'SATA'>;
+  batteryFamily: string;
+  adapterConnector: string;
+  minimumAdapterW: number;
+  systemPowerW: number;
+  mobileWorkloadPowerW: number;
+  coolingCapacityW: number;
+};
+export type LaptopMemoryPart = {
+  id: string;
+  category: 'laptopMemory';
+  name: string;
+  summary: string;
+  detail: string;
+  generation: 'DDR5' | 'LPDDR5';
+  form: 'SO-DIMM' | 'LPDDR5-soldered';
+  capacityGb: number;
+  sticks: number;
+};
+export type LaptopBatteryPart = {
+  id: string;
+  category: 'battery';
+  name: string;
+  summary: string;
+  detail: string;
+  family: string;
+  capacityWh: number;
+  healthPercent: number;
+  maxDischargeW: number;
+  cycleCount: number;
+};
+export type LaptopAdapterPart = {
+  id: string;
+  category: 'adapter';
+  name: string;
+  summary: string;
+  detail: string;
+  connector: string;
+  wattageW: number;
+};
+export type BatteryManagementPart = {
+  id: string;
+  category: 'batteryManagement';
+  name: string;
+  summary: string;
+  detail: string;
+  compatibleBatteryFamily: string;
+  dischargePermissionPercent: number;
+};
+
+export type WaterPumpServicePart = {
+  id: string;
+  category: 'waterPump';
+  name: string;
+  summary: string;
+  detail: string;
+  loopFormat: 'AIO-240mm' | 'custom-loop';
+  ratedVoltageV: number;
+  connector: string;
+  ratedRpm: number;
+  coolantFlowPercent: number;
+};
+
+export type MiniPcFanServicePart = {
+  id: string;
+  category: 'miniPcFan';
+  name: string;
+  summary: string;
+  detail: string;
+  shroudSizeMm: number;
+  ratedVoltageV: number;
+  connector: string;
+  fanHealthPercent: number;
+};
+
+export type LaptopHardwarePart = LaptopPlatformPart | LaptopMemoryPart | LaptopBatteryPart | LaptopAdapterPart;
+export type ClinicReplacementCategory = BuildComponentCategory | 'batteryManagement' | 'waterPump' | 'miniPcFan';
 
 export type HardwarePart =
   | CpuPart
@@ -91,9 +286,11 @@ export type HardwarePart =
   | CasePart
   | OperatingSystemPart;
 
+export type BuildHardwarePart = HardwarePart | CaseCoolingPart | PowerCablingPart | SsdCoolingPart | MonitorPart | VideoCablePart | CaptureCardPart | SecondaryStoragePart | NetworkAdapterPart | NetworkAntennaPart | LaptopHardwarePart | BatteryManagementPart | WaterPumpServicePart | MiniPcFanServicePart;
+
 type PartOf<C extends HardwareCategory> = Extract<HardwarePart, { category: C }>;
 
-export type BuildSelection = Record<HardwareCategory, string>;
+export type BuildSelection = Record<HardwareCategory, string> & Partial<Record<LaptopCategory | DesktopOptionalCategory, string>>;
 
 export type BuildEvaluation = {
   performanceScore: number;
@@ -102,6 +299,24 @@ export type BuildEvaluation = {
   estimatedSystemPowerW: number;
   powerHeadroomW: number;
   usableMemoryGb: number;
+  batteryRuntimeMinutes?: number;
+  adapterHeadroomW?: number;
+  caseAirflowCfm?: number;
+  powerCableIntegrityPercent?: number;
+  storageControllerTemperatureC?: number;
+  storageThermalThrottlePercent?: number;
+  storageHeatsinkEfficiencyPercent?: number;
+  storageThermallyLimitedReadMbps?: number;
+  displayWidthPx?: number;
+  displayHeightPx?: number;
+  displayRefreshHz?: number;
+  motherboardVrmTemperatureC?: number;
+  motherboardVrmPowerLimitPercent?: number;
+  motherboardVrmCoolingEfficiencyPercent?: number;
+  effectiveCpuTier?: number;
+  networkThroughputMbps?: number;
+  networkLatencyMs?: number;
+  networkPacketLossPercent?: number;
 };
 
 export type BuildSubmission = BuildEvaluation & {
@@ -124,6 +339,50 @@ export const hardwareCategories: Array<{ id: HardwareCategory; label: string; hi
   { id: 'operatingSystem', label: '操作系统', hint: '系统架构决定可使用的硬件能力上限' },
 ];
 
+export const laptopBuildCategories: Array<{ id: LaptopCategory | HardwareCategory; label: string; hint: string }> = [
+  { id: 'laptopPlatform', label: '笔记本平台', hint: '集成 CPU、GPU、内存插槽布局、散热与供电接口' },
+  { id: 'laptopMemory', label: '笔记本内存', hint: '核对 DDR5 SO-DIMM 或板载 LPDDR5 形式和容量' },
+  { id: 'storage', label: '笔记本硬盘', hint: '确认 M.2 或 SATA 插槽与容量、速度' },
+  { id: 'battery', label: '电池', hint: '核对电池家族、健康度、放电能力与续航' },
+  { id: 'adapter', label: '电源适配器', hint: '核对接口、协议和额定功率' },
+  { id: 'operatingSystem', label: '操作系统', hint: '确认系统可寻址的内存容量' },
+];
+
+export const caseCoolingBuildCategory = {
+  id: 'caseCooling',
+  label: '机箱风扇',
+  hint: '核对风扇尺寸、机箱安装位和游戏模型额定风量',
+} as const;
+export const powerCablingBuildCategory = {
+  id: 'powerCabling',
+  label: '电源线束',
+  hint: '连接主板 24-pin、CPU/EPS 与显卡 PCIe，并核对模块化电源线材家族',
+} as const;
+export const ssdCoolingBuildCategory = {
+  id: 'ssdCooling',
+  label: 'M.2 散热片',
+  hint: '检查导热垫与 NVMe 控制器贴合，避免持续读写热降速',
+} as const;
+export const monitorBuildCategory = {
+  id: 'monitor',
+  label: '显示器',
+  hint: '面板分辨率与刷新率决定可见画面规格；更高刷新率不代表 GPU 会自动渲染更多帧',
+} as const;
+export const videoCableBuildCategory = {
+  id: 'videoCable',
+  label: '视频线缆',
+  hint: '核对接口和本局信号模式上限；渲染帧率、面板刷新率与传输链路是不同环节',
+} as const;
+export const captureCardBuildCategory = {
+  id: 'captureCard',
+  label: 'PCIe 采集卡',
+  hint: '核对扩展槽可用通道、GPU 通道共享关系和流送能力教学值',
+} as const;
+export const secondaryStorageBuildCategory = {
+  id: 'secondaryStorage',
+  label: '第二块硬盘',
+  hint: '确认新增 NVMe 的 M.2_2 槽会不会禁用原 SATA 盘所在端口',
+} as const;
 export const hardwareCatalog = {
   cpu: [
     {
@@ -147,14 +406,70 @@ export const hardwareCatalog = {
     {
       id: 'board-b660m-d4', category: 'motherboard', name: 'B660M DDR4',
       summary: 'LGA1700 · mATX · DDR4 · 双通道 · 4 个插槽',
-      detail: '支持第 12 代 LGA1700 处理器与 DDR4 内存。', socket: 'LGA1700', formFactor: 'mATX',
+      detail: '支持第 12 代 LGA1700 处理器与 DDR4 内存。VRM 效率值仅用于游戏内主板热管理教学。', socket: 'LGA1700', formFactor: 'mATX',
       memoryGeneration: 'DDR4', memoryChannels: 2, memorySlotsPerChannel: 2, memorySlots: 4, maxMemoryGb: 128, m2Slots: 2, sataPorts: 4,
+      vrmCoolingEfficiencyPercent: 86,
     },
     {
       id: 'board-b650m-d5', category: 'motherboard', name: 'B650M DDR5',
       summary: 'AM5 · mATX · DDR5 · 双通道 · 4 个插槽',
-      detail: '支持 AM5 处理器与 DDR5 内存。', socket: 'AM5', formFactor: 'mATX',
+      detail: '支持 AM5 处理器与 DDR5 内存。VRM 热管理为入门教学档；该效率值是游戏模型参数，不是实测数据。', socket: 'AM5', formFactor: 'mATX',
       memoryGeneration: 'DDR5', memoryChannels: 2, memorySlotsPerChannel: 2, memorySlots: 4, maxMemoryGb: 128, m2Slots: 2, sataPorts: 4,
+      vrmCoolingEfficiencyPercent: 72,
+    },
+    {
+      id: 'board-b650i-d5', category: 'motherboard', name: 'B650I Mini-ITX DDR5',
+      summary: 'AM5 · Mini-ITX · DDR5 · 双通道 · 2 个插槽',
+      detail: '虚构的教学型号。Mini-ITX 主板外形更小，通常扩展插槽和内存插槽更少；安装前仍需核对机箱、散热器和接口布局。', socket: 'AM5', formFactor: 'Mini-ITX',
+      memoryGeneration: 'DDR5', memoryChannels: 2, memorySlotsPerChannel: 1, memorySlots: 2, maxMemoryGb: 96, m2Slots: 2, sataPorts: 2,
+      vrmCoolingEfficiencyPercent: 78,
+    },
+    {
+      id: 'board-training-b650m-vrm-heatsink', category: 'motherboard', name: '训练板 B650M · 双鳍 VRM 散热',
+      summary: '虚构教学型号 · AM5 · mATX · DDR5 · VRM 热管理 96%',
+      detail: '虚构训练板，不对应在售商品。96% 是本游戏用于比较 VRM 热管理的教学参数，不是主板实测效率、供电相数或性能等级。', socket: 'AM5', formFactor: 'mATX',
+      memoryGeneration: 'DDR5', memoryChannels: 2, memorySlotsPerChannel: 2, memorySlots: 4, maxMemoryGb: 128, m2Slots: 2, sataPorts: 4,
+      vrmCoolingEfficiencyPercent: 96,
+    },
+    {
+      id: 'board-training-x870-vrm-atx', category: 'motherboard', name: '训练板 X870 ATX · 加厚 VRM 散热',
+      summary: '虚构教学型号 · AM5 · ATX · DDR5 · VRM 热管理 98%',
+      detail: '虚构训练板，不对应在售商品。98% 是本游戏用于对比的教学参数，不代表真实主板规格或实测表现。', socket: 'AM5', formFactor: 'ATX',
+      memoryGeneration: 'DDR5', memoryChannels: 2, memorySlotsPerChannel: 2, memorySlots: 4, maxMemoryGb: 128, m2Slots: 3, sataPorts: 4,
+      vrmCoolingEfficiencyPercent: 98,
+    },
+    {
+      id: 'board-training-b650m-pcie-shared', category: 'motherboard', name: '训练板 B650M · PCIe 通道共享',
+      summary: '虚构教学型号 · mATX · 扩展槽 x4 · 插卡后 GPU x8',
+      detail: '虚构 V10 训练板，不对应在售商品。第二条扩展槽有 4 条教学通道，但与显卡通道共享资源；装入扩展卡后，本局 GPU 链路教学值降为 x8。不是任何实际主板的通道规格。',
+      socket: 'AM5', formFactor: 'mATX', memoryGeneration: 'DDR5', memoryChannels: 2, memorySlotsPerChannel: 2, memorySlots: 4, maxMemoryGb: 128, m2Slots: 2, sataPorts: 4,
+      secondaryPcieSlotLanes: 4, gpuPcieLanesWithCaptureCard: 8,
+    },
+    {
+      id: 'board-training-x870-pcie-independent', category: 'motherboard', name: '训练板 X870 ATX · 独立扩展通道',
+      summary: '虚构教学型号 · ATX · 扩展槽 x4 · GPU x16 独立保持',
+      detail: '虚构 V10 训练板，不对应在售商品。第二条扩展槽可为扩展卡提供 4 条教学通道，同时保留 GPU x16 教学链路。通道布局仅用于本关对照练习。',
+      socket: 'AM5', formFactor: 'ATX', memoryGeneration: 'DDR5', memoryChannels: 2, memorySlotsPerChannel: 2, memorySlots: 4, maxMemoryGb: 128, m2Slots: 3, sataPorts: 4,
+      secondaryPcieSlotLanes: 4, gpuPcieLanesWithCaptureCard: 16,
+    },
+    {
+      id: 'board-training-b650m-storage-shared', category: 'motherboard', name: '训练板 B650M · M.2/SATA 共享',
+      summary: '虚构 V11 教学型号 · 2 个 M.2 · M.2_2 与 SATA_2 共用通道',
+      detail: '虚构训练板，不对应在售商品。本关装入 M.2_2 NVMe 后，SATA_2 端口不可用；如果系统 SATA 盘接在该端口，整机将找不到系统盘。此规则仅用于明确展示资源共享关系，不代表任何实际板型。',
+      socket: 'AM5', formFactor: 'mATX', memoryGeneration: 'DDR5', memoryChannels: 2, memorySlotsPerChannel: 2, memorySlots: 4, maxMemoryGb: 128, m2Slots: 2, sataPorts: 4,
+      m2Slot2DisablesSataPorts: [2],
+    },
+    {
+      id: 'board-training-b650m-storage-independent', category: 'motherboard', name: '训练板 B650M · 独立存储通道',
+      summary: '虚构 V11 教学型号 · 2 个 M.2 · SATA_2 保持可用',
+      detail: '虚构训练板，不对应在售商品。本关的 M.2_2 与 SATA_2 使用独立教学通道，可同时保留系统 SATA 盘并安装 NVMe 扩展盘。',
+      socket: 'AM5', formFactor: 'mATX', memoryGeneration: 'DDR5', memoryChannels: 2, memorySlotsPerChannel: 2, memorySlots: 4, maxMemoryGb: 128, m2Slots: 2, sataPorts: 4,
+    },
+    {
+      id: 'board-training-x870-storage-independent', category: 'motherboard', name: '训练板 X870 ATX · 双盘独立布局',
+      summary: '虚构 V11 教学型号 · 3 个 M.2 · 4 个 SATA 独立可用',
+      detail: '虚构训练板，不对应在售商品。本关的 M.2_2 与 SATA_2 使用独立教学通道；此配置用于比较更宽裕的平台布局。',
+      socket: 'AM5', formFactor: 'ATX', memoryGeneration: 'DDR5', memoryChannels: 2, memorySlotsPerChannel: 2, memorySlots: 4, maxMemoryGb: 128, m2Slots: 3, sataPorts: 4,
     },
   ] satisfies MotherboardPart[],
   memory: [
@@ -245,23 +560,32 @@ export const hardwareCatalog = {
   psu: [
     {
       id: 'psu-450', category: 'psu', name: '450 W 电源',
-      summary: '额定 450 W · 8-pin 显卡供电', detail: '适合低功耗入门配置。', wattageW: 450, connectors: ['8-pin'],
+      summary: '额定 450 W · 固定线材 · 8-pin 显卡供电', detail: '适合低功耗入门配置；固定线材不可拆换。', wattageW: 450, connectors: ['8-pin'], cableFamily: 'pcw-fixed-450', modular: false,
     },
     {
       id: 'psu-650', category: 'psu', name: '650 W 电源',
-      summary: '额定 650 W · 8-pin / 12VHPWR', detail: '为主流独立显卡留出足够供电余量。', wattageW: 650, connectors: ['8-pin', '12VHPWR'],
+      summary: '额定 650 W · 模块化线材 · 8-pin / 12VHPWR', detail: '为主流独立显卡留出供电余量；模块化线材必须使用本型号线材家族，不能因插头相似而跨电源混用。', wattageW: 650, connectors: ['8-pin', '12VHPWR'], cableFamily: 'pcw-modular-650-v1', modular: true,
+    },
+    {
+      id: 'psu-sfx-650', category: 'psu', name: '650 W SFX 电源',
+      summary: '额定 650 W · SFX · 模块化线材 · 8-pin / 12VHPWR', detail: '虚构的教学型号。SFX 是更小的电源外形规格，不能仅凭额定功率判断能否装入机箱；本型号线束家族独立，不能与其他模块化电源混用。', wattageW: 650, connectors: ['8-pin', '12VHPWR'], cableFamily: 'pcw-sfx-modular-650-v1', modular: true, formFactor: 'SFX',
     },
   ] satisfies PsuPart[],
   case: [
     {
       id: 'case-compact', category: 'case', name: '紧凑型 mATX 机箱',
-      summary: '支持 Mini-ITX / mATX · 显卡限长 255 mm · 散热器限高 155 mm',
-      detail: '占地较小，长显卡可能无法安装。', formFactors: ['Mini-ITX', 'mATX'], gpuClearanceMm: 255, coolerClearanceMm: 155,
+      summary: '支持 Mini-ITX / mATX · 显卡限长 255 mm · 散热器限高 155 mm · 最多 3 个 120 mm 风扇',
+      detail: '占地较小，长显卡可能无法安装；最多提供 3 个 120 mm 风扇位，不支持 140 mm 风扇。', formFactors: ['Mini-ITX', 'mATX'], volumeLiters: 28, gpuClearanceMm: 255, coolerClearanceMm: 155, supportedFanSizesMm: [120], fanMounts120mm: 3, fanMounts140mm: 0,
     },
     {
       id: 'case-mid-tower', category: 'case', name: '中塔机箱',
-      summary: '支持 Mini-ITX / mATX / ATX · 显卡限长 330 mm · 散热器限高 170 mm',
-      detail: '为扩展卡和塔式散热器留出更大安装空间。', formFactors: ['Mini-ITX', 'mATX', 'ATX'], gpuClearanceMm: 330, coolerClearanceMm: 170,
+      summary: '支持 Mini-ITX / mATX / ATX · 显卡限长 330 mm · 散热器限高 170 mm · 最多 6 个 120 mm / 4 个 140 mm 风扇',
+      detail: '为扩展卡、塔式散热器和多风扇风道留出更大安装空间。', formFactors: ['Mini-ITX', 'mATX', 'ATX'], volumeLiters: 42, gpuClearanceMm: 330, coolerClearanceMm: 170, supportedFanSizesMm: [120, 140], fanMounts120mm: 6, fanMounts140mm: 4,
+    },
+    {
+      id: 'case-sff-12l', category: 'case', name: '12 L SFF 迷你机箱',
+      summary: '12 L · Mini-ITX · SFX 电源 · 显卡限长 205 mm · 散热器限高 65 mm',
+      detail: '虚构的教学机箱规格。小体积换来更严格的显卡长度、散热器高度与电源外形限制；每项都要独立核对，Mini-ITX 主板也不代表所有小机箱都兼容。', formFactors: ['Mini-ITX'], psuFormFactors: ['SFX'], volumeLiters: 12, gpuClearanceMm: 205, coolerClearanceMm: 65, supportedFanSizesMm: [120], fanMounts120mm: 2, fanMounts140mm: 0,
     },
   ] satisfies CasePart[],
   operatingSystem: [
@@ -270,17 +594,408 @@ export const hardwareCatalog = {
   ] satisfies OperatingSystemPart[],
 } satisfies Record<HardwareCategory, HardwarePart[]>;
 
-export const defaultBuildSelection: BuildSelection = {
+export const secondaryStorageCatalog: SecondaryStoragePart[] = hardwareCatalog.storage.map((part) => ({
+  ...part,
+  category: 'secondaryStorage',
+}));
+
+export const networkAdapterCatalog: NetworkAdapterPart[] = [
+  { id: 'network-adapter-1gbe', category: 'networkAdapter', name: '千兆有线网卡', summary: '1GbE · 稳态教学吞吐 940 Mbps · 基础延迟 5 ms', detail: '虚构训练部件。标称 1 Gbps 是链路速率，协议开销后本关模型的可用吞吐为 940 Mbps，低于 1,200 Mbps 战术回传目标。教学数据不代表实机测量。', interface: '1GbE', nominalLinkMbps: 1000, usableThroughputMbps: 940, baseLatencyMs: 5, antennaPorts: 0 },
+  { id: 'network-adapter-25gbe', category: 'networkAdapter', name: '2.5G 有线网卡', summary: '2.5GbE · 稳态教学吞吐 2,350 Mbps · 基础延迟 4 ms', detail: '虚构训练部件。以有线链路提供更高吞吐并避开无线信号衰减；最终仍取决于交换机、网线与对端能力，本关只比较固定教学值。', interface: '2.5GbE', nominalLinkMbps: 2500, usableThroughputMbps: 2350, baseLatencyMs: 4, antennaPorts: 0 },
+  { id: 'network-adapter-wifi6e', category: 'networkAdapter', name: 'Wi-Fi 6E 双天线网卡', summary: '标称链路 2,400 Mbps · 两个天线接口 · 可用吞吐受信号影响', detail: '虚构训练部件。标称链路速率不等于应用可用吞吐；本关还会根据已连接天线计算简化信号质量、延迟和丢包趋势。实际无线性能受距离、墙体、频段、信道和路由器影响。', interface: 'Wi-Fi 6E', nominalLinkMbps: 2400, usableThroughputMbps: 1600, baseLatencyMs: 8, antennaPorts: 2 },
+];
+
+export const networkAntennaCatalog: NetworkAntennaPart[] = [
+  { id: 'network-antenna-none', category: 'networkAntenna', name: '天线未连接', summary: '0 / 2 根 · 无线信号弱', detail: 'Wi-Fi 网卡能被系统识别，不代表无线链路质量良好；本关将未连接天线设为低信号教学状态。', connectedAntennas: 0, modeledSignalQualityPercent: 30 },
+  { id: 'network-antenna-single', category: 'networkAntenna', name: '单根 Wi-Fi 天线', summary: '1 / 2 根 · 信号中等', detail: '只连接一根天线会降低本关的信号质量与可用吞吐；天线数量本身不能代替对频段、摆位和环境的检查。', connectedAntennas: 1, modeledSignalQualityPercent: 72 },
+  { id: 'network-antenna-dual', category: 'networkAntenna', name: '双天线底座', summary: '2 / 2 根 · 信号完整', detail: '将两根天线连接到对应接口并展开摆放。固定训练模型会提升信号质量；真实效果依赖无线环境，不保证现实网络达到同一数值。', connectedAntennas: 2, modeledSignalQualityPercent: 100 },
+];
+
+export const laptopHardwareCatalog: Record<LaptopCategory, LaptopHardwarePart[]> = {
+  laptopPlatform: [
+    { id: 'laptop-gaming-16', category: 'laptopPlatform', name: '霜刃 16 教学游戏本', summary: 'CPU 3 级 · GPU 3 级 · 8 GB 显存 · DDR5 双 SO-DIMM · 游戏负载 65 W', detail: '虚构教学型号。支持双通道 DDR5 SO-DIMM；游戏负载下使用电池会限制性能，满载适配器需求为 180 W。', cpuTier: 3, gpuTier: 3, memoryGeneration: 'DDR5', memoryForm: 'SO-DIMM', memoryChannels: 2, memorySlots: 2, maxMemoryGb: 64, vramGb: 8, storageInterfaces: ['M.2 NVMe'], batteryFamily: 'GAMING-6S', adapterConnector: 'Barrel-20V', minimumAdapterW: 180, systemPowerW: 160, mobileWorkloadPowerW: 65, coolingCapacityW: 190 },
+    { id: 'laptop-office-14', category: 'laptopPlatform', name: '云杉 14 教学轻薄本', summary: 'CPU 2 级 · 集显 1 级 · 2 GB 共享显存 · LPDDR5 板载', detail: '虚构教学型号。内存焊接在主板上，不可更换；低功耗但图形性能和散热能力不足以完成本局高画质任务。', cpuTier: 2, gpuTier: 1, memoryGeneration: 'LPDDR5', memoryForm: 'LPDDR5-soldered', memoryChannels: 2, memorySlots: 0, maxMemoryGb: 16, vramGb: 2, storageInterfaces: ['M.2 NVMe'], batteryFamily: 'OFFICE-4S', adapterConnector: 'USB-C-PD-20V', minimumAdapterW: 90, systemPowerW: 65, mobileWorkloadPowerW: 20, coolingCapacityW: 75 },
+    { id: 'laptop-creator-16', category: 'laptopPlatform', name: '远航 16 教学创作本', summary: 'CPU 3 级 · GPU 2 级 · 6 GB 显存 · LPDDR5 板载', detail: '虚构教学型号。32 GB LPDDR5 焊接内存不可升级；支持 USB-C PD 100 W 供电。', cpuTier: 3, gpuTier: 2, memoryGeneration: 'LPDDR5', memoryForm: 'LPDDR5-soldered', memoryChannels: 2, memorySlots: 0, maxMemoryGb: 32, vramGb: 6, storageInterfaces: ['M.2 NVMe', 'SATA'], batteryFamily: 'CREATOR-4S', adapterConnector: 'USB-C-PD-20V', minimumAdapterW: 100, systemPowerW: 100, mobileWorkloadPowerW: 45, coolingCapacityW: 115 },
+  ],
+  laptopMemory: [
+    { id: 'laptop-memory-ddr5-8', category: 'laptopMemory', name: 'DDR5 SO-DIMM 8 GB 单条', summary: 'DDR5 SO-DIMM · 8 GB · 单条', detail: '安装在笔记本小型内存插槽中；容量低于本局要求且只启用一个通道。', generation: 'DDR5', form: 'SO-DIMM', capacityGb: 8, sticks: 1 },
+    { id: 'laptop-memory-ddr5-16', category: 'laptopMemory', name: 'DDR5 SO-DIMM 16 GB 套装', summary: 'DDR5 SO-DIMM · 2 × 8 GB · 双通道', detail: '适配霜刃 16 的两个 SO-DIMM 插槽，满足本局内存底线。', generation: 'DDR5', form: 'SO-DIMM', capacityGb: 16, sticks: 2 },
+    { id: 'laptop-memory-ddr5-32', category: 'laptopMemory', name: 'DDR5 SO-DIMM 32 GB 套装', summary: 'DDR5 SO-DIMM · 2 × 16 GB · 双通道', detail: '兼容霜刃 16，给大型游戏与后台程序留出空间。', generation: 'DDR5', form: 'SO-DIMM', capacityGb: 32, sticks: 2 },
+    { id: 'laptop-memory-lpddr5-16', category: 'laptopMemory', name: 'LPDDR5 16 GB 板载内存', summary: 'LPDDR5 · 板载 · 不可拆换', detail: '只适用于内存焊接在主板上的机型，不能插入 SO-DIMM 插槽。', generation: 'LPDDR5', form: 'LPDDR5-soldered', capacityGb: 16, sticks: 2 },
+    { id: 'laptop-memory-lpddr5-32', category: 'laptopMemory', name: 'LPDDR5 32 GB 板载内存', summary: 'LPDDR5 · 板载 · 不可拆换', detail: '适用于远航 16 的板载内存布局，不适配 SO-DIMM 插槽。', generation: 'LPDDR5', form: 'LPDDR5-soldered', capacityGb: 32, sticks: 2 },
+  ],
+  battery: [
+    { id: 'battery-gaming-80-new', category: 'battery', name: 'GAMING-6S 80 Wh 新电池', summary: '80 Wh · 健康度 95% · 最大放电 120 W · 120 次循环', detail: '与霜刃 16 的电压家族匹配，健康度与放电能力可以支撑本局移动游戏负载。', family: 'GAMING-6S', capacityWh: 80, healthPercent: 95, maxDischargeW: 120, cycleCount: 120 },
+    { id: 'battery-gaming-80-worn', category: 'battery', name: 'GAMING-6S 老化电池', summary: '80 Wh 标称 · 健康度 62% · 最大放电 48 W · 920 次循环', detail: '电芯仍能识别，但容量衰减且放电能力不足；高负载时可能掉电或触发降频。', family: 'GAMING-6S', capacityWh: 80, healthPercent: 62, maxDischargeW: 48, cycleCount: 920 },
+    { id: 'battery-office-56', category: 'battery', name: 'OFFICE-4S 56 Wh 电池', summary: '56 Wh · 健康度 92% · 最大放电 60 W · 260 次循环', detail: '属于轻薄本电池家族，与霜刃 16 的电压布局不兼容。', family: 'OFFICE-4S', capacityWh: 56, healthPercent: 92, maxDischargeW: 60, cycleCount: 260 },
+    { id: 'battery-creator-72', category: 'battery', name: 'CREATOR-4S 72 Wh 电池', summary: '72 Wh · 健康度 90% · 最大放电 90 W · 240 次循环', detail: '适配远航 16 教学创作本；不可跨电压家族替换。', family: 'CREATOR-4S', capacityWh: 72, healthPercent: 90, maxDischargeW: 90, cycleCount: 240 },
+  ],
+  adapter: [
+    { id: 'adapter-gaming-180', category: 'adapter', name: '180 W Barrel-20V 原装适配器', summary: 'Barrel-20V · 180 W', detail: '接口和功率都满足霜刃 16 的持续负载需求。', connector: 'Barrel-20V', wattageW: 180 },
+    { id: 'adapter-usbc-100', category: 'adapter', name: '100 W USB-C PD 适配器', summary: 'USB-C PD 20V · 100 W', detail: 'USB-C PD 协议本身可正确协商，但霜刃 16 需要 Barrel-20V 且满载至少 180 W。', connector: 'USB-C-PD-20V', wattageW: 100 },
+    { id: 'adapter-gaming-120', category: 'adapter', name: '120 W Barrel-20V 适配器', summary: 'Barrel-20V · 120 W', detail: '接口匹配，但低于霜刃 16 的满载供电要求。', connector: 'Barrel-20V', wattageW: 120 },
+    { id: 'adapter-creator-100', category: 'adapter', name: '100 W USB-C PD 创作适配器', summary: 'USB-C PD 20V · 100 W', detail: '适配远航 16 教学创作本。', connector: 'USB-C-PD-20V', wattageW: 100 },
+    { id: 'adapter-office-90', category: 'adapter', name: '90 W USB-C PD 轻薄本适配器', summary: 'USB-C PD 20V · 90 W', detail: '适配云杉 14 教学轻薄本。', connector: 'USB-C-PD-20V', wattageW: 90 },
+  ],
+};
+
+export const batteryManagementRepairCatalog: BatteryManagementPart[] = [
+  { id: 'bms-gaming-6s-calibrated', category: 'batteryManagement', name: 'GAMING-6S 校准 BMS 控制子板', summary: '适配 GAMING-6S · 放电许可 100% · 温度与过流保护有效', detail: 'PC WORLD 虚构教学备件。控制子板须与训练电池包电压家族匹配；装入后以同一离电负载复测。禁止短接保护回路。', compatibleBatteryFamily: 'GAMING-6S', dischargePermissionPercent: 100 },
+  { id: 'bms-office-4s-calibrated', category: 'batteryManagement', name: 'OFFICE-4S 轻薄本 BMS 控制子板', summary: '适配 OFFICE-4S · 放电许可 100%', detail: 'PC WORLD 虚构教学备件。电压家族与 GAMING-6S 训练电池包不同，不能互换。', compatibleBatteryFamily: 'OFFICE-4S', dischargePermissionPercent: 100 },
+];
+
+export const waterPumpRepairCatalog: WaterPumpServicePart[] = [
+  { id: 'aio-240-pump-12v-pwm', category: 'waterPump', name: 'AIO-240 12 V PWM 独立泵头', summary: '240 mm 一体式水冷 · 12 V · 4-pin PWM · 3000 RPM', detail: 'PC WORLD 虚构教学备件。泵头尺寸、供电和控制接口匹配本案独立式 240 mm 一体水冷训练回路；安装后按训练流程排气，并用相同持续负载检查流量与温度。', loopFormat: 'AIO-240mm', ratedVoltageV: 12, connector: '4-pin PWM', ratedRpm: 3000, coolantFlowPercent: 100 },
+  { id: 'custom-loop-ddc-pump-24v', category: 'waterPump', name: 'DDC-24 V 分体水冷泵', summary: '分体式水冷 · 24 V · 独立控制插头', detail: 'PC WORLD 虚构教学备件。此泵用于带独立水箱的分体回路，供电电压和泵体/管路接口都与 240 mm 一体式训练组件不匹配。', loopFormat: 'custom-loop', ratedVoltageV: 24, connector: '2-pin DC + reservoir fitting', ratedRpm: 4500, coolantFlowPercent: 100 },
+];
+
+export const miniPcFanRepairCatalog: MiniPcFanServicePart[] = [
+  { id: 'mini-pc-blower-45mm-5v-pwm', category: 'miniPcFan', name: '45 mm · 5 V 低矮鼓风机', summary: '45 × 45 mm · 5 V · 4-pin 微型 PWM · 100% 教学健康度', detail: 'PC WORLD 虚构训练备件，匹配本案 12 L 迷你主机的低矮导风罩。安装前核对风机标签、电压、插座针脚和导风罩方向；数字仅用于教学模拟。', shroudSizeMm: 45, ratedVoltageV: 5, connector: '4-pin micro PWM', fanHealthPercent: 100 },
+  { id: 'mini-pc-blower-60mm-12v', category: 'miniPcFan', name: '60 mm · 12 V 鼓风机', summary: '60 × 60 mm · 12 V · 4-pin PWM · 尺寸与电压不匹配', detail: '外形接近但超过训练导风罩空间，额定电压也不同。不可通过转接线强行安装。', shroudSizeMm: 60, ratedVoltageV: 12, connector: '4-pin PWM', fanHealthPercent: 100 },
+  { id: 'desktop-fan-120mm-12v', category: 'miniPcFan', name: '120 mm · 12 V 桌面机箱风扇', summary: '120 × 120 mm · 12 V · 4-pin PWM · 无法装入迷你机导风罩', detail: '标准桌面机箱风扇在尺寸、安装孔位、电压和风道形式上均不适用于本案微型风机位。', shroudSizeMm: 120, ratedVoltageV: 12, connector: '4-pin PWM', fanHealthPercent: 100 },
+];
+
+export function getClinicReplacementParts(category: ClinicReplacementCategory) {
+  if (category === 'batteryManagement') return batteryManagementRepairCatalog;
+  if (category === 'waterPump') return waterPumpRepairCatalog;
+  if (category === 'miniPcFan') return miniPcFanRepairCatalog;
+  return getBuildParts(category);
+}
+
+export const caseCoolingCatalog: CaseCoolingPart[] = [
+  {
+    id: 'case-fans-120-2pack', category: 'caseCooling', name: '120 mm 双风扇基础套件',
+    summary: '2 × 120 mm · 额定合计 76 CFM · 3-pin DC',
+    detail: '适合入门机箱的前进后出基础风道。额定 CFM 是自由空气规格的简化总值；本局把它作为教学参数，不等同实际机箱风量。',
+    fanSizeMm: 120, fanCount: 2, airflowCfm: 76, connector: '3-pin DC',
+  },
+  {
+    id: 'case-fans-120-3pack-pwm', category: 'caseCooling', name: '120 mm 三风扇 PWM 套件',
+    summary: '3 × 120 mm · 额定合计 132 CFM · 4-pin PWM',
+    detail: '可按任务设置风扇转速；较高风量有助于机箱内部热空气排出，但风量、噪声和灰尘需要权衡。实际效果取决于滤网、阻力、布局和风扇曲线。',
+    fanSizeMm: 120, fanCount: 3, airflowCfm: 132, connector: '4-pin PWM',
+  },
+  {
+    id: 'case-fans-140-2pack-pwm', category: 'caseCooling', name: '140 mm 双风扇静音套件',
+    summary: '2 × 140 mm · 额定合计 116 CFM · 4-pin PWM',
+    detail: '较大的风扇可在较低转速下提供训练用额定风量；安装前仍要核对机箱对应位置是否支持 140 mm。',
+    fanSizeMm: 140, fanCount: 2, airflowCfm: 116, connector: '4-pin PWM',
+  },
+  {
+    id: 'case-fans-140-3pack-pwm', category: 'caseCooling', name: '140 mm 三风扇高风量套件',
+    summary: '3 × 140 mm · 额定合计 174 CFM · 4-pin PWM',
+    detail: '适合支持多个 140 mm 安装位的中塔机箱；更高训练风量会提高本挑战的持续散热余量评分。',
+    fanSizeMm: 140, fanCount: 3, airflowCfm: 174, connector: '4-pin PWM',
+  },
+];
+
+export const powerCablingCatalog: PowerCablingPart[] = [
+  {
+    id: 'power-cables-650-complete', category: 'powerCabling', name: '650 W 原配完整线束',
+    summary: '模块化家族匹配 · ATX 24-pin / CPU EPS / GPU PCIe 均接好 · 接触完整度 100%',
+    detail: '正确安装主板 24-pin 主供电、CPU/EPS 8-pin 和显卡专用 PCIe 供电线。线束只适配 PCW 模块化 650 W 电源；不同模块化电源的电源端针脚定义可能不同，不能跨型号复用。',
+    compatiblePsuCableFamilies: ['pcw-modular-650-v1'], atx24PinConnected: true, cpuEpsConnector: 'EPS-8-pin', gpuConnectors: ['8-pin', '12VHPWR'], dedicatedGpuCables: 2, contactIntegrityPercent: 100,
+  },
+  {
+    id: 'power-cables-450-fixed', category: 'powerCabling', name: '450 W 固定线束',
+    summary: '固定线材匹配 · 24-pin / EPS / 8-pin GPU 已接 · 接触完整度 100%',
+    detail: '线材固定在 450 W 电源上，不能拆下移植到模块化电源。线束完整且接口正确，但整机是否有足够功率余量仍需单独检查。',
+    compatiblePsuCableFamilies: ['pcw-fixed-450'], atx24PinConnected: true, cpuEpsConnector: 'EPS-8-pin', gpuConnectors: ['8-pin'], dedicatedGpuCables: 1, contactIntegrityPercent: 100,
+  },
+  {
+    id: 'power-cables-cross-family', category: 'powerCabling', name: '其他模块化电源拆下的线束',
+    summary: '模块化线材家族不匹配 · 插头看似相同 · 接触完整度 100%',
+    detail: '这组线束属于另一款 650 W 模块化电源。模块化电源机身端针脚定义并无通用保证；不能只看插头外形相同就跨型号使用，错误线束可能损坏设备。',
+    compatiblePsuCableFamilies: ['pcw-modular-650-v0'], atx24PinConnected: true, cpuEpsConnector: 'EPS-8-pin', gpuConnectors: ['8-pin', '12VHPWR'], dedicatedGpuCables: 2, contactIntegrityPercent: 100,
+  },
+  {
+    id: 'power-cables-eps-pcie-mixup', category: 'powerCabling', name: 'CPU 与 PCIe 线缆混接',
+    summary: 'CPU 供电位尝试接入 PCIe 8-pin · 不可交付',
+    detail: 'CPU/EPS 8-pin 与 GPU PCIe 8-pin 用途不同，针脚与键位不可互换。不要强行插入；本训练配置记录为错误线型。',
+    compatiblePsuCableFamilies: ['pcw-modular-650-v1'], atx24PinConnected: true, cpuEpsConnector: 'PCIe-8-pin', gpuConnectors: ['8-pin', '12VHPWR'], dedicatedGpuCables: 2, contactIntegrityPercent: 100,
+  },
+  {
+    id: 'power-cables-loose-contact', category: 'powerCabling', name: '接点松动的老化线束',
+    summary: '接口类型正确 · 接触完整度 48% · 高负载不稳定',
+    detail: '线型和电源家族都匹配，但接头未完全插到底且触点磨损。高负载下可能掉电、重启或局部过热；断电后检查并牢固重新连接。',
+    compatiblePsuCableFamilies: ['pcw-modular-650-v1'], atx24PinConnected: true, cpuEpsConnector: 'EPS-8-pin', gpuConnectors: ['8-pin', '12VHPWR'], dedicatedGpuCables: 2, contactIntegrityPercent: 48,
+  },
+  {
+    id: 'power-cables-missing-24pin', category: 'powerCabling', name: '遗漏主板 ATX 24-pin',
+    summary: 'CPU/GPU 供电线正确 · 主板主供电未连接',
+    detail: 'ATX 24-pin 为主板提供主要电源输入；缺失时系统无法正常完成上电自检。',
+    compatiblePsuCableFamilies: ['pcw-modular-650-v1'], atx24PinConnected: false, cpuEpsConnector: 'EPS-8-pin', gpuConnectors: ['8-pin', '12VHPWR'], dedicatedGpuCables: 2, contactIntegrityPercent: 100,
+  },
+  {
+    id: 'power-cables-missing-gpu', category: 'powerCabling', name: '遗漏显卡辅助供电线',
+    summary: 'ATX 24-pin / EPS 正常 · GPU 专用线缺失',
+    detail: 'PCIe 插槽供电不能代替显卡要求的辅助供电。确认显卡接口规格并连接电源提供的专用线，不要用 CPU/EPS 线替代。',
+    compatiblePsuCableFamilies: ['pcw-modular-650-v1'], atx24PinConnected: true, cpuEpsConnector: 'EPS-8-pin', gpuConnectors: [], dedicatedGpuCables: 0, contactIntegrityPercent: 100,
+  },
+];
+
+export const ssdCoolingCatalog: SsdCoolingPart[] = [
+  {
+    id: 'ssd-cooling-misaligned-pad', category: 'ssdCooling', name: '错位导热垫 · 接触不良',
+    summary: 'M.2 NVMe · 散热效率 55% · 贴合位置偏移',
+    detail: '导热垫没有覆盖 SSD 控制器，金属片看似安装完成但热量传递有限；持续读写时会触发控制器降速。',
+    compatibleStorageInterfaces: ['M.2 NVMe'], heatsinkEfficiencyPercent: 55,
+  },
+  {
+    id: 'ssd-cooling-board-heatsink', category: 'ssdCooling', name: '主板 M.2 散热片 · 正确贴合',
+    summary: 'M.2 NVMe · 散热效率 90% · 单面导热垫完整覆盖',
+    detail: '使用与插槽匹配的主板 M.2 散热片，取下保护膜并让导热垫覆盖控制器。效率是本局固定训练参数。',
+    compatibleStorageInterfaces: ['M.2 NVMe'], heatsinkEfficiencyPercent: 90,
+  },
+  {
+    id: 'ssd-cooling-copper-spreader', category: 'ssdCooling', name: '低矮铜合金散热甲 · 双面贴合',
+    summary: 'M.2 NVMe · 散热效率 100% · 控制器与颗粒双面接触',
+    detail: '高负载素材盘使用低矮双面散热甲，并确认导热垫覆盖控制器和颗粒。效率是教学模型档位，不是实际产品跑分。',
+    compatibleStorageInterfaces: ['M.2 NVMe'], heatsinkEfficiencyPercent: 100,
+  },
+];
+
+// These are PC WORLD teaching profiles, not universal product-interface specifications.
+export const monitorCatalog: MonitorPart[] = [
+  {
+    id: 'monitor-office-1080p-60', category: 'monitor', name: '巡检屏 · 1080p / 60 Hz',
+    summary: '1920 × 1080 · 60 Hz · HDMI / DisplayPort',
+    detail: '适合基础桌面显示。刷新率表示面板每秒可更新的次数；即使显卡渲染更多帧，这块面板也不能完整显示每一帧。能力值为教学档位。',
+    resolutionWidthPx: 1920, resolutionHeightPx: 1080, refreshHz: 60, connectors: ['HDMI', 'DisplayPort'],
+  },
+  {
+    id: 'monitor-arena-qhd-144', category: 'monitor', name: '竞技屏 · 1440p / 144 Hz',
+    summary: '2560 × 1440 · 144 Hz · HDMI / DisplayPort',
+    detail: '达到本挑战目标的面板方案。实际可用模式仍取决于显卡输出、显示器输入、线材、色深和设置；本局只运行固定教学模式。',
+    resolutionWidthPx: 2560, resolutionHeightPx: 1440, refreshHz: 144, connectors: ['HDMI', 'DisplayPort'],
+  },
+  {
+    id: 'monitor-arena-qhd-165', category: 'monitor', name: '竞技屏 Pro · 1440p / 165 Hz',
+    summary: '2560 × 1440 · 165 Hz · DisplayPort',
+    detail: '面板刷新余量高于本局 144 Hz 目标。它不会让 GPU 自动渲染更多帧；请同时检查整机性能等级与视频链路。能力值为教学档位。',
+    resolutionWidthPx: 2560, resolutionHeightPx: 1440, refreshHz: 165, connectors: ['DisplayPort'],
+  },
+  {
+    id: 'monitor-cinema-4k-60', category: 'monitor', name: '影院屏 · 4K / 60 Hz',
+    summary: '3840 × 2160 · 60 Hz · HDMI / DisplayPort',
+    detail: '分辨率更高但刷新率只有 60 Hz。本局需要 1440p 高刷新输出；分辨率高不等于刷新率高。能力值为教学档位。',
+    resolutionWidthPx: 3840, resolutionHeightPx: 2160, refreshHz: 60, connectors: ['HDMI', 'DisplayPort'],
+  },
+];
+
+export const videoCableCatalog: VideoCablePart[] = [
+  {
+    id: 'video-cable-hdmi-basic', category: 'videoCable', name: '基础 HDMI 教学线 · 1080p / 60 Hz',
+    summary: 'HDMI · 教学上限 1920 × 1080 @ 60 Hz',
+    detail: '本训练关把它设为基础信号档位，无法通过本局 1440p 高刷新要求。真实接口能力会随 HDMI 版本、设备端口、线材认证、色深等条件变化，不能只凭插头外形判断。',
+    connector: 'HDMI', maxWidthPx: 1920, maxHeightPx: 1080, maxRefreshHz: 60,
+  },
+  {
+    id: 'video-cable-hdmi-arena', category: 'videoCable', name: '高速 HDMI 教学线 · 1440p / 144 Hz',
+    summary: 'HDMI · 教学上限 2560 × 1440 @ 144 Hz',
+    detail: '与本局 HDMI 竞技屏教学模式匹配。实际模式要核对 GPU 与显示器端口、线材能力和显示设置；本参数仅供游戏规则演示。',
+    connector: 'HDMI', maxWidthPx: 2560, maxHeightPx: 1440, maxRefreshHz: 144,
+  },
+  {
+    id: 'video-cable-displayport-arena', category: 'videoCable', name: 'DisplayPort 教学线 · 1440p / 165 Hz',
+    summary: 'DisplayPort · 教学上限 2560 × 1440 @ 165 Hz',
+    detail: '与本局 DisplayPort 竞技屏方案匹配，并为 144 Hz 目标留出刷新余量。实际能力还取决于两端设备、线材和模式设置；并非所有同名接口都相同。',
+    connector: 'DisplayPort', maxWidthPx: 2560, maxHeightPx: 1440, maxRefreshHz: 165,
+  },
+];
+
+export const captureCardCatalog: CaptureCardPart[] = [
+  {
+    id: 'capture-card-x1-basic', category: 'captureCard', name: '单通道轻量采集卡',
+    summary: 'PCIe x1 · 流送能力 600 教学 Mbps',
+    detail: '虚构训练卡。x1 低占用扩展卡，能插入 x4 物理槽，但本局流送教学能力低于任务目标。数值是固定游戏参数，不代表真实采集卡规格或视频码率。',
+    requiredPcieLanes: 1, streamThroughputMbps: 600,
+  },
+  {
+    id: 'capture-card-x4-stream', category: 'captureCard', name: '四通道直播采集卡',
+    summary: 'PCIe x4 · 流送能力 1,100 教学 Mbps',
+    detail: '虚构训练卡，需要至少 x4 电气通道；本关固定流送能力 1,100 教学 Mbps，可满足 900 Mbps 任务目标。该数值只用于规则比较，不是实测带宽。',
+    requiredPcieLanes: 4, streamThroughputMbps: 1100,
+  },
+  {
+    id: 'capture-card-x4-pro', category: 'captureCard', name: '四通道竞技采集卡 Pro',
+    summary: 'PCIe x4 · 流送能力 1,400 教学 Mbps',
+    detail: '虚构训练卡，需要至少 x4 电气通道；提供更高的本局流送能力余量。教学 Mbps 不映射到实际产品传输速率。',
+    requiredPcieLanes: 4, streamThroughputMbps: 1400,
+  },
+];
+
+export const networkAdapterBuildCategory = {
+  id: 'networkAdapter',
+  label: '网卡',
+  hint: '区分链路标称速率与可用吞吐，并核对有线/无线接口',
+} as const;
+export const networkAntennaBuildCategory = {
+  id: 'networkAntenna',
+  label: 'Wi-Fi 天线',
+  hint: '无线卡必须接齐天线；信号质量会影响教学吞吐、延迟与丢包',
+} as const;
+
+export { defaultBuildSelection } from './build-default-selection.ts';
+
+export const caseAirflowBuildSelection: BuildSelection = {
+  ...defaultBuildSelection,
   operatingSystem: 'os-training-64',
-  cpu: 'cpu-i5-12400f',
-  motherboard: 'board-b660m-d4',
+  cpu: 'cpu-r5-7500f',
+  motherboard: 'board-b650m-d5',
   memory: 'memory-ddr5-32',
   gpu: 'gpu-rx-7600',
-  storage: 'storage-nvme-512',
-  cooler: 'cooler-stock',
-  psu: 'psu-450',
-  case: 'case-compact',
+  storage: 'storage-nvme-1tb',
+  cooler: 'cooler-tower',
+  psu: 'psu-650',
+  case: 'case-mid-tower',
+  caseCooling: 'case-fans-120-2pack',
 };
+
+export const powerCablingBuildSelection: BuildSelection = {
+  ...caseAirflowBuildSelection,
+  psu: 'psu-650',
+  gpu: 'gpu-rtx-4060',
+  powerCabling: 'power-cables-650-complete',
+};
+
+export const sffBuildSelection: BuildSelection = {
+  ...defaultBuildSelection,
+  operatingSystem: 'os-training-64',
+  cpu: 'cpu-r5-7500f',
+  motherboard: 'board-b650i-d5',
+  memory: 'memory-ddr5-32',
+  gpu: 'gpu-rtx-4060',
+  storage: 'storage-nvme-1tb',
+  cooler: 'cooler-stock',
+  psu: 'psu-sfx-650',
+  case: 'case-sff-12l',
+};
+
+export const ssdThermalBuildSelection: BuildSelection = {
+  ...caseAirflowBuildSelection,
+  storage: 'storage-nvme-2tb',
+  ssdCooling: 'ssd-cooling-board-heatsink',
+};
+
+export const displaySignalBuildSelection: BuildSelection = {
+  ...caseAirflowBuildSelection,
+  monitor: 'monitor-office-1080p-60',
+  videoCable: 'video-cable-hdmi-basic',
+};
+
+export const vrmSustainedBuildSelection: BuildSelection = {
+  ...caseAirflowBuildSelection,
+};
+
+export const pcieExpansionBuildSelection: BuildSelection = {
+  ...caseAirflowBuildSelection,
+  motherboard: 'board-training-b650m-pcie-shared',
+  captureCard: 'capture-card-x4-stream',
+};
+
+export const storageTopologyBuildSelection: BuildSelection = {
+  ...caseAirflowBuildSelection,
+  motherboard: 'board-training-b650m-storage-shared',
+  storage: 'storage-sata-1tb',
+  secondaryStorage: 'storage-nvme-2tb',
+};
+
+export const networkUplinkBuildSelection: BuildSelection = {
+  ...caseAirflowBuildSelection,
+  networkAdapter: 'network-adapter-wifi6e',
+  networkAntenna: 'network-antenna-none',
+};
+
+export function getDefaultBuildSelection(challengeId: string): BuildSelection {
+  const base = challengeId === 'BUILD-AIRFLOW-001'
+    ? caseAirflowBuildSelection
+    : challengeId === 'BUILD-POWER-001' ? powerCablingBuildSelection
+      : challengeId === 'BUILD-SFF-001' ? sffBuildSelection
+        : challengeId === 'BUILD-SSD-001' ? ssdThermalBuildSelection
+          : challengeId === 'BUILD-DISPLAY-001' ? displaySignalBuildSelection
+            : challengeId === 'BUILD-VRM-001' ? vrmSustainedBuildSelection
+            : challengeId === 'BUILD-PCIE-001' ? pcieExpansionBuildSelection
+              : challengeId === 'BUILD-STORAGE-001' ? storageTopologyBuildSelection
+                : challengeId === 'BUILD-NETWORK-001' ? networkUplinkBuildSelection : defaultBuildSelection;
+  return { ...base };
+}
+
+export function getBuildCategories(challenge: BuildChallenge) {
+  if (challenge.deviceFormFactor === 'laptop') return laptopBuildCategories;
+  return [
+    ...hardwareCategories,
+    ...(challenge.requiredComponentCategories?.includes('caseCooling') ? [caseCoolingBuildCategory] : []),
+    ...(challenge.requiredComponentCategories?.includes('powerCabling') ? [powerCablingBuildCategory] : []),
+    ...(challenge.requiredComponentCategories?.includes('ssdCooling') ? [ssdCoolingBuildCategory] : []),
+    ...(challenge.requiredComponentCategories?.includes('monitor') ? [monitorBuildCategory] : []),
+    ...(challenge.requiredComponentCategories?.includes('videoCable') ? [videoCableBuildCategory] : []),
+    ...(challenge.requiredComponentCategories?.includes('captureCard') ? [captureCardBuildCategory] : []),
+    ...(challenge.requiredComponentCategories?.includes('secondaryStorage') ? [secondaryStorageBuildCategory] : []),
+    ...(challenge.requiredComponentCategories?.includes('networkAdapter') ? [networkAdapterBuildCategory] : []),
+    ...(challenge.requiredComponentCategories?.includes('networkAntenna') ? [networkAntennaBuildCategory] : []),
+  ];
+}
+
+export function getBuildParts(category: BuildComponentCategory) {
+  if (category === 'caseCooling') return caseCoolingCatalog;
+  if (category === 'powerCabling') return powerCablingCatalog;
+  if (category === 'ssdCooling') return ssdCoolingCatalog;
+  if (category === 'monitor') return monitorCatalog;
+  if (category === 'videoCable') return videoCableCatalog;
+  if (category === 'captureCard') return captureCardCatalog;
+  if (category === 'secondaryStorage') return secondaryStorageCatalog;
+  if (category === 'networkAdapter') return networkAdapterCatalog;
+  if (category === 'networkAntenna') return networkAntennaCatalog;
+  return category === 'laptopPlatform' || category === 'laptopMemory' || category === 'battery' || category === 'adapter'
+    ? laptopHardwareCatalog[category]
+    : hardwareCatalog[category];
+}
+
+export function selectBuildParts(challenge: BuildChallenge, selection: BuildSelection) {
+  return Object.fromEntries(getBuildCategories(challenge).map(({ id }) => [id, selection[id]]));
+}
+
+export function getBuildHardwarePart(category: 'battery', id: string, catalogVersion?: HardwareCatalogVersion): LaptopBatteryPart | undefined;
+export function getBuildHardwarePart(category: 'adapter', id: string, catalogVersion?: HardwareCatalogVersion): LaptopAdapterPart | undefined;
+export function getBuildHardwarePart(category: 'batteryManagement', id: string, catalogVersion?: HardwareCatalogVersion): BatteryManagementPart | undefined;
+export function getBuildHardwarePart(category: 'waterPump', id: string, catalogVersion?: HardwareCatalogVersion): WaterPumpServicePart | undefined;
+export function getBuildHardwarePart(category: 'miniPcFan', id: string, catalogVersion?: HardwareCatalogVersion): MiniPcFanServicePart | undefined;
+export function getBuildHardwarePart(category: 'monitor', id: string, catalogVersion?: HardwareCatalogVersion): MonitorPart | undefined;
+export function getBuildHardwarePart(category: 'videoCable', id: string, catalogVersion?: HardwareCatalogVersion): VideoCablePart | undefined;
+export function getBuildHardwarePart(category: 'captureCard', id: string, catalogVersion?: HardwareCatalogVersion): CaptureCardPart | undefined;
+export function getBuildHardwarePart(category: 'secondaryStorage', id: string, catalogVersion?: HardwareCatalogVersion): SecondaryStoragePart | undefined;
+export function getBuildHardwarePart(category: 'networkAdapter', id: string, catalogVersion?: HardwareCatalogVersion): NetworkAdapterPart | undefined;
+export function getBuildHardwarePart(category: 'networkAntenna', id: string, catalogVersion?: HardwareCatalogVersion): NetworkAntennaPart | undefined;
+export function getBuildHardwarePart(category: BuildComponentCategory | 'batteryManagement' | 'waterPump' | 'miniPcFan', id: string, catalogVersion?: HardwareCatalogVersion): BuildHardwarePart | undefined;
+export function getBuildHardwarePart(
+  category: BuildComponentCategory | 'batteryManagement' | 'waterPump' | 'miniPcFan',
+  id: string,
+  catalogVersion: HardwareCatalogVersion = CURRENT_HARDWARE_CATALOG_VERSION,
+): BuildHardwarePart | undefined {
+  if (category === 'caseCooling') {
+    return catalogVersion >= 4 ? caseCoolingCatalog.find((part) => part.id === id) : undefined;
+  }
+  if (category === 'powerCabling') {
+    return catalogVersion >= 5 ? powerCablingCatalog.find((part) => part.id === id) : undefined;
+  }
+  if (category === 'ssdCooling') {
+    return catalogVersion >= 7 ? ssdCoolingCatalog.find((part) => part.id === id) : undefined;
+  }
+  if (category === 'monitor') return catalogVersion >= 8 ? monitorCatalog.find((part) => part.id === id) : undefined;
+  if (category === 'videoCable') return catalogVersion >= 8 ? videoCableCatalog.find((part) => part.id === id) : undefined;
+  if (category === 'captureCard') return catalogVersion >= 10 ? captureCardCatalog.find((part) => part.id === id) : undefined;
+  if (category === 'secondaryStorage') return catalogVersion >= 11 ? secondaryStorageCatalog.find((part) => part.id === id) : undefined;
+  if (category === 'networkAdapter') return catalogVersion >= 12 ? networkAdapterCatalog.find((part) => part.id === id) : undefined;
+  if (category === 'networkAntenna') return catalogVersion >= 12 ? networkAntennaCatalog.find((part) => part.id === id) : undefined;
+  if (category === 'batteryManagement') return batteryManagementRepairCatalog.find((part) => part.id === id);
+  if (category === 'waterPump') return waterPumpRepairCatalog.find((part) => part.id === id);
+  if (category === 'miniPcFan') return miniPcFanRepairCatalog.find((part) => part.id === id);
+  if (category === 'laptopPlatform' || category === 'laptopMemory' || category === 'battery' || category === 'adapter') {
+    return catalogVersion < 3 ? undefined : laptopHardwareCatalog[category].find((part) => part.id === id);
+  }
+  return getHardwarePart(category, id, catalogVersion);
+}
 
 export function getHardwarePart<C extends HardwareCategory>(
   category: C,
@@ -289,6 +1004,10 @@ export function getHardwarePart<C extends HardwareCategory>(
 ): PartOf<C> | undefined {
   const part = hardwareCatalog[category].find((item) => item.id === id);
   if (!part) return undefined;
+  if (catalogVersion < 11 && ['board-training-b650m-storage-shared', 'board-training-b650m-storage-independent', 'board-training-x870-storage-independent'].includes(id)) return undefined;
+  if (catalogVersion < 9 && ['board-training-b650m-vrm-heatsink', 'board-training-x870-vrm-atx'].includes(id)) return undefined;
+  if (catalogVersion < 10 && ['board-training-b650m-pcie-shared', 'board-training-x870-pcie-independent'].includes(id)) return undefined;
+  if (catalogVersion < 6 && ['board-b650i-d5', 'psu-sfx-650', 'case-sff-12l'].includes(id)) return undefined;
   if (catalogVersion === 1 && category === 'gpu') {
     const legacyRules: Record<string, Partial<GpuPart>> = {
       'gpu-rtx-3050': { lengthMm: 242, requiredPsuW: 450 },
@@ -310,6 +1029,28 @@ export function normalizeBuildSelection(value: unknown): BuildSelection {
       selection[id] = candidate;
     }
   }
+  for (const { id } of laptopBuildCategories.filter(({ id }) => id === 'laptopPlatform' || id === 'laptopMemory' || id === 'battery' || id === 'adapter')) {
+    const candidate = (value as Record<string, unknown>)[id];
+    if (typeof candidate === 'string' && getBuildHardwarePart(id, candidate)) selection[id] = candidate;
+  }
+  const caseCooling = (value as Record<string, unknown>).caseCooling;
+  if (typeof caseCooling === 'string' && getBuildHardwarePart('caseCooling', caseCooling)) selection.caseCooling = caseCooling;
+  const powerCabling = (value as Record<string, unknown>).powerCabling;
+  if (typeof powerCabling === 'string' && getBuildHardwarePart('powerCabling', powerCabling)) selection.powerCabling = powerCabling;
+  const ssdCooling = (value as Record<string, unknown>).ssdCooling;
+  if (typeof ssdCooling === 'string' && getBuildHardwarePart('ssdCooling', ssdCooling)) selection.ssdCooling = ssdCooling;
+  const monitor = (value as Record<string, unknown>).monitor;
+  if (typeof monitor === 'string' && getBuildHardwarePart('monitor', monitor)) selection.monitor = monitor;
+  const videoCable = (value as Record<string, unknown>).videoCable;
+  if (typeof videoCable === 'string' && getBuildHardwarePart('videoCable', videoCable)) selection.videoCable = videoCable;
+  const captureCard = (value as Record<string, unknown>).captureCard;
+  if (typeof captureCard === 'string' && getBuildHardwarePart('captureCard', captureCard)) selection.captureCard = captureCard;
+  const secondaryStorage = (value as Record<string, unknown>).secondaryStorage;
+  if (typeof secondaryStorage === 'string' && getBuildHardwarePart('secondaryStorage', secondaryStorage)) selection.secondaryStorage = secondaryStorage;
+  const networkAdapter = (value as Record<string, unknown>).networkAdapter;
+  if (typeof networkAdapter === 'string' && getBuildHardwarePart('networkAdapter', networkAdapter)) selection.networkAdapter = networkAdapter;
+  const networkAntenna = (value as Record<string, unknown>).networkAntenna;
+  if (typeof networkAntenna === 'string' && getBuildHardwarePart('networkAntenna', networkAntenna)) selection.networkAntenna = networkAntenna;
   return selection;
 }
 
@@ -331,6 +1072,26 @@ export type BuildChallenge = {
   workloadWeights: { cpu: number; gpu: number; memory: number; storage: number };
   /** Missing on legacy snapshots; those retain the original threshold-only scoring. */
   scoreModelVersion?: 1 | 2;
+  deviceFormFactor?: 'desktop' | 'laptop';
+  targetBatteryRuntimeMinutes?: number;
+  requiredComponentCategories?: DesktopOptionalCategory[];
+  minimumDisplayWidthPx?: number;
+  minimumDisplayHeightPx?: number;
+  minimumDisplayRefreshHz?: number;
+  maximumCaseVolumeLiters?: number;
+  minimumCaseAirflowCfm?: number;
+  minimumCaseAirflowHeadroomRatio?: number;
+  minimumPowerCableIntegrityPercent?: number;
+  minimumDedicatedGpuCables?: number;
+  minimumStorageHeatsinkEfficiencyPercent?: number;
+  targetCpuLoadPercent?: number;
+  minimumVrmCoolingEfficiencyPercent?: number;
+  minimumGpuPcieLanesWithCaptureCard?: 8 | 16;
+  minimumCaptureCardThroughputMbps?: number;
+  minimumSecondaryStorageReadMb?: number;
+  primarySataPort?: 1 | 2 | 3 | 4;
+  minimumNetworkThroughputMbps?: number;
+  maximumNetworkLatencyMs?: number;
 };
 
 export const starterBuildChallenge: BuildChallenge = {
@@ -388,4 +1149,220 @@ export const graduationChallenge: BuildChallenge = {
   scoreModelVersion: 2,
 };
 
-export const buildChallenges = [starterBuildChallenge, vramSurvivalChallenge, graduationChallenge];
+export const laptopFieldOpsChallenge: BuildChallenge = {
+  id: 'BUILD-LAPTOP-001',
+  title: '移动战区：为外勤队员修复游戏本',
+  brief: '外勤队员要带游戏本前往断网战区。修复电池并配齐适配器，在保障续航的同时满足高画质游戏性能。',
+  scenario: '外勤高画质移动作战',
+  minCpuTier: 3,
+  minGpuTier: 3,
+  minMemoryGb: 16,
+  minVramGb: 8,
+  textureWorkingSetGb: 8,
+  minStorageGb: 1000,
+  minStorageReadMb: 3000,
+  efficiencyReferencePowerW: 90,
+  minimumPowerHeadroomRatio: 1.1,
+  minimumCoolingHeadroomRatio: 1.1,
+  workloadWeights: { cpu: 0.2, gpu: 0.35, memory: 0.2, storage: 0.25 },
+  scoreModelVersion: 2,
+  deviceFormFactor: 'laptop',
+  targetBatteryRuntimeMinutes: 60,
+};
+
+export const caseAirflowChallenge: BuildChallenge = {
+  id: 'BUILD-AIRFLOW-001',
+  title: '风道告急：守住持续高负载',
+  brief: '高画质任务连续运行后机箱热量积聚。组好整机，并给机箱选择能装得下、风量有余量的风扇套件。',
+  scenario: '持续高画质战区',
+  minCpuTier: 3,
+  minGpuTier: 3,
+  minMemoryGb: 16,
+  minVramGb: 8,
+  textureWorkingSetGb: 8,
+  minStorageGb: 1000,
+  minStorageReadMb: 3000,
+  efficiencyReferencePowerW: 500,
+  minimumPowerHeadroomRatio: 1.2,
+  minimumCoolingHeadroomRatio: 1.2,
+  workloadWeights: { cpu: 0.2, gpu: 0.5, memory: 0.15, storage: 0.15 },
+  scoreModelVersion: 2,
+  requiredComponentCategories: ['caseCooling'],
+  minimumCaseAirflowCfm: 100,
+  minimumCaseAirflowHeadroomRatio: 1.15,
+};
+
+export const powerCablingChallenge: BuildChallenge = {
+  id: 'BUILD-POWER-001',
+  title: '断电警报：接好整机供电线束',
+  brief: '维修舱上电失败。为游戏电脑接好主板 24-pin、CPU/EPS 和显卡 PCIe 专用线，确认模块化电源线束属于正确型号，并检查接点状态。',
+  scenario: '高负载整机供电与线束安全',
+  minCpuTier: 3,
+  minGpuTier: 3,
+  minMemoryGb: 16,
+  minVramGb: 8,
+  textureWorkingSetGb: 8,
+  minStorageGb: 1000,
+  minStorageReadMb: 3000,
+  efficiencyReferencePowerW: 500,
+  minimumPowerHeadroomRatio: 1.2,
+  minimumCoolingHeadroomRatio: 1.2,
+  workloadWeights: { cpu: 0.2, gpu: 0.5, memory: 0.15, storage: 0.15 },
+  scoreModelVersion: 2,
+  requiredComponentCategories: ['powerCabling'],
+  minimumPowerCableIntegrityPercent: 90,
+  minimumDedicatedGpuCables: 1,
+};
+
+export const sffBuildChallenge: BuildChallenge = {
+  id: 'BUILD-SFF-001',
+  title: '极限缩舱：12 L 迷你主机装机',
+  brief: '前线通讯站只有 12 L 空间。选对 Mini-ITX 主板与 SFX 电源，再核对显卡长度和散热器限高；体积小不等于兼容自动成立。',
+  scenario: '小体积高画质游戏主机',
+  minCpuTier: 3,
+  minGpuTier: 3,
+  minMemoryGb: 16,
+  minVramGb: 8,
+  textureWorkingSetGb: 8,
+  minStorageGb: 1000,
+  minStorageReadMb: 3000,
+  efficiencyReferencePowerW: 350,
+  minimumPowerHeadroomRatio: 1.2,
+  minimumCoolingHeadroomRatio: 1.1,
+  workloadWeights: { cpu: 0.2, gpu: 0.45, memory: 0.2, storage: 0.15 },
+  scoreModelVersion: 2,
+  maximumCaseVolumeLiters: 12,
+};
+
+export const ssdThermalChallenge: BuildChallenge = {
+  id: 'BUILD-SSD-001',
+  title: '热战区：压住素材盘温度',
+  brief: '长时间读取 4K 游戏素材时，M.2 控制器因导热垫错位而持续降速。组好高负载整机，选对 NVMe 散热片，让同一素材流稳定通过。',
+  scenario: '持续 4K 素材读取与场景流送',
+  minCpuTier: 3,
+  minGpuTier: 3,
+  minMemoryGb: 32,
+  minVramGb: 8,
+  textureWorkingSetGb: 8,
+  minStorageGb: 2000,
+  minStorageReadMb: 4000,
+  efficiencyReferencePowerW: 500,
+  minimumPowerHeadroomRatio: 1.2,
+  minimumCoolingHeadroomRatio: 1.2,
+  workloadWeights: { cpu: 0.2, gpu: 0.2, memory: 0.2, storage: 0.4 },
+  scoreModelVersion: 2,
+  requiredComponentCategories: ['ssdCooling'],
+  minimumStorageHeatsinkEfficiencyPercent: 90,
+};
+
+export const displaySignalChallenge: BuildChallenge = {
+  id: 'BUILD-DISPLAY-001',
+  title: '决胜画面：打通 1440p 高刷信号链',
+  brief: '战队显卡已达到任务性能等级，但训练屏只有 60 Hz。更换显示器和视频线，打通从 GPU 到面板的输出链路；渲染帧率、刷新率与分辨率要分别看。',
+  scenario: '1440p 高画质竞技 · 高刷新画面输出',
+  minCpuTier: 2,
+  minGpuTier: 3,
+  minMemoryGb: 16,
+  minVramGb: 8,
+  textureWorkingSetGb: 8,
+  minStorageGb: 1000,
+  minStorageReadMb: 3000,
+  efficiencyReferencePowerW: 360,
+  minimumPowerHeadroomRatio: 1.2,
+  minimumCoolingHeadroomRatio: 1.1,
+  workloadWeights: { cpu: 0.2, gpu: 0.45, memory: 0.2, storage: 0.15 },
+  scoreModelVersion: 2,
+  requiredComponentCategories: ['monitor', 'videoCable'],
+  minimumDisplayWidthPx: 2560,
+  minimumDisplayHeightPx: 1440,
+  minimumDisplayRefreshHz: 144,
+};
+
+export const vrmSustainedChallenge: BuildChallenge = {
+  id: 'BUILD-VRM-001',
+  title: '稳帧核心：压住主板供电温度',
+  brief: '处理器与显卡型号都达标，但连续高负载时 CPU 仍掉速。观察主板 VRM 供电区温度和功率限制，选一块能持续喂饱 CPU 的主板。',
+  scenario: '85% CPU 持续负载 · VRM 热管理',
+  minCpuTier: 3,
+  minGpuTier: 3,
+  minMemoryGb: 16,
+  minVramGb: 8,
+  textureWorkingSetGb: 8,
+  minStorageGb: 1000,
+  minStorageReadMb: 3000,
+  efficiencyReferencePowerW: 360,
+  minimumPowerHeadroomRatio: 1.2,
+  minimumCoolingHeadroomRatio: 1.1,
+  workloadWeights: { cpu: 0.4, gpu: 0.3, memory: 0.15, storage: 0.15 },
+  scoreModelVersion: 2,
+  targetCpuLoadPercent: 85,
+  minimumVrmCoolingEfficiencyPercent: 90,
+};
+
+export const pcieExpansionChallenge: BuildChallenge = {
+  id: 'BUILD-PCIE-001',
+  title: '扩展战区：采集卡别抢 GPU 通道',
+  brief: '直播小队要为整机加装 PCIe 采集卡。看清扩展槽的电气通道和主板资源分配：卡能插进去，不代表 GPU 仍有足够通道。',
+  scenario: '直播采集 · PCIe 通道拓扑',
+  minCpuTier: 3,
+  minGpuTier: 3,
+  minMemoryGb: 16,
+  minVramGb: 8,
+  textureWorkingSetGb: 8,
+  minStorageGb: 1000,
+  minStorageReadMb: 3000,
+  efficiencyReferencePowerW: 420,
+  minimumPowerHeadroomRatio: 1.2,
+  minimumCoolingHeadroomRatio: 1.1,
+  workloadWeights: { cpu: 0.25, gpu: 0.4, memory: 0.2, storage: 0.15 },
+  scoreModelVersion: 2,
+  requiredComponentCategories: ['captureCard'],
+  minimumGpuPcieLanesWithCaptureCard: 16,
+  minimumCaptureCardThroughputMbps: 900,
+};
+
+export const storageTopologyChallenge: BuildChallenge = {
+  id: 'BUILD-STORAGE-001',
+  title: '双盘补给线：装 NVMe 别断 SATA 系统盘',
+  brief: '保留战区系统 SATA 盘的同时，为素材库增加一块高速 NVMe。检查主板的 M.2_2 与 SATA_2 拓扑：加装能插上，也要确认原盘仍在线。',
+  scenario: '双盘扩容 · M.2 与 SATA 资源共享',
+  minCpuTier: 3,
+  minGpuTier: 3,
+  minMemoryGb: 16,
+  minVramGb: 8,
+  textureWorkingSetGb: 8,
+  minStorageGb: 1000,
+  minStorageReadMb: 550,
+  efficiencyReferencePowerW: 420,
+  minimumPowerHeadroomRatio: 1.2,
+  minimumCoolingHeadroomRatio: 1.1,
+  workloadWeights: { cpu: 0.2, gpu: 0.25, memory: 0.15, storage: 0.4 },
+  scoreModelVersion: 2,
+  requiredComponentCategories: ['secondaryStorage'],
+  minimumSecondaryStorageReadMb: 4000,
+  primarySataPort: 2,
+};
+
+export const networkUplinkChallenge: BuildChallenge = {
+  id: 'BUILD-NETWORK-001',
+  title: '战术中继：打通稳定回传链路',
+  brief: '战队需要上传 4K 战局并维持低延迟指挥。比较网卡标称速率、实际可用吞吐与无线信号；无线方案别忘了接好两根天线。',
+  scenario: '战术数据回传 · 网络吞吐与信号质量',
+  minCpuTier: 2,
+  minGpuTier: 2,
+  minMemoryGb: 16,
+  minVramGb: 8,
+  textureWorkingSetGb: 8,
+  minStorageGb: 1000,
+  minStorageReadMb: 3000,
+  efficiencyReferencePowerW: 380,
+  minimumPowerHeadroomRatio: 1.2,
+  minimumCoolingHeadroomRatio: 1.1,
+  workloadWeights: { cpu: 0.2, gpu: 0.35, memory: 0.2, storage: 0.25 },
+  scoreModelVersion: 2,
+  requiredComponentCategories: ['networkAdapter', 'networkAntenna'],
+  minimumNetworkThroughputMbps: 1200,
+  maximumNetworkLatencyMs: 18,
+};
+
+export const buildChallenges = [starterBuildChallenge, vramSurvivalChallenge, graduationChallenge, laptopFieldOpsChallenge, caseAirflowChallenge, powerCablingChallenge, sffBuildChallenge, ssdThermalChallenge, displaySignalChallenge, vrmSustainedChallenge, pcieExpansionChallenge, storageTopologyChallenge, networkUplinkChallenge];

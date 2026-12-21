@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "worldId": "hardware-defense",
+  "challenge": {
+    "id": "hardware-defense",
+    "title": "硬件防线 · 五波保卫战",
+    "intro": "分析每波负载，在有限维护窗口里改装节点并守住核心。",
+    "waves": [
+      {
+        "id": "memory-surge",
+        "name": "工作集涌入",
+        "alert": "大量任务同时占用内存",
+        "loads": {
+          "memory": 4
+        },
+        "lesson": "内存容量不足会触发换页；数据再流向存储，形成第二段等待。"
+      },
+      {
+        "id": "storage-queue",
+        "name": "分页与保存队列",
+        "alert": "换页读写与保存请求重叠",
+        "loads": {
+          "storage": 5
+        },
+        "lesson": "内存缓冲只能减少部分换页压力；磁盘本身繁忙时，保存仍会排队。"
+      },
+      {
+        "id": "render-rush",
+        "name": "高分辨率渲染",
+        "alert": "GPU 渲染量上升，CPU 同时提交指令",
+        "loads": {
+          "cpu": 3,
+          "gpu": 5
+        },
+        "lesson": "CPU 提交跟不上会让 GPU 等待；只加 GPU 算力不能消除 CPU 瓶颈。"
+      },
+      {
+        "id": "thermal-front",
+        "name": "热量前线",
+        "alert": "持续负载使散热余量快速下降",
+        "loads": {
+          "cooling": 5
+        },
+        "lesson": "散热能力不足会把热量传导成 CPU 降频，降低整机输出。"
+      },
+      {
+        "id": "power-spike",
+        "name": "功率尖峰",
+        "alert": "CPU 与 GPU 同时提高负载",
+        "loads": {
+          "psu": 5,
+          "cpu": 2,
+          "gpu": 3
+        },
+        "lesson": "电源余量不足会同时限制 CPU 与 GPU；应先处理供电上游原因。"
+      }
+    ]
+  }
+}

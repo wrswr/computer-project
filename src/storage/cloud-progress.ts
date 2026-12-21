@@ -1,4 +1,6 @@
-import { normalizePlayerProgress, type PlayerProgress } from './local-progress';
+import { CURRENT_SAVE_SCHEMA_VERSION } from './save-version';
+import { CLOUD_SAVE_MAX_BYTES } from '../../apps/api/cloud-save-limits.mjs';
+import { getDamagedSaveSections, normalizePlayerProgress, type PlayerProgress } from './local-progress';
 import type { AdventureMission } from '../game/adventure-mission';
 import type { MissionReplayAction } from '../game/mission-replay';
 import type { PrecisionRunAction, PrecisionScenario, PrecisionScenarioId, PrecisionTarget } from '../game/precision-challenge';
@@ -21,6 +23,14 @@ export class ApiError extends Error {
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
+  }
+}
+
+export class DamagedCloudSaveError extends ApiError {
+  readonly payload: unknown;
+  constructor(message: string, payload: unknown) {
+    super(message, 422, 'cloud_save_damaged');
+    this.payload = payload;
   }
 }
 
@@ -131,11 +141,18 @@ export async function getCloudSave(expectedAccountId: string): Promise<CloudSave
     });
     const save = result.save;
     const payload = save.payload_json ?? save.payloadJson;
+    if ((typeof save.schema_version === 'number' && save.schema_version > CURRENT_SAVE_SCHEMA_VERSION) ||
+        (payload && typeof payload === 'object' && 'schemaVersion' in payload &&
+          typeof payload.schemaVersion === 'number' && payload.schemaVersion > CURRENT_SAVE_SCHEMA_VERSION)) {
+      throw new ApiError('云端存档来自较新版本，请更新游戏后再同步。本机存档已保留。', 412, 'cloud_save_newer_version');
+    }
     const progress = normalizePlayerProgress(payload);
     const revision = save.revision;
     if (!progress || typeof revision !== 'number' || !Number.isInteger(revision)) {
       throw new Error('云存档版本无法识别，已保留本机存档');
     }
+    const damaged = getDamagedSaveSections(payload, progress);
+    if (damaged.length) throw new DamagedCloudSaveError('云存档中的' + damaged.join('、') + '无法验证，已保留本机和云端存档。', payload);
     const updatedAt = save.updated_at ?? save.updatedAt;
     return { revision, progress, ...(typeof updatedAt === 'string' ? { updatedAt } : {}) };
   } catch (error) {
@@ -145,13 +162,16 @@ export async function getCloudSave(expectedAccountId: string): Promise<CloudSave
 }
 
 export async function putCloudSave(expectedAccountId: string, progress: PlayerProgress, revision: number): Promise<CloudSave> {
+  if (new TextEncoder().encode(JSON.stringify(progress)).byteLength > CLOUD_SAVE_MAX_BYTES) {
+    throw new ApiError('cloud_save_too_large', 413, 'cloud_save_too_large');
+  }
   const result = await request<{ revision: number; updatedAt: string }>('/api/cloud-save', {
     method: 'PUT',
     headers: { 'x-pcw-account-context': expectedAccountId },
     body: JSON.stringify({
       schemaVersion: progress.schemaVersion,
       contentVersion: 'pc-world-content-v1',
-      simulationVersion: 'pc-world-simulation-v1',
+      simulationVersion: 'pc-world-simulation-v2',
       revision,
       payload: progress,
     }),
@@ -159,13 +179,71 @@ export async function putCloudSave(expectedAccountId: string, progress: PlayerPr
   return { revision: result.revision, progress };
 }
 
-export async function getLeaderboard(mode: string, challengeId?: string) {
+export type LeaderboardEntry = {
+  rank: number;
+  nickname: string;
+  mode: string;
+  best_score: string | number;
+  achieved_at: string;
+  replay_id?: string | null;
+};
+
+export type MyLeaderboardStanding = {
+  mode: string;
+  season: string | null;
+  public: boolean;
+  rank: number | null;
+  bestScore: number | null;
+  totalPlayers: number;
+};
+
+export type PublicMatchReplayResponse = {
+  replay: Record<string, unknown>;
+  replayEnvelope: {
+    schemaVersion: number;
+    mode: string;
+    rulesVersion: string;
+    verificationMode: string;
+    simulationRulesVersion: string | null;
+    contentVersion: string | null;
+    seed: number | null;
+    initialFingerprint: string;
+    finalFingerprint: string;
+    fingerprintAlgorithm: string;
+    recordedAt: number;
+    score: number | null;
+    payload: Record<string, unknown>;
+  };
+  verification: Record<string, unknown> & { valid: boolean };
+};
+
+export async function getLeaderboard(mode: string, challengeId?: string): Promise<LeaderboardEntry[]> {
   const params = new URLSearchParams({ mode, limit: '20' });
   if (challengeId) params.set('challengeId', challengeId);
-  const result = await request<{ entries: Array<{ rank: number; nickname: string; mode: string; best_score: string | number; achieved_at: string }> }>(
+  const result = await request<{ entries: LeaderboardEntry[] }>(
     `/api/leaderboards?${params.toString()}`,
   );
+  if (!result || !Array.isArray(result.entries) || !result.entries.every((entry) =>
+    entry && typeof entry.nickname === 'string' && typeof entry.mode === 'string' &&
+    (typeof entry.rank === 'number' || typeof entry.rank === 'string') &&
+    (typeof entry.best_score === 'number' || typeof entry.best_score === 'string') &&
+    Number.isFinite(Number(entry.rank)) && Number.isFinite(Number(entry.best_score)) && typeof entry.achieved_at === 'string')) {
+    throw new ApiError('排行榜响应格式无效', 502, 'invalid_leaderboard_response');
+  }
   return result.entries;
+}
+
+export async function getMyLeaderboardStanding(mode = 'precision', challengeId?: string): Promise<MyLeaderboardStanding> {
+  const params = new URLSearchParams({ mode });
+  if (challengeId) params.set('challengeId', challengeId);
+  return request<MyLeaderboardStanding>(`/api/leaderboards/me?${params.toString()}`);
+}
+
+export async function getPublicMatchReplay(matchId: string): Promise<PublicMatchReplayResponse> {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(matchId)) {
+    throw new Error('公开战报编号无效');
+  }
+  return request<PublicMatchReplayResponse>(`/api/matches/${encodeURIComponent(matchId)}/replay`);
 }
 
 export async function submitBuildLeaderboardResult(input: {

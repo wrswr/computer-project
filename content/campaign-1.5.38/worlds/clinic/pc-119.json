@@ -1,0 +1,210 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-119",
+  "gameCase": {
+    "id": "PC-119",
+    "name": "昨晚更新后，游戏帧率突然腰斩？",
+    "headline": [
+      "系统更新后整机还正常，游戏却变慢",
+      "追踪性能策略回归并回滚单个更新"
+    ],
+    "description": "虚拟训练机在安装兼容性累积更新后，同一款 1080p 游戏帧率明显下降。CPU、散热、主板供电、显卡驱动和电源均健康；系统事件记录显示更新把 CPU 性能策略上限改为 45%。玩家需比对更新历史、温度/降频和 BIOS 对照，再回滚单个有回归的更新并复测。",
+    "symptom": "昨晚系统维护后，游戏从稳定高帧变成明显卡顿；没有过热、蓝屏或设备掉线，重装游戏和降低画质也没有找回原来的性能。",
+    "targetFps": 95,
+    "seed": 119041,
+    "rootCause": "operatingSystem",
+    "componentConditions": {
+      "operatingSystem": "root",
+      "cpu": "complication",
+      "cooling": "normal",
+      "motherboard": "normal",
+      "driver": "normal"
+    },
+    "initialMetrics": {
+      "fps": 69.7,
+      "cpuUtilization": 100,
+      "cpuTemperature": 74.4,
+      "cpuThrottle": 0,
+      "gpuUtilization": 49.6,
+      "osCpuPerformanceLimitPercent": 45
+    },
+    "repairedMetrics": {
+      "fps": 119.2,
+      "cpuUtilization": 76.9,
+      "cpuTemperature": 63.1,
+      "cpuThrottle": 0,
+      "gpuUtilization": 84.8,
+      "osCpuPerformanceLimitPercent": 100
+    },
+    "partReadings": {
+      "operatingSystem": {
+        "role": "操作系统更新、兼容性策略与处理器性能调度",
+        "initial": "更新 KB-SIM-620 于 22:10 安装 · 性能策略上限 45% · 游戏 69.7 FPS",
+        "pending": "已保留更新历史与系统还原点信息，等待回滚单个问题更新并在原负载复测",
+        "repaired": "问题更新已回滚 · 性能策略上限 100% · 同一游戏恢复至 119.2 FPS",
+        "status": {
+          "initial": "系统更新性能回归 · 病根",
+          "pending": "等待同负载复测",
+          "repaired": "单项回滚完成"
+        },
+        "currentConfiguration": "训练用系统镜像 · KB-SIM-620 兼容性累积更新 · 存有更新前系统还原点",
+        "normalReference": "只有在安装时间与回归时间吻合，且温度、供电、设备驱动及同负载对照正常时，才把更新列为候选根因",
+        "causeExplanation": "该训练更新把系统处理器性能策略限制到 45%；CPU 因软件策略而达到 100% 使用率，芯片、散热和供电本身健康",
+        "treatmentAdvice": "保留诊断日志并确认有已验证还原点；只回滚造成性能回归的单个兼容更新，保留安全定义和设备防护，再用固定游戏负载验证；等待修正版后按策略重新评估"
+      },
+      "cpu": {
+        "role": "CPU 执行游戏主线程、模拟和资源调度",
+        "initial": "芯片健康 100% · 请求占用 100% · 温度 74.4°C · 无热降频 · OS 性能上限 45%",
+        "pending": "CPU、散热和 BIOS 设置保持不变，验证软件性能策略回归",
+        "repaired": "原 CPU 健康 100% · 同负载占用 76.9% · 温度正常 · FPS 恢复",
+        "status": {
+          "initial": "被 OS 限速拖满 · 并发症",
+          "pending": "不更换处理器",
+          "repaired": "原件正常"
+        },
+        "currentConfiguration": "训练 CPU · 默认 BIOS 倍频/电压 · 无超频或硬件错误",
+        "normalReference": "CPU 使用率高需结合可用性能策略、温度、时钟和供电判断；100% 占用本身不是芯片损坏证据",
+        "causeExplanation": "处理器因操作系统只允许 45% 性能而饱和；回滚系统更新后原 CPU 即可恢复，无需换件",
+        "treatmentAdvice": "核对温度、有效频率、BIOS 限制和 OS 性能策略；软件限速先处理策略来源"
+      },
+      "cooling": {
+        "role": "散热系统把 CPU 热量带离芯片并避免保护性热降频",
+        "initial": "风扇曲线正常 · CPU 74.4°C · 热降频 0% · 散热组件健康",
+        "pending": "保持风扇、散热器与导热界面不变作为控制",
+        "repaired": "原散热组件保持正常 · CPU 63.1°C · 同负载性能恢复",
+        "status": {
+          "initial": "散热正常 · 对照",
+          "pending": "不拆散热器",
+          "repaired": "对照正常"
+        },
+        "currentConfiguration": "风扇/散热器运转正常 · 温度未达到降频阈值",
+        "normalReference": "持续温度接近保护阈值并出现热降频才支持散热故障；单看低帧率不能判定散热失效",
+        "causeExplanation": "故障前后均无 CPU 热降频，更新回滚后性能恢复且无需改散热",
+        "treatmentAdvice": "固定风扇曲线并观察温度与 thermal throttle 计数，不要无证据重涂导热膏"
+      },
+      "motherboard": {
+        "role": "主板 BIOS/UEFI 与供电管理影响 CPU 频率和稳定性",
+        "initial": "BIOS 默认设置 · VRM 温度正常 · 无功率限制或硬件告警",
+        "pending": "不重置 BIOS 或更改电压，保留固件配置作对照",
+        "repaired": "原 BIOS 与供电设置保持不变 · 游戏性能恢复",
+        "status": {
+          "initial": "固件/供电正常 · 对照",
+          "pending": "设置不变",
+          "repaired": "对照正常"
+        },
+        "currentConfiguration": "主板默认性能策略 · VRM 传感器与供电轨正常",
+        "normalReference": "若 BIOS 性能设置、VRM 温度和供电限制正常，且只在系统更新后出现回归，应优先比较 OS 策略",
+        "causeExplanation": "更新前后 BIOS 与供电状态相同；仅回滚操作系统兼容更新就恢复同负载表现",
+        "treatmentAdvice": "对照 BIOS 限频、VRM 温度和供电传感器；没有固件错误证据时不要盲目刷 BIOS"
+      },
+      "driver": {
+        "role": "显卡驱动接收操作系统图形请求并提交 GPU 工作",
+        "initial": "稳定版签名驱动 · 无重置事件 · GPU 温度/设备状态正常",
+        "pending": "驱动版本保持不变，以排除显卡驱动回归",
+        "repaired": "原驱动持续稳定 · GPU 在 CPU 供给恢复后正常工作",
+        "status": {
+          "initial": "驱动正常 · 对照",
+          "pending": "不重装驱动",
+          "repaired": "对照正常"
+        },
+        "currentConfiguration": "WHQL 稳定版显卡驱动 · 设备管理器无告警",
+        "normalReference": "驱动回归会有版本/设备重置线索；本案驱动无变化，系统更新日志记录了 CPU 性能策略改变",
+        "causeExplanation": "显卡驱动版本固定且无错误；回滚单个 OS 更新后 GPU 获得正常的 CPU 任务供给",
+        "treatmentAdvice": "比较驱动更新记录和设备重置日志，固定驱动变量后再检查系统更新及处理器调度"
+      }
+    },
+    "choices": [
+      {
+        "id": "operatingSystem",
+        "label": "系统兼容性更新造成 CPU 性能策略回归",
+        "clue": "把更新安装时间、OS 性能上限、CPU 温度/降频和 BIOS 对照放在一起看"
+      },
+      {
+        "id": "cpu",
+        "label": "CPU 硅片老化或核心损坏",
+        "clue": "检查自检错误、有效频率、温度与不同负载下的稳定性"
+      },
+      {
+        "id": "cooling",
+        "label": "散热器接触不良导致 CPU 热降频",
+        "clue": "核对风扇、温度曲线与 thermal throttle 计数"
+      },
+      {
+        "id": "driver",
+        "label": "显卡驱动损坏，无法满载渲染",
+        "clue": "比较驱动版本、设备重置事件和 GPU 获得的 CPU 任务量"
+      }
+    ],
+    "wrongFeedback": {
+      "cpu": "CPU 健康与 BIOS 设置正常，温度只有 74.4°C 且没有热降频；更新日志指出 OS 性能策略限到 45%，换 CPU 没有依据。",
+      "cooling": "风扇、散热和温度正常，thermal throttle 为 0%；请区分操作系统性能上限与散热保护。",
+      "driver": "驱动版本固定且无设备重置；GPU 利用率降低是 CPU 被 OS 策略限速后的下游结果。"
+    },
+    "causeChain": {
+      "initial": [
+        "记录同一游戏、同一训练机配置和固定 1080p 负载",
+        "更新 KB-SIM-620 后系统 CPU 性能上限被改为 45%",
+        "CPU 使用率升至 100%，GPU 获得的主线程/提交工作不足，帧率降至约 69.7 FPS",
+        "CPU 温度 74.4°C、热降频 0%、BIOS 和驱动健康，排除硬件过热/固件/驱动"
+      ],
+      "repaired": [
+        "确认更新历史与更新前还原点，保存日志和当前配置快照",
+        "仅回滚出现回归的 KB-SIM-620；保留安全定义和设备防护",
+        "系统 CPU 性能策略恢复至 100%，原 CPU/GPU/散热/BIOS/驱动保持不变",
+        "使用相同 seed、配置和 1080p 游戏负载复测，帧率恢复至目标以上"
+      ]
+    },
+    "maintenanceConsole": {
+      "station": "虚拟系统维护台 · 更新历史与性能策略",
+      "evidence": [
+        "更新历史：训练兼容性累积更新 KB-SIM-620 于 22:10 安装；卡顿从重启后立即出现。",
+        "系统性能事件：更新后最大处理器性能策略为 45%，更新前记录为 100%。",
+        "同负载复测：CPU 使用率 100%，GPU 利用率约 49.6%；帧率 69.7 FPS。",
+        "硬件遥测：CPU 74.4°C、热降频 0%；VRM/电源、风扇与系统盘状态正常。",
+        "恢复选项：存在更新前系统还原点；本台账要求保留安全定义和设备防护，不关闭全部更新。"
+      ],
+      "actions": [
+        {
+          "id": "rollback-single-regressed-update",
+          "label": "回滚单个兼容性更新到已验证的系统还原点",
+          "detail": "保存当前诊断记录，回滚 KB-SIM-620 并恢复原性能策略；保留安全定义和设备防护，等待修正版后重新评估。",
+          "correct": true,
+          "feedback": "回归更新已从虚拟系统镜像中回滚，安全定义与设备防护保持开启；使用相同游戏负载复测。"
+        },
+        {
+          "id": "replace-healthy-cpu-update",
+          "label": "更换仍健康的 CPU",
+          "detail": "跳过温度、BIOS 与更新日志证据，直接更换处理器。",
+          "correct": false,
+          "feedback": "CPU 温度和硬件自检正常；更换处理器不会撤销系统设置的 45% 性能上限。"
+        },
+        {
+          "id": "disable-all-updates-security",
+          "label": "关闭所有系统更新和安全防护",
+          "detail": "为追求性能而停止全部更新，并关闭安全功能。",
+          "correct": false,
+          "feedback": "这会扩大安全风险，也没有按证据定位到单个回归更新；只处理 KB-SIM-620，保留安全定义与设备防护。"
+        },
+        {
+          "id": "reinstall-game-update",
+          "label": "清理游戏缓存并重装启动器",
+          "detail": "改动游戏文件而不处理系统性能策略。",
+          "correct": false,
+          "feedback": "同一游戏文件在更新前性能正常，故障日志显示的是 OS CPU 上限变化；重装游戏不会移除系统限速。"
+        }
+      ]
+    },
+    "repair": {
+      "title": "回滚单个有回归的系统更新",
+      "detail": "保存日志与当前虚拟系统快照，确认更新前还原点后仅回滚造成性能回归的兼容性更新；安全定义和设备防护保持开启。",
+      "time": "约 6 分钟",
+      "confirmation": "单项系统更新已回滚。保持硬件、驱动、BIOS 和游戏负载不变，执行同负载复测。",
+      "pendingStatus": "已恢复更新前性能策略，等待固定游戏负载复测",
+      "repairedStatus": "系统更新回归已回滚，原配置性能恢复",
+      "workflow": "system-console",
+      "domain": "software"
+    },
+    "completionMessage": "系统更新后的低帧率不必然代表硬件损坏。用更新历史、处理器性能策略、温度/降频、BIOS 与驱动对照确认因果；只回滚有证据的单个回归更新，并保留安全防护。数值属于训练模型，不代表真实机器跑分。",
+    "hint": "先找更新前后发生变化的设置，再看 CPU 温度与 thermal throttle。若硬件遥测正常、OS 性能上限却降到 45%，核对更新日志和可用还原点。"
+  }
+}

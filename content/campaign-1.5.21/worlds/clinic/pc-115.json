@@ -1,0 +1,161 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-115",
+  "gameCase": {
+    "id": "PC-115",
+    "name": "FPS 明明超过 120，屏幕看起来却只有 60？",
+    "headline": [
+      "显卡渲染正常，显示体验依旧迟钝",
+      "排查视频线带宽等级"
+    ],
+    "description": "一台电脑在固定游戏负载下稳定渲染约 120 FPS，显卡驱动和 144 Hz 显示器都正常，但显示链路的旧视频线最高只协商到 60 Hz。替换为支持当前显示模式的线缆，再用同一负载复测屏幕输出刷新率。",
+    "symptom": "游戏帧率计数在 120 FPS 左右，显示器信息页却显示 60 Hz；换显卡或降低游戏画质都没有改善屏幕刷新体验",
+    "targetFps": 120,
+    "deviceFormFactor": "desktop",
+    "seed": 115003,
+    "rootCause": "displayCable",
+    "componentConditions": {
+      "displayCable": "root",
+      "display": "normal",
+      "gpu": "normal",
+      "driver": "normal"
+    },
+    "initialMetrics": {
+      "fps": 120.9,
+      "cpuUtilization": 76.9,
+      "cpuTemperature": 63.1,
+      "cpuThrottle": 0,
+      "gpuUtilization": 84.8,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "displayRefreshHz": 60,
+      "displayCableMaxRefreshHz": 60
+    },
+    "repairedMetrics": {
+      "fps": 120.9,
+      "cpuUtilization": 76.9,
+      "cpuTemperature": 63.1,
+      "cpuThrottle": 0,
+      "gpuUtilization": 84.8,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "displayRefreshHz": 144,
+      "displayCableMaxRefreshHz": 144
+    },
+    "partReadings": {
+      "displayCable": {
+        "role": "DP/HDMI 视频线在显卡输出端与显示器输入端之间传输图像信号",
+        "initial": "本模式线缆带宽上限 60 Hz · 实际输出 60 Hz · GPU 渲染 120.9 FPS",
+        "pending": "高带宽视频线已换装，等待同一游戏负载复测",
+        "repaired": "显示链路输出 144 Hz · GPU 渲染仍为 120.9 FPS",
+        "status": {
+          "initial": "刷新受限",
+          "pending": "等待复测",
+          "repaired": "144 Hz 已恢复"
+        },
+        "currentConfiguration": "桌面显卡 DP 输出至 144 Hz 显示器 · 旧线缆在本训练显示模式下上限 60 Hz",
+        "normalReference": "显示器通过当前接口协商的刷新率应达到其选定模式；线缆带宽限制会降低显示输出，但不会自动降低 GPU 渲染 FPS",
+        "causeExplanation": "旧视频线的显示带宽档位不足，系统仍能出图但输出被限制到 60 Hz；显卡渲染工作本身正常",
+        "treatmentAdvice": "固定分辨率和游戏负载，换用标注支持当前分辨率/刷新率的合格视频线，再核对显示器 OSD/系统输出刷新率与 FPS 计数"
+      },
+      "display": {
+        "role": "显示器面板接收显卡视频信号并以协商刷新率呈现画面",
+        "initial": "面板健康 100% · 设计支持 144 Hz · 当前收到 60 Hz 信号",
+        "pending": "面板和 OSD 设置不变，作为线缆维修的正常对照",
+        "repaired": "面板健康 100% · 收到 144 Hz 信号 · GPU 渲染约 120.9 FPS",
+        "status": {
+          "initial": "硬件正常",
+          "pending": "保持原状",
+          "repaired": "对照正常"
+        },
+        "currentConfiguration": "144 Hz 面板 · DP 输入和显示器固件自检正常",
+        "normalReference": "面板最高能力、当前输入信号刷新率和 GPU 渲染帧率是三个不同读数，需分别查看",
+        "causeExplanation": "面板本身支持 144 Hz，换线后即恢复目标信号，显示器无需更换",
+        "treatmentAdvice": "核对 OSD 输入状态、系统显示设置和线缆能力；只有面板自检或多输入源测试失败时才处理屏幕本体"
+      },
+      "gpu": {
+        "role": "GPU 根据游戏渲染负载生成待输出的画面帧",
+        "initial": "GPU 利用率 84.8% · 游戏渲染 120.9 FPS · 无供电限制",
+        "pending": "GPU 和游戏画质设置不变，保留相同渲染负载",
+        "repaired": "GPU 利用率 84.8% · 游戏仍渲染 120.9 FPS · 显示输出提升至 144 Hz",
+        "status": {
+          "initial": "渲染正常",
+          "pending": "保持原状",
+          "repaired": "对照正常"
+        },
+        "currentConfiguration": "中高档独立显卡 · GPU 核心、显存和 PCIe 链路自检正常",
+        "normalReference": "渲染 FPS 反映 GPU 每秒生成帧数；显示器输出 Hz 反映链路每秒呈现次数，两者不会因换线而等同",
+        "causeExplanation": "GPU 始终按约 120 FPS 渲染，故障只在显卡输出到显示器之间的线缆带宽",
+        "treatmentAdvice": "保持游戏负载不变，对照渲染 FPS 和系统/OSD 输出刷新率，避免误换健康显卡"
+      },
+      "driver": {
+        "role": "显卡驱动管理渲染任务与显示输出模式",
+        "initial": "驱动稳定 · GPU 渲染超过 120 FPS · 无驱动重置事件",
+        "pending": "驱动和显示模式保持不变，等待更换线缆",
+        "repaired": "原驱动正常 · 渲染帧率保持 · 输出刷新协商到 144 Hz",
+        "status": {
+          "initial": "工作正常",
+          "pending": "对照项正常",
+          "repaired": "保持正常"
+        },
+        "currentConfiguration": "稳定版显卡驱动 · 144 Hz 显示模式可选",
+        "normalReference": "驱动日志正常且渲染 FPS 达标时，应检查输出接口协商、线缆和显示器输入模式",
+        "causeExplanation": "驱动没有故障；替换视频线后原驱动即可输出 144 Hz",
+        "treatmentAdvice": "用另一条已知良好视频线交叉验证后再考虑驱动回滚或更新"
+      }
+    },
+    "choices": [
+      {
+        "id": "displayCable",
+        "label": "视频线带宽不足，屏幕输出锁在 60 Hz",
+        "clue": "对照 GPU 渲染 FPS、系统输出刷新率和显示器 OSD，并查看当前线缆模式上限"
+      },
+      {
+        "id": "display",
+        "label": "显示器面板只能工作在 60 Hz",
+        "clue": "检查面板标称能力、OSD 输入状态以及换另一输入源后的输出"
+      },
+      {
+        "id": "gpu",
+        "label": "显卡性能不足，无法生成高帧率画面",
+        "clue": "查看 GPU 渲染 FPS 和利用率，判断它是否真的生成不足"
+      },
+      {
+        "id": "driver",
+        "label": "显卡驱动损坏或输出模式错误",
+        "clue": "对照驱动日志、可用显示模式、系统设置与线缆交叉验证结果"
+      }
+    ],
+    "wrongFeedback": {
+      "display": "显示器自检正常且面板支持 144 Hz；替换线缆后原屏幕就能收到 144 Hz 信号。",
+      "gpu": "GPU 一直以约 120 FPS 渲染；瓶颈在显示链路而非画面生成能力，换显卡不会提高线缆输出上限。",
+      "driver": "驱动没有重置事件且渲染正常；换用高带宽线后无需改驱动，输出刷新率即可恢复。"
+    },
+    "causeChain": {
+      "initial": [
+        "144 Hz 显示器与 GPU 均自检正常，游戏持续渲染约 120 FPS",
+        "旧视频线在当前显示模式下只能协商到 60 Hz，面板仅收到 60 Hz 信号",
+        "系统刷新率/OSD 与游戏 FPS 计数形成不同读数，造成画面体验迟钝",
+        "降低画质、换显卡或重装驱动不会增加线缆的显示带宽"
+      ],
+      "repaired": [
+        "保持显示器、分辨率、游戏负载和驱动不变，更换支持当前模式的合格视频线",
+        "确认系统和显示器 OSD 均协商到 144 Hz",
+        "用同一游戏负载复测，GPU 渲染帧率仍为约 120 FPS",
+        "分别记录生成帧率和屏幕输出刷新率，确认显示链路瓶颈已排除"
+      ]
+    },
+    "repair": {
+      "title": "更换支持当前显示模式的视频线",
+      "detail": "不改变显示器、GPU、驱动或游戏画质设置；换用明确支持当前分辨率与 144 Hz 的 DP/HDMI 合格线缆，插紧两端后重新选择系统输出模式",
+      "time": "约 5 分钟",
+      "confirmation": "系统和显示器 OSD 应协商到 144 Hz；用相同游戏负载核对渲染 FPS 仍保持在约 120 FPS",
+      "pendingStatus": "视频线已更换，等待同负载显示刷新率复测",
+      "repairedStatus": "屏幕输出已恢复至 144 Hz，GPU 渲染正常",
+      "workflow": "hardware-bench",
+      "domain": "hardware"
+    },
+    "completionMessage": "游戏 FPS 是 GPU 每秒生成的画面帧数；Hz 是显示链路每秒送到屏幕的刷新次数。线缆可能限制可用刷新率，却不一定改变 GPU 的渲染速度。维修时要同时对照 FPS 计数器、系统显示设置和显示器 OSD。",
+    "hint": "找出两个不同的数：GPU 是否仍渲染超过 120 FPS，显示器 OSD 是否只收到 60 Hz？若是，优先检查视频接口、线缆带宽与两端连接。"
+  }
+}

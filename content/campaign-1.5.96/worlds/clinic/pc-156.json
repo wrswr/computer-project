@@ -1,0 +1,208 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-156",
+  "gameCase": {
+    "id": "PC-156",
+    "name": "CPU 没跑满，游戏线程为什么还在排队？",
+    "headline": [
+      "前台游戏线程长期等不到时间片",
+      "从调度队列与任务优先级查起"
+    ],
+    "description": "虚拟战区掉帧且输入响应迟缓，CPU、GPU、内存和温度读数都正常。系统追踪显示，训练采集服务长期以高优先级运行，前台游戏线程虽处于就绪状态，却反复排队。请区分调度饥饿与线程死锁，并只修正有证据支持的后台任务优先级。全部进程、日志和数值都属于隔离训练环境。",
+    "symptom": "训练场约 29.9 FPS、操作响应迟缓；CPU 约 41.4%、GPU 约 11.5%，队列等待约 480 ms，没有温度或设备错误。",
+    "targetFps": 110,
+    "seed": 156019,
+    "rootCause": "operatingSystem",
+    "rootCauseExplanations": {
+      "operatingSystem": "隔离训练机中的采集服务以高优先级反复抢占调度机会，游戏前台线程长期得不到足够时间片，形成进程饥饿；没有锁等待环，CPU 与显卡硬件也健康。"
+    },
+    "componentConditions": {
+      "operatingSystem": "root",
+      "cpu": "normal",
+      "gpu": "normal",
+      "memory": "normal",
+      "driver": "normal",
+      "cooling": "normal"
+    },
+    "initialMetrics": {
+      "fps": 29.9,
+      "gpuRenderFps": 29.9,
+      "cpuUtilization": 41.4,
+      "cpuTemperature": 47.3,
+      "cpuThrottle": 0,
+      "gpuUtilization": 11.5,
+      "memoryUtilization": 37.5,
+      "storageActivity": 34.6,
+      "processStarvationDetected": true,
+      "processForegroundCpuSharePercent": 18,
+      "processSchedulerQueueDelayMs": 480
+    },
+    "repairedMetrics": {
+      "fps": 119.8,
+      "gpuRenderFps": 119.8,
+      "cpuUtilization": 41.4,
+      "cpuTemperature": 47.3,
+      "cpuThrottle": 0,
+      "gpuUtilization": 45.9,
+      "memoryUtilization": 37.5,
+      "storageActivity": 34.6,
+      "processStarvationDetected": false,
+      "processForegroundCpuSharePercent": 72,
+      "processSchedulerQueueDelayMs": 18
+    },
+    "partReadings": {
+      "operatingSystem": {
+        "role": "虚拟系统维护台中的进程调度队列、前台时间片与任务优先级记录。",
+        "initial": "后台采集任务高优先级 · 前台时间片 18% · 队列等待 480 ms · 同负载 29.9 FPS",
+        "pending": "调度队列、任务优先级与版本记录已保存 · 后台任务已调回普通优先级 · 等待同负载复测",
+        "repaired": "后台任务普通优先级 · 前台时间片 72% · 队列等待 18 ms · 同负载 119.8 FPS",
+        "currentConfiguration": "本案为虚构训练应用与采集服务；服务保持运行，但它被错误配置为持续高优先级。",
+        "normalReference": "就绪线程能够运行但仍在等待 CPU 时间片；长期被更高优先级任务挤压时会出现饥饿。此时没有互相持锁的等待闭环。",
+        "causeExplanation": "事件追踪显示后台采集服务持续以高优先级进入就绪队列，前台游戏线程的可用时间片下降、排队延迟升高。",
+        "treatmentAdvice": "先保存调度追踪和任务配置，只将证据明确的后台采集服务恢复为普通优先级，再以同一 seed 和负载复测。",
+        "status": {
+          "initial": "调度饥饿 · 病根",
+          "pending": "优先级已修正 · 等待复测",
+          "repaired": "前台调度恢复"
+        }
+      },
+      "cpu": {
+        "role": "为游戏线程、后台任务和操作系统分配处理器执行能力。",
+        "initial": "CPU 使用率 41.4% · 温度 47.3°C · 降频 0% · 自检正常",
+        "pending": "保留原 CPU 与核心配置 · 等待调度修复复测",
+        "repaired": "CPU 使用率 41.4% · 温度 47.3°C · 降频 0% · 硬件未更换",
+        "currentConfiguration": "虚拟训练 CPU 的计算能力与热状态正常；异常来自谁先获得时间片。",
+        "normalReference": "CPU 总利用率低于满载时，仍可能有单个前台线程被高优先级任务长期挤压。",
+        "causeExplanation": "CPU 自检、温度与降频正常；总利用率不高不能排除调度优先级失衡。",
+        "treatmentAdvice": "同时对照前台线程就绪时间、队列延迟和任务优先级；本案无需更换处理器。",
+        "status": {
+          "initial": "正常对照",
+          "pending": "保持不动",
+          "repaired": "正常对照"
+        }
+      },
+      "gpu": {
+        "role": "处理 CPU 提交的图形工作并输出训练画面。",
+        "initial": "GPU 使用率 11.5% · 无图形设备错误 · 驱动状态正常",
+        "pending": "保留原 GPU 与驱动 · 等待 CPU 调度恢复后复测",
+        "repaired": "GPU 使用率 45.9% · 原 GPU 与驱动未更换",
+        "currentConfiguration": "虚拟训练 GPU 与签名驱动通过自检，无设备重置记录。",
+        "normalReference": "前台线程拿到更少 CPU 时间片时，GPU 会缺少持续的新渲染工作，利用率随之下降。",
+        "causeExplanation": "图形设备本身没有被占满；渲染工作提交受到游戏前台线程排队影响。",
+        "treatmentAdvice": "保留显卡和驱动，先检查操作系统调度队列和进程优先级。",
+        "status": {
+          "initial": "低负载 · 正常对照",
+          "pending": "保持不动",
+          "repaired": "正常对照"
+        }
+      },
+      "memory": {
+        "role": "保存训练应用的活跃工作集和线程数据。",
+        "initial": "内存使用率 37.5% · 无提交额度错误 · 硬件自检正常",
+        "pending": "保留原内存配置 · 等待软件修复复测",
+        "repaired": "内存使用率 37.5% · 硬件和工作集未改变",
+        "currentConfiguration": "32 GB 物理内存，训练工作集和模块自检正常。",
+        "normalReference": "工作集低于可用内存，线程就绪队列等待不会因为扩充空闲 RAM 自动消失。",
+        "causeExplanation": "32 GB 内存与应用工作集都留有充足余量，没有内存压力或换页证据。",
+        "treatmentAdvice": "保留健康内存作为对照，按调度追踪检查前台任务是否长期得不到时间片。",
+        "status": {
+          "initial": "正常对照",
+          "pending": "保持不动",
+          "repaired": "正常对照"
+        }
+      }
+    },
+    "choices": [
+      {
+        "id": "operatingSystem",
+        "label": "虚拟系统调度队列与进程优先级",
+        "clue": "比较前台时间片、队列延迟和后台任务优先级；同时确认没有互锁等待环。"
+      },
+      {
+        "id": "cpu",
+        "label": "CPU 核心损坏或算力不足",
+        "clue": "查看 CPU 温度、降频和总利用率；本案处理器状态正常且没有满载。"
+      },
+      {
+        "id": "gpu",
+        "label": "显卡或图形驱动故障",
+        "clue": "确认 GPU 设备错误、驱动状态和负载；本案显卡未饱和且驱动正常。"
+      },
+      {
+        "id": "memory",
+        "label": "物理内存不足或损坏",
+        "clue": "核对内存工作集、使用率与诊断结果；本案内存有充足余量。"
+      }
+    ],
+    "wrongFeedback": {
+      "cpu": "CPU 温度、自检和总利用率都正常。前台线程长期排在高优先级后台任务之后，换 CPU 不会修正任务优先级。",
+      "gpu": "GPU 负载偏低且没有设备错误；前台线程排不到足够时间片时，GPU 收不到连续渲染工作。",
+      "memory": "工作集远低于物理内存容量，没有分页或提交额度压力；增加 RAM 不能改变调度队列顺序。"
+    },
+    "causeChain": {
+      "initial": [
+        "虚拟游戏线程持续处于就绪状态但画面响应迟缓",
+        "CPU、GPU、内存和温度读数均未显示硬件瓶颈",
+        "调度追踪显示后台采集服务高优先级、前台时间片仅 18%、队列等待 480 ms",
+        "不存在互锁等待环；同 seed 训练负载为 29.9 FPS"
+      ],
+      "repaired": [
+        "保存调度队列、任务优先级与事件时间线",
+        "只将证据明确的后台采集服务调回普通优先级，服务继续运行",
+        "前台 CPU 时间片恢复至 72%，队列等待降为 18 ms；原硬件和驱动保持不变",
+        "同 seed、同负载复测为 119.8 FPS，进程饥饿信号清除"
+      ]
+    },
+    "maintenanceConsole": {
+      "station": "隔离虚拟系统维护台 · 调度队列审计",
+      "evidence": [
+        "调度追踪 · 游戏前台线程保持就绪，时间片占比 18%，队列等待 480 ms；没有锁等待闭环。",
+        "任务配置 · 训练采集服务持续以高优先级运行；服务签名和文件状态正常，没有证据需要停用或删除。",
+        "资源遥测 · CPU 41.4%、GPU 11.5%、内存 37.5%；CPU 47.3°C、降频 0%。所有读数都是合成教学数据。",
+        "负载对照 · GPU 和 CPU 均有计算余量；故障开始时间与虚拟任务优先级配置变更一致。"
+      ],
+      "actions": [
+        {
+          "id": "normalize-capture-agent-priority",
+          "label": "保存追踪并将采集服务调回普通优先级",
+          "detail": "服务继续运行，只修正证据确认的优先级配置；保留事件记录后以相同负载复测。",
+          "correct": true,
+          "feedback": "调度证据已保存；后台任务仍运行，但不再持续抢占前台线程，现使用原 seed 和负载复测。"
+        },
+        {
+          "id": "terminate-all-services-for-starvation",
+          "label": "强制结束全部后台服务",
+          "detail": "忽略单个任务的优先级证据，直接停掉无关服务。",
+          "correct": false,
+          "feedback": "停止全部服务会扩大变更范围并影响正常任务。这里只需调低证据指向的采集任务优先级。"
+        },
+        {
+          "id": "replace-cpu-for-starvation",
+          "label": "换成更高核心数 CPU",
+          "detail": "把低 CPU 使用率下的队列饥饿误判成算力不足。",
+          "correct": false,
+          "feedback": "CPU 自检和温度正常；增加核心不会自动改变高优先级后台任务持续抢占的调度关系。"
+        },
+        {
+          "id": "set-game-realtime-priority",
+          "label": "把游戏进程设为实时优先级",
+          "detail": "以最高优先级压过系统与驱动任务。",
+          "correct": false,
+          "feedback": "实时优先级可能挤压系统和驱动任务，造成更广泛的不稳定；先把异常后台任务恢复到普通优先级。"
+        }
+      ]
+    },
+    "repair": {
+      "title": "保存调度追踪并修正后台任务优先级",
+      "detail": "所有操作只作用于本案隔离虚拟训练机。先保存队列延迟与优先级配置，只将训练采集服务恢复为普通优先级；不关闭服务、不修改系统进程或硬件。",
+      "time": "约 3 分钟",
+      "confirmation": "采集服务仍在运行，优先级已恢复为普通；原 CPU、GPU、内存和驱动保持不变，现以相同 seed 与游戏负载复测。",
+      "pendingStatus": "调度追踪已保存 · 采集服务优先级已修正 · 等待复测",
+      "repairedStatus": "前台线程获得时间片 · 游戏恢复响应",
+      "workflow": "system-console",
+      "domain": "software"
+    },
+    "completionMessage": "进程饥饿时，任务已经就绪，却长期得不到处理器时间片；它不像死锁那样存在互相等待的资源闭环。结合队列延迟、时间片比例和任务优先级定位原因，只调整证据明确的后台任务，再在相同负载下验证。所有读数均来自本案确定性教学模型。",
+    "hint": "先看线程状态：如果线程处于就绪队列而不是等待锁，再对照前台时间片、排队毫秒数和后台任务优先级。调度优先级不等于 CPU 利用率。"
+  }
+}

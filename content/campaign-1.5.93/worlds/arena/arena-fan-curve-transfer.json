@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "worldId": "arena-fan-curve-transfer",
+  "scenario": {
+    "id": "fan-curve-transfer",
+    "title": "换了整机，故障又回来了？",
+    "symptom": "另一台训练机持续运行游戏后温度冲高、风扇声音仍很安静。锁定判断后扫描散热与固件，再采取修复。",
+    "rootComponent": "firmware",
+    "rootLabel": "BIOS/UEFI",
+    "expectedSignals": [
+      "fan-curve-too-conservative"
+    ],
+    "workload": "game-1080p",
+    "setup": {
+      "profile": {
+        "cpuCapacity": 80,
+        "gpuCapacity": 165,
+        "memoryCapacityGb": 32,
+        "coolingCapacityW": 100
+      },
+      "componentHealth": {
+        "firmware": 100,
+        "cpu": 100,
+        "gpu": 100,
+        "memory": 100,
+        "cooling": 100,
+        "case": 100,
+        "motherboard": 100
+      },
+      "thermalAssembly": {
+        "fanHealth": 100,
+        "interfaceEfficiency": 100,
+        "heatsinkEfficiency": 100
+      },
+      "variables": {
+        "fanCurve": 0
+      }
+    },
+    "requiredInspections": [
+      "cooling",
+      "firmware"
+    ],
+    "goal": "fps",
+    "debrief": "这是陌生配置迁移挑战：即使整机档次和负载表现变了，仍应把温度、转速、健康检查与固件曲线放在一起判断。先收集散热与固件证据，再恢复平台支持的平衡响应；不要更换健康风扇，也不要关闭处理器过温保护。数值仅为合成教学规则。",
+    "practiceSeed": 50151
+  }
+}

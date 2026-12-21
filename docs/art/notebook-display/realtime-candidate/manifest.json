@@ -1,0 +1,68 @@
+{
+  "units": "meters",
+  "up": "+Y",
+  "assets": [
+    {
+      "file": "display-hinge.glb",
+      "nodes": [
+        {
+          "name": "display-hinge_base_leaf",
+          "triangles": 1084
+        },
+        {
+          "name": "display-hinge_display_leaf",
+          "triangles": 740
+        },
+        {
+          "name": "display-hinge_shaft",
+          "triangles": 1012
+        },
+        {
+          "name": "display-hinge_base_screw_left",
+          "triangles": 544
+        },
+        {
+          "name": "display-hinge_base_screw_right",
+          "triangles": 544
+        },
+        {
+          "name": "display-hinge_display_screw_1",
+          "triangles": 544
+        },
+        {
+          "name": "display-hinge_display_screw_2",
+          "triangles": 544
+        }
+      ],
+      "triangles": 5012,
+      "bytes": 218524
+    },
+    {
+      "file": "edp-connector.glb",
+      "nodes": [
+        {
+          "name": "edp-connector_header",
+          "triangles": 756
+        },
+        {
+          "name": "edp-connector_contacts",
+          "triangles": 360
+        },
+        {
+          "name": "edp-connector_plug",
+          "triangles": 792
+        },
+        {
+          "name": "edp-connector_locking_bar",
+          "triangles": 324
+        },
+        {
+          "name": "edp-connector_microcoax_cable",
+          "triangles": 1116
+        }
+      ],
+      "triangles": 3348,
+      "bytes": 167388
+    }
+  ]
+}

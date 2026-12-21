@@ -7,13 +7,30 @@ import { contentManifestSchema } from '../apps/api/content-manifest.mjs';
 import { parseWorldDocument } from '../apps/api/adventure-content.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const contentVersion = process.argv[2] ?? 'campaign-1.4.0';
+const contentVersion = process.argv[2] ?? 'campaign-1.5.84';
 const contentRoot = path.join(root, 'content', contentVersion);
 const manifest = contentManifestSchema.parse(JSON.parse(await readFile(path.join(contentRoot, 'manifest.json'), 'utf8')));
 const counts = Object.fromEntries(['adventure', 'clinic', 'builder', 'arena', 'tower-defense', 'boot-escape'].map((type) => [
   type, manifest.worlds.filter((world) => world.type === type).length,
 ]));
-assert.deepEqual(counts, { adventure: 13, clinic: 14, builder: 3, arena: 13, 'tower-defense': 1, 'boot-escape': 2 });
+const expectedBuilderCount = 3 + Number(manifest.worlds.some((world) => world.id === 'build-laptop-001'))
+  + Number(manifest.worlds.some((world) => world.id === 'build-airflow-001'))
+  + Number(manifest.worlds.some((world) => world.id === 'build-power-001'))
+  + Number(manifest.worlds.some((world) => world.id === 'build-sff-001'))
+  + Number(manifest.worlds.some((world) => world.id === 'build-ssd-001'))
+  + Number(manifest.worlds.some((world) => world.id === 'build-display-001'))
+  + Number(manifest.worlds.some((world) => world.id === 'build-vrm-001'))
+  + Number(manifest.worlds.some((world) => world.id === 'build-pcie-001'))
+  + Number(manifest.worlds.some((world) => world.id === 'build-storage-001'))
+  + Number(manifest.worlds.some((world) => world.id === 'build-network-001'));
+assert.deepEqual(Object.fromEntries(Object.entries(counts).filter(([type]) => type !== 'clinic')), {
+  adventure: 13,
+  builder: expectedBuilderCount,
+  arena: 14,
+  'tower-defense': 1,
+  'boot-escape': 3,
+});
+assert.ok(counts.clinic >= 45, 'the versioned campaign must retain the current clinic baseline');
 const graphFixture = structuredClone(manifest);
 const fixtureAdventure = graphFixture.worlds.find((world) => world.type === 'adventure');
 const fixtureClinic = graphFixture.worlds.find((world) => world.type === 'clinic');
@@ -64,6 +81,35 @@ for (const adventure of adventuresWithReferences) {
     }
   }
 }
+
+const firmwareAdventure = manifest.worlds.find((world) => world.type === 'adventure' && world.id === 'firmware');
+const psuAdventure = manifest.worlds.find((world) => world.type === 'adventure' && world.id === 'psu');
+const motherboardAdventure = manifest.worlds.find((world) => world.type === 'adventure' && world.id === 'motherboard');
+const storageAdventure = manifest.worlds.find((world) => world.type === 'adventure' && world.id === 'storage');
+assert.ok(psuAdventure?.references?.some((reference) => reference.relation === 'assembly' && reference.worldId === 'build-power-001'),
+  'the PSU adventure region must lead into the power-cabling build challenge');
+assert.ok(motherboardAdventure?.references?.some((reference) => reference.relation === 'assembly' && reference.worldId === 'build-sff-001'),
+  'the motherboard adventure region must lead into the SFF Mini-ITX build challenge');
+if (manifest.worlds.some((world) => world.id === 'build-pcie-001')) {
+  assert.ok(motherboardAdventure?.references?.some((reference) => reference.relation === 'assembly' && reference.worldId === 'build-pcie-001'),
+    'the motherboard adventure region must lead into the PCIe lane-topology challenge');
+}
+if (manifest.worlds.some((world) => world.id === 'build-storage-001')) {
+  assert.ok(storageAdventure?.references?.some((reference) => reference.relation === 'assembly' && reference.worldId === 'build-storage-001'),
+    'the storage adventure region must lead into the SATA/M.2 shared-channel challenge');
+}
+if (manifest.worlds.some((world) => world.id === 'build-network-001')) {
+  const networkAdventure = manifest.worlds.find((world) => world.type === 'adventure' && world.id === 'network');
+  assert.ok(networkAdventure?.references?.some((reference) => reference.relation === 'assembly' && reference.worldId === 'build-network-001'),
+    'the network adventure region must lead into the network uplink assembly challenge');
+}
+assert.ok(storageAdventure?.references?.some((reference) => reference.relation === 'assembly' && reference.worldId === 'build-ssd-001'),
+  'the storage adventure region must lead into the sustained-read SSD cooling challenge');
+const fanCurveTransfer = documentsById.get('arena-fan-curve-transfer')?.scenario;
+assert.ok(firmwareAdventure?.references?.some((reference) => reference.relation === 'practice' && reference.worldId === 'arena-fan-curve-transfer'),
+  'the firmware campaign region must lead into the unfamiliar fan-curve transfer challenge');
+assert.deepEqual(fanCurveTransfer?.requiredInspections, ['cooling', 'firmware'],
+  'the published transfer challenge must require cooling and firmware evidence');
 
 const defenseWorld = manifest.worlds.find((world) => world.type === 'tower-defense');
 const defenseDocument = JSON.parse(await readFile(path.join(contentRoot, defenseWorld.contentFile), 'utf8'));

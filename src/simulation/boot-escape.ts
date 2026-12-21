@@ -1,4 +1,4 @@
-import { applySimulationCommand, configureComputerState, createComputerState, type ComputerState, type SimulationComponentId } from './engine';
+import { applySimulationCommand, configureComputerState, createComputerState, fingerprintStringsMatch, simulationFingerprint, type ComputerProfile, type ComputerState, type SimulationComponentId, type SimulationVariables } from './engine';
 import { bootEscapeScenarioWorldDocumentSchema } from '../../apps/api/boot-escape-content.mjs';
 
 export const BOOT_ESCAPE_RULES_VERSION = 'pc-world-boot-2';
@@ -153,9 +153,52 @@ const alternateSteps: BootStep[] = [
   },
 ];
 
+const recoverySteps: BootStep[] = [
+  {
+    id: 'os-update-recovery', phase: '04 · OS RECOVERY', title: '回滚失败的系统更新',
+    evidence: '恢复环境可访问个人数据卷；更新日志显示最近的系统更新中断，且保留了安装前恢复点。',
+    question: '怎样先恢复启动，同时保留原系统和用户数据？',
+    hint: '选择能撤销最近一次变更、又保留数据卷的恢复路径。',
+    options: [
+      { id: 'rollback-failed-update', label: '从恢复环境撤销最近的失败更新', detail: '使用已验证恢复点回退该更新，再检查启动与数据卷。' },
+      { id: 'format-system-volume', label: '格式化系统卷并放弃用户数据', detail: '会扩大损失范围，且没有证据说明文件系统需要格式化。' },
+      { id: 'disable-all-updates', label: '永久关闭所有系统更新服务', detail: '不能修复这次中断的启动状态，也会移除后续安全维护。' },
+    ],
+    correctOptionId: 'rollback-failed-update',
+    explanation: '有可验证恢复点时，先撤销最近一次失败变更并确认数据状态；不要先格式化或永久关闭安全更新。',
+  },
+  {
+    id: 'signed-display-driver', phase: '05 · DEVICE DRIVER', title: '恢复签名图形驱动',
+    evidence: '系统已进入桌面，显卡设备仍在线；事件日志显示新驱动安装后出现启动错误，上一版签名驱动包保留在恢复点。',
+    question: '怎样在保持设备安全的前提下恢复图形功能？',
+    hint: '使用匹配设备的已签名回退包，并在重启后检查设备事件。',
+    options: [
+      { id: 'rollback-signed-gpu-driver', label: '回退到已签名的设备匹配版本并复测', detail: '保留签名检查，撤销有日志关联的驱动变更。' },
+      { id: 'disable-driver-signature', label: '关闭驱动签名检查并安装来源不明的包', detail: '会绕开系统保护，且不符合本次有安全回退包的证据。' },
+      { id: 'replace-healthy-graphics-card', label: '更换仍被系统正常枚举的显卡', detail: '设备在线并无硬件错误，日志指向最近的驱动变更。' },
+    ],
+    correctOptionId: 'rollback-signed-gpu-driver',
+    explanation: '优先使用设备匹配且带签名的已知良好驱动回退版本；不要为了绕过故障关闭签名保护。',
+  },
+  {
+    id: 'restore-display-mode', phase: '06 · DISPLAY', title: '校准可用的显示模式',
+    evidence: '驱动恢复后，笔记本原生面板和连接链路自检通过；系统仍沿用恢复环境的 60 Hz 安全输出模式。',
+    question: '应如何恢复日常显示并确认仍在设备能力范围内？',
+    hint: '依据面板自检上限选择模式，避免强制使用更高且未验证的刷新率。',
+    options: [
+      { id: 'restore-supported-panel-rate', label: '恢复到面板支持的 144 Hz 并验证画面稳定', detail: '链路与面板都报告支持该模式，重启后再确认输出状态。' },
+      { id: 'force-unsupported-240hz', label: '不查规格，强制选择 240 Hz', detail: '超过已确认的面板能力可能导致黑屏或无信号。' },
+      { id: 'uninstall-working-driver', label: '卸载刚恢复的签名驱动', detail: '会破坏已通过检查的图形路径，不能校准显示模式。' },
+    ],
+    correctOptionId: 'restore-supported-panel-rate',
+    explanation: '显示模式要匹配面板与输出链路能力；使用自检确认支持的刷新率，而不是追求更大的数字。',
+  },
+];
+
 export const bootEscapeScenarios: BootEscapeScenario[] = [
   { id: 'blackout-boot', title: '黑潮停电 · 残响机站', intro: '静默调度协议切断主控机站的启动链。技师老算只发来一句：先让自检灯逐段亮起来，别跳过复测。', steps: bootEscapeSteps },
   { id: 'silent-override', title: '静默协议 · 救援航线', intro: '备用机的启动顺序被改写。按现场目标恢复它：不同工况，启动入口也不同。', steps: [...alternateSteps, ...bootEscapeSteps.slice(3)] },
+  { id: 'rollback-relay', title: '回滚救援 · 点亮归航', intro: '一台救援终端在更新后失去启动与图形输出。沿恢复点、签名驱动和显示自检的证据链行动，保留用户数据并把设备安全带回战区。', steps: [...alternateSteps.slice(0, 3), ...recoverySteps] },
 ];
 
 const stageComponents: SimulationComponentId[] = ['memory', 'firmware', 'storage', 'operatingSystem', 'driver', 'display'];
@@ -200,6 +243,247 @@ export type BootEscapeRun = {
   contentVersion?: string;
   scenarioSnapshot?: BootEscapeScenario;
 };
+
+export const MAX_BOOT_ESCAPE_RUNS = 15;
+
+export function summarizeBootEscapeRoute(scenarioId: string, runs: readonly BootEscapeRun[]) {
+  const routeRuns = runs.filter((run) => run.scenarioId === scenarioId);
+  return {
+    recordCount: routeRuns.length,
+    bestScore: routeRuns.reduce((best, run) => Math.max(best, run.score), 0),
+  };
+}
+
+export type BootEscapeCheckpointAction = BootEscapeAction | {
+  stepId: string;
+  kind: 'advance' | 'retry';
+  optionId: null;
+  correct: true;
+};
+
+export type BootEscapeCheckpoint = {
+  rulesVersion: typeof BOOT_ESCAPE_RULES_VERSION;
+  scenarioId: string;
+  contentVersion?: string;
+  scenarioSnapshot?: BootEscapeScenario;
+  sourceSeed: number;
+  sourceProfile: ComputerProfile;
+  sourceVariables: SimulationVariables;
+  runNumber: number;
+  actions: BootEscapeCheckpointAction[];
+  stateFingerprint: string;
+};
+
+export type BootEscapeCheckpointState = {
+  scenario: BootEscapeScenario;
+  contentVersion?: string;
+  sourceSeed: number;
+  sourceProfile: ComputerProfile;
+  sourceVariables: SimulationVariables;
+  runNumber: number;
+  actions: BootEscapeCheckpointAction[];
+  machine: ComputerState;
+  stepIndex: number;
+  wrongAnswers: number;
+  checkpointMistakes: number;
+  hintedStepIds: string[];
+  passedStepIds: string[];
+  selectedOptionId: string;
+  feedback: { correct: boolean; kind: 'answer' | 'hint'; phase: string; text: string } | null;
+  checkpointFailed: boolean;
+};
+
+const MAX_CHECKPOINT_INTEGRITY = 3;
+
+function normalizeCheckpointProfile(value: unknown): ComputerProfile | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const raw = value as Record<string, unknown>;
+  const keys: (keyof ComputerProfile)[] = [
+    'cpuCapacity', 'gpuCapacity', 'vramCapacityGb', 'memoryCapacityGb', 'storageReadMbps',
+    'psuCapacityW', 'coolingCapacityW', 'networkBandwidthMbps', 'networkBaseLatencyMs', 'displayRefreshHz',
+  ];
+  if (Object.keys(raw).length !== keys.length || keys.some((key) => typeof raw[key] !== 'number' || !Number.isFinite(raw[key]) || (raw[key] as number) < 0 || (raw[key] as number) > 100_000)) return null;
+  return Object.fromEntries(keys.map((key) => [key, raw[key]])) as unknown as ComputerProfile;
+}
+
+function normalizeCheckpointVariables(value: unknown): SimulationVariables | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const raw = value as Record<string, unknown>;
+  const keys: (keyof SimulationVariables)[] = [
+    'resolutionScale', 'workingSetGb', 'textureWorkingSetGb', 'storageFreeSpaceGb', 'fanCurve', 'networkDistanceKm',
+  ];
+  if (Object.keys(raw).length !== keys.length) return null;
+  for (const key of keys) {
+    const item = raw[key];
+    if ((key === 'workingSetGb' || key === 'textureWorkingSetGb') && item === null) continue;
+    if (typeof item !== 'number' || !Number.isFinite(item) || item < 0 || item > 100_000) return null;
+  }
+  return Object.fromEntries(keys.map((key) => [key, raw[key]])) as unknown as SimulationVariables;
+}
+
+function createBootEscapeMachineFromCheckpoint(sourceSeed: number, sourceProfile: ComputerProfile, sourceVariables: SimulationVariables, runNumber: number): ComputerState {
+  return createBootEscapeMachine(
+    createComputerState(sourceSeed, 'game-1080p', { profile: sourceProfile, variables: sourceVariables }),
+    runNumber,
+  );
+}
+
+function replayBootEscapeCheckpoint(value: unknown): BootEscapeCheckpointState | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const raw = value as Record<string, unknown>;
+  const hasSnapshot = raw.contentVersion !== undefined || raw.scenarioSnapshot !== undefined;
+  let scenario = bootEscapeScenarios.find((item) => item.id === raw.scenarioId);
+  if (hasSnapshot) {
+    if (typeof raw.scenarioId !== 'string' || typeof raw.contentVersion !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]{2,99}$/.test(raw.contentVersion)) return null;
+    scenario = parsePlayableBootScenario({ schemaVersion: 1, worldId: 'boot-' + raw.scenarioId, scenario: raw.scenarioSnapshot }, raw.scenarioId) ?? undefined;
+  }
+  const sourceProfile = normalizeCheckpointProfile(raw.sourceProfile);
+  const sourceVariables = normalizeCheckpointVariables(raw.sourceVariables);
+  if (raw.rulesVersion !== BOOT_ESCAPE_RULES_VERSION || !scenario || !sourceProfile || !sourceVariables ||
+      typeof raw.sourceSeed !== 'number' || !Number.isInteger(raw.sourceSeed) || raw.sourceSeed < 0 || raw.sourceSeed > 0xffff_ffff ||
+      typeof raw.runNumber !== 'number' || !Number.isInteger(raw.runNumber) || raw.runNumber < 1 || raw.runNumber > 1_000_000 ||
+      !Array.isArray(raw.actions) || raw.actions.length < 1 || raw.actions.length > 240 ||
+      typeof raw.stateFingerprint !== 'string' || raw.stateFingerprint.length < 2 || raw.stateFingerprint.length > 100_000) return null;
+
+  let stepIndex = 0;
+  let machine = createBootEscapeMachineFromCheckpoint(raw.sourceSeed, sourceProfile, sourceVariables, raw.runNumber);
+  let wrongAnswers = 0;
+  let checkpointMistakes = 0;
+  let checkpointFailed = false;
+  let selectedOptionId = '';
+  let feedback: BootEscapeCheckpointState['feedback'] = null;
+  const hintedStepIds: string[] = [];
+  const passedStepIds: string[] = [];
+  const actions: BootEscapeCheckpointAction[] = [];
+
+  for (const entry of raw.actions) {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return null;
+    const action = entry as Record<string, unknown>;
+    const step = scenario.steps[stepIndex];
+    if (!step || action.stepId !== step.id || (feedback?.kind === 'answer' && feedback.correct && action.kind !== 'advance') || checkpointFailed && action.kind !== 'retry') return null;
+    if (action.kind === 'advance') {
+      if (action.optionId !== null || action.correct !== true || feedback?.kind !== 'answer' || !feedback.correct || stepIndex + 1 >= scenario.steps.length) return null;
+      actions.push({ stepId: step.id, kind: 'advance', optionId: null, correct: true });
+      stepIndex += 1;
+      checkpointMistakes = 0;
+      selectedOptionId = '';
+      feedback = null;
+      continue;
+    }
+    if (action.kind === 'retry') {
+      if (action.optionId !== null || action.correct !== true || !checkpointFailed) return null;
+      actions.push({ stepId: step.id, kind: 'retry', optionId: null, correct: true });
+      checkpointMistakes = 0;
+      checkpointFailed = false;
+      selectedOptionId = '';
+      feedback = null;
+      continue;
+    }
+    if (checkpointFailed || feedback?.kind === 'answer' && feedback.correct) return null;
+    if (action.kind === 'hint') {
+      if (action.optionId !== null || action.correct !== true || hintedStepIds.includes(step.id)) return null;
+      hintedStepIds.push(step.id);
+      selectedOptionId = '';
+      feedback = { correct: true, kind: 'hint', phase: step.phase, text: step.hint };
+      actions.push({ stepId: step.id, kind: 'hint', optionId: null, correct: true });
+      continue;
+    }
+    if (action.kind !== 'answer' || typeof action.optionId !== 'string' || !step.options.some((option) => option.id === action.optionId)) return null;
+    const correct = action.optionId === step.correctOptionId;
+    if (action.correct !== correct) return null;
+    selectedOptionId = action.optionId;
+    actions.push({ stepId: step.id, kind: 'answer', optionId: action.optionId, correct });
+    if (correct) {
+      machine = restoreBootEscapeStage(machine, stepIndex);
+      if (!passedStepIds.includes(step.id)) passedStepIds.push(step.id);
+      feedback = { correct: true, kind: 'answer', phase: step.phase, text: step.explanation };
+    } else {
+      wrongAnswers += 1;
+      checkpointMistakes += 1;
+      checkpointFailed = checkpointMistakes >= MAX_CHECKPOINT_INTEGRITY;
+      feedback = {
+        correct: false,
+        kind: 'answer',
+        phase: step.phase,
+        text: checkpointFailed
+          ? '检查点失守！这条路径没有修复当前故障，启动链的保护余量已经耗尽。'
+          : step.options.find((option) => option.id === action.optionId)?.detail + ' 再检查一次现场证据。当前检查点还剩 ' + (MAX_CHECKPOINT_INTEGRITY - checkpointMistakes) + ' 格稳定度。',
+      };
+    }
+  }
+
+  if (!fingerprintStringsMatch(simulationFingerprint(machine), raw.stateFingerprint)) return null;
+  return {
+    scenario,
+    ...(hasSnapshot && typeof raw.contentVersion === 'string' ? { contentVersion: raw.contentVersion } : {}),
+    sourceSeed: raw.sourceSeed,
+    sourceProfile,
+    sourceVariables,
+    runNumber: raw.runNumber,
+    actions,
+    machine,
+    stepIndex,
+    wrongAnswers,
+    checkpointMistakes,
+    hintedStepIds,
+    passedStepIds,
+    selectedOptionId,
+    feedback,
+    checkpointFailed,
+  };
+}
+
+export function normalizeBootEscapeCheckpoint(value: unknown): BootEscapeCheckpoint | null {
+  const state = replayBootEscapeCheckpoint(value);
+  if (!state) return null;
+  const raw = value as Record<string, unknown>;
+  return {
+    rulesVersion: BOOT_ESCAPE_RULES_VERSION,
+    scenarioId: state.scenario.id,
+    ...(state.contentVersion ? { contentVersion: state.contentVersion, scenarioSnapshot: state.scenario } : {}),
+    sourceSeed: state.sourceSeed,
+    sourceProfile: state.sourceProfile,
+    sourceVariables: state.sourceVariables,
+    runNumber: state.runNumber,
+    actions: state.actions,
+    stateFingerprint: raw.stateFingerprint as string,
+  };
+}
+
+export function restoreBootEscapeCheckpoint(value: unknown): BootEscapeCheckpointState | null {
+  const normalized = normalizeBootEscapeCheckpoint(value);
+  return normalized ? replayBootEscapeCheckpoint(normalized) : null;
+}
+
+export function createBootEscapeCheckpoint(input: {
+  scenario: BootEscapeScenario;
+  contentVersion?: string;
+  sourceSeed: number;
+  sourceProfile: ComputerProfile;
+  sourceVariables: SimulationVariables;
+  runNumber: number;
+  actions: BootEscapeCheckpointAction[];
+}): BootEscapeCheckpoint | null {
+  const source = createBootEscapeMachineFromCheckpoint(input.sourceSeed, input.sourceProfile, input.sourceVariables, input.runNumber);
+  let machine = source;
+  let stepIndex = 0;
+  for (const action of input.actions) {
+    if (action.kind === 'answer' && action.correct) machine = restoreBootEscapeStage(machine, stepIndex);
+    if (action.kind === 'advance') stepIndex += 1;
+  }
+  const checkpoint = normalizeBootEscapeCheckpoint({
+    rulesVersion: BOOT_ESCAPE_RULES_VERSION,
+    scenarioId: input.scenario.id,
+    ...(input.contentVersion ? { contentVersion: input.contentVersion, scenarioSnapshot: input.scenario } : {}),
+    sourceSeed: input.sourceSeed,
+    sourceProfile: input.sourceProfile,
+    sourceVariables: input.sourceVariables,
+    runNumber: input.runNumber,
+    actions: input.actions,
+    stateFingerprint: simulationFingerprint(machine),
+  });
+  return checkpoint;
+}
 
 export function normalizeBootEscapeRun(value: unknown): BootEscapeRun | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
@@ -256,15 +540,28 @@ export function normalizeBootEscapeRun(value: unknown): BootEscapeRun | null {
 }
 
 export function normalizeBootEscapeRuns(value: unknown): BootEscapeRun[] {
+  return retainBootEscapeRuns(value);
+}
+
+export function retainBootEscapeRuns(value: unknown): BootEscapeRun[] {
   if (!Array.isArray(value)) return [];
   const seen = new Set<string>();
-  const runs: BootEscapeRun[] = [];
-  for (const entry of value.slice(0, 50)) {
+  const validRuns: BootEscapeRun[] = [];
+  for (const entry of value.slice(0, 150)) {
     const run = normalizeBootEscapeRun(entry);
     if (!run || seen.has(run.id)) continue;
     seen.add(run.id);
-    runs.push(run);
-    if (runs.length >= 5) break;
+    validRuns.push(run);
   }
-  return runs;
+  const newestFirst = validRuns.sort((a, b) => b.createdAt - a.createdAt);
+  const bestByScenario = new Map<string, BootEscapeRun>();
+  for (const run of newestFirst) {
+    const current = bestByScenario.get(run.scenarioId);
+    if (!current || run.score > current.score) bestByScenario.set(run.scenarioId, run);
+  }
+  const protectedIds = new Set([...bestByScenario.values()].map((run) => run.id));
+  return [
+    ...[...bestByScenario.values()],
+    ...newestFirst.filter((run) => !protectedIds.has(run.id)),
+  ].slice(0, MAX_BOOT_ESCAPE_RUNS).sort((a, b) => b.createdAt - a.createdAt);
 }

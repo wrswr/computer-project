@@ -1,0 +1,207 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-158",
+  "gameCase": {
+    "id": "PC-158",
+    "name": "内存已装 32 GB，为什么大型地图仍然卡成幻灯片？",
+    "headline": [
+      "总容量看起来够用",
+      "找出退化的 DIMM 模组"
+    ],
+    "description": "决赛训练机加载 4K 地图与材质时持续掉帧。固件仍识别两条 DDR5 内存、合计 32 GB，但本关虚拟台架给出的模块健康度只有 35%、稳定可用容量明显不足；这些是合成教学值，不是通用 DIMM 软件读数。请结合同一负载下的内存与页面文件数据定位病根，再安全更换匹配套装。",
+    "symptom": "进入大型地图后帧率从稳定水平跌到约 35 FPS，页面文件活动持续饱和；重启和降低画质都不能稳定解决。",
+    "targetFps": 75,
+    "seed": 158158,
+    "rootCause": "memory",
+    "componentConditions": {
+      "memory": "root",
+      "storage": "complication",
+      "cpu": "normal",
+      "gpu": "normal",
+      "motherboard": "normal"
+    },
+    "replacementPlan": {
+      "category": "memory",
+      "optionPartIds": [
+        "memory-ddr5-16",
+        "memory-ddr5-32",
+        "memory-ddr4-32"
+      ],
+      "compatiblePartIds": [
+        "memory-ddr5-32"
+      ],
+      "rejectionReasons": {
+        "memory-ddr5-16": "该 2 × 8 GB 套装只有 16 GB，无法满足本关 28 GB 工作集，页面文件仍会饱和；本机使用双通道 32 GB DDR5 配置。",
+        "memory-ddr4-32": "本机主板是 DDR5 插槽，DDR4 套装无法安装。"
+      }
+    },
+    "initialMetrics": {
+      "fps": 34.7,
+      "gpuRenderFps": 34.7,
+      "cpuUtilization": 76.9,
+      "cpuTemperature": 63.1,
+      "cpuThrottle": 0,
+      "gpuUtilization": 84.8,
+      "memoryUtilization": 100,
+      "vramUtilization": 75,
+      "gpuMemoryOverflowGb": 0,
+      "storageActivity": 100,
+      "gpuPowerLimit": 0,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "systemPowerW": 418,
+      "powerHeadroomW": 232,
+      "stabilityScore": 100,
+      "bootStatus": "就绪",
+      "displayRefreshHz": 144
+    },
+    "repairedMetrics": {
+      "fps": 118.5,
+      "gpuRenderFps": 118.5,
+      "cpuUtilization": 76.9,
+      "cpuTemperature": 63.1,
+      "cpuThrottle": 0,
+      "gpuUtilization": 84.8,
+      "memoryUtilization": 87.5,
+      "vramUtilization": 75,
+      "gpuMemoryOverflowGb": 0,
+      "storageActivity": 34.6,
+      "gpuPowerLimit": 0,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "systemPowerW": 418,
+      "powerHeadroomW": 232,
+      "stabilityScore": 100,
+      "bootStatus": "就绪",
+      "displayRefreshHz": 144
+    },
+    "partReadings": {
+      "memory": {
+        "role": "临时保存游戏地图与纹理工作集的 DDR5 DIMM 模组。",
+        "initial": "32 GB 已识别 · 工作集占用 100% · 页面文件活动 100%",
+        "pending": "故障 DIMM 已断电取下 · 等待匹配套装安装与复测",
+        "repaired": "32 GB 健康双通道 · 同一地图工作集留有余量",
+        "status": {
+          "initial": "模组可用容量异常 · 病根",
+          "pending": "等待兼容套装安装",
+          "repaired": "内存余量恢复"
+        },
+        "currentConfiguration": "DDR5 主板 · 双通道 32 GB 套装；固件识别 32 GB，虚拟台架教学值显示仅 11.2 GB 可稳定使用，DIMM-B2 健康度 35%。",
+        "normalReference": "35% 健康度和 11.2 GB 可用值是本关合成教学参数；真实排障应查看内存诊断、固件识别、工作集占用和页面文件活动，不能假设 DIMM 普遍提供健康度百分比。",
+        "causeExplanation": "本关 28 GB 工作集超过虚拟训练件约 11.2 GB 的稳定可用容量，系统持续换页；处理器温度正常，显卡与 SSD 没有独立故障。",
+        "treatmentAdvice": "关机并断开交流电，按主板手册确认槽位和模组测试结果；更换匹配的 DDR5 双通道套装，避免带电插拔或混用频率、容量不匹配的 DIMM。"
+      },
+      "storage": {
+        "role": "长期保存游戏数据，并承接内存不足时的页面文件读写。",
+        "initial": "页面文件活动 100% · 受到内存换页拖累",
+        "pending": "SSD 保持不变 · 等待相同工作集复测",
+        "repaired": "页面文件活动回到 34.6% · SSD 队列恢复",
+        "status": {
+          "initial": "被迫繁忙 · 连带影响",
+          "pending": "正常对照",
+          "repaired": "状态恢复"
+        },
+        "currentConfiguration": "健康 1 TB NVMe SSD · 容量充足，未发现介质或链路告警。",
+        "normalReference": "页面文件很忙时先确认内存工作集和可用容量，避免把内存故障误判为 SSD 故障。",
+        "causeExplanation": "页面文件活动随内存模组更换而下降；SSD 是换页承接方，不是本案根因。",
+        "treatmentAdvice": "保留健康 SSD，不格式化、不更换；使用同一地图验证换页与帧率是否同步恢复。"
+      },
+      "motherboard": {
+        "role": "提供 DIMM 插槽、通道连接并完成内存识别和训练。",
+        "initial": "主板自检通过 · 双通道连接正常 · 固件识别 32 GB",
+        "pending": "保留原主板 · 记录模组与插槽交叉测试结果",
+        "repaired": "原主板识别健康的 32 GB DDR5 双通道套装",
+        "status": {
+          "initial": "正常对照",
+          "pending": "不更换主板",
+          "repaired": "正常对照"
+        },
+        "currentConfiguration": "主板供电与 DIMM 通道训练均通过；故障随 DIMM-B2 模组隔离检测出现。",
+        "normalReference": "先分开验证插槽、通道与内存模组；不要仅凭页面文件繁忙就更换主板。",
+        "causeExplanation": "已知健康模组在原主板插槽中通过训练，主板和插槽不需要更换。",
+        "treatmentAdvice": "保留原主板，记录模组在推荐槽位中的训练结果。"
+      },
+      "cpu": {
+        "role": "处理器执行游戏逻辑并向显卡提交画面任务。",
+        "initial": "CPU 76.9% · 63.1°C · 降频 0%",
+        "pending": "CPU 保持不变 · 等待同一工作集复测",
+        "repaired": "CPU 状态不变 · 内存与换页恢复",
+        "status": {
+          "initial": "正常对照",
+          "pending": "不更换处理器",
+          "repaired": "状态不变"
+        },
+        "currentConfiguration": "处理器温度与频率稳定；高利用率来自大型地图负载，没有过热或降频故障。",
+        "normalReference": "持续负载应同时查看利用率、温度和降频；单看利用率不能证明 CPU 是根因。",
+        "causeExplanation": "CPU 温度与降频正常，且内存模组更换后 CPU 未变而帧率恢复。",
+        "treatmentAdvice": "保留处理器，修复后使用原 CPU 与同一负载对照。"
+      }
+    },
+    "choices": [
+      {
+        "id": "memory",
+        "label": "DDR5 内存模组退化，可用容量不足",
+        "clue": "对照固件识别容量、模块隔离检测和 28 GB 工作集占用"
+      },
+      {
+        "id": "storage",
+        "label": "NVMe SSD 读取性能故障",
+        "clue": "检查 SSD 健康、链路与页面文件活动的因果顺序"
+      },
+      {
+        "id": "motherboard",
+        "label": "主板 DIMM 插槽或通道损坏",
+        "clue": "核对主板自检与已知健康模组的交叉测试"
+      },
+      {
+        "id": "cpu",
+        "label": "处理器性能不足或温度过高",
+        "clue": "查看处理器利用率、温度和降频"
+      }
+    ],
+    "wrongFeedback": {
+      "storage": "SSD 活动来自页面文件换页；健康摘要、链路和容量正常。更换 SSD 不会增加内存可用容量。",
+      "motherboard": "主板自检和双通道训练通过，已知健康模组可在原板工作。先更换被隔离检测为退化的 DIMM，避免无证据更换主板。",
+      "cpu": "CPU 温度 63.1°C、降频 0%；处理器没有热限制证据。降低 CPU 档位不能消除内存换页。"
+    },
+    "causeChain": {
+      "initial": [
+        "固件识别到两条 DDR5 DIMM，合计 32 GB，但隔离检测显示 DIMM-B2 稳定健康度只有 35%。",
+        "模块退化后可稳定使用的容量约 11.2 GB，低于本局 28 GB 地图与纹理工作集。",
+        "系统把大量活动数据交换到页面文件，存储队列达到 100%，帧率降至 34.7 FPS。",
+        "CPU 温度、主板通道训练和 SSD 健康均正常，证据指向内存模组。"
+      ],
+      "repaired": [
+        "关机、断开交流电并做好防静电保护，按主板手册确认 DIMM-B2 隔离测试结果。",
+        "更换为兼容 DDR5 双通道 32 GB 套装，保留主板、处理器、显卡与 SSD。",
+        "使用相同的 28 GB 地图工作集进行复测。",
+        "内存占用降到 87.5%，页面文件活动降至 34.6%，帧率提升到 118.5 FPS。"
+      ]
+    },
+    "repair": {
+      "title": "断电后更换退化的 DDR5 内存套装",
+      "detail": "先关机并断开交流电，释放残余电量并做好防静电保护；记录 DIMM 槽位，按主板手册复核隔离检测结果。更换为兼容的 DDR5 双通道 32 GB 套装，确认卡扣锁止并通过内存训练。不要带电插拔，也不要只因页面文件繁忙而更换 SSD 或主板。",
+      "time": "约 8 分钟",
+      "confirmation": "已断电并做好防静电保护，目标套装符合 DDR5、双通道与 32 GB 要求，DIMM 已正确锁止？",
+      "pendingStatus": "退化模组已取下 · 兼容 DDR5 套装已安装 · 等待训练与复测",
+      "repairedStatus": "内存余量恢复 · 页面文件降载 · 同一地图复测通过",
+      "workflow": "hardware-bench",
+      "domain": "hardware",
+      "preRepairChecks": [
+        {
+          "id": "memory-power-isolation",
+          "label": "已关机、断开交流电并释放残余电量"
+        },
+        {
+          "id": "memory-esd-protection",
+          "label": "已做好防静电保护并记录原 DIMM 插槽位置"
+        }
+      ]
+    },
+    "completionMessage": "固件显示的总容量不一定等于模组稳定可用容量。退化的 DIMM 会让大工作集频繁换页；同负载复测可验证内存余量和页面文件活动是否一起恢复。",
+    "hint": "先对照 32 GB 固件识别值、DIMM 隔离结果和 28 GB 工作集，再看页面文件是否只是被迫繁忙。请先确认断电与防静电步骤。",
+    "rootCauseExplanations": {
+      "memory": "DIMM-B2 稳定健康度只有 35%，32 GB 套装仅约 11.2 GB 可稳定使用；更换匹配 DDR5 套装后，同一工作集不再持续换页。"
+    }
+  }
+}

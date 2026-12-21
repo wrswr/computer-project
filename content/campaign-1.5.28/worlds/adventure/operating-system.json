@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "worldId": "operating-system",
+  "workload": "boot-check",
+  "component": "operatingSystem",
+  "faultAmount": 85,
+  "expected": "操作系统",
+  "scanRoute": [
+    "firmware",
+    "storage",
+    "operatingSystem"
+  ]
+}

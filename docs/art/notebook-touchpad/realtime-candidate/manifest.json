@@ -1,0 +1,64 @@
+{
+  "units": "meters",
+  "up": "+Y",
+  "nodes": [
+    {
+      "name": "touchpad_support_bracket",
+      "triangles": 1248
+    },
+    {
+      "name": "touchpad_click_spring",
+      "triangles": 324
+    },
+    {
+      "name": "touchpad_click_switch",
+      "triangles": 296
+    },
+    {
+      "name": "touchpad_sensor_board",
+      "triangles": 1984
+    },
+    {
+      "name": "touchpad_electrodes",
+      "triangles": 374
+    },
+    {
+      "name": "touchpad_ffc_header",
+      "triangles": 600
+    },
+    {
+      "name": "touchpad_ffc_lock",
+      "triangles": 516
+    },
+    {
+      "name": "touchpad_ffc_ribbon",
+      "triangles": 384
+    },
+    {
+      "name": "touchpad_glass_surface",
+      "triangles": 324
+    },
+    {
+      "name": "touchpad_bracket_screw_1",
+      "triangles": 544
+    },
+    {
+      "name": "touchpad_bracket_screw_2",
+      "triangles": 544
+    },
+    {
+      "name": "touchpad_bracket_screw_3",
+      "triangles": 544
+    },
+    {
+      "name": "touchpad_module_screw_1",
+      "triangles": 544
+    },
+    {
+      "name": "touchpad_module_screw_2",
+      "triangles": 544
+    }
+  ],
+  "triangles": 8770,
+  "bytes": 447408
+}

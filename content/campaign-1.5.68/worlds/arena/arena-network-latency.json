@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "worldId": "arena-network-latency",
+  "scenario": {
+    "id": "network-latency",
+    "title": "链路延迟压垮对局",
+    "symptom": "虚拟对战持续丢包，链路响应时间远超安全值。",
+    "rootComponent": "network",
+    "rootLabel": "网络",
+    "expectedSignals": [
+      "network-congestion"
+    ],
+    "workload": "network-lab",
+    "setup": {
+      "componentHealth": {
+        "network": 20
+      }
+    },
+    "goal": "network-latency",
+    "debrief": "网卡健康度会影响有效带宽和丢包。提升本机链路质量能缩短延迟；远端距离则属于另一段网络路径。",
+    "practiceSeed": 39057
+  }
+}

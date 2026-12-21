@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "worldId": "case",
+  "workload": "game-1080p",
+  "component": "case",
+  "faultAmount": 65,
+  "patchWear": 5,
+  "expected": "散热",
+  "scanRoute": [
+    "case",
+    "cooling"
+  ]
+}

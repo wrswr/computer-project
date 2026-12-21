@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "worldId": "arena-motherboard-post",
+  "scenario": {
+    "id": "motherboard-post",
+    "title": "自检卡在主板阶段",
+    "symptom": "开机自检无法通过，显示输出还没开始。",
+    "rootComponent": "motherboard",
+    "rootLabel": "主板",
+    "expectedSignals": [
+      "boot-chain-failure"
+    ],
+    "workload": "boot-check",
+    "setup": {
+      "componentHealth": {
+        "motherboard": 10
+      }
+    },
+    "goal": "boot",
+    "debrief": "POST 是启动链最前面的硬件自检。主板阶段失败时，继续调整系统或驱动都不会让启动推进。",
+    "practiceSeed": 37091
+  }
+}

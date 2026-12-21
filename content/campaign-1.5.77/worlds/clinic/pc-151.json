@@ -1,0 +1,198 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-151",
+  "gameCase": {
+    "id": "PC-151",
+    "name": "游戏越玩越烫？检查 UEFI 静音风扇曲线",
+    "headline": [
+      "风扇、散热器都健康，持续游戏却触发热降频",
+      "恢复平衡风扇响应，再进行同负载复测"
+    ],
+    "description": "训练机 CPU、风扇、导热界面、散热鳍片和机箱风道均通过检查，但 UEFI 保存的静音曲线让持续负载下风扇响应过低。请结合转速、温度与降频信号定位配置问题，不要把健康风扇当作故障件更换。曲线刻度和性能变化均是本病例的合成教学规则，不代表现实通用转速或温度标准。",
+    "symptom": "游戏刚开始正常，持续运行后帧率下降；风扇声音异常安静，CPU 出现热降频。",
+    "targetFps": 115,
+    "seed": 68151,
+    "rootCause": "firmware",
+    "componentConditions": {
+      "firmware": "root",
+      "fan": "normal",
+      "cooling": "normal",
+      "cpu": "normal",
+      "gpu": "normal",
+      "memory": "normal",
+      "case": "normal",
+      "motherboard": "normal"
+    },
+    "initialMetrics": {
+      "fps": 106.5,
+      "gpuRenderFps": 106.5,
+      "cpuUtilization": 60,
+      "cpuTemperature": 90.2,
+      "cpuThrottle": 10.4,
+      "gpuUtilization": 42.4,
+      "memoryUtilization": 37.5,
+      "vramUtilization": 75,
+      "gpuMemoryOverflowGb": 0,
+      "storageActivity": 34.6,
+      "gpuPowerLimit": 0,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "systemPowerW": 312,
+      "powerHeadroomW": 338,
+      "bootStatus": "就绪",
+      "displayRefreshHz": 144,
+      "fanRpm": 300,
+      "heatsinkEfficiencyPercent": 100
+    },
+    "repairedMetrics": {
+      "fps": 118.9,
+      "gpuRenderFps": 118.9,
+      "cpuUtilization": 60,
+      "cpuTemperature": 64.1,
+      "cpuThrottle": 0,
+      "gpuUtilization": 47.3,
+      "memoryUtilization": 37.5,
+      "vramUtilization": 75,
+      "gpuMemoryOverflowGb": 0,
+      "storageActivity": 34.6,
+      "gpuPowerLimit": 0,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "systemPowerW": 322.1,
+      "powerHeadroomW": 327.9,
+      "bootStatus": "就绪",
+      "displayRefreshHz": 144,
+      "fanRpm": 2250,
+      "heatsinkEfficiencyPercent": 100
+    },
+    "partReadings": {
+      "firmware": {
+        "role": "保存主板启动与风扇控制策略的 UEFI 固件设置。",
+        "initial": "训练档案：极静音 · 当前风扇响应刻度 0/100",
+        "pending": "已载入平衡风扇响应档案 · 等待持续负载复测",
+        "repaired": "平衡档案已生效 · 同一负载下 CPU 热降频解除",
+        "currentConfiguration": "本训练档案将风扇响应压在极静音区间；该刻度只用于游戏模拟。",
+        "normalReference": "UEFI 风扇控制器可读取转速，固件自检通过；应同时核对风扇响应曲线与负载温度。",
+        "causeExplanation": "异常在风扇控制策略，不在风扇电机或散热器；提高响应后原硬件恢复工作。",
+        "treatmentAdvice": "记录原配置后恢复平台支持的平衡风扇档案，再以持续负载复测；保留过温保护。",
+        "status": {
+          "initial": "风扇响应配置过低",
+          "pending": "已恢复平衡档案",
+          "repaired": "曲线生效 · 温度正常"
+        }
+      },
+      "fan": {
+        "role": "随温度与负载增加转速，为散热器提供气流。",
+        "initial": "转速反馈存在 · 训练模型读数 300 RPM · 风扇健康检查通过",
+        "pending": "保留原风扇 · 等待平衡曲线提高响应",
+        "repaired": "同一负载下模型转速 2,250 RPM · 温度与降频解除",
+        "currentConfiguration": "风扇可正常启动且转速反馈有效，未发现停转或电机故障。",
+        "normalReference": "低转速需要与 UEFI 曲线和实际温度一起判断；单独一个 RPM 数值不能证明风扇损坏。",
+        "causeExplanation": "风扇低转速由极静音控制档案造成；本案不需要更换健康风扇。",
+        "treatmentAdvice": "先在虚拟 UEFI 中恢复平衡响应并复测，确认风扇随温度正确爬升。",
+        "status": {
+          "initial": "硬件健康 · 响应受限",
+          "pending": "保留原件",
+          "repaired": "原风扇继续工作"
+        }
+      },
+      "cooling": {
+        "role": "将 CPU 热量经导热界面传给散热器并排出机箱。",
+        "initial": "导热界面与鳍片效率 100% · 持续负载下 CPU 90.2°C",
+        "pending": "散热器未拆换 · 等待相同负载复测",
+        "repaired": "相同负载下 CPU 64.1°C · 热降频 0%",
+        "currentConfiguration": "导热界面、鳍片和机箱风道均为健康对照，温升来自风扇响应不足。",
+        "normalReference": "散热传递效率在训练台保持 100%；高温与低风扇响应同时出现。",
+        "causeExplanation": "散热器无需更换；恢复控制曲线即可让原散热路径发挥作用。",
+        "treatmentAdvice": "不要在证据不支持时重涂硅脂或更换散热器；先修复控制策略并复测。",
+        "status": {
+          "initial": "传热正常 · 排风不足",
+          "pending": "保留原散热器",
+          "repaired": "温度回到安全区间"
+        }
+      }
+    },
+    "choices": [
+      {
+        "id": "firmware",
+        "label": "UEFI 静音风扇曲线压低了持续负载响应",
+        "clue": "风扇和散热器自检通过；同负载下转速反馈很低且 CPU 热降频。"
+      },
+      {
+        "id": "fan",
+        "label": "机箱风扇电机或转速传感器损坏",
+        "clue": "风扇启动和转速反馈均正常，问题随 UEFI 控制档案改变。"
+      },
+      {
+        "id": "cooling",
+        "label": "CPU 散热器或导热界面失效",
+        "clue": "传热部件通过检查，风扇响应提高后温度在相同负载下恢复。"
+      }
+    ],
+    "wrongFeedback": {
+      "fan": "风扇能启动且转速反馈有效。先检查 UEFI 的温度响应曲线，避免更换健康部件。",
+      "cooling": "散热器、导热界面和鳍片检查通过；恢复风扇控制档案即可解除本案热降频。"
+    },
+    "causeChain": {
+      "initial": [
+        "固定同一台训练机、1080p 游戏负载和 seed；CPU 温度达到 90.2°C，模型热降频为 10.4%，帧率为 106.5。",
+        "风扇有转速反馈，导热界面、鳍片和机箱风道均为健康对照。",
+        "UEFI 档案把风扇响应设在极静音端；低转速与持续负载共同触发本训练模型的热保护。",
+        "RPM 刻度、温度和性能变化仅是该虚拟案例的规则输出，不代表所有主板或风扇的现实阈值。"
+      ],
+      "repaired": [
+        "在隔离 UEFI 控制台记录原档案，并确认风扇转速反馈正常。",
+        "将响应恢复到平台支持的平衡风扇档案；不要关闭 CPU 过温保护。",
+        "保留原风扇与散热器，对同一负载运行持续复测。",
+        "确认转速随负载增加、温度降至本训练台目标范围且热降频解除。"
+      ]
+    },
+    "maintenanceConsole": {
+      "station": "隔离 UEFI · 风扇温度响应",
+      "evidence": [
+        "风扇检测：启动与转速反馈均正常；本模型记录 300 RPM。",
+        "散热检查：导热界面、鳍片与机箱风道均通过，效率保持 100%。",
+        "持续负载：CPU 90.2°C，保护性降频 10.4%；档案显示响应处于极静音端。",
+        "安全约束：过温保护必须保留；RPM 与曲线刻度只是本病例的合成读数。"
+      ],
+      "actions": [
+        {
+          "id": "restore-balanced-fan-curve",
+          "label": "载入平台支持的平衡风扇档案并复测",
+          "detail": "记录原设置，恢复平衡温度响应；保留 CPU 过温保护、健康风扇和散热器，以相同负载复测。",
+          "correct": true,
+          "feedback": "风扇随负载提高响应；原硬件保留，固定训练负载温度和帧率通过目标。"
+        },
+        {
+          "id": "replace-healthy-fan",
+          "label": "立即更换通过检测的风扇",
+          "detail": "不读取 UEFI 曲线，直接拆换风扇。",
+          "correct": false,
+          "feedback": "风扇本体和转速反馈正常。更换风扇不会修正控制器保存的响应曲线。"
+        },
+        {
+          "id": "disable-cpu-thermal-protection",
+          "label": "关闭 CPU 过温保护以避免降频",
+          "detail": "绕过温度保护来维持处理器频率。",
+          "correct": false,
+          "feedback": "不得关闭过温保护。恢复适当的风扇响应并监测温度，才是本案有证据支持的处理。"
+        }
+      ]
+    },
+    "repair": {
+      "title": "恢复平台支持的平衡风扇曲线",
+      "detail": "在隔离 UEFI 控制台记录当前设置，恢复适合持续负载的平衡风扇响应档案；保留原风扇、散热器和 CPU 过温保护，再用相同 seed 与负载复测。数值仅为本训练模型。",
+      "time": "约 3 分钟（虚拟 UEFI 维护台）",
+      "confirmation": "已恢复平衡风扇响应并保留过温保护；未更换健康风扇或散热器，已进入同负载复测。",
+      "pendingStatus": "平衡响应已载入 · 等待风扇爬升与温度复测",
+      "repairedStatus": "曲线已生效 · 热降频解除",
+      "workflow": "system-console",
+      "domain": "configuration"
+    },
+    "completionMessage": "风扇转速应结合温度、负载、控制曲线和主板策略判断；静音档不一定故障，单一 RPM 数值也不是通用诊断标准。先确认风扇本体和散热通路，再恢复设备支持的温度响应并做持续负载复测。不要关闭处理器过温保护。本病例所有刻度与性能变化都是合成教学数据。",
+    "hint": "把风扇转速和 UEFI 温度响应档案放在一起看；风扇能转、散热器正常，低响应可能来自配置。",
+    "rootCauseExplanations": {
+      "firmware": "虚拟 UEFI 使用极静音风扇响应档案，导致持续负载转速爬升不足；恢复平衡档案后，原风扇与散热器通过同负载复测。"
+    }
+  }
+}

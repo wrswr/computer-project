@@ -1,0 +1,194 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-132",
+  "gameCase": {
+    "id": "PC-132",
+    "name": "高画质战区加载迟缓：显卡 PCIe 插槽只训练到 x4",
+    "headline": [
+      "显卡链路异常",
+      "PCIe 插槽训练故障"
+    ],
+    "description": "进入高画质战区后纹理加载迟缓、帧率明显低于任务目标。显卡核心、供电插头、驱动和主板自检均正常，但训练机的显卡 PCIe 链路只有 Gen3 ×4；在本案简化教学模型里，资源传输需求超过当前链路容量。检查协商代际、通道数和插槽接触，修复后用相同场景复测。读数均为游戏教学模型，不代表实际硬件基准。",
+    "symptom": "进入高画质战区后纹理迟迟不载入，显卡利用率顶满但帧率只有约 68 FPS",
+    "targetFps": 90,
+    "seed": 132041,
+    "rootCause": "gpuPcieSlot",
+    "componentConditions": {
+      "gpuPcieSlot": "root",
+      "gpu": "complication",
+      "gpuPowerCable": "normal",
+      "driver": "normal",
+      "motherboard": "normal",
+      "psu": "normal"
+    },
+    "initialMetrics": {
+      "fps": 68.1,
+      "cpuUtilization": 50.8,
+      "cpuTemperature": 50.6,
+      "cpuThrottle": 0,
+      "gpuUtilization": 100,
+      "memoryUtilization": 37.5,
+      "storageActivity": 34.6,
+      "gpuPowerLimit": 0,
+      "gpuPcieLinkCapacityGbps": 4,
+      "gpuPcieTransferDemandGbps": 12,
+      "gpuPcieLinkUtilizationPercent": 300,
+      "gpuPcieGeneration": 3,
+      "gpuPcieLaneCount": 4
+    },
+    "repairedMetrics": {
+      "fps": 120.8,
+      "cpuUtilization": 50.8,
+      "cpuTemperature": 50.6,
+      "cpuThrottle": 0,
+      "gpuUtilization": 59.1,
+      "memoryUtilization": 37.5,
+      "storageActivity": 34.6,
+      "gpuPowerLimit": 0,
+      "gpuPcieLinkCapacityGbps": 32,
+      "gpuPcieTransferDemandGbps": 12,
+      "gpuPcieLinkUtilizationPercent": 37.5,
+      "gpuPcieGeneration": 4,
+      "gpuPcieLaneCount": 16
+    },
+    "partReadings": {
+      "gpuPcieSlot": {
+        "role": "主板上的显卡 PCIe 插槽为显卡提供数据通道；金手指接触与通道训练会影响图形资源传输。",
+        "initial": "训练模式 Gen3 ×4 · 模型链路容量 4 GB/s · 场景需求 12 GB/s · 链路占用 300% · 约 68 FPS",
+        "pending": "整机断电，显卡已从 PCIe 插槽取下，等待检查金手指、卡扣与插槽异物",
+        "repaired": "训练模式 Gen4 ×16 · 模型链路容量 32 GB/s · 同场景需求 12 GB/s · 链路占用 37.5% · 约 121 FPS",
+        "currentConfiguration": "训练用桌面显卡与主板 PCIe x16 插槽",
+        "normalReference": "主板与显卡支持的链路应训练到本任务预期的代际和通道数；判断时同时观察资源传输需求与帧率。",
+        "causeExplanation": "链路通道数异常偏少，传输容量低于高画质任务所需；显卡核心仍健康，不能把链路故障直接判成 GPU 芯片损坏。",
+        "treatmentAdvice": "关闭整机并断电，检查插槽有无异物、显卡金手指和卡扣；重新垂直插入并锁止，再启动确认 Gen/通道训练与同场景帧率。",
+        "status": {
+          "initial": "根因 · 通道训练不足",
+          "pending": "维修中 · 检查显卡与插槽",
+          "repaired": "已恢复 · Gen4 ×16 复测通过"
+        }
+      },
+      "gpu": {
+        "role": "显卡核心执行图形计算；本案核心健康，只因外部 PCIe 链路供数不足而出现高占用。",
+        "initial": "GPU 利用率 100% · 核心健康 100% · 链路输入受限",
+        "pending": "保留显卡核心，检查外部 PCIe 插槽与链路训练",
+        "repaired": "GPU 利用率约 59% · 核心健康保持 100% · 帧率约 121 FPS",
+        "currentConfiguration": "训练级独立显卡 · 核心与显存自检正常",
+        "normalReference": "核心健康、温度、显存与负载表现正常时，应继续沿供电、驱动和 PCIe 数据链路定位。",
+        "causeExplanation": "高占用是链路供数不足造成的并发症；核心自检与显存状态没有指向芯片损坏。",
+        "treatmentAdvice": "不拆修健康 GPU 核心；先复测 PCIe 通道训练，再运行相同图形负载。",
+        "status": {
+          "initial": "并发症 · 等待链路供数",
+          "pending": "正常 · 核心保留",
+          "repaired": "正常 · 核心保留"
+        }
+      },
+      "gpuPowerCable": {
+        "role": "为显卡提供辅助电力；供电完整度与 PCIe 数据链路是两条不同路径。",
+        "initial": "辅助供电插头锁止 · 接触完整度 100% · GPU 功率限制 0%",
+        "pending": "保留供电线束，继续检查数据通道",
+        "repaired": "原供电线束保留 · GPU 功率限制仍为 0%",
+        "currentConfiguration": "符合训练显卡规格的 PCIe 辅助电源线",
+        "normalReference": "辅助供电插头应锁止、线束接触完整；正常供电不等于数据链路带宽正常。",
+        "causeExplanation": "电源余量、GPU 功率限制和插头接触均正常，不能解释 Gen3 ×4 训练状态。",
+        "treatmentAdvice": "保留健康供电线束；将供电检查结果与 PCIe 通道训练读数分开判断。",
+        "status": {
+          "initial": "正常对照 · 供电正常",
+          "pending": "正常 · 线束保留",
+          "repaired": "正常 · 线束保留"
+        }
+      },
+      "driver": {
+        "role": "操作系统驱动负责 GPU 硬件加速与图形任务提交。",
+        "initial": "硬件加速路径正常 · 当前显卡驱动健康",
+        "pending": "不重装驱动，先验证物理链路训练状态",
+        "repaired": "原驱动保持 · 同一任务硬件加速正常",
+        "currentConfiguration": "训练用显卡驱动 · 原生硬件加速路径",
+        "normalReference": "驱动健康、任务提交正常；PCIe 训练异常需要检查插槽与接触。",
+        "causeExplanation": "完整硬件加速已启用，驱动没有降级信号。",
+        "treatmentAdvice": "先保留原驱动，避免软件变更掩盖插槽接触故障。",
+        "status": {
+          "initial": "正常对照 · 驱动已就绪",
+          "pending": "正常 · 不重装",
+          "repaired": "正常 · 保持原驱动"
+        }
+      },
+      "motherboard": {
+        "role": "主板提供 PCIe 插槽和通道布线；本案主板自检通过，只有显卡插槽接触需复核。",
+        "initial": "主板自检通过 · 其他设备链路正常",
+        "pending": "检查目标 PCIe 插槽是否有异物或卡扣偏位",
+        "repaired": "主板自检通过 · PCIe 插槽训练恢复",
+        "currentConfiguration": "桌面训练主板 · PCIe x16 插槽与主板自检正常",
+        "normalReference": "主板整体自检通过；局部插槽接触故障不等于主板整体损坏。",
+        "causeExplanation": "主板其余功能正常，故障定位在显卡与目标插槽的接触/训练链路。",
+        "treatmentAdvice": "清洁目标插槽并正确安装显卡；若仍训练失败，再按主板维修规程升级诊断。",
+        "status": {
+          "initial": "正常对照 · 主板自检通过",
+          "pending": "检查局部插槽",
+          "repaired": "正常 · 平台保留"
+        }
+      }
+    },
+    "choices": [
+      {
+        "id": "gpuPcieSlot",
+        "label": "显卡 PCIe 插槽 / 通道训练不足",
+        "clue": "比较链路代际、通道数、模型带宽需求与同场景帧率"
+      },
+      {
+        "id": "gpu",
+        "label": "显卡核心或显存损坏",
+        "clue": "查看核心、显存健康度、温度和错误自检"
+      },
+      {
+        "id": "gpuPowerCable",
+        "label": "显卡辅助供电线接触不良",
+        "clue": "检查插头锁止、接触完整度、功率限制和电源余量"
+      },
+      {
+        "id": "driver",
+        "label": "显卡驱动硬件加速异常",
+        "clue": "确认设备驱动状态、硬件加速路径和图形提交"
+      },
+      {
+        "id": "motherboard",
+        "label": "主板整体或 PCIe 控制器故障",
+        "clue": "对照主板自检、其他插槽和平台设备状态"
+      }
+    ],
+    "wrongFeedback": {
+      "gpu": "GPU 核心和显存自检正常；芯片满载是因 PCIe 链路供数不足，不应直接换显卡。",
+      "gpuPowerCable": "辅助供电接触完整度 100%，GPU 功率限制为 0%；供电正常不能修复 PCIe 数据通道。",
+      "driver": "驱动硬件加速正常，重新安装驱动不会改变 Gen3 ×4 的物理链路训练。",
+      "motherboard": "平台自检通过，当前只发现目标显卡插槽训练通道偏少；不应直接更换整块主板。"
+    },
+    "causeChain": {
+      "initial": [
+        "高画质任务的简化模型资源传输需求为 12 GB/s。",
+        "显卡链路仅训练到 Gen3 ×4，模型容量为 4 GB/s，链路占用达到 300%。",
+        "GPU 核心、供电线、驱动和主板自检均正常；GPU 因等待链路供数而表现为满载。",
+        "固定图形负载约 68 FPS，未达到 90 FPS 任务目标。"
+      ],
+      "repaired": [
+        "关闭整机并断电，确认 PCIe 插槽无异物，检查显卡金手指与卡扣。",
+        "重新垂直安装显卡并锁止，主板重新训练链路。",
+        "链路恢复到 Gen4 ×16，简化模型容量 32 GB/s，足以覆盖 12 GB/s 任务需求。",
+        "运行同一高画质任务复测约 121 FPS，GPU、供电线和驱动保持原样。"
+      ]
+    },
+    "repair": {
+      "workflow": "hardware-bench",
+      "domain": "hardware",
+      "title": "重新安装显卡并复测 PCIe 插槽",
+      "detail": "关闭整机并断电，检查插槽异物、显卡金手指与固定卡扣；重新垂直安装并确认锁止。启动后核对 PCIe 代际/通道数，再运行相同图形负载复测。保留健康显卡、电源线、驱动与主板。",
+      "time": "02:40",
+      "confirmation": "已断电检查插槽与金手指，并重新安装、锁止显卡？",
+      "pendingStatus": "显卡已取下 · 正在检查 PCIe 插槽与接触面",
+      "repairedStatus": "链路训练恢复 · 同一高画质任务复测通过"
+    },
+    "completionMessage": "显卡不只看核心和供电；PCIe 插槽训练出的代际与通道数，也决定图形资源能否及时送达。",
+    "hint": "对照 GPU 核心健康、辅助供电接触、驱动状态与 PCIe Gen/通道数；本案的 4/12 GB/s 显示链路承载不了任务需求。",
+    "rootCauseExplanations": {
+      "gpuPcieSlot": "显卡 PCIe 插槽接触不稳导致链路仅训练到 Gen3 ×4，模型带宽不足以满足高画质资源传输需求；其余核心部件和软件路径均正常。"
+    }
+  }
+}

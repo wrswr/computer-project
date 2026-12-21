@@ -1,0 +1,88 @@
+{
+  "units": "meters",
+  "up": "+Y",
+  "nodes": [
+    {
+      "name": "mobile_pcb",
+      "triangles": 4772
+    },
+    {
+      "name": "mobile_cpu_bga_soldered",
+      "triangles": 2808
+    },
+    {
+      "name": "mobile_vrm",
+      "triangles": 1260
+    },
+    {
+      "name": "mobile_sodimm_socket_1",
+      "triangles": 2124
+    },
+    {
+      "name": "mobile_sodimm_module_1",
+      "triangles": 1048
+    },
+    {
+      "name": "mobile_sodimm_socket_2",
+      "triangles": 2124
+    },
+    {
+      "name": "mobile_sodimm_module_2",
+      "triangles": 1048
+    },
+    {
+      "name": "mobile_nvme_socket",
+      "triangles": 1184
+    },
+    {
+      "name": "mobile_nvme_module",
+      "triangles": 680
+    },
+    {
+      "name": "mobile_wlan_socket",
+      "triangles": 1184
+    },
+    {
+      "name": "mobile_wlan_module",
+      "triangles": 776
+    },
+    {
+      "name": "mobile_edp_connector",
+      "triangles": 576
+    },
+    {
+      "name": "mobile_keyboard_connector",
+      "triangles": 600
+    },
+    {
+      "name": "mobile_touchpad_connector",
+      "triangles": 360
+    },
+    {
+      "name": "mobile_battery_connector",
+      "triangles": 312
+    },
+    {
+      "name": "mobile_fan_connector",
+      "triangles": 264
+    },
+    {
+      "name": "mobile_speaker_connector",
+      "triangles": 264
+    },
+    {
+      "name": "mobile_io_flex_connector",
+      "triangles": 456
+    },
+    {
+      "name": "mobile_left_usb_c_ports",
+      "triangles": 456
+    },
+    {
+      "name": "mobile_right_usb_c_ports",
+      "triangles": 456
+    }
+  ],
+  "triangles": 22752,
+  "bytes": 1169620
+}

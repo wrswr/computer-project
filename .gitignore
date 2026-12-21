@@ -11,6 +11,7 @@ node_modules
 dist
 dist-ssr
 *.local
+/public/clinic-cases/
 
 # Editor directories and files
 .vscode/*
@@ -30,6 +31,8 @@ coverage
 !.env.example
 !deploy/.env.production.example
 /backups/
+deploy/secrets/
 
 !deploy/.env.production.example
 /backups/
+/tmp/

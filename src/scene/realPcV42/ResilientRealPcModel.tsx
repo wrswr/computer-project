@@ -1,0 +1,79 @@
+import { Component, useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useThree } from '@react-three/fiber';
+import { RealPcModelFromAssets as CurrentModel, REAL_PC_MODEL_URL, type RealPcModelProps } from './RealPcModelV42';
+import { RealPcModelFromAssets as LegacyModel, REAL_PC_BOARD_URL } from './LegacyRealPcModel';
+import { createModelAttempt, type ModelAttempt } from './modelResource';
+import { RealPcAssetBoundary, useModelOwner } from './RealPcAssetBoundary';
+
+const parts = ['cpu','memory','storage','cooler','gpu','psu','case','sidePanel','backPanel','powerCabling'];
+const defaultBase = '/models/real-pc-v42-staging';
+
+class ModelBoundary extends Component<{ children: ReactNode; fallback: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() { return this.state.failed ? this.props.fallback : this.props.children; }
+}
+
+// The R3F renderer owns the scene. Attach the accessible notice to its canvas host.
+function RecoveryNotice({ retry, unavailable = false }: { retry: () => void; unavailable?: boolean }) {
+  const canvas = useThree(state => state.gl.domElement);
+  useEffect(() => {
+    const host = canvas.parentElement;
+    if (!host) return;
+    const notice = document.createElement('div');
+    notice.dataset.realPcRecovery = '';
+    notice.style.cssText = 'position:absolute;left:12px;bottom:12px;z-index:5;max-width:calc(100% - 24px);padding:10px 12px;background:#17212b;color:#fff;border:1px solid #728493;border-radius:8px;font:14px/1.4 system-ui,sans-serif;box-shadow:0 2px 12px #0006';
+    const status = document.createElement('div');
+    status.setAttribute('role', 'status');
+    status.textContent = unavailable ? '3D 模型暂不可用，仍可使用操作台。' : '高清模型加载失败或超时，已切换基础模型。';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.realPcRetry = '';
+    button.textContent = '重试高清模型';
+    button.style.cssText = 'margin-top:6px;min-height:44px;padding:6px 12px;color:#fff;background:#304454;border:1px solid #8296a6;border-radius:6px;cursor:pointer;font:inherit';
+    button.addEventListener('click', retry);
+    notice.append(status, button);
+    host.appendChild(notice);
+    return () => { button.removeEventListener('click', retry); notice.remove(); };
+  }, [canvas, retry, unavailable]);
+  return null;
+}
+
+function Current({ resource, ...props }: RealPcModelProps & { resource: ModelAttempt }) {
+  const base = props.assetBase ?? defaultBase;
+  const urls = props.boardRevision === 'v2' ? [REAL_PC_MODEL_URL]
+    : ['motherboard', ...parts].map(id => `${base}/${id}.glb`);
+  return <CurrentModel {...props} loaded={resource.read('current', urls)} cloneMaterial={resource.cloneMaterial} />;
+}
+
+function Legacy({ resource, ...props }: RealPcModelProps & { resource: ModelAttempt }) {
+  const urls = props.boardRevision === 'v2' ? [REAL_PC_MODEL_URL]
+    : [REAL_PC_BOARD_URL, ...parts.map(id => `/models/real-pc/blender-parts/v4.1/${id}.glb`)];
+  return <LegacyModel {...props} loaded={resource.read('legacy', urls)} cloneMaterial={resource.cloneMaterial} />;
+}
+
+function OwnedModel(props: RealPcModelProps) {
+  const owner = useModelOwner()!;
+  const [attempt, setAttempt] = useState(0);
+  const key = JSON.stringify([props.assetBase ?? defaultBase, props.boardRevision ?? 'blender', attempt]);
+  const retry = useCallback(() => setAttempt(value => value + 1), []);
+  const resource = owner.attempt(key, () => createModelAttempt(key));
+  useEffect(owner.occupy, [owner]);
+  useEffect(() => owner.commit(resource));
+  return (
+    <ModelBoundary key={key} fallback={
+      <ModelBoundary fallback={<RecoveryNotice retry={retry} unavailable />}>
+        <RecoveryNotice retry={retry} />
+        <Legacy {...props} resource={resource} />
+      </ModelBoundary>
+    }>
+      <Current {...props} resource={resource} />
+    </ModelBoundary>
+  );
+}
+
+export function RealPcModel(props: RealPcModelProps) {
+  const owner = useModelOwner();
+  const model = <OwnedModel {...props} />;
+  return owner ? model : <RealPcAssetBoundary fallback={null}>{model}</RealPcAssetBoundary>;
+}

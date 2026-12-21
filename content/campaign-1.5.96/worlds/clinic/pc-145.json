@@ -1,0 +1,235 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-145",
+  "gameCase": {
+    "id": "PC-145",
+    "name": "CPU 性能被谁卡住了？先查 EPS 供电线",
+    "headline": [
+      "固定游戏负载下 CPU 持续满载",
+      "追查主板 8-pin EPS 供电接点"
+    ],
+    "description": "虚拟训练机的 CPU 核心、主板 VRM、散热和 850 W 电源均通过检查，但固定 1080p 游戏负载的帧率未达目标。训练模型显示 CPU EPS 8-pin 线束接触完整度偏低。请将 EPS 线、整机 PSU、主板 VRM 与 CPU 本体分开诊断；42% 接触值和性能影响只属于本教学模拟，不是现实设备的通用症状或诊断阈值。",
+    "symptom": "进入固定团战负载后 CPU 性能受限、GPU 等待任务；轻负载可运行，温度与整机功率余量正常。",
+    "targetFps": 118,
+    "seed": 68145,
+    "rootCause": "cpuPowerCable",
+    "componentConditions": {
+      "cpuPowerCable": "root",
+      "cpu": "complication",
+      "gpu": "complication",
+      "motherboard": "normal",
+      "psu": "normal",
+      "cooling": "normal"
+    },
+    "initialMetrics": {
+      "fps": 110.2,
+      "gpuRenderFps": 110.2,
+      "cpuUtilization": 100,
+      "cpuTemperature": 74.4,
+      "cpuThrottle": 0,
+      "gpuUtilization": 43,
+      "memoryUtilization": 37.5,
+      "vramUtilization": 75,
+      "gpuMemoryOverflowGb": 0,
+      "storageActivity": 34.6,
+      "gpuPowerLimit": 0,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "systemPowerW": 358.2,
+      "powerHeadroomW": 491.8,
+      "bootStatus": "就绪",
+      "displayRefreshHz": 144,
+      "cpuPowerConnectorIntegrityPercent": 42
+    },
+    "repairedMetrics": {
+      "fps": 121.1,
+      "gpuRenderFps": 121.1,
+      "cpuUtilization": 46.2,
+      "cpuTemperature": 49,
+      "cpuThrottle": 0,
+      "gpuUtilization": 47.3,
+      "memoryUtilization": 37.5,
+      "vramUtilization": 75,
+      "gpuMemoryOverflowGb": 0,
+      "storageActivity": 34.6,
+      "gpuPowerLimit": 0,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "systemPowerW": 306.6,
+      "powerHeadroomW": 543.4,
+      "bootStatus": "就绪",
+      "displayRefreshHz": 144,
+      "cpuPowerConnectorIntegrityPercent": 100
+    },
+    "partReadings": {
+      "cpuPowerCable": {
+        "role": "从电源的 CPU/EPS 输出端向主板处理器供电接口输送电能的专用线束与锁止插头。CPU/EPS 与显卡 PCIe 线外形相近但定义不同，不可互换。",
+        "initial": "虚拟接触完整度 42% · CPU 占用 100% · GPU 43% · 110.2 FPS（教学模型）",
+        "pending": "训练机已关机并断开交流电 · 等待按接口标识检查 EPS 插头、线束和端子",
+        "repaired": "虚拟接触完整度 100% · CPU 占用 46.2% · 121.1 FPS · 同负载复测通过",
+        "status": {
+          "initial": "病根 · EPS 线束接点异常",
+          "pending": "安全断电后检查线束",
+          "repaired": "接点恢复 · 同负载复测"
+        },
+        "currentConfiguration": "本案仅在隔离模拟器中用完整度参数影响 CPU 性能；真实松动 EPS 接头更常见的表现可能是无法开机、重启或不稳定，本模型不用于现实诊断。",
+        "normalReference": "关机并拔除交流电后，确认主板接口标为 CPU_PWR/EPS；核对电源端线缆标签、两端锁扣及端子状态。模块化电源线只使用该电源型号对应的线束。",
+        "causeExplanation": "唯一发生变化的教学遥测是 EPS 接触完整度；PSU 余量、CPU 本体、VRM 温度和散热均正常，服务后性能恢复。",
+        "treatmentAdvice": "只在断电状态下检查。发现松动、熔损或变色时停止使用，按主板和电源厂商说明更换匹配线束；绝不能强插或混用 PCIe/GPU 线。"
+      },
+      "cpu": {
+        "role": "执行游戏线程与系统任务的处理器核心。",
+        "initial": "CPU 占用 100% · 74.4°C · 热降频 0% · 核心自检正常",
+        "pending": "保留处理器，排查外部供电和平台读数。",
+        "repaired": "CPU 占用 46.2% · 49°C · 热降频 0% · 原核心保留",
+        "status": {
+          "initial": "下游症状 · 非核心损坏",
+          "pending": "保留原件",
+          "repaired": "硬件对照正常"
+        },
+        "currentConfiguration": "训练机 CPU 健康度 100%，散热和核心错误自检通过。",
+        "normalReference": "训练机 CPU 核心自检和健康度正常；此处 CPU 占用用于表现模型中的性能压力。",
+        "causeExplanation": "占用率是供电模型限制后的下游结果，不是核心损坏的证据。",
+        "treatmentAdvice": "记录核心错误和温度；只有直接硬件证据支持时再考虑更换。"
+      },
+      "gpu": {
+        "role": "并行执行游戏图形渲染的显卡。",
+        "initial": "GPU 43% · 等待 CPU 提交任务 · 110.2 FPS",
+        "pending": "维持显卡、分辨率和图形驱动不变。",
+        "repaired": "GPU 47.3% · 等待减轻 · 121.1 FPS",
+        "status": {
+          "initial": "下游等待 · 非显卡病根",
+          "pending": "配置不变",
+          "repaired": "原件保留"
+        },
+        "currentConfiguration": "GPU 自检、温度、驱动和 PCIe 链路正常。",
+        "normalReference": "GPU 自检、温度、驱动和 PCIe 连接正常。",
+        "causeExplanation": "GPU 等待 CPU 任务与供电链路模型同步，显卡硬件并未改变。",
+        "treatmentAdvice": "先分辨 CPU 提交能力和 GPU 渲染能力，再决定是否处理显卡。"
+      },
+      "motherboard": {
+        "role": "主板为 CPU 提供 EPS 接口、VRM 供电和固件平台。",
+        "initial": "POST 正常 · CPU VRM 温度与限幅在正常区间 · BIOS 不变",
+        "pending": "保留主板、VRM 散热与 BIOS 配置。",
+        "repaired": "原主板保持不变 · 无需刷写固件。",
+        "status": {
+          "initial": "正常对照",
+          "pending": "原件保留",
+          "repaired": "状态未变"
+        },
+        "currentConfiguration": "训练板 POST 和 VRM 遥测通过；仅 EPS 线束接点为模拟异常。",
+        "normalReference": "训练板 POST、VRM 遥测和 BIOS 状态正常。",
+        "causeExplanation": "主板供电模块和固件均未变化，病例只改变 EPS 线束接触参数。",
+        "treatmentAdvice": "对照 EPS 线缆与 VRM 温度/限幅，不要无证据刷写 BIOS。"
+      },
+      "psu": {
+        "role": "将交流输入转换为各路直流供电，并通过独立 CPU/EPS 线束连接主板。",
+        "initial": "额定 850 W · 整机需求 358.2 W · 余量 491.8 W · 输出自检通过",
+        "pending": "保留原 PSU；确认故障位于 EPS 输出之后的线束接点。",
+        "repaired": "额定 850 W · 整机需求 306.6 W · 余量 543.4 W · 原电源保留",
+        "status": {
+          "initial": "功率余量充足 · 正常对照",
+          "pending": "不换整机电源",
+          "repaired": "状态未变"
+        },
+        "currentConfiguration": "额定能力和本案系统功耗余量充足，输出自检正常。",
+        "normalReference": "850 W 电源自检通过，当前整机功耗低于额定能力。",
+        "causeExplanation": "整机功率余量充足；EPS 线束是 PSU 与主板间独立可检查的连接段。",
+        "treatmentAdvice": "只使用 PSU 厂商确认兼容的模块化线缆，不能按接口外形猜测。"
+      },
+      "cooling": {
+        "role": "将 CPU 热量传递至散热器并排出的风扇/散热系统。",
+        "initial": "CPU 74.4°C · 热降频 0% · 风扇与散热正常",
+        "pending": "固定风扇曲线、散热器和负载作为复测对照。",
+        "repaired": "散热读数保持不变 · 无热降频。",
+        "status": {
+          "initial": "正常对照",
+          "pending": "曲线不变",
+          "repaired": "状态未变"
+        },
+        "currentConfiguration": "温度未触发训练机热保护；CPU 性能限制与散热状态无因果联系。",
+        "normalReference": "CPU 温度未触发本训练机热保护，散热器与风扇运行正常。",
+        "causeExplanation": "温度和热降频在维修前后均正常，散热不是本案因果路径。",
+        "treatmentAdvice": "先记录温度和降频，再排查供电；不要用风扇曲线掩盖电气连接问题。"
+      }
+    },
+    "choices": [
+      {
+        "id": "cpuPowerCable",
+        "label": "CPU/EPS 8-pin 供电线插头接触异常",
+        "clue": "断电后检查标有 CPU/EPS 的线束、两端锁扣与端子；不可混用 PCIe 线。"
+      },
+      {
+        "id": "cpu",
+        "label": "CPU 核心损坏或算力不足",
+        "clue": "核对核心自检、温度、有效时钟与错误日志。"
+      },
+      {
+        "id": "motherboard",
+        "label": "主板 VRM 或 BIOS 供电配置故障",
+        "clue": "对照 POST、VRM 温度/限幅和固件日志。"
+      },
+      {
+        "id": "psu",
+        "label": "整机 PSU 额定功率不足",
+        "clue": "比较整机需求、额定能力、输出状态和功率余量。"
+      },
+      {
+        "id": "cooling",
+        "label": "CPU 散热不良触发保护性降频",
+        "clue": "查看持续温度、风扇和 CPU 热降频。"
+      },
+      {
+        "id": "gpu",
+        "label": "GPU 性能不足或显卡故障",
+        "clue": "查看利用率、温度、自检与 GPU 等待 CPU 的证据。"
+      }
+    ],
+    "wrongFeedback": {
+      "cpu": "CPU 核心健康、温度与错误日志正常；高占用在此虚拟案例中是供电链路容量参数的下游表现。",
+      "motherboard": "POST、VRM 温度与固件日志正常；本案异常读数集中在 EPS 线束接点。",
+      "psu": "850 W 额定能力充足、输出自检通过；更换整机 PSU 不会修复线束连接问题。若线缆来源不明，先停用并按电源型号核实。",
+      "cooling": "CPU 热降频为 0%，温度和风扇读数正常；提高风扇转速无法恢复异常 EPS 接点。",
+      "gpu": "GPU 未满载且图形路径健康；低利用率是等待 CPU 提交任务的现象。"
+    },
+    "causeChain": {
+      "initial": [
+        "固定同一虚拟训练机、850 W 电源和 1080p 游戏负载；CPU 核心、主板 VRM、散热与 PSU 自检正常。",
+        "仅在这个教学模型中，CPU EPS 8-pin 接点完整度为 42%，按模型规则降低可用 CPU 性能容量。",
+        "CPU 占用升高、GPU 等待任务而帧率未达目标；不能据此推断现实设备一定会以同样方式降速。",
+        "根因在电源到主板之间的 CPU/EPS 线束连接；CPU PCIe 插头不可互换，模块化线缆必须与 PSU 型号匹配。"
+      ],
+      "repaired": [
+        "退出高负载并关机，拔除交流电；确认无带电插拔风险。",
+        "对照主板和 PSU 厂商手册核对 CPU_PWR/EPS 标识、线束型号、端子和锁扣。",
+        "只用该 PSU 对应的匹配线束，检查无熔损后重新牢固连接；异常线缆停止使用。",
+        "保持 CPU、主板、GPU、散热、固件与游戏负载不变，执行同条件复测。"
+      ]
+    },
+    "repair": {
+      "title": "断电后检查并恢复匹配的 CPU/EPS 供电线连接",
+      "detail": "停止负载、关闭系统并拔除交流电。核对主板 CPU_PWR/EPS 标记及电源线缆标签。只用该型号 PSU 对应的原厂/兼容线束；检查锁扣和端子，无熔损后重新插紧。发现损坏或线缆不明时停止使用并查阅厂商说明。不可将 PCIe/GPU 线插入 CPU 接口，不可带电拔插。",
+      "time": "约 5 分钟（虚拟训练台）",
+      "confirmation": "已断开交流电并核对 PSU 型号、CPU/EPS 线束标记和两端锁止；CPU、主板、GPU 与负载保持不变，进入同负载复测。",
+      "pendingStatus": "训练机已断电 · EPS 线束接点检查完成 · 等待装回复测",
+      "repairedStatus": "EPS 连接恢复 · 原 CPU/主板/电源保留 · 同负载复测通过",
+      "workflow": "hardware-bench",
+      "domain": "hardware",
+      "preRepairChecks": [
+        {
+          "id": "cpu-eps-power-isolation",
+          "label": "已关闭训练机并断开交流电，确认待机指示灯熄灭"
+        },
+        {
+          "id": "cpu-eps-cable-compatibility",
+          "label": "已核对主板 CPU_PWR/EPS 标记与 PSU 型号对应线束；确认未混用 PCIe/GPU 线"
+        }
+      ]
+    },
+    "completionMessage": "诊断时把 CPU/EPS 线束、PSU、主板 VRM 和 CPU 本体分开。现实中接头松动的表现取决于设备与保护设计；本案用性能比例表达的是合成训练规则，不是通用现实症状或阈值。模块化电源线必须与具体电源兼容，严禁混用 PCIe 线或带电插拔。",
+    "hint": "先确认热降频为零、VRM 温度和 PSU 余量正常，再对照主板 CPU_PWR 标记、EPS 线缆型号、插头锁扣与日志；CPU/EPS 与 PCIe/GPU 线不能互换。",
+    "rootCauseExplanations": {
+      "cpuPowerCable": "本隔离模拟病例把 CPU/EPS 接点完整度设为 42%，从而限制模型中的 CPU 容量；不是对真实设备的诊断参数。"
+    }
+  }
+}

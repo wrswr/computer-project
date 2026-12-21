@@ -1,16 +1,34 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   advanceSimulation,
   applySimulationCommand,
   createComputerState,
+  fingerprintStringsMatch,
+  simulationFingerprint,
   type ComputerState,
+  type CpuCacheAccessPattern,
   type ExperimentVariable,
   type SimulationCommand,
   type SimulationComponentId,
   type SimulationWorld,
   type WorkloadId,
 } from '../simulation/engine';
-import { applyFreeLabExperimentCommands, replayFreeLabExperiment, type FreeLabExperimentComparison } from '../game/free-lab-experiment';
+import {
+  applyFreeLabExperimentCommands,
+  createFreeLabCheckpoint,
+  FREE_LAB_MAX_EXPERIMENT_COMMANDS,
+  FREE_LAB_MAX_EXPERIMENT_SECONDS,
+  FREE_LAB_PREDICTION_TARGETS,
+  predictFreeLabBottleneck,
+  replayFreeLabExperiment,
+  restoreFreeLabCheckpoint,
+  type FreeLabCheckpoint,
+  type FreeLabExperimentComparison,
+  type FreeLabPrediction,
+} from '../game/free-lab-experiment';
+import type { FreeLabReplayPayload } from '../game/replay-envelope';
+import { playGameSfx } from '../audio/game-sfx';
+import { ProcessSchedulerQueue } from './ProcessSchedulerQueue';
 
 const seed = 51029;
 const workloads: Array<{ id: WorkloadId; label: string }> = [
@@ -39,26 +57,50 @@ const variableLabels: Record<ExperimentVariable, string> = {
   'network-distance-km': '链路距离',
 };
 
-function predictBottleneck(state: ComputerState): string {
-  const { metrics } = state;
-  if (state.activeSignals.includes('boot-chain-failure')) return '启动链';
-  if (state.activeSignals.includes('vram-pressure')) return 'GPU 显存';
-  if (state.activeSignals.includes('memory-pressure')) return '内存';
-  if (state.activeSignals.includes('storage-saturation')) return '存储';
-  if (state.activeSignals.includes('cpu-thermal-throttle')) return '散热';
-  if (state.activeSignals.includes('cpu-bound')) return 'CPU';
-  if (state.activeSignals.includes('display-refresh-limit')) return '显示器';
-  if (state.activeSignals.includes('psu-power-limit')) return '供电';
-  if (state.activeSignals.includes('network-congestion')) return '网络';
-  if (metrics.cpuUtilization >= 95) return 'CPU';
-  if (metrics.gpuUtilization >= 95) return 'GPU';
-  if (metrics.memoryUtilization >= 90) return '内存';
-  if (metrics.storageActivity >= 90) return '存储';
-  return '当前负载下没有明显瓶颈';
-}
-
 function Metric({ label, value, unit, tone = '' }: { label: string; value: number | string; unit?: string; tone?: string }) {
   return <div className="lab-metric"><span>{label}</span><strong className={tone}>{value}<small>{unit}</small></strong></div>;
+}
+
+function CpuCacheFlow({ enabled, hitRate }: { enabled: boolean; hitRate: number }) {
+  const tone = enabled && hitRate >= 60 ? 'cache-flow-hot' : 'cache-flow-miss';
+  return (
+    <svg className={`lab-cache-flow ${tone}`} viewBox="0 0 520 150" role="img" aria-label={enabled ? `CPU 到缓存再到内存的数据路径，缓存命中率 ${hitRate}%` : 'CPU、缓存与内存的数据路径示意，启动模型后显示访问反馈'}>
+      <defs>
+        <linearGradient id="cache-chip-top" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#75e8ce" stopOpacity=".7" /><stop offset="1" stopColor="#317f8a" stopOpacity=".25" /></linearGradient>
+        <linearGradient id="cache-chip-front" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#25515c" /><stop offset="1" stopColor="#10262f" /></linearGradient>
+        <linearGradient id="cache-ram" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#5e87a1" stopOpacity=".8" /><stop offset="1" stopColor="#203d55" stopOpacity=".65" /></linearGradient>
+        <filter id="cache-flow-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="blur" /><feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
+      </defs>
+      <path className="cache-flow-line cache-flow-short" d="M137 72 C168 37 205 37 238 71" />
+      <path className="cache-flow-line cache-flow-long" d="M280 84 C321 119 353 118 390 82" />
+      <path className="cache-flow-return" d="M390 100 C354 136 319 136 280 104" />
+      <g className="cache-flow-cpu">
+        <path d="M26 47 83 24 151 45 92 69Z" fill="url(#cache-chip-top)" />
+        <path d="M26 47 92 69 92 119 26 96Z" fill="#16333e" />
+        <path d="M92 69 151 45 151 95 92 119Z" fill="url(#cache-chip-front)" />
+        <path d="M43 55 83 39 132 54 91 71Z" fill="#101e27" stroke="#78dfcb" strokeOpacity=".55" />
+        <text x="57" y="63" className="cache-flow-label">CPU CORE</text>
+      </g>
+      <g className="cache-flow-cache">
+        <path d="M203 55 245 39 291 55 248 72Z" fill="url(#cache-chip-top)" />
+        <path d="M203 55 248 72 248 111 203 94Z" fill="#173740" />
+        <path d="M248 72 291 55 291 94 248 111Z" fill="url(#cache-chip-front)" />
+        <path d="M215 59 245 47 278 59 247 72Z" fill="#10242b" stroke="#7fe8d2" strokeOpacity=".7" />
+        <text x="228" y="66" className="cache-flow-label">CACHE</text>
+      </g>
+      <g className="cache-flow-memory">
+        <path d="M390 55 432 39 484 57 440 74Z" fill="url(#cache-ram)" />
+        <path d="M390 55 440 74 440 113 390 94Z" fill="#263f52" />
+        <path d="M440 74 484 57 484 96 440 113Z" fill="#1b3042" />
+        <path d="M402 61 432 49 469 62 439 74Z" fill="#12232e" stroke="#92b5d3" strokeOpacity=".65" />
+        <path d="M405 100 436 111 436 116 405 105Z" fill="#d0b36b" fillOpacity=".7" />
+        <text x="405" y="70" className="cache-flow-label">MAIN MEMORY</text>
+      </g>
+      <g className="cache-flow-caption"><text x="157" y="126">命中 · 快速返回</text><text x="318" y="144">未命中 · 等待主存</text></g>
+      {enabled && hitRate >= 60 && <circle className="cache-flow-packet" r="4" filter="url(#cache-flow-glow)"><animateMotion dur="1.1s" repeatCount="indefinite" path="M137 72 C168 37 205 37 238 71" /></circle>}
+      {enabled && hitRate < 60 && <circle className="cache-flow-packet" r="4" filter="url(#cache-flow-glow)"><animateMotion dur="1.8s" repeatCount="indefinite" path="M280 84 C321 119 353 118 390 82" /></circle>}
+    </svg>
+  );
 }
 
 function describeExperimentCommand(command: SimulationCommand): string {
@@ -67,31 +109,100 @@ function describeExperimentCommand(command: SimulationCommand): string {
     case 'switch-world': return `切换观察世界：${componentLabels[command.world as SimulationComponentId] ?? command.world}`;
     case 'set-workload': return `切换负载：${workloads.find((item) => item.id === command.workload)?.label ?? command.workload}`;
     case 'set-variable': return `${variableLabels[command.variable]} → ${command.value}`;
+    case 'set-cpu-cache': return `${command.enabled ? '启用' : '关闭'} CPU 缓存模型 · ${command.cacheCapacityMb} MB / ${command.workingSetMb} MB / ${command.accessPattern}`;
+    case 'set-process-scheduler': return `后台采集任务优先级 → ${command.backgroundPriority === 'high' ? '高' : '普通'}`;
     case 'degrade-component': return `${componentLabels[command.component]}健康度降低 ${command.amount}%`;
+    case 'set-paging-file': return `分页文件 → ${command.mode === 'system-managed' ? '系统管理' : '自定义'} ${command.capacityGb} GB`;
     case 'repair-component': return `恢复${componentLabels[command.component]}`;
   }
 }
 
-type FreeLabProps = { computer: ComputerState; onComputerChange: (state: ComputerState) => void };
+type FreeLabProps = {
+  computer: ComputerState;
+  checkpoint: FreeLabCheckpoint | null;
+  onComputerChange: (state: ComputerState) => void;
+  onCheckpointChange: (checkpoint: FreeLabCheckpoint | null) => void;
+  onReplayComplete?: (payload: FreeLabReplayPayload) => void;
+};
 
-export function FreeLab({ computer, onComputerChange }: FreeLabProps) {
-  const [prediction, setPrediction] = useState('GPU');
-  const [lockedPrediction, setLockedPrediction] = useState<string | null>(null);
-  const [predictionResult, setPredictionResult] = useState<string | null>(null);
-  const [baseline, setBaseline] = useState<ComputerState | null>(null);
-  const [experimentBase, setExperimentBase] = useState<ComputerState | null>(null);
-  const [experimentCommands, setExperimentCommands] = useState<SimulationCommand[]>([]);
-  const [experimentSeconds, setExperimentSeconds] = useState(0);
-  const [comparison, setComparison] = useState<FreeLabExperimentComparison | null>(null);
-  const [faultComponent, setFaultComponent] = useState<SimulationComponentId>('cooling');
+export function FreeLab({ computer, checkpoint, onComputerChange, onCheckpointChange, onReplayComplete }: FreeLabProps) {
+  const [{ restoredCheckpoint, staleCheckpoint }] = useState(() => {
+    const restored = restoreFreeLabCheckpoint(checkpoint);
+    const isStale = Boolean(restored && !fingerprintStringsMatch(simulationFingerprint(restored.computer), simulationFingerprint(computer)));
+    return { restoredCheckpoint: isStale ? null : restored, staleCheckpoint: isStale };
+  });
+  const [localComputer, setLocalComputer] = useState(() => restoredCheckpoint?.computer ?? computer);
+  const [prediction, setPrediction] = useState<FreeLabPrediction>(() => restoredCheckpoint?.prediction ?? 'GPU');
+  const [lockedPrediction, setLockedPrediction] = useState<FreeLabPrediction | null>(() => restoredCheckpoint?.lockedPrediction ?? null);
+  const [predictionResult, setPredictionResult] = useState<FreeLabPrediction | null>(() => restoredCheckpoint?.predictionResult ?? null);
+  const [baseline, setBaseline] = useState<ComputerState | null>(() => restoredCheckpoint?.baseline ?? null);
+  const [experimentBase, setExperimentBase] = useState<ComputerState | null>(() => restoredCheckpoint?.experimentBase ?? null);
+  const [experimentCommands, setExperimentCommands] = useState<SimulationCommand[]>(() => restoredCheckpoint?.experimentCommands ?? []);
+  const [experimentSeconds, setExperimentSeconds] = useState(() => restoredCheckpoint?.experimentSeconds ?? 0);
+  const commandLimitReached = Boolean(experimentBase && experimentCommands.length >= FREE_LAB_MAX_EXPERIMENT_COMMANDS);
+  const timeLimitReached = Boolean(experimentBase && experimentSeconds >= FREE_LAB_MAX_EXPERIMENT_SECONDS);
+  const controlsLocked = lockedPrediction !== null || commandLimitReached;
+  const [comparison, setComparison] = useState<FreeLabExperimentComparison | null>(() => restoredCheckpoint?.comparison ?? null);
+  const [faultComponent, setFaultComponent] = useState<SimulationComponentId>(() => restoredCheckpoint?.faultComponent ?? 'cooling');
+  const [dirty, setDirty] = useState(Boolean(restoredCheckpoint));
+  const [resumed, setResumed] = useState(Boolean(restoredCheckpoint));
+  const lastCheckpointJson = useRef(JSON.stringify(checkpoint));
+  const restorationApplied = useRef(false);
+
+  useEffect(() => {
+    if (restorationApplied.current) return;
+    restorationApplied.current = true;
+    if (restoredCheckpoint) onComputerChange(restoredCheckpoint.computer);
+    else if (staleCheckpoint) onCheckpointChange(null);
+  }, [onCheckpointChange, onComputerChange, restoredCheckpoint, staleCheckpoint]);
+
+  useEffect(() => {
+    const nextCheckpoint = dirty ? createFreeLabCheckpoint({
+      computer: localComputer,
+      prediction,
+      lockedPrediction,
+      predictionResult,
+      baseline,
+      experimentBase,
+      experimentCommands,
+      experimentSeconds,
+      faultComponent,
+    }) : null;
+    const nextJson = JSON.stringify(nextCheckpoint);
+    if (nextJson !== lastCheckpointJson.current) {
+      lastCheckpointJson.current = nextJson;
+      onCheckpointChange(nextCheckpoint);
+    }
+  }, [baseline, dirty, experimentBase, experimentCommands, experimentSeconds, faultComponent, localComputer, lockedPrediction, onCheckpointChange, prediction, predictionResult]);
+
+  function markChanged() {
+    setDirty(true);
+    setResumed(false);
+  }
+
+  function commitComputer(next: ComputerState) {
+    setLocalComputer(next);
+    onComputerChange(next);
+    markChanged();
+  }
 
 
   function dispatch(command: SimulationCommand) {
+    if (lockedPrediction !== null || commandLimitReached) {
+      playGameSfx('blocked');
+      return;
+    }
     const source = experimentBase
       ? applyFreeLabExperimentCommands(experimentBase, experimentCommands)
-      : computer;
+      : localComputer;
     const result = applySimulationCommand(source, command);
-    onComputerChange(result.state);
+    if (!result.accepted) {
+      playGameSfx('blocked');
+      return;
+    }
+    if (command.type === 'repair-component') playGameSfx('repair');
+    else if (command.type === 'degrade-component') playGameSfx('incoming');
+    commitComputer(result.state);
     setPredictionResult(null);
     setBaseline(null);
     if (experimentBase) {
@@ -105,35 +216,102 @@ export function FreeLab({ computer, onComputerChange }: FreeLabProps) {
     dispatch({ type: 'set-variable', variable, value });
   }
 
+  function updateCpuCache(patch: {
+    enabled?: boolean;
+    cacheCapacityMb?: number;
+    workingSetMb?: number;
+    accessPattern?: CpuCacheAccessPattern;
+  }) {
+    const current = localComputer.cpuCache;
+    dispatch({
+      type: 'set-cpu-cache',
+      enabled: current?.enabled ?? true,
+      cacheCapacityMb: current?.cacheCapacityMb ?? 16,
+      workingSetMb: current?.workingSetMb ?? 512,
+      accessPattern: current?.accessPattern ?? 'repeated',
+      ...patch,
+    });
+  }
+
   function lockPrediction() {
     if (lockedPrediction !== null) return;
+    playGameSfx('ui');
     setLockedPrediction(prediction);
     setPredictionResult(null);
-    setBaseline(computer);
+    setBaseline(localComputer);
+    markChanged();
   }
 
   function runOneSecond() {
-    const next = advanceSimulation(computer, 10);
+    if (timeLimitReached) {
+      playGameSfx('blocked');
+      return;
+    }
+    const next = advanceSimulation(localComputer, 10);
+    let resultingState = next;
     if (experimentBase) {
       const seconds = experimentSeconds + 1;
       const replay = replayFreeLabExperiment(experimentBase, experimentCommands, seconds);
-      onComputerChange(replay.candidate);
+      resultingState = replay.candidate;
       setExperimentSeconds(seconds);
       setComparison(replay);
-    } else {
-      onComputerChange(next);
+      const cacheCommand = experimentCommands[0];
+      const cacheHuntWon = experimentBase.cpuCache?.enabled &&
+        experimentBase.cpuCache.cacheCapacityMb === 16 &&
+        experimentBase.cpuCache.workingSetMb === 512 &&
+        experimentBase.cpuCache.accessPattern === 'random' &&
+        experimentCommands.length === 1 &&
+        cacheCommand?.type === 'set-cpu-cache' &&
+        cacheCommand.enabled && cacheCommand.cacheCapacityMb === 16 && cacheCommand.workingSetMb === 512 &&
+        cacheCommand.accessPattern === 'repeated' &&
+        (replay.candidate.metrics.cpuCacheHitRatePercent ?? 0) >= 80 &&
+        (replay.candidate.metrics.cpuCacheAverageAccessNs ?? Number.POSITIVE_INFINITY) <= 30;
+      const wasCacheHuntWon = (comparison?.candidate.metrics.cpuCacheHitRatePercent ?? 0) >= 80 &&
+        (comparison?.candidate.metrics.cpuCacheAverageAccessNs ?? Number.POSITIVE_INFINITY) <= 30;
+      if (cacheHuntWon && !wasCacheHuntWon) playGameSfx('victory');
     }
-    if (lockedPrediction !== null) setPredictionResult(predictBottleneck(next));
+    commitComputer(resultingState);
+    if (lockedPrediction !== null) {
+      const result = predictFreeLabBottleneck(resultingState);
+      if (predictionResult === null) playGameSfx(result === lockedPrediction ? 'correct' : 'blocked');
+      setPredictionResult(result);
+    }
   }
 
   function recordExperimentBase() {
-    setExperimentBase(computer);
+    playGameSfx('ui');
+    setExperimentBase(localComputer);
     setExperimentCommands([]);
     setExperimentSeconds(0);
     setComparison(null);
     setLockedPrediction(null);
     setPredictionResult(null);
     setBaseline(null);
+    markChanged();
+  }
+
+  function startCacheChallenge() {
+    const command: SimulationCommand = {
+      type: 'set-cpu-cache',
+      enabled: true,
+      cacheCapacityMb: 16,
+      workingSetMb: 512,
+      accessPattern: 'random',
+    };
+    const result = applySimulationCommand(localComputer, command);
+    if (!result.accepted) return;
+    playGameSfx('incoming');
+    setLocalComputer(result.state);
+    onComputerChange(result.state);
+    setExperimentBase(result.state);
+    setExperimentCommands([]);
+    setExperimentSeconds(0);
+    setComparison(null);
+    setLockedPrediction(null);
+    setPredictionResult(null);
+    setBaseline(null);
+    setPrediction('CPU');
+    markChanged();
   }
 
   function clearExperimentBase() {
@@ -141,33 +319,87 @@ export function FreeLab({ computer, onComputerChange }: FreeLabProps) {
     setExperimentCommands([]);
     setExperimentSeconds(0);
     setComparison(null);
+    markChanged();
   }
 
   function replayCandidate() {
     if (!experimentBase || !comparison) return;
+    playGameSfx('repair');
     const replay = replayFreeLabExperiment(experimentBase, experimentCommands, comparison.seconds);
-    onComputerChange(replay.candidate);
+    commitComputer(replay.candidate);
     setComparison(replay);
+    onReplayComplete?.({
+      baseline: experimentBase,
+      commands: experimentCommands.map((command) => ({ ...command })),
+      seconds: comparison.seconds,
+      controlFingerprint: replay.controlFingerprint,
+      candidateFingerprint: replay.candidateFingerprint,
+    });
   }
 
   function restart() {
-    onComputerChange(createComputerState(seed, 'game-1080p'));
+    const restartedComputer = createComputerState(seed, 'game-1080p');
+    setLocalComputer(restartedComputer);
+    onComputerChange(restartedComputer);
     setPrediction('GPU');
     setLockedPrediction(null);
     setPredictionResult(null);
     setBaseline(null);
     clearExperimentBase();
+    setDirty(false);
+    setResumed(false);
+    onCheckpointChange(null);
+    lastCheckpointJson.current = 'null';
   }
 
   function clearPrediction() {
     setLockedPrediction(null);
     setPredictionResult(null);
     setBaseline(null);
+    markChanged();
   }
 
   const predictionCorrect = predictionResult !== null && predictionResult === lockedPrediction;
-  const telemetryBottleneck = predictBottleneck(computer);
-  const currentEvents = computer.events.slice(-5).reverse();
+  const telemetryBottleneck = predictFreeLabBottleneck(localComputer);
+  const currentEvents = localComputer.events.slice(-5).reverse();
+  const comparisonMetrics: Array<readonly [string, number, number, string]> = comparison ? [
+    ['帧率', comparison.control.metrics.fps, comparison.candidate.metrics.fps, ' FPS'],
+    ['稳定性', comparison.control.metrics.stabilityScore, comparison.candidate.metrics.stabilityScore, ''],
+    ['CPU 温度', comparison.control.metrics.cpuTemperature, comparison.candidate.metrics.cpuTemperature, '°C'],
+    ['内存占用', comparison.control.metrics.memoryUtilization, comparison.candidate.metrics.memoryUtilization, '%'],
+    ...(comparison.control.metrics.cpuCacheHitRatePercent !== undefined || comparison.candidate.metrics.cpuCacheHitRatePercent !== undefined ? [
+      ['缓存命中率', comparison.control.metrics.cpuCacheHitRatePercent ?? 0, comparison.candidate.metrics.cpuCacheHitRatePercent ?? 0, '%'] as const,
+      ['平均访存延迟', comparison.control.metrics.cpuCacheAverageAccessNs ?? 95, comparison.candidate.metrics.cpuCacheAverageAccessNs ?? 95, ' ns'] as const,
+      ['CPU 有效供给', comparison.control.metrics.cpuCacheEffectiveCapacityPercent ?? 100, comparison.candidate.metrics.cpuCacheEffectiveCapacityPercent ?? 100, '%'] as const,
+    ] : []),
+    ...(comparison.control.metrics.processForegroundCpuSharePercent !== undefined || comparison.candidate.metrics.processForegroundCpuSharePercent !== undefined ? [
+      ['前台 CPU 时间片', comparison.control.metrics.processForegroundCpuSharePercent ?? 72, comparison.candidate.metrics.processForegroundCpuSharePercent ?? 72, '%'] as const,
+      ['队列等待', comparison.control.metrics.processSchedulerQueueDelayMs ?? 18, comparison.candidate.metrics.processSchedulerQueueDelayMs ?? 18, ' ms'] as const,
+    ] : []),
+  ] : [];
+  const cacheChallengeCommand = experimentCommands[0];
+  const cacheChallengeComplete = Boolean(
+    experimentBase?.cpuCache?.enabled &&
+    experimentBase.cpuCache.cacheCapacityMb === 16 &&
+    experimentBase.cpuCache.workingSetMb === 512 &&
+    experimentBase.cpuCache.accessPattern === 'random' &&
+    experimentCommands.length === 1 &&
+    cacheChallengeCommand?.type === 'set-cpu-cache' &&
+    cacheChallengeCommand.enabled &&
+    cacheChallengeCommand.cacheCapacityMb === 16 &&
+    cacheChallengeCommand.workingSetMb === 512 &&
+    cacheChallengeCommand.accessPattern === 'repeated' &&
+    comparison?.control.cpuCache?.accessPattern === 'random' &&
+    comparison.candidate.cpuCache?.accessPattern === 'repeated' &&
+    (comparison.candidate.metrics.cpuCacheHitRatePercent ?? 0) >= 80 &&
+    (comparison.candidate.metrics.cpuCacheAverageAccessNs ?? Number.POSITIVE_INFINITY) <= 30,
+  );
+  const cacheChallengeStarted = Boolean(
+    experimentBase?.cpuCache?.enabled &&
+    experimentBase.cpuCache.cacheCapacityMb === 16 &&
+    experimentBase.cpuCache.workingSetMb === 512 &&
+    experimentBase.cpuCache.accessPattern === 'random',
+  );
 
   return (
     <section className="free-lab-page" aria-labelledby="free-lab-title">
@@ -180,43 +412,53 @@ export function FreeLab({ computer, onComputerChange }: FreeLabProps) {
         <div className="lab-safety-note"><span>SIMULATION ONLY</span>所有读数只属于虚拟电脑，不会检测或修改你的设备。</div>
       </section>
 
+      <div className="lab-save-status" role="status"><span>{staleCheckpoint ? '整机状态已更新，旧实验断点已清除' : resumed ? '实验状态已恢复' : dirty ? '实验进度已自动保存' : '实验进度自动保存 · 刷新后可继续'}</span><small>{staleCheckpoint ? '已载入其他玩法更新后的共享虚拟电脑；本次实验从当前状态继续。' : resumed ? '虚拟硬件、预测锁定和 A/B 对照均已复原' : '变量调整、模拟步数和对照记录保存在本机'}</small></div>
+
+      <nav className="lab-quick-nav" aria-label="实验室快捷导航">
+        <a href="#lab-cache-hunt">缓存挑战</a>
+        <a href="#lab-process-scheduler">进程调度</a>
+        <a href="#lab-run">运行模拟</a>
+        <a href="#lab-comparison">A/B 对照</a>
+      </nav>
       <section className="lab-workspace">
         <div className="lab-main-column">
           <div className="lab-card lab-state-card">
-            <div className="lab-card-heading"><div><span className="card-kicker">CURRENT LOAD</span><h2>选择工作负载</h2></div><span className="lab-chip">规则 {computer.rulesVersion}</span></div>
+            <div className="lab-card-heading"><div><span className="card-kicker">CURRENT LOAD</span><h2>选择工作负载</h2></div><span className="lab-chip">规则 {localComputer.rulesVersion}</span></div>
             <div className="lab-workload-list">
               {workloads.map((workload) => (
-                <button key={workload.id} className={computer.workloadId === workload.id ? 'lab-choice lab-choice-active' : 'lab-choice'} onClick={() => dispatch({ type: 'set-workload', workload: workload.id })} disabled={lockedPrediction !== null}>
+                <button key={workload.id} className={localComputer.workloadId === workload.id ? 'lab-choice lab-choice-active' : 'lab-choice'} onClick={() => dispatch({ type: 'set-workload', workload: workload.id })} disabled={controlsLocked}>
                   {workload.label}
                 </button>
               ))}
             </div>
             <div className="lab-world-row">
               <label htmlFor="lab-world">观察世界</label>
-              <select id="lab-world" value={computer.activeWorld} onChange={(event) => dispatch({ type: 'switch-world', world: event.target.value as SimulationWorld })} disabled={lockedPrediction !== null}>
+              <select id="lab-world" value={localComputer.activeWorld} onChange={(event) => dispatch({ type: 'switch-world', world: event.target.value as SimulationWorld })} disabled={controlsLocked}>
                 {worlds.map((world) => <option key={world.id} value={world.id}>{world.label}</option>)}
               </select>
-              <span>切换视角不会重置状态 · 第 {computer.tick} 步</span>
+              <span>切换视角不会重置状态 · 第 {localComputer.tick} 步</span>
             </div>
           </div>
 
           <div className="lab-card">
             <div className="lab-card-heading"><div><span className="card-kicker">LIVE TELEMETRY</span><h2>整机观测</h2></div><span className="lab-chip">固定步长 100 ms</span></div>
             <div className="lab-metric-grid">
-              <Metric label="帧率" value={computer.metrics.fps} unit=" FPS" />
-              <Metric label="CPU 占用" value={computer.metrics.cpuUtilization} unit="%" />
-              <Metric label="CPU 温度" value={computer.metrics.cpuTemperature} unit="°C" tone={computer.metrics.cpuTemperature >= 86 ? 'lab-metric-hot' : ''} />
-              <Metric label="GPU 占用" value={computer.metrics.gpuUtilization} unit="%" />
-              <Metric label="显存占用" value={computer.metrics.vramUtilization} unit="%" tone={computer.metrics.vramUtilization >= 100 ? 'lab-metric-hot' : ''} />
-              <Metric label="内存占用" value={computer.metrics.memoryUtilization} unit="%" />
-              <Metric label="存储活动" value={computer.metrics.storageActivity} unit="%" />
-              <Metric label="系统盘剩余" value={computer.metrics.storageFreeSpaceGb} unit=" GB" tone={computer.metrics.writeFailure ? 'lab-metric-hot' : ''} />
-              <Metric label="网络时延" value={computer.metrics.networkLatencyMs} unit=" ms" />
-              <Metric label="稳定性" value={computer.metrics.stabilityScore} unit=" / 100" />
+              <Metric label="帧率" value={localComputer.metrics.fps} unit=" FPS" />
+              <Metric label="CPU 占用" value={localComputer.metrics.cpuUtilization} unit="%" />
+              {localComputer.metrics.cpuCacheHitRatePercent !== undefined && <Metric label="缓存命中" value={localComputer.metrics.cpuCacheHitRatePercent} unit="%" />}
+              {localComputer.metrics.cpuCacheAverageAccessNs !== undefined && <Metric label="访存延迟" value={localComputer.metrics.cpuCacheAverageAccessNs} unit=" ns" />}
+              <Metric label="CPU 温度" value={localComputer.metrics.cpuTemperature} unit="°C" tone={localComputer.metrics.cpuTemperature >= 86 ? 'lab-metric-hot' : ''} />
+              <Metric label="GPU 占用" value={localComputer.metrics.gpuUtilization} unit="%" />
+              <Metric label="显存占用" value={localComputer.metrics.vramUtilization} unit="%" tone={localComputer.metrics.vramUtilization >= 100 ? 'lab-metric-hot' : ''} />
+              <Metric label="内存占用" value={localComputer.metrics.memoryUtilization} unit="%" />
+              <Metric label="存储活动" value={localComputer.metrics.storageActivity} unit="%" />
+              <Metric label="系统盘剩余" value={localComputer.metrics.storageFreeSpaceGb} unit=" GB" tone={localComputer.metrics.writeFailure ? 'lab-metric-hot' : ''} />
+              <Metric label="网络时延" value={localComputer.metrics.networkLatencyMs} unit=" ms" />
+              <Metric label="稳定性" value={localComputer.metrics.stabilityScore} unit=" / 100" />
             </div>
-            <div className="lab-runtime-row"><span>虚拟启动状态</span><strong>{computer.metrics.bootStatus}</strong><span>功耗余量 {computer.metrics.powerHeadroomW} W</span></div>
-            {computer.activeSignals.length > 0 ? (
-              <div className="lab-signal-list">{computer.activeSignals.map((signal) => <span key={signal}>{computer.events.find((item) => item.code === signal)?.message ?? signal}</span>)}</div>
+            <div className="lab-runtime-row"><span>虚拟启动状态</span><strong>{localComputer.metrics.bootStatus}</strong><span>功耗余量 {localComputer.metrics.powerHeadroomW} W</span></div>
+            {localComputer.activeSignals.length > 0 ? (
+              <div className="lab-signal-list">{localComputer.activeSignals.map((signal) => <span key={signal}>{localComputer.events.find((item) => item.code === signal)?.message ?? signal}</span>)}</div>
             ) : telemetryBottleneck !== '当前负载下没有明显瓶颈' ? (
               <div className="lab-clear-state">未检测到部件故障；但当前{telemetryBottleneck}已接近满载，这是性能瓶颈，不代表硬件损坏。锁定预测并运行实验，观察它如何影响帧率。</div>
             ) : <div className="lab-clear-state">当前负载下尚未检测到故障或明显瓶颈。可以提高工作负载，或注入虚拟故障来开始实验。</div>}
@@ -224,38 +466,91 @@ export function FreeLab({ computer, onComputerChange }: FreeLabProps) {
 
           <div className="lab-card lab-controls-card">
             <div className="lab-card-heading"><div><span className="card-kicker">CHANGE ONE VARIABLE</span><h2>实验变量</h2></div><button className="text-button" onClick={restart}>恢复初始状态</button></div>
+            {commandLimitReached && <div className="lab-locked-feedback" role="status">
+              <strong>B 方案已记录 {FREE_LAB_MAX_EXPERIMENT_COMMANDS} 条操作</strong>
+              <span>可继续运行和回放。要调整变量，请在 A/B 对照区重新记录 A。</span>
+              <button className="secondary-button" onClick={recordExperimentBase}>以当前状态重新记录 A</button>
+            </div>}
             <div className="lab-fault-controls">
               <label htmlFor="lab-fault-component">虚拟故障注入</label>
               <div>
-                <select id="lab-fault-component" value={faultComponent} onChange={(event) => setFaultComponent(event.target.value as SimulationComponentId)} disabled={lockedPrediction !== null}>
+                <select id="lab-fault-component" value={faultComponent} onChange={(event) => { setFaultComponent(event.target.value as SimulationComponentId); markChanged(); }} disabled={controlsLocked}>
                   {Object.entries(componentLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
                 </select>
-                <button className="lab-fault-button" onClick={() => dispatch({ type: 'degrade-component', component: faultComponent, amount: 45 })} disabled={lockedPrediction !== null}>降低健康度 45%</button>
-                <button className="lab-repair-button" onClick={() => dispatch({ type: 'repair-component', component: faultComponent })} disabled={lockedPrediction !== null}>恢复正常</button>
+                <button className="lab-fault-button" onClick={() => dispatch({ type: 'degrade-component', component: faultComponent, amount: 45 })} disabled={controlsLocked}>降低健康度 45%</button>
+                <button className="lab-repair-button" onClick={() => dispatch({ type: 'repair-component', component: faultComponent })} disabled={controlsLocked}>恢复正常</button>
               </div>
             </div>            <div className="lab-slider-row">
-              <label htmlFor="lab-resolution">{variableLabels['resolution-scale']} <strong>{computer.variables.resolutionScale.toFixed(1)}×</strong></label>
-              <input id="lab-resolution" type="range" min="0.5" max="2" step="0.1" value={computer.variables.resolutionScale} onChange={(event) => changeVariable('resolution-scale', Number(event.target.value))} disabled={lockedPrediction !== null} />
+              <label htmlFor="lab-resolution">{variableLabels['resolution-scale']} <strong>{localComputer.variables.resolutionScale.toFixed(1)}×</strong></label>
+              <input id="lab-resolution" type="range" min="0.5" max="2" step="0.1" value={localComputer.variables.resolutionScale} onChange={(event) => changeVariable('resolution-scale', Number(event.target.value))} disabled={controlsLocked} />
             </div>
             <div className="lab-slider-row">
-              <label htmlFor="lab-memory">{variableLabels['working-set-gb']} <strong>{computer.variables.workingSetGb ?? '自动'}{computer.variables.workingSetGb ? ' GB' : ''}</strong></label>
-              <input id="lab-memory" type="range" min="1" max="64" step="1" value={computer.variables.workingSetGb ?? (computer.workloadId === 'creator-4k' ? 28 : 12)} onChange={(event) => changeVariable('working-set-gb', Number(event.target.value))} disabled={lockedPrediction !== null} />
+              <label htmlFor="lab-memory">{variableLabels['working-set-gb']} <strong>{localComputer.variables.workingSetGb ?? '自动'}{localComputer.variables.workingSetGb ? ' GB' : ''}</strong></label>
+              <input id="lab-memory" type="range" min="1" max="64" step="1" value={localComputer.variables.workingSetGb ?? (localComputer.workloadId === 'creator-4k' ? 28 : 12)} onChange={(event) => changeVariable('working-set-gb', Number(event.target.value))} disabled={controlsLocked} />
+            </div>
+            <section className="lab-cache-experiment" aria-label="CPU 缓存命中实验">
+              <div className="lab-cache-heading"><div><span>CPU WORLD · MEMORY HIERARCHY</span><strong>缓存命中实验</strong></div><button className="text-button" onClick={() => updateCpuCache({ enabled: !localComputer.cpuCache?.enabled })} disabled={controlsLocked}>{localComputer.cpuCache?.enabled ? '关闭模型' : '启动模型'}</button></div>
+              <p>调整工作集、缓存容量和访问规律，观察“命中缓存”与“等待内存”的差异。该单级模型用于教学，不代表真实 CPU 基准测试。</p>
+              <div id="lab-cache-hunt" tabIndex={-1} role="region" aria-label="缓存挑战" className={`lab-cache-challenge${cacheChallengeComplete ? ' is-won' : ''}`}>
+                <div className="lab-cache-challenge-head"><span>限时实战 · CACHE HUNT 01</span><strong>{cacheChallengeComplete ? 'S 级 · 缓存猎手' : '击穿内存墙'}</strong></div>
+                <p>同一台虚拟机、同一组数据：先记录随机访问的 A，再只改访问规律，让热点数据反复命中。别加大缓存，靠策略赢下帧率。</p>
+                <div className="lab-cache-challenge-goal"><span>通关目标</span><b>命中率 ≥ 80%</b><b>平均访问 ≤ 30 ns</b></div>
+                <div className="lab-cache-challenge-progress" aria-live="polite">
+                  <span className={cacheChallengeStarted ? 'is-done' : ''}>01 随机访问 A</span>
+                  <span className={cacheChallengeStarted && experimentCommands.length === 1 ? 'is-done' : ''}>02 改成热点重复访问</span>
+                  <span className={cacheChallengeComplete ? 'is-done' : ''}>03 跑完同负载对照</span>
+                </div>
+                {cacheChallengeComplete && <div className="lab-cache-challenge-win" role="status">你用时间局部性击败了主存等待。频繁访问的数据集中后，CPU 更常从高速缓存取数，平均等待随之下降。</div>}
+                {cacheChallengeStarted && experimentSeconds > 0 && !cacheChallengeComplete && <div className="lab-cache-challenge-retry" role="status">这轮没有达到目标。重开挑战可恢复固定条件，再试一次。</div>}
+                <button className="lab-cache-challenge-button" onClick={startCacheChallenge}>{cacheChallengeStarted && !cacheChallengeComplete ? '重置这场挑战' : cacheChallengeComplete ? '再挑战一次' : '开始挑战'}</button>
+              </div>
+              <CpuCacheFlow enabled={Boolean(localComputer.cpuCache?.enabled)} hitRate={localComputer.metrics.cpuCacheHitRatePercent ?? 0} />
+              <label className="lab-cache-select" htmlFor="lab-cache-pattern">访问规律
+                <select id="lab-cache-pattern" value={localComputer.cpuCache?.accessPattern ?? 'repeated'} onChange={(event) => updateCpuCache({ accessPattern: event.target.value as CpuCacheAccessPattern })} disabled={controlsLocked || !localComputer.cpuCache}>
+                  <option value="repeated">重复访问热点数据</option>
+                  <option value="sequential">顺序访问数据</option>
+                  <option value="random">随机访问数据</option>
+                </select>
+              </label>
+              <div className="lab-cache-sliders">
+                <label htmlFor="lab-cache-size">缓存容量 <strong>{localComputer.cpuCache?.cacheCapacityMb ?? 16} MB</strong></label>
+                <input id="lab-cache-size" type="range" min="4" max="64" step="4" value={localComputer.cpuCache?.cacheCapacityMb ?? 16} onChange={(event) => updateCpuCache({ cacheCapacityMb: Number(event.target.value) })} disabled={controlsLocked || !localComputer.cpuCache} />
+                <label htmlFor="lab-cache-working-set">活跃工作集 <strong>{localComputer.cpuCache?.workingSetMb ?? 512} MB</strong></label>
+                <input id="lab-cache-working-set" type="range" min="64" max="2048" step="128" value={localComputer.cpuCache?.workingSetMb ?? 512} onChange={(event) => updateCpuCache({ workingSetMb: Number(event.target.value) })} disabled={controlsLocked || !localComputer.cpuCache} />
+              </div>
+              {localComputer.cpuCache?.enabled && <div className="lab-cache-readout"><span>命中 <strong>{localComputer.metrics.cpuCacheHitRatePercent}%</strong></span><span>平均访问 <strong>{localComputer.metrics.cpuCacheAverageAccessNs} ns</strong></span><span>CPU 有效供给 <strong>{localComputer.metrics.cpuCacheEffectiveCapacityPercent}%</strong></span></div>}
+              {!localComputer.cpuCache && <small className="lab-cache-idle">启动模型后才能调整参数；A/B 实验可对比开启前后的变化。</small>}
+              {localComputer.cpuCache && !localComputer.cpuCache.enabled && <small className="lab-cache-idle">模型已关闭；调整参数后重新开启，可观察不同访问规律。</small>}
+            </section>
+            <section id="lab-process-scheduler" tabIndex={-1} className="lab-scheduler-experiment" aria-label="操作系统进程调度实验">
+              <div className="lab-cache-heading"><div><span>OS WORLD · PROCESS SCHEDULER</span><strong>抢回前台游戏线程的时间片</strong></div><span className="lab-scheduler-status">{localComputer.processScheduler ? '模型运行中' : '尚未启动'}</span></div>
+              <p>让后台采集服务保持运行，只改变它的优先级。先记录普通优先级为 A，再切到高优先级跑 B，对比游戏前台的 CPU 份额与队列等待。</p>
+              <ProcessSchedulerQueue
+                starved={localComputer.processScheduler?.backgroundPriority === 'high'}
+                foregroundSharePercent={localComputer.metrics.processForegroundCpuSharePercent ?? 72}
+                queueDelayMs={localComputer.metrics.processSchedulerQueueDelayMs ?? 18}
+              />
+              <div className="lab-scheduler-actions">
+                <button className={localComputer.processScheduler?.backgroundPriority === 'normal' ? 'lab-scheduler-active' : ''} onClick={() => dispatch({ type: 'set-process-scheduler', backgroundPriority: 'normal' })} disabled={controlsLocked}>设为普通优先级</button>
+                <button className={localComputer.processScheduler?.backgroundPriority === 'high' ? 'lab-scheduler-danger-active' : ''} onClick={() => dispatch({ type: 'set-process-scheduler', backgroundPriority: 'high' })} disabled={controlsLocked}>注入高优先级干扰</button>
+              </div>
+              {!localComputer.processScheduler && <small className="lab-cache-idle">启动任一方案后即可在 A/B 面板记录基线并复现实验。简化模型仅说明调度竞争，不代表特定操作系统的固定数值。</small>}
+            </section>
+            <div className="lab-slider-row">
+              <label htmlFor="lab-vram">{variableLabels['texture-workset-gb']} <strong>{localComputer.variables.textureWorkingSetGb ?? 6} GB</strong></label>
+              <input id="lab-vram" type="range" min="0.5" max="32" step="0.5" value={localComputer.variables.textureWorkingSetGb ?? 6} onChange={(event) => changeVariable('texture-workset-gb', Number(event.target.value))} disabled={controlsLocked} />
             </div>
             <div className="lab-slider-row">
-              <label htmlFor="lab-vram">{variableLabels['texture-workset-gb']} <strong>{computer.variables.textureWorkingSetGb ?? 6} GB</strong></label>
-              <input id="lab-vram" type="range" min="0.5" max="32" step="0.5" value={computer.variables.textureWorkingSetGb ?? 6} onChange={(event) => changeVariable('texture-workset-gb', Number(event.target.value))} disabled={lockedPrediction !== null} />
+              <label htmlFor="lab-storage-free">{variableLabels['storage-free-space-gb']} <strong>{localComputer.variables.storageFreeSpaceGb} GB</strong></label>
+              <input id="lab-storage-free" type="range" min="0" max="100" step="1" value={Math.min(localComputer.variables.storageFreeSpaceGb, 100)} onChange={(event) => changeVariable('storage-free-space-gb', Number(event.target.value))} disabled={controlsLocked} />
             </div>
             <div className="lab-slider-row">
-              <label htmlFor="lab-storage-free">{variableLabels['storage-free-space-gb']} <strong>{computer.variables.storageFreeSpaceGb} GB</strong></label>
-              <input id="lab-storage-free" type="range" min="0" max="100" step="1" value={Math.min(computer.variables.storageFreeSpaceGb, 100)} onChange={(event) => changeVariable('storage-free-space-gb', Number(event.target.value))} disabled={lockedPrediction !== null} />
+              <label htmlFor="lab-fan">{variableLabels['fan-curve']} <strong>{localComputer.variables.fanCurve}%</strong></label>
+              <input id="lab-fan" type="range" min="0" max="100" step="1" value={localComputer.variables.fanCurve} onChange={(event) => changeVariable('fan-curve', Number(event.target.value))} disabled={controlsLocked} />
             </div>
             <div className="lab-slider-row">
-              <label htmlFor="lab-fan">{variableLabels['fan-curve']} <strong>{computer.variables.fanCurve}%</strong></label>
-              <input id="lab-fan" type="range" min="0" max="100" step="1" value={computer.variables.fanCurve} onChange={(event) => changeVariable('fan-curve', Number(event.target.value))} disabled={lockedPrediction !== null} />
-            </div>
-            <div className="lab-slider-row">
-              <label htmlFor="lab-distance">{variableLabels['network-distance-km']} <strong>{computer.variables.networkDistanceKm} km</strong></label>
-              <input id="lab-distance" type="range" min="1" max="5000" step="10" value={computer.variables.networkDistanceKm} onChange={(event) => changeVariable('network-distance-km', Number(event.target.value))} disabled={lockedPrediction !== null} />
+              <label htmlFor="lab-distance">{variableLabels['network-distance-km']} <strong>{localComputer.variables.networkDistanceKm} km</strong></label>
+              <input id="lab-distance" type="range" min="1" max="5000" step="10" value={localComputer.variables.networkDistanceKm} onChange={(event) => changeVariable('network-distance-km', Number(event.target.value))} disabled={controlsLocked} />
             </div>
           </div>
         </div>
@@ -266,8 +561,8 @@ export function FreeLab({ computer, onComputerChange }: FreeLabProps) {
             <h2>你认为当前瓶颈在哪里？</h2>
             <p>先锁定判断，再运行一秒模拟。判断结果会与同一时刻的整机信号对照。</p>
             <div className="lab-prediction-options">
-              {['CPU', 'GPU', '内存', '存储', '散热', '供电', '网络', '显示器', '启动链', '当前负载下没有明显瓶颈'].map((item) => (
-                <button key={item} className={prediction === item ? 'lab-prediction-option lab-prediction-active' : 'lab-prediction-option'} onClick={() => setPrediction(item)} disabled={lockedPrediction !== null}>
+              {FREE_LAB_PREDICTION_TARGETS.map((item) => (
+                <button key={item} className={prediction === item ? 'lab-prediction-option lab-prediction-active' : 'lab-prediction-option'} onClick={() => { setPrediction(item); markChanged(); }} disabled={lockedPrediction !== null}>
                   <span>{item}</span>{prediction === item && <b>✓</b>}
                 </button>
               ))}
@@ -280,21 +575,26 @@ export function FreeLab({ computer, onComputerChange }: FreeLabProps) {
               <div className={predictionCorrect ? 'lab-locked-feedback lab-result-good' : 'lab-locked-feedback lab-result-bad'}>
                 <strong>{predictionCorrect ? '预测正确' : '预测与模拟结果不同'}</strong>
                 <span>模拟器识别到：{predictionResult}</span>
-                {baseline && <small>实验前 {baseline.metrics.fps} FPS → 实验后 {computer.metrics.fps} FPS</small>}
+                {baseline && <small>实验前 {baseline.metrics.fps} FPS → 实验后 {localComputer.metrics.fps} FPS</small>}
               </div>
             )}
-            <div className="lab-run-actions">
-              <button className="primary-button" onClick={runOneSecond}>运行 1 秒模拟 <span>→</span></button>
+            <div id="lab-run" tabIndex={-1} className="lab-run-actions">
+              <button className="primary-button" onClick={runOneSecond} disabled={timeLimitReached}>运行 1 秒模拟 <span>→</span></button>
               {lockedPrediction !== null && <button className="secondary-button" onClick={clearPrediction}>再次预测</button>}
             </div>
+            {timeLimitReached && <div className="lab-locked-feedback" role="status">
+              <strong>A/B 对照已运行 {FREE_LAB_MAX_EXPERIMENT_SECONDS} 秒</strong>
+              <span>本轮结果仍可回放。重新记录 A 后可开始下一轮。</span>
+              <button className="secondary-button" onClick={recordExperimentBase}>以当前状态重新记录 A</button>
+            </div>}
           </section>
 
           <section className="lab-card lab-events-card">
-            <div className="lab-card-heading"><div><span className="card-kicker">CAUSE & EFFECT</span><h2>模拟事件</h2></div><span className="lab-chip">{computer.events.length}</span></div>
+            <div className="lab-card-heading"><div><span className="card-kicker">CAUSE & EFFECT</span><h2>模拟事件</h2></div><span className="lab-chip">{localComputer.events.length}</span></div>
             {currentEvents.length ? <ol>{currentEvents.map((item) => <li key={item.id}><span>STEP {item.tick}</span><p>{item.message}</p></li>)}</ol> : <p className="lab-empty-events">推进模拟后，状态变化会在这里按因果顺序显示。</p>}
           </section>
 
-          <section className="lab-card lab-ab-card" aria-label="可重复的 A/B 对照实验">
+          <section id="lab-comparison" tabIndex={-1} className="lab-card lab-ab-card" aria-label="可重复的 A/B 对照实验">
             <div className="lab-card-heading"><div><span className="card-kicker">SAME SEED · SAME TIME</span><h2>A/B 对照实验</h2></div><span className="lab-chip">{experimentBase ? `基线 #${experimentBase.tick}` : '尚未记录 A'}</span></div>
             <p className="lab-ab-instruction">记录方案 A 后，从同一状态改动并运行 B。建议每轮只改一项，比较才更容易看出真正原因；B 的操作可重放。</p>
             <div className="lab-ab-actions">
@@ -303,21 +603,18 @@ export function FreeLab({ computer, onComputerChange }: FreeLabProps) {
             </div>
             {experimentBase && <div className="lab-ab-plan" aria-live="polite">
               <span>A · 基线 <strong>{experimentBase.workloadId} / seed {experimentBase.seed}</strong></span>
-              <span>B · 改动 <strong>{experimentCommands.length ? `${experimentCommands.length} 条虚拟操作` : '等待改动实验变量'}</strong></span>
+              <span>B · 改动 <strong>{experimentCommands.length ? `${experimentCommands.length} / ${FREE_LAB_MAX_EXPERIMENT_COMMANDS} 条虚拟操作` : '等待改动实验变量'}</strong></span>
             </div>}
             {comparison && <>
               <div className="lab-ab-result-heading"><strong>同负载运行 {comparison.seconds} 秒</strong><span>规则 {comparison.control.rulesVersion}</span></div>
               <div className="lab-ab-replay-proof">B 方案复算指纹 <code>{comparison.candidateFingerprint.slice(0, 24)}…</code> · A/B 各运行 {comparison.seconds * 10} 个固定步长</div>
               <div className="lab-ab-table" role="table" aria-label="A/B 模拟结果">
                 <div className="lab-ab-row lab-ab-row-head" role="row"><span>观测指标</span><span>A 基线</span><span>B 方案</span><span>变化</span></div>
-                {([
-                  ['帧率', comparison.control.metrics.fps, comparison.candidate.metrics.fps, ' FPS'],
-                  ['稳定性', comparison.control.metrics.stabilityScore, comparison.candidate.metrics.stabilityScore, ''],
-                  ['CPU 温度', comparison.control.metrics.cpuTemperature, comparison.candidate.metrics.cpuTemperature, '°C'],
-                  ['内存占用', comparison.control.metrics.memoryUtilization, comparison.candidate.metrics.memoryUtilization, '%'],
-                ] as const).map(([label, a, b, unit]) => {
+                {comparisonMetrics.map(([label, a, b, unit]) => {
                   const delta = Math.round((b - a) * 10) / 10;
-                  return <div className="lab-ab-row" role="row" key={label}><span>{label}</span><strong>{a}{unit}</strong><strong>{b}{unit}</strong><b className={delta > 0 ? 'lab-delta-good' : delta < 0 ? 'lab-delta-bad' : ''}>{delta > 0 ? '+' : ''}{delta}{unit}</b></div>;
+                  const goodDirection = label === '队列等待' ? delta < 0 : delta > 0;
+                  const badDirection = label === '队列等待' ? delta > 0 : delta < 0;
+                  return <div className="lab-ab-row" role="row" key={label}><span>{label}</span><strong>{a}{unit}</strong><strong>{b}{unit}</strong><b className={goodDirection ? 'lab-delta-good' : badDirection ? 'lab-delta-bad' : ''}>{delta > 0 ? '+' : ''}{delta}{unit}</b></div>;
                 })}
               </div>
               <div className="lab-ab-signals">

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "worldId": "operating-system",
+  "workload": "game-1080p",
+  "component": "operatingSystem",
+  "faultAmount": 0,
+  "expected": "操作系统",
+  "scanRoute": [
+    "firmware",
+    "storage",
+    "operatingSystem"
+  ],
+  "virtualMemory": {
+    "physicalMemoryGb": 32,
+    "pagingFileCapacityGb": 0.5,
+    "commitChargeGb": 38,
+    "fieldPatchCapacityGb": 8,
+    "recoveredCapacityGb": 32
+  }
+}

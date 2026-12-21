@@ -1,0 +1,591 @@
+{
+  "schemaVersion": 1,
+  "contentVersion": "campaign-1.5.4",
+  "simulationVersion": "pc-world-sim-1",
+  "releaseNotes": "Includes all campaign, build, arena, defense, and boot escape content; adds laptop battery degradation and underpowered-adapter diagnosis with same-workload repair retests.",
+  "worlds": [
+    {
+      "id": "cpu",
+      "type": "adventure",
+      "title": "把工作交付给处理器",
+      "objective": "核心负载失控，守住工作站的帧率航线并夺回处理器控制权。",
+      "contentFile": "worlds/adventure/cpu.json",
+      "sha256": "ed9f96d2d8a54a9df60f1abd9b86ddbc39831d94f1eb3118f249135ef2aefafa",
+      "references": [
+        {
+          "relation": "practice",
+          "worldId": "arena-cpu-supply"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-032"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-091"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-103"
+        },
+        {
+          "relation": "assembly",
+          "worldId": "build-1080p-001"
+        },
+        {
+          "relation": "defense",
+          "worldId": "hardware-defense"
+        }
+      ]
+    },
+    {
+      "id": "gpu",
+      "type": "adventure",
+      "title": "追踪图形渲染上限",
+      "objective": "渲染风暴压向显卡阵地，在画面崩溃前稳住图形输出。",
+      "contentFile": "worlds/adventure/gpu.json",
+      "sha256": "8d6cbc7f77dbcca6430772316aca133681ae637d300483a0c7a1e78bc710d6bf",
+      "references": [
+        {
+          "relation": "practice",
+          "worldId": "arena-gpu-render"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-021"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-089"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-103"
+        },
+        {
+          "relation": "assembly",
+          "worldId": "build-vram-003"
+        },
+        {
+          "relation": "defense",
+          "worldId": "hardware-defense"
+        }
+      ]
+    },
+    {
+      "id": "memory",
+      "type": "adventure",
+      "title": "工作集挤出内存",
+      "objective": "战场数据暴涨，清出被占满的内存通道，避免整机陷入换页泥沼。",
+      "contentFile": "worlds/adventure/memory.json",
+      "sha256": "f2f2e59a7631452cf5ec9f7f501a9591ae86ce48c325c7a5578cbc8251151e4b",
+      "references": [
+        {
+          "relation": "practice",
+          "worldId": "arena-memory-pressure"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-044"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-101"
+        },
+        {
+          "relation": "assembly",
+          "worldId": "build-vram-003"
+        },
+        {
+          "relation": "defense",
+          "worldId": "hardware-defense"
+        }
+      ]
+    },
+    {
+      "id": "storage",
+      "type": "adventure",
+      "title": "追踪存储队列",
+      "objective": "打通堵塞的存储队列，让补给数据重新抵达前线。",
+      "contentFile": "worlds/adventure/storage.json",
+      "sha256": "37f297aeff5628568d33ae81461178cc137b8d6c93b6273872a88870cf654d2f",
+      "references": [
+        {
+          "relation": "practice",
+          "worldId": "arena-storage-queue"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-057"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-088"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-101"
+        },
+        {
+          "relation": "assembly",
+          "worldId": "build-creator-002"
+        },
+        {
+          "relation": "defense",
+          "worldId": "hardware-defense"
+        }
+      ]
+    },
+    {
+      "id": "cooling",
+      "type": "adventure",
+      "title": "热量堆积与保护降频",
+      "objective": "热浪席卷核心区，重启冷却塔，在保护停机前压住温度。",
+      "contentFile": "worlds/adventure/cooling.json",
+      "sha256": "da3a0dbd32c3a7913ed198a8b3336fd4698e31e0d8b8270daf0d06340f8ec960",
+      "references": [
+        {
+          "relation": "practice",
+          "worldId": "arena-cooling-throttle"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-014"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-102"
+        },
+        {
+          "relation": "defense",
+          "worldId": "hardware-defense"
+        }
+      ]
+    },
+    {
+      "id": "psu",
+      "type": "adventure",
+      "title": "供电余量不足",
+      "objective": "电力中继站濒临过载，恢复供能余量，避免整条战线断电。",
+      "contentFile": "worlds/adventure/psu.json",
+      "sha256": "86e412a86febab7c4d688c0dee6c9788b59e20e73eed786f2b18aa99dbd0d556",
+      "references": [
+        {
+          "relation": "practice",
+          "worldId": "arena-power-limit"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-066"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-102"
+        },
+        {
+          "relation": "defense",
+          "worldId": "hardware-defense"
+        }
+      ]
+    },
+    {
+      "id": "motherboard",
+      "type": "adventure",
+      "title": "平台自检失败",
+      "objective": "启动中枢无法通过自检，沿平台信号链找到失联节点。",
+      "contentFile": "worlds/adventure/motherboard.json",
+      "sha256": "67de1f35533293e8eda9ccae594896f9f1eda9a30b60c12a3a2405a05c2470aa",
+      "references": [
+        {
+          "relation": "practice",
+          "worldId": "arena-motherboard-post"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-078"
+        },
+        {
+          "relation": "boot-recovery",
+          "worldId": "boot-blackout-boot"
+        }
+      ]
+    },
+    {
+      "id": "case",
+      "type": "adventure",
+      "title": "机箱风道受阻",
+      "objective": "打开被堵塞的风道，为过热的整机恢复散热通路。",
+      "contentFile": "worlds/adventure/case.json",
+      "sha256": "16666384a02038e6d324d3b3131ffe38e87eacb8d901f06527efbc479bd5692e",
+      "references": [
+        {
+          "relation": "practice",
+          "worldId": "arena-case-airflow"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-083"
+        }
+      ]
+    },
+    {
+      "id": "network",
+      "type": "adventure",
+      "title": "延迟与丢包",
+      "objective": "清除链路上的干扰信标，让远端队友的指令准时抵达。",
+      "contentFile": "worlds/adventure/network.json",
+      "sha256": "31da6047316f3373dc7a87a3ea87760d7cbce55d3351e8701b9251da8040b685",
+      "references": [
+        {
+          "relation": "practice",
+          "worldId": "arena-network-latency"
+        }
+      ]
+    },
+    {
+      "id": "firmware",
+      "type": "adventure",
+      "title": "固件阶段无法继续",
+      "objective": "固件守门节点拒绝放行，找回启动序列并打开下一道闸门。",
+      "contentFile": "worlds/adventure/firmware.json",
+      "sha256": "04f5da6edeb3c0ffe666308cc223dc8cd9c570926ea05f9c903ab8bf5ea10d3b",
+      "references": [
+        {
+          "relation": "practice",
+          "worldId": "arena-firmware-check"
+        },
+        {
+          "relation": "boot-recovery",
+          "worldId": "boot-blackout-boot"
+        }
+      ]
+    },
+    {
+      "id": "operating-system",
+      "type": "adventure",
+      "title": "系统映像无法载入",
+      "objective": "启动中枢已越过自检，却被损坏的系统映像挡在最后一步。",
+      "contentFile": "worlds/adventure/operating-system.json",
+      "sha256": "5f6c8a92cc575ba4c256181b68505efcb6eccd62f9effc9115d88a86b35f3ab0",
+      "references": [
+        {
+          "relation": "practice",
+          "worldId": "arena-os-boot"
+        },
+        {
+          "relation": "boot-recovery",
+          "worldId": "boot-silent-override"
+        }
+      ]
+    },
+    {
+      "id": "driver",
+      "type": "adventure",
+      "title": "设备驱动未就绪",
+      "objective": "唤醒沉睡的设备节点，打通系统与硬件之间的最后一段链路。",
+      "contentFile": "worlds/adventure/driver.json",
+      "sha256": "184089b7be8d03f28ab0748f1a0cfddd8a17417b63c9d7781fcda0c155082f6f",
+      "references": [
+        {
+          "relation": "practice",
+          "worldId": "arena-driver-startup"
+        }
+      ]
+    },
+    {
+      "id": "display",
+      "type": "adventure",
+      "title": "输出设备限制刷新率",
+      "objective": "解除显示前哨的刷新封锁，让战场画面重新跟上节奏。",
+      "contentFile": "worlds/adventure/display.json",
+      "sha256": "6ab108bfb541e51bee2cd893774798384037ff05faa966c23f3ce53f3af5c1d0",
+      "references": [
+        {
+          "relation": "practice",
+          "worldId": "arena-display-refresh"
+        }
+      ]
+    },
+    {
+      "id": "pc-014",
+      "type": "clinic",
+      "title": "高端显卡为什么还掉帧？",
+      "objective": "画面卡顿，风扇很响",
+      "contentFile": "worlds/clinic/pc-014.json",
+      "sha256": "51f95ecdf1f5254dafb37dd2a71734b2e31bbd3480a4e5c1df14345c30461969"
+    },
+    {
+      "id": "pc-021",
+      "type": "clinic",
+      "title": "显卡占用 99%，帧率仍很低",
+      "objective": "高画质下画面迟滞，显卡风扇满转",
+      "contentFile": "worlds/clinic/pc-021.json",
+      "sha256": "4e9314b8355cf5a094aaf25baf457c56f8a7a705f94349acad33d7aad2233c5d"
+    },
+    {
+      "id": "pc-032",
+      "type": "clinic",
+      "title": "配置没过热，游戏却越玩越卡",
+      "objective": "打开多个程序后，游戏越来越不流畅",
+      "contentFile": "worlds/clinic/pc-032.json",
+      "sha256": "007665a296ec378e867b5aa8c3c2b9fdb0934096a79721d52eb0185054c98ad9"
+    },
+    {
+      "id": "pc-044",
+      "type": "clinic",
+      "title": "打开游戏后电脑越来越慢",
+      "objective": "切换窗口时卡住，游戏贴图迟迟加载",
+      "contentFile": "worlds/clinic/pc-044.json",
+      "sha256": "071907874668b1adf5bde83922e0b3dcc0bce9c7cd4b93e11c8f5c6f346bbe4d"
+    },
+    {
+      "id": "pc-057",
+      "type": "clinic",
+      "title": "地图载入慢，升级内存有用吗？",
+      "objective": "进入地图要等很久，载入期间画面停顿",
+      "contentFile": "worlds/clinic/pc-057.json",
+      "sha256": "fac52d3c8dc21568dc440874e7541f23f53abd7a6fc94b80a12600fdc363b58d"
+    },
+    {
+      "id": "pc-066",
+      "type": "clinic",
+      "title": "显卡温度正常却突然掉速",
+      "objective": "大型场景帧率忽高忽低，显卡温度并不高",
+      "contentFile": "worlds/clinic/pc-066.json",
+      "sha256": "201ead2c8de5b42fa04d5c64ae8722495ecc48e2f9ef78c916177e9de3fb4947"
+    },
+    {
+      "id": "pc-078",
+      "type": "clinic",
+      "title": "换了新处理器后无法启动",
+      "objective": "风扇转动几秒后重启，显示器没有画面",
+      "contentFile": "worlds/clinic/pc-078.json",
+      "sha256": "aadf732b10de81ecf9fc67e45818e068cb0ffca879ffa87939d140702bfb78dd"
+    },
+    {
+      "id": "pc-083",
+      "type": "clinic",
+      "title": "机箱风道让温度越玩越高",
+      "objective": "游戏开始流畅，十几分钟后帧率持续下降",
+      "contentFile": "worlds/clinic/pc-083.json",
+      "sha256": "91e369cce0e7efe9ed500be8f728d5fcc3c6dbde5e1ff0a5541c77cb4cf1e1fd"
+    },
+    {
+      "id": "pc-088",
+      "type": "clinic",
+      "title": "明明有内存，文件为什么存不上？",
+      "objective": "文件无法保存，多个应用提示资源不足",
+      "contentFile": "worlds/clinic/pc-088.json",
+      "sha256": "b395e84c9654e67249f1c278b3b5c6b63eb4609902865e7272070e45f1eff17b"
+    },
+    {
+      "id": "pc-089",
+      "type": "clinic",
+      "title": "显存不足为什么拖慢整台电脑？",
+      "objective": "切到高分辨率纹理后卡顿，其他应用也变慢",
+      "contentFile": "worlds/clinic/pc-089.json",
+      "sha256": "66347ccf1f04c0d39bfabeb52a493298c30e43d6c0a7dfa3a830b41548a43be9"
+    },
+    {
+      "id": "pc-091",
+      "type": "clinic",
+      "title": "高性能显卡为什么一直在等？",
+      "objective": "高画质游戏帧率低，显卡风扇转得不快",
+      "contentFile": "worlds/clinic/pc-091.json",
+      "sha256": "f5c35ff6656877641b2dce213ac187d6fe14d39a44aa408c8581a22b3b3c5e39"
+    },
+    {
+      "id": "pc-101",
+      "type": "clinic",
+      "title": "内存告急，系统盘也满了",
+      "objective": "多开应用后卡顿，文件保存失败，页面文件任务排队",
+      "contentFile": "worlds/clinic/pc-101.json",
+      "sha256": "af09235a7cde0984caabb4028efe12617b73c3ce5a319080b1d2a9f965c71af7"
+    },
+    {
+      "id": "pc-102",
+      "type": "clinic",
+      "title": "高负载下黑屏重启",
+      "objective": "游戏或渲染时温度升高并触发供电保护，轻负载时看似正常",
+      "contentFile": "worlds/clinic/pc-102.json",
+      "sha256": "dd3eb25b7cdf86e3cb980d755ac0d4b9b0a116dff3282a4509153e303e97243e"
+    },
+    {
+      "id": "pc-103",
+      "type": "clinic",
+      "title": "高端显卡为何又等又卡？",
+      "objective": "高画质游戏帧率低，系统内存占用同时升高",
+      "contentFile": "worlds/clinic/pc-103.json",
+      "sha256": "39dbfaa93b648428458c81a2a97c7a850ff32bff13951c535a7f4544fd471caa"
+    },
+    {
+      "id": "pc-104",
+      "type": "clinic",
+      "title": "离电就掉帧：旧电池拖垮整机",
+      "objective": "离电游戏掉帧，电量很快耗尽",
+      "contentFile": "worlds/clinic/pc-104.json",
+      "sha256": "e7c59900a5f5340bbde11e56668282525eff4883b7a55aebac44023bc5402497"
+    },
+    {
+      "id": "pc-105",
+      "type": "clinic",
+      "title": "插着电仍没性能：适配器功率不够",
+      "objective": "接电游戏仍然卡顿，性能被压低",
+      "contentFile": "worlds/clinic/pc-105.json",
+      "sha256": "8daa2122929ab0e0a0001ec85a2c626754ec517f7e930388f3f4ba82beaf1ba3"
+    },
+    {
+      "id": "build-1080p-001",
+      "type": "builder",
+      "title": "给高帧率玩家装一台电脑",
+      "objective": "为一位常玩 1080p 高画质游戏的玩家配置电脑。比较帧率目标、兼容、稳定供电和整机能效。",
+      "contentFile": "worlds/builder/build-1080p-001.json",
+      "sha256": "b51f35967981d4fb15746a3395005f0aac5a683f783baa51027b1e7ac3b68e14"
+    },
+    {
+      "id": "build-vram-003",
+      "type": "builder",
+      "title": "进阶挑战：顶住高纹理战区",
+      "objective": "战区纹理工作集需要 12 GB 显存。为高画质战斗配置整机；系统内存再大，也不能直接拼成显卡自己的显存。",
+      "contentFile": "worlds/builder/build-vram-003.json",
+      "sha256": "a064fa89dbc85e5eaa8649122574fcdbd9af46d76c082ce4b32ec918c1a5bf1e"
+    },
+    {
+      "id": "build-creator-002",
+      "type": "builder",
+      "title": "毕业挑战：配置视频剪辑工作站",
+      "objective": "一位创作者要剪辑多轨 4K 视频。先守住 32 GB 内存和 2 TB 素材盘底线，再在处理器余量、显卡性能、稳定储备与整机能效之间做取舍。",
+      "contentFile": "worlds/builder/build-creator-002.json",
+      "sha256": "9c46564a590b1f801c3e58c86a4151930e1e3e94e093fada0568ddfccbfd674d"
+    },
+    {
+      "id": "arena-cpu-supply",
+      "type": "arena",
+      "title": "CPU 供给跟不上",
+      "objective": "帧率掉下去时，处理器负载已经顶满，显卡还有空闲。",
+      "contentFile": "worlds/arena/arena-cpu-supply.json",
+      "sha256": "509b2fa9dcce711135e2f62823be415c6de9e38861fc0fcbef572dbcab89d6d4"
+    },
+    {
+      "id": "arena-gpu-render",
+      "type": "arena",
+      "title": "渲染管线过载",
+      "objective": "画质拉高后帧率骤降，图形处理器持续满载。",
+      "contentFile": "worlds/arena/arena-gpu-render.json",
+      "sha256": "8a0607a27f4adc2b3c8307aa7f324f45063f2eed7a0ca349f674a3059dda75d5"
+    },
+    {
+      "id": "arena-memory-pressure",
+      "type": "arena",
+      "title": "工作集挤爆内存",
+      "objective": "多任务切换卡顿，磁盘队列也跟着拉长。",
+      "contentFile": "worlds/arena/arena-memory-pressure.json",
+      "sha256": "e56106252952f8d9b5c0746be7677bc6152533e3a3c5969549aff41447828777"
+    },
+    {
+      "id": "arena-storage-queue",
+      "type": "arena",
+      "title": "存储队列被写满",
+      "objective": "创作任务频繁等待，系统盘空间告急，缓存写入失败。",
+      "contentFile": "worlds/arena/arena-storage-queue.json",
+      "sha256": "ab114b4c622c2476f1a3b2fcec63df913f9cdb91cd7608c082466f5d63db97be"
+    },
+    {
+      "id": "arena-cooling-throttle",
+      "type": "arena",
+      "title": "热保护锁住性能",
+      "objective": "运行一段时间后频率下降，温度和降频信号一起升高。",
+      "contentFile": "worlds/arena/arena-cooling-throttle.json",
+      "sha256": "3b598b9ffa1ac7b8f1a419acdb01397fb42dbe2c1e3710826e0d54a9cb33a741"
+    },
+    {
+      "id": "arena-power-limit",
+      "type": "arena",
+      "title": "供电余量被吃光",
+      "objective": "高负载下图形频率上不去，电源限制同时亮起。",
+      "contentFile": "worlds/arena/arena-power-limit.json",
+      "sha256": "88666b8c3ea2790ef23f0efddd58f9f678f7f0b93882d4342e113b8166bac754"
+    },
+    {
+      "id": "arena-motherboard-post",
+      "type": "arena",
+      "title": "自检卡在主板阶段",
+      "objective": "开机自检无法通过，显示输出还没开始。",
+      "contentFile": "worlds/arena/arena-motherboard-post.json",
+      "sha256": "c75dcd8dedee8d66cf5a7cb21178c9fedd066fb187cdb5331c4b7c03304ff8d2"
+    },
+    {
+      "id": "arena-case-airflow",
+      "type": "arena",
+      "title": "机箱风道反向拖累",
+      "objective": "散热器本身工作正常，机箱内部热量却无法排出。",
+      "contentFile": "worlds/arena/arena-case-airflow.json",
+      "sha256": "2b7b5edadb68ec63f5185b0b81be8c135f05aab0f498488da8528f9175c50aae"
+    },
+    {
+      "id": "arena-network-latency",
+      "type": "arena",
+      "title": "链路延迟压垮对局",
+      "objective": "虚拟对战持续丢包，链路响应时间远超安全值。",
+      "contentFile": "worlds/arena/arena-network-latency.json",
+      "sha256": "6e3ddb43f7cd3b1910878601e6cc04d93dad3e43146d76206f6fe5cb18d42e5f"
+    },
+    {
+      "id": "arena-firmware-check",
+      "type": "arena",
+      "title": "固件检查没有通过",
+      "objective": "主板供电正常，但固件阶段没有交出启动权。",
+      "contentFile": "worlds/arena/arena-firmware-check.json",
+      "sha256": "58b88d3e2627ac913796158323c84aea1d17bcbf34a6b1e23d54917b23943f91"
+    },
+    {
+      "id": "arena-os-boot",
+      "type": "arena",
+      "title": "系统引导文件失联",
+      "objective": "固件已完成自检，启动链在载入系统前中断。",
+      "contentFile": "worlds/arena/arena-os-boot.json",
+      "sha256": "cddef7c4863d6be62ef8121c1c867449eb7924af0a546daceaf1a72472577a01"
+    },
+    {
+      "id": "arena-driver-startup",
+      "type": "arena",
+      "title": "驱动没能接管设备",
+      "objective": "系统已启动到驱动接管阶段，显示设备仍未就绪。",
+      "contentFile": "worlds/arena/arena-driver-startup.json",
+      "sha256": "607da7c2f6dc587b2946df347d749aba6465c449b06591170636fd812e9d93aa"
+    },
+    {
+      "id": "arena-display-refresh",
+      "type": "arena",
+      "title": "显示刷新率封顶",
+      "objective": "主机还有性能余量，画面更新却被显示链路卡住。",
+      "contentFile": "worlds/arena/arena-display-refresh.json",
+      "sha256": "db5eb436afb701670d7df8f71234421adc117c22a22fb48a0b729c2a3cd821c6"
+    },
+    {
+      "id": "hardware-defense",
+      "type": "tower-defense",
+      "title": "硬件防线 · 五波保卫战",
+      "objective": "分析每波负载，在有限维护窗口里改装节点并守住核心。",
+      "contentFile": "worlds/tower-defense/hardware-defense.json",
+      "sha256": "79a1bc3d0534f46039c13c491e5ac7d8d55dcd4f6b708698cd407691a9ee2c6e"
+    },
+    {
+      "id": "boot-blackout-boot",
+      "type": "boot-escape",
+      "title": "黑潮停电 · 残响机站",
+      "objective": "静默调度协议切断主控机站的启动链。技师老算只发来一句：先让自检灯逐段亮起来，别跳过复测。",
+      "contentFile": "worlds/boot-escape/boot-blackout-boot.json",
+      "sha256": "1377ad92f67419377552e5fbf78e3e5afe37e5d5d72e9182d26e236c40030fec"
+    },
+    {
+      "id": "boot-silent-override",
+      "type": "boot-escape",
+      "title": "静默协议 · 救援航线",
+      "objective": "备用机的启动顺序被改写。按现场目标恢复它：不同工况，启动入口也不同。",
+      "contentFile": "worlds/boot-escape/boot-silent-override.json",
+      "sha256": "98f82d6fb718d6379732bc83014536a5ea4ad02cb122e8b93ede5b3687f390b5"
+    }
+  ],
+  "assets": []
+}

@@ -1,0 +1,209 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-124",
+  "gameCase": {
+    "id": "PC-124",
+    "name": "SSD 与线缆都正常，游戏读取为何像旧硬盘？",
+    "headline": [
+      "地图加载时存储队列持续拉满",
+      "在虚拟维护台恢复 SATA 控制器 DMA"
+    ],
+    "description": "训练机中的 SATA SSD、数据线、主板端口与控制器均通过健康检查，物理链路稳定协商在 6 Gbps。故障从系统设置回滚后出现：存储控制器退回 PIO 兼容传输，读吞吐被软件路径限制。检查设备属性、驱动和事件日志，确认没有持续线缆/端口错误后，在虚拟系统维护台恢复 DMA，并保留所有硬件进行同负载复测。",
+    "symptom": "SSD 健康、线缆和接口没有松动，但大型地图载入仍会卡顿，任务管理器显示磁盘活动接近 100%；近期系统恢复后问题出现。",
+    "targetFps": 110,
+    "seed": 124041,
+    "rootCause": "driver",
+    "componentConditions": {
+      "driver": "root",
+      "storage": "normal",
+      "sataCable": "normal",
+      "motherboard": "normal"
+    },
+    "initialMetrics": {
+      "fps": 99.8,
+      "cpuUtilization": 46.2,
+      "cpuTemperature": 49,
+      "cpuThrottle": 0,
+      "gpuUtilization": 47.3,
+      "storageActivity": 100,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "gpuPowerLimit": 0,
+      "bootStatus": "就绪",
+      "displayRefreshHz": 144,
+      "sataStorageLinkMaxReadMbps": 550,
+      "storageDriverReadCapacityMbps": 150,
+      "storageDriverDmaEnabled": false
+    },
+    "repairedMetrics": {
+      "fps": 119.8,
+      "cpuUtilization": 46.2,
+      "cpuTemperature": 49,
+      "cpuThrottle": 0,
+      "gpuUtilization": 47.3,
+      "storageActivity": 32.7,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "gpuPowerLimit": 0,
+      "bootStatus": "就绪",
+      "displayRefreshHz": 144,
+      "sataStorageLinkMaxReadMbps": 550,
+      "storageDriverReadCapacityMbps": 550,
+      "storageDriverDmaEnabled": true
+    },
+    "partReadings": {
+      "driver": {
+        "role": "SATA 存储控制器驱动选择 PIO/DMA 数据传输模式",
+        "initial": "当前为 PIO 兼容模式 · DMA 已关闭 · 软件读取上限 150 MB/s · SATA 物理链路仍为 550 MB/s",
+        "pending": "设备属性、驱动和事件日志已核验 · 等待虚拟维护台恢复 DMA",
+        "repaired": "DMA 已启用 · 软件读取上限恢复 550 MB/s · 原 SATA 链路未改变",
+        "status": {
+          "initial": "软件传输模式回退 · 病根",
+          "pending": "等待模式复测",
+          "repaired": "DMA 通路恢复"
+        },
+        "currentConfiguration": "SATA AHCI 控制器使用签名有效但被错误恢复策略禁用 DMA 的虚拟教学驱动配置",
+        "normalReference": "控制器、盘体、数据线与端口正常时，现代存储访问应由 DMA 通路搬运数据；PIO 兼容回退会增加 CPU 参与并限制吞吐",
+        "causeExplanation": "物理链路仍在 6 Gbps，控制器设备属性却显示 DMA 关闭；硬件检查正常且故障随系统恢复策略出现，定位到驱动传输模式",
+        "treatmentAdvice": "先检查事件日志、设备属性和签名驱动；仅在确认线缆与端口无持续错误后，通过虚拟系统维护台恢复 DMA，再固定负载复测"
+      },
+      "storage": {
+        "role": "SATA SSD 保存并读取游戏地图资源",
+        "initial": "SMART 健康 · 自检通过 · 介质错误为 0",
+        "pending": "SSD 本体保持原样，不重装系统、不更换磁盘",
+        "repaired": "原 SATA SSD 健康状态不变 · DMA 恢复后读取吞吐恢复",
+        "status": {
+          "initial": "SSD 正常 · 对照",
+          "pending": "不换硬盘",
+          "repaired": "对照正常"
+        },
+        "currentConfiguration": "SATA SSD 健康 100%，SMART、厂商自检和文件校验通过",
+        "normalReference": "SMART 和介质自检正常，且控制器读取链路稳定时，不应仅因操作系统传输模式异常换盘",
+        "causeExplanation": "SSD 本体健康，DMA 恢复后原盘在同一接口下达到预期训练吞吐",
+        "treatmentAdvice": "保存 SMART 与错误计数作为对照；先确认设备枚举和传输模式，再决定是否需要处理盘体"
+      },
+      "sataCable": {
+        "role": "SATA 数据线建立 SSD 与主板控制器之间的物理数据链路",
+        "initial": "两端锁扣到位 · SATA 6 Gbps 协商正常 · CRC/重试计数无增长",
+        "pending": "线缆保持原样作为硬件对照，不拆换数据线",
+        "repaired": "同一线缆仍稳定协商 6 Gbps · 重试计数不变",
+        "status": {
+          "initial": "物理链路正常",
+          "pending": "不换线",
+          "repaired": "对照正常"
+        },
+        "currentConfiguration": "已知良好 SATA 6 Gbps 数据线，主板和 SSD 两端锁止正常",
+        "normalReference": "物理链路协商正常且没有重试增长，可排除线缆引起的 SATA 物理层降速",
+        "causeExplanation": "控制器模式在系统恢复后变成 PIO；换线不会重新启用 DMA，也不是本案根因",
+        "treatmentAdvice": "读取协商速率和 CRC/重试日志，确认实体链路稳定后再检查驱动与 DMA 状态"
+      },
+      "motherboard": {
+        "role": "主板 SATA 控制器与端口提供硬盘物理链路",
+        "initial": "主板 AHCI 控制器健康 · 同端口链路稳定 6 Gbps · 无复位事件",
+        "pending": "保持同一主板、端口与固件设置，隔离软件模式变量",
+        "repaired": "原控制器和端口继续工作 · DMA 恢复后吞吐上升",
+        "status": {
+          "initial": "端口与控制器正常",
+          "pending": "不换主板",
+          "repaired": "对照正常"
+        },
+        "currentConfiguration": "主板 SATA 6 Gbps 控制器状态正常，端口错误与重置计数为 0",
+        "normalReference": "链路维持最高训练速率且控制器日志干净时，磁盘访问策略应继续从驱动/DMA层排查",
+        "causeExplanation": "主板端口保持高速物理协商；无需更换控制器硬件即可通过系统策略恢复吞吐",
+        "treatmentAdvice": "对照 BIOS AHCI 设置、链路速率和系统控制器事件；先保留无硬件故障证据的主板"
+      }
+    },
+    "choices": [
+      {
+        "id": "driver",
+        "label": "存储控制器驱动回退到 PIO，DMA 被关闭",
+        "clue": "对照设备属性里的 DMA 状态、控制器驱动和事件日志"
+      },
+      {
+        "id": "storage",
+        "label": "SSD 主控或闪存磨损，盘体自身持续掉速",
+        "clue": "查看 SMART、介质错误、厂商自检和文件校验"
+      },
+      {
+        "id": "sataCable",
+        "label": "SATA 数据线损坏导致物理链路降速",
+        "clue": "核对协商速率、两端锁扣和 CRC/重试计数"
+      },
+      {
+        "id": "motherboard",
+        "label": "主板 SATA 控制器或端口故障",
+        "clue": "查看控制器复位/端口错误，并与设备属性中的 DMA 状态比较"
+      }
+    ],
+    "wrongFeedback": {
+      "storage": "SSD SMART、自检和文件校验正常；物理链路稳定在 6 Gbps，先核对控制器的 DMA/PIO 模式。",
+      "sataCable": "协商速率保持 6 Gbps，CRC 和重试计数未增长；更换数据线不会打开被禁用的 DMA 通路。",
+      "motherboard": "主板端口和 AHCI 控制器没有复位，SATA 物理链路正常；设备属性显示的是软件传输模式回退。"
+    },
+    "causeChain": {
+      "initial": [
+        "固定 SATA SSD、6 Gbps 数据线、主板端口和同一个大型地图负载",
+        "SMART、自检、链路协商和控制器硬件状态均正常",
+        "操作系统设备属性显示 DMA 关闭并退回 PIO，软件读取通路仅有 150 MB/s 上限",
+        "PIO 传输与资源等待压满磁盘队列；故障时间与系统恢复后策略变化吻合"
+      ],
+      "repaired": [
+        "保存控制器驱动版本、设备属性、SATA 协商速率和错误计数",
+        "在虚拟维护台核对签名驱动与无物理重试的日志后恢复 DMA 传输模式",
+        "保留原 SSD、SATA 线缆、主板端口和 AHCI 链路，只改变软件传输模式",
+        "在同一游戏地图下复测，软件吞吐上限恢复、队列下降并达到任务帧率"
+      ]
+    },
+    "repair": {
+      "title": "在虚拟维护台恢复 SATA 控制器 DMA 传输",
+      "detail": "核对驱动签名、设备属性、物理链路和系统事件；确认硬件正常后，修正虚拟系统中的 PIO 回退设置并恢复 DMA。",
+      "time": "约 6 分钟",
+      "confirmation": "控制器已恢复 DMA。保留原 SSD、数据线、主板端口和游戏地图执行同负载复测。",
+      "pendingStatus": "系统日志与链路证据已保存 · 等待 DMA 复测",
+      "repairedStatus": "存储 DMA 通路恢复 · 原硬件通过同负载复测",
+      "workflow": "system-console",
+      "domain": "software"
+    },
+    "completionMessage": "相同的磁盘满载可能来自两种根因：PC-123 是线缆让物理 SATA 链路降速；本案的 6 Gbps 链路正常，但操作系统退回 PIO 软件传输。对照物理协商速率、设备属性和事件日志，再修对应那一层。",
+    "hint": "先核对物理 SATA 协商速率和控制器事件。线缆、端口、SSD 都正常，但设备属性显示 DMA 关闭时，检查驱动传输模式。",
+    "maintenanceConsole": {
+      "station": "虚拟系统工具 · 存储控制器驱动维护台",
+      "evidence": [
+        "设备管理器 · SATA AHCI 控制器在线，驱动签名有效；传输属性显示 DMA 已关闭，当前回退到 PIO。",
+        "SATA 物理链路 · SSD、数据线和主板端口协商稳定在 6 Gbps，CRC/重试计数没有增长。",
+        "系统事件 · 系统恢复后控制器策略切换到 PIO；没有对应的介质错误或端口重置。",
+        "磁盘健康 · SMART、自检和文件校验通过；同一地图负载下磁盘队列达到 100%。"
+      ],
+      "actions": [
+        {
+          "id": "restore-sata-dma",
+          "label": "核对日志后恢复签名控制器驱动的 DMA 模式",
+          "detail": "保留 AHCI 和现有存储驱动，在虚拟维护台清除错误的 PIO 兼容回退并重新启用 DMA。",
+          "correct": true,
+          "feedback": "DMA 通路已恢复。SATA 物理链路和硬件保持不变，用同一地图负载复测吞吐与队列。"
+        },
+        {
+          "id": "replace-healthy-ssd-pio",
+          "label": "更换健康 SSD 并重装系统",
+          "detail": "跳过驱动传输模式证据，格式化并替换 SMART 正常的磁盘。",
+          "correct": false,
+          "feedback": "更换 SSD 不会启用 DMA；同一个控制器仍会以 PIO 模式限制新硬盘。先检查设备属性和恢复日志。"
+        },
+        {
+          "id": "replace-healthy-sata-cable-pio",
+          "label": "更换没有错误计数的数据线",
+          "detail": "把物理协商稳定的 SATA 线缆当成根因。",
+          "correct": false,
+          "feedback": "SATA 链路仍为 6 Gbps 且 CRC/重试没有增长；更换线缆不能改变操作系统的 PIO 回退设置。"
+        },
+        {
+          "id": "disable-ahci-pio",
+          "label": "在 BIOS 中关闭 AHCI 并强制旧式兼容模式",
+          "detail": "把控制器从正常 AHCI 改为更旧的兼容路径。",
+          "correct": false,
+          "feedback": "现有 AHCI 控制器工作正常；再切到兼容模式可能引发系统启动失败，也会保留低速软件传输。"
+        }
+      ]
+    }
+  }
+}

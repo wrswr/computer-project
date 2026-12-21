@@ -1,0 +1,44 @@
+{
+  "units": "meters",
+  "up": "+Y",
+  "nodes": [
+    {
+      "name": "sideio_board",
+      "triangles": 1360
+    },
+    {
+      "name": "sideio_usb_a",
+      "triangles": 2808
+    },
+    {
+      "name": "sideio_usb_c",
+      "triangles": 1024
+    },
+    {
+      "name": "sideio_audio_jack",
+      "triangles": 1292
+    },
+    {
+      "name": "sideio_ffc_header",
+      "triangles": 984
+    },
+    {
+      "name": "sideio_ffc_lock",
+      "triangles": 660
+    },
+    {
+      "name": "sideio_ribbon",
+      "triangles": 552
+    },
+    {
+      "name": "sideio_screw_1",
+      "triangles": 544
+    },
+    {
+      "name": "sideio_screw_2",
+      "triangles": 544
+    }
+  ],
+  "triangles": 9768,
+  "bytes": 496340
+}

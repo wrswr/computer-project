@@ -1,0 +1,106 @@
+{
+  "units": "meters",
+  "up": "+Y",
+  "source": "gpu-power.blend",
+  "material": "glTF metallic-roughness, constant factors",
+  "assets": {
+    "gpu-12v-2x6": {
+      "file": "gpu-12v-2x6.glb",
+      "bytes": 231940,
+      "nodes": [
+        {
+          "id": "gpu_header",
+          "triangles": 1564,
+          "material_slots": 2
+        },
+        {
+          "id": "gpu_contacts",
+          "triangles": 192,
+          "material_slots": 1
+        },
+        {
+          "id": "plug_main",
+          "triangles": 2008,
+          "material_slots": 3
+        },
+        {
+          "id": "harness_main",
+          "triangles": 748,
+          "material_slots": 2
+        },
+        {
+          "id": "latch_main",
+          "triangles": 324,
+          "material_slots": 1
+        }
+      ],
+      "bounds_m_y_up": {
+        "min": [
+          -0.0099,
+          0.0,
+          -0.00422
+        ],
+        "max": [
+          0.01231,
+          0.02427,
+          0.00817
+        ]
+      },
+      "triangles": 4836
+    },
+    "gpu-pcie-6plus2": {
+      "file": "gpu-pcie-6plus2.glb",
+      "bytes": 216336,
+      "nodes": [
+        {
+          "id": "gpu_header",
+          "triangles": 944,
+          "material_slots": 2
+        },
+        {
+          "id": "gpu_contacts",
+          "triangles": 96,
+          "material_slots": 1
+        },
+        {
+          "id": "plug_main",
+          "triangles": 1284,
+          "material_slots": 3
+        },
+        {
+          "id": "harness_main",
+          "triangles": 372,
+          "material_slots": 2
+        },
+        {
+          "id": "latch_main",
+          "triangles": 324,
+          "material_slots": 1
+        },
+        {
+          "id": "plug_aux",
+          "triangles": 932,
+          "material_slots": 3
+        },
+        {
+          "id": "harness_aux",
+          "triangles": 196,
+          "material_slots": 2
+        }
+      ],
+      "bounds_m_y_up": {
+        "min": [
+          -0.0087,
+          0.0,
+          -0.00482
+        ],
+        "max": [
+          0.01278,
+          0.02434,
+          0.00617
+        ]
+      },
+      "triangles": 4148
+    }
+  }
+}

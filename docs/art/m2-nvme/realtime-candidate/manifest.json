@@ -1,0 +1,24 @@
+{
+  "units": "meters",
+  "up": "+Y",
+  "nodes": [
+    {
+      "name": "socket.002",
+      "triangles": 1452
+    },
+    {
+      "name": "standoff.002",
+      "triangles": 292
+    },
+    {
+      "name": "retaining_screw.002",
+      "triangles": 672
+    },
+    {
+      "name": "ssd.002",
+      "triangles": 1774
+    }
+  ],
+  "bytes": 226632,
+  "triangles": 4190
+}

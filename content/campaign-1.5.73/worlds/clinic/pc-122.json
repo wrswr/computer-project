@@ -1,0 +1,205 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-122",
+  "gameCase": {
+    "id": "PC-122",
+    "name": "满电插电还掉帧：DC 电源插孔接触不良",
+    "headline": [
+      "适配器功率足够，性能却被限功耗",
+      "检查笔记本 DC-in 电源插孔"
+    ],
+    "description": "训练笔记本使用额定 240 W 的健康适配器，电池健康且满电，但游戏负载下 CPU/GPU 同时降功率。适配器端输出稳定，插孔后的输入只有 10%，轻碰插头读数还会波动。诊断时对比适配器输出、插孔后输入、电池状态和平台负载；更换 DC-in 插孔组件后，在相同插电状态和游戏场景下复测。",
+    "symptom": "电源指示灯偶尔闪烁；插头碰一下读数就变化。电池健康且充满，适配器铭牌功率充足，游戏却持续掉帧。",
+    "targetFps": 100,
+    "deviceFormFactor": "laptop",
+    "seed": 122031,
+    "rootCause": "dcJack",
+    "componentConditions": {
+      "dcJack": "root",
+      "adapter": "normal",
+      "battery": "normal",
+      "cpu": "complication",
+      "gpu": "complication"
+    },
+    "initialMetrics": {
+      "fps": 88.4,
+      "cpuUtilization": 100,
+      "cpuTemperature": 74.4,
+      "cpuThrottle": 0,
+      "gpuUtilization": 100,
+      "memoryUtilization": 37.5,
+      "storageActivity": 34.6,
+      "gpuPowerLimit": 0,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "bootStatus": "就绪",
+      "displayRefreshHz": 144,
+      "batteryRuntimeMinutes": 18.6,
+      "batteryChargePercent": 100,
+      "adapterAvailablePowerW": 240,
+      "dcInputAvailablePowerW": 24,
+      "dcInputIntegrityPercent": 10,
+      "portablePowerDemandW": 250,
+      "portablePowerRatio": 0.336,
+      "portablePowerLimited": true
+    },
+    "repairedMetrics": {
+      "fps": 120.7,
+      "cpuUtilization": 41.4,
+      "cpuTemperature": 47.3,
+      "cpuThrottle": 0,
+      "gpuUtilization": 45.9,
+      "memoryUtilization": 37.5,
+      "storageActivity": 34.6,
+      "gpuPowerLimit": 0,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "bootStatus": "就绪",
+      "displayRefreshHz": 144,
+      "batteryRuntimeMinutes": 420,
+      "batteryChargePercent": 100,
+      "adapterAvailablePowerW": 240,
+      "dcInputAvailablePowerW": 240,
+      "dcInputIntegrityPercent": 100,
+      "portablePowerDemandW": 250,
+      "portablePowerRatio": 1,
+      "portablePowerLimited": false
+    },
+    "partReadings": {
+      "dcJack": {
+        "role": "笔记本 DC-in 插孔与线束把适配器直流功率稳定送入主板",
+        "initial": "适配器端稳定 240 W · 插孔后仅传入 24 W · 接触效率 10% · 负载下输入波动",
+        "pending": "电池与适配器保持原状，已拆下损坏的 DC-in 插孔等待同规格组件安装",
+        "repaired": "插孔后稳定输入 240 W · 接触效率 100% · CPU/GPU 平台供电限制解除",
+        "status": {
+          "initial": "接触不良 · 病根",
+          "pending": "等待插孔组件更换",
+          "repaired": "供电链路恢复"
+        },
+        "currentConfiguration": "笔记本板载 DC-in 插孔簧片松动并有接触电阻；适配器输出正常",
+        "normalReference": "插孔后直流输入应接近适配器可用输出；满电电池不应被迫长期补足连接器损耗",
+        "causeExplanation": "适配器端已提供额定功率，但 DC 插孔接触效率只有 10%，电池缓冲也不足以覆盖游戏负载，平台因此同时限制 CPU 与 GPU",
+        "treatmentAdvice": "断开电源后检查插孔和线束焊点；按机型更换兼容插孔组件，再确认插入力度、固定和同负载输入稳定性"
+      },
+      "adapter": {
+        "role": "交流适配器将市电转换为笔记本所需的直流输入",
+        "initial": "适配器端输出 240 W · 型号/电压档位与本机兼容",
+        "pending": "保留健康适配器作为供电链上游对照",
+        "repaired": "适配器端仍稳定输出 240 W",
+        "status": {
+          "initial": "额定功率充足 · 对照",
+          "pending": "不换适配器",
+          "repaired": "上游输出正常"
+        },
+        "currentConfiguration": "原厂兼容 240 W 适配器 · 输出电压稳定",
+        "normalReference": "适配器端功率达标时，应继续沿线缆、插孔和主板输入端排查压降",
+        "causeExplanation": "故障发生在适配器输出之后；更换一个同功率适配器不会修复松动插孔",
+        "treatmentAdvice": "先用已知良好适配器和测量点确认输出，再检查 DC 线束与主板插孔"
+      },
+      "battery": {
+        "role": "电池为移动状态供电，也可在适配器功率不足时提供短时补偿",
+        "initial": "健康度 100% · 当前电量 100% · 允许短时缓冲",
+        "pending": "保留健康电池作为平台供电对照",
+        "repaired": "电池仍为健康度 100% · 当前电量 100%",
+        "status": {
+          "initial": "健康满电 · 对照",
+          "pending": "不换电池",
+          "repaired": "对照正常"
+        },
+        "currentConfiguration": "70 Wh 笔记本电池组 · 健康度正常且已满电",
+        "normalReference": "满电健康电池可提供短时功率缓冲，但不应持续补偿连接器接触损耗",
+        "causeExplanation": "电池健康且满电，无法解释适配器端与插孔后输入之间的明显压降",
+        "treatmentAdvice": "对比电池健康和适配器/主板输入侧读数；电池正常时不要为输入插孔故障换电池"
+      },
+      "cpu": {
+        "role": "处理器在平台供电限制下会降低可用频率",
+        "initial": "CPU 与散热健康 · 供电限制导致可用算力下降",
+        "pending": "将 CPU 保留为受影响的正常部件",
+        "repaired": "原 CPU 保持健康 · 平台供电限制解除",
+        "status": {
+          "initial": "下游并发症",
+          "pending": "不换 CPU",
+          "repaired": "供电恢复后正常"
+        },
+        "currentConfiguration": "移动平台 CPU · 温度和处理器自检正常",
+        "normalReference": "温度正常而 CPU/GPU 同时受限时，应检查共享平台供电路径",
+        "causeExplanation": "CPU 性能下降是 DC 输入链路损耗造成的并发症，而不是处理器损坏",
+        "treatmentAdvice": "保留处理器并读取平台供电状态、插孔后输入功率和温度"
+      },
+      "gpu": {
+        "role": "独立显卡在笔记本平台供电不足时会共同降低功率",
+        "initial": "GPU 与驱动健康 · 平台供电不足时出现功率限制",
+        "pending": "将 GPU 保留为受影响的正常部件",
+        "repaired": "原 GPU 保持健康 · 功率限制解除",
+        "status": {
+          "initial": "下游并发症",
+          "pending": "不换显卡",
+          "repaired": "供电恢复后正常"
+        },
+        "currentConfiguration": "移动平台独立显卡 · 驱动、温度和显存均正常",
+        "normalReference": "CPU 与 GPU 同时降功率且温度正常，优先检查共享适配器/DC 输入路径",
+        "causeExplanation": "GPU 降功率与 CPU 同时出现，符合平台供电余量不足，不支持更换显卡",
+        "treatmentAdvice": "比较双芯片功率限制与 DC 插孔后输入，先修供电上游"
+      }
+    },
+    "choices": [
+      {
+        "id": "dcJack",
+        "label": "DC-in 电源插孔接触不良，输入功率在接口处损失",
+        "clue": "对比适配器端输出与插孔后输入；轻触线缆时检查电压/功率是否抖动"
+      },
+      {
+        "id": "adapter",
+        "label": "适配器额定功率不足或输出不稳定",
+        "clue": "读取适配器铭牌和输出侧电压/功率，再与插孔后读数对照"
+      },
+      {
+        "id": "battery",
+        "label": "电池衰减导致平台无法缓冲功率",
+        "clue": "查看电池健康度、电量与电池管理日志"
+      },
+      {
+        "id": "cpu",
+        "label": "CPU 老化或散热过热触发降频",
+        "clue": "对比 CPU 温度、热降频和供电限制标志"
+      },
+      {
+        "id": "gpu",
+        "label": "GPU 或图形驱动负载异常",
+        "clue": "检查显卡温度、驱动状态和 CPU/GPU 是否同时受限"
+      }
+    ],
+    "wrongFeedback": {
+      "adapter": "适配器输出端稳定提供 240 W，额定功率足够；功率是在适配器之后、主板输入之前丢失，请沿 DC 线和插孔定位。",
+      "battery": "电池健康且满电，只能短时缓冲；输入端读数仍显示主要损耗位于 DC-in 插孔。",
+      "cpu": "CPU 温度正常，且 GPU 同时受限；处理器老化不会让插孔后的输入功率下降。",
+      "gpu": "GPU 温度与驱动正常，CPU 也同步受限；应优先修复两者共享的 DC 输入链路。"
+    },
+    "causeChain": {
+      "initial": [
+        "确认机型兼容的 170 W 适配器输出稳定，电池健康且满电",
+        "固定 1080p 游戏负载下 CPU 和 GPU 同时降低平台功率",
+        "适配器端输出 170 W，但插孔后只有约 64.6 W，接触效率约 38%",
+        "轻触线缆时输入读数波动，定位到 DC-in 插孔簧片接触不良"
+      ],
+      "repaired": [
+        "断开适配器，拆下损坏的 DC-in 插孔/线束组件",
+        "安装兼容插孔并固定线束，检查接口无松动和异常发热",
+        "保持原适配器、电池电量和游戏场景进行复测",
+        "插孔输入恢复稳定，CPU/GPU 的平台功率限制解除"
+      ]
+    },
+    "repair": {
+      "title": "更换并固定笔记本 DC-in 电源插孔",
+      "detail": "断电后检查插孔与线束；更换机型兼容的接口组件并固定，再确认适配器功率能稳定传到主板。",
+      "time": "约 6 分钟",
+      "confirmation": "DC 插孔已更换并固定。保持原适配器、电池电量与游戏场景不变进行复测。",
+      "pendingStatus": "已更换 DC-in 插孔，等待输入功率和帧率复测",
+      "repairedStatus": "插孔输入稳定，平台供电复测通过",
+      "workflow": "hardware-bench",
+      "domain": "hardware"
+    },
+    "completionMessage": "外接电源链不是只有充电器和电池：适配器输出、线缆、DC 插孔、主板输入级彼此独立。沿测量点对比，能避免把健康的 CPU、GPU、电池或适配器当作病根。",
+    "hint": "当电池与适配器均健康且 CPU/GPU 同时受限，比较适配器输出端和 DC 插孔后的输入读数。"
+  }
+}

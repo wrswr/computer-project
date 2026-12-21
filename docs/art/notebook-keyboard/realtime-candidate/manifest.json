@@ -1,0 +1,68 @@
+{
+  "units": "meters",
+  "up": "+Y",
+  "assets": [
+    {
+      "file": "notebook-keyboard.glb",
+      "nodes": [
+        {
+          "name": "notebook-keyboard_backplate",
+          "triangles": 540
+        },
+        {
+          "name": "notebook-keyboard_membrane",
+          "triangles": 296
+        },
+        {
+          "name": "notebook-keyboard_keys",
+          "triangles": 15020
+        },
+        {
+          "name": "notebook-keyboard_sample_keycap",
+          "triangles": 208
+        },
+        {
+          "name": "notebook-keyboard_sample_scissor_outer",
+          "triangles": 984
+        },
+        {
+          "name": "notebook-keyboard_sample_scissor_inner",
+          "triangles": 984
+        },
+        {
+          "name": "notebook-keyboard_sample_dome",
+          "triangles": 124
+        },
+        {
+          "name": "notebook-keyboard_sample_switch",
+          "triangles": 216
+        }
+      ],
+      "triangles": 18372,
+      "bytes": 1045628
+    },
+    {
+      "file": "keyboard-ffc.glb",
+      "nodes": [
+        {
+          "name": "keyboard-ffc_socket",
+          "triangles": 648
+        },
+        {
+          "name": "keyboard-ffc_contacts",
+          "triangles": 360
+        },
+        {
+          "name": "keyboard-ffc_latch",
+          "triangles": 388
+        },
+        {
+          "name": "keyboard-ffc_ribbon",
+          "triangles": 576
+        }
+      ],
+      "triangles": 1972,
+      "bytes": 108972
+    }
+  ]
+}

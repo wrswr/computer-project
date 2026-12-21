@@ -1,0 +1,197 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-136",
+  "gameCase": {
+    "id": "PC-136",
+    "name": "进风防尘网堵了，鳍片却很干净",
+    "headline": [
+      "持续散热供风链",
+      "机箱进气量不足"
+    ],
+    "description": "机箱前置防尘网积尘后进气量只剩 15%；风扇转速反馈正常，散热鳍片、热管和导热界面也都健康。持续游戏负载仍会因冷空气供应不足而过热降频。拆下进风滤网清洁、完全晾干并复装后，保持散热器与风扇不变复测。读数为游戏教学模型。",
+    "symptom": "电脑玩游戏一会儿就掉帧，风扇转速正常，拆开机箱发现散热鳍片很干净。",
+    "targetFps": 90,
+    "seed": 136041,
+    "rootCause": "dustFilter",
+    "componentConditions": {
+      "dustFilter": "root",
+      "cpu": "complication",
+      "radiatorFins": "normal",
+      "fan": "normal",
+      "heatPipe": "normal",
+      "case": "normal"
+    },
+    "initialMetrics": {
+      "fps": 46.7,
+      "cpuUtilization": 50.8,
+      "cpuTemperature": 110.4,
+      "cpuThrottle": 61,
+      "gpuUtilization": 23.1,
+      "fanRpm": 2000,
+      "heatsinkEfficiencyPercent": 15,
+      "intakeAirflowEfficiencyPercent": 15
+    },
+    "repairedMetrics": {
+      "fps": 119.7,
+      "cpuUtilization": 50.8,
+      "cpuTemperature": 50.6,
+      "cpuThrottle": 0,
+      "gpuUtilization": 59.1,
+      "fanRpm": 2000,
+      "heatsinkEfficiencyPercent": 100,
+      "intakeAirflowEfficiencyPercent": 100
+    },
+    "partReadings": {
+      "dustFilter": {
+        "role": "位于机箱进风口的可拆滤网，用于拦截灰尘；过脏会限制冷空气进入机箱，即使风扇和散热器都正常。",
+        "initial": "机箱进风量 15% · 滤网积尘堵塞 · 风扇 2,000 RPM",
+        "pending": "已关机断电并拆下前置滤网 · 等待清洁和完全晾干",
+        "repaired": "机箱进风量 100% · 风扇和鳍片状态不变 · 同负载复测通过",
+        "status": {
+          "initial": "病根 · 进气受限",
+          "pending": "维修中 · 清洁并晾干滤网",
+          "repaired": "已恢复 · 持续负载通过"
+        },
+        "currentConfiguration": "前置可拆磁吸防尘网 · 进风效率 15%",
+        "normalReference": "滤网应无厚重绒尘且通风顺畅；清洁后进气量恢复，同时保留其拦尘功能。",
+        "causeExplanation": "前置滤网堵塞限制冷空气进入机箱，健康风扇只能在低进气量下运转，导致鳍片无法获得足够气流。",
+        "treatmentAdvice": "关机拔电后拆下滤网。用软刷或清水清洁可水洗滤网，完全晾干后再装回；不要湿装，也不要把灰尘吹入机箱。"
+      },
+      "fan": {
+        "role": "提供穿过鳍片的气流；本案转速和 PWM 控制正常。",
+        "initial": "风扇 2,000 RPM · PWM 与测速反馈正常",
+        "pending": "保留风扇并监控气流变化",
+        "repaired": "风扇仍 2,000 RPM · 清洁后的鳍片获得稳定气流",
+        "status": {
+          "initial": "正常对照 · 转速正常",
+          "pending": "原件保留",
+          "repaired": "正常 · 转速不变"
+        },
+        "currentConfiguration": "120 mm PWM 风扇 · 健康状态",
+        "normalReference": "风扇 RPM 正常只能证明叶轮在转；仍需检查风能否穿过鳍片。",
+        "causeExplanation": "维修前后风扇转速相同；帧率变化来自鳍片换热恢复，不是提高转速。",
+        "treatmentAdvice": "保留正常风扇，不用盲目拉高转速掩盖堵塞。"
+      },
+      "radiatorFins": {
+        "role": "散热鳍片提供换热表面积；本案鳍片缝隙通透，换热能力正常。",
+        "initial": "鳍片换热效率 100% · 缝隙通透 · 风扇 2,000 RPM",
+        "pending": "保留散热器，只检查进风滤网",
+        "repaired": "鳍片仍 100% · 滤网清洁后获得充足冷空气",
+        "status": {
+          "initial": "正常对照 · 鳍片通透",
+          "pending": "原件保留",
+          "repaired": "正常 · 状态不变"
+        },
+        "currentConfiguration": "健康塔式散热器 · 鳍片换热效率 100%",
+        "normalReference": "鳍片无厚尘堵塞且换热正常；进气滤网堵塞会让散热器因风量不足而表现异常。",
+        "causeExplanation": "鳍片本身通透、换热正常；限制发生在机箱进风口，清洁滤网即可恢复供风。",
+        "treatmentAdvice": "不要拆散热器或重复更换导热膏；先恢复机箱进风量。"
+      },
+      "heatPipe": {
+        "role": "把 CPU 底座的热量送到远端鳍片；本案传热效率正常。",
+        "initial": "热管两端温升同步 · 效率 100%",
+        "pending": "保持热管与底座安装不变",
+        "repaired": "热管仍 100% · 鳍片与气流恢复后热量正常排出",
+        "status": {
+          "initial": "正常对照 · 热量已送达",
+          "pending": "原件保留",
+          "repaired": "正常 · 状态不变"
+        },
+        "currentConfiguration": "健康热管 · 传热效率 100%",
+        "normalReference": "底座热量能传至鳍片，但鳍片最终仍需要气流带走热量。",
+        "causeExplanation": "热管传热正常，问题发生在热量到达鳍片之后的空气换热阶段。",
+        "treatmentAdvice": "不要重复涂抹导热材料或更换健康热管，检查鳍片通透度。"
+      },
+      "cpu": {
+        "role": "持续执行游戏负载；高温时主动降频以保护核心。",
+        "initial": "50.8% 占用 · 110.4°C · 61% 保护性降频",
+        "pending": "保留 CPU，清洁散热路径后复测",
+        "repaired": "CPU 温度 50.6°C · 热降频解除 · 原核心保留",
+        "status": {
+          "initial": "并发症 · 受热降频",
+          "pending": "原件保留",
+          "repaired": "正常 · 保护解除"
+        },
+        "currentConfiguration": "桌面处理器 · 健康度 100%",
+        "normalReference": "持续负载下需区分芯片自身故障与外部热交换不足；降频是保护表现。",
+        "causeExplanation": "CPU 核心健康且使用率未满载；高温由机箱进风滤网堵塞造成，CPU 降频是供风受限后的下游保护。",
+        "treatmentAdvice": "先恢复散热换热，再在相同持续负载下核对温度和频率，不要更换健康 CPU。"
+      },
+      "case": {
+        "role": "机箱组织进排风；箱体与风道正常，只有可拆前置滤网堵塞。",
+        "initial": "机箱进排风布局正常 · 前置防尘网进风效率 15%",
+        "pending": "保留机箱与风扇，只拆洗前置防尘网",
+        "repaired": "机箱风道不变 · 清洁滤网后进风效率 100%",
+        "status": {
+          "initial": "局部异常 · 进风滤网堵塞",
+          "pending": "滤网已拆下",
+          "repaired": "已恢复 · 风道畅通"
+        },
+        "currentConfiguration": "桌面中塔机箱 · 前置可拆滤网",
+        "normalReference": "机箱布局正常；灰尘层过厚的可拆滤网会成为进风阻力。",
+        "causeExplanation": "箱体布局正常，故障位于可维护的前置滤网，不需要增装风扇或更换机箱。",
+        "treatmentAdvice": "定期清洁滤网并完全晾干后复装，保留滤网的防尘作用。"
+      }
+    },
+    "choices": [
+      {
+        "id": "dustFilter",
+        "label": "机箱进风防尘网",
+        "clue": "检查滤网积尘、进风量和清洁前后气流"
+      },
+      {
+        "id": "radiatorFins",
+        "label": "散热鳍片",
+        "clue": "观察鳍片缝隙是否堵塞、换热是否正常"
+      },
+      {
+        "id": "fan",
+        "label": "散热风扇",
+        "clue": "核对 PWM、测速反馈和实际转速"
+      },
+      {
+        "id": "case",
+        "label": "机箱与风道",
+        "clue": "检查前进后出布局及进风滤网阻力"
+      },
+      {
+        "id": "cpu",
+        "label": "CPU 处理器",
+        "clue": "检查核心自检、负载、温度和热保护"
+      }
+    ],
+    "wrongFeedback": {
+      "radiatorFins": "鳍片缝隙通透、换热效率 100%；异常发生在机箱进风口，先检查可拆防尘网。",
+      "fan": "风扇保持 2,000 RPM，PWM 与测速反馈正常；转速正常不代表机箱有足够进气量。",
+      "case": "机箱布局和风道正常，但前置可拆滤网堵塞；清洁滤网即可，不需要换机箱或增装风扇。",
+      "cpu": "CPU 自检正常，温度升高后才触发保护性降频；先恢复进风并以同一负载复测。"
+    },
+    "causeChain": {
+      "initial": [
+        "固定 1080p 游戏负载持续运行；风扇约 2,000 RPM，鳍片、热管和导热界面均正常。",
+        "机箱前置滤网积尘使进风量只剩 15%；进入机箱的冷空气不足，健康鳍片也无法获得足够气流。",
+        "CPU 温度升至 110.4°C 并触发 61% 热降频，帧率降至 46.7 FPS；CPU、风扇与散热器均健康。"
+      ],
+      "repaired": [
+        "关机并拔除电源，拆下可拆前置防尘网。",
+        "用软刷或清水清洁滤网并完全晾干后复装；保留风扇、鳍片、热管、导热界面和机箱布局。",
+        "进风量恢复到 100%，风扇仍为 2,000 RPM；同一持续负载复测 119.7 FPS、无热降频。"
+      ]
+    },
+    "repair": {
+      "workflow": "hardware-bench",
+      "domain": "hardware",
+      "title": "清洁并晾干机箱进风滤网",
+      "detail": "关机并拔除电源，拆下前置防尘网。用软刷清理积尘，或按滤网材质清水冲洗；必须完全晾干后再装回。保留原风扇、散热鳍片、热管、导热界面与机箱风道。",
+      "time": "02:40",
+      "confirmation": "已断电拆下前置滤网、清洁并确认完全干燥后复装？",
+      "pendingStatus": "前置滤网已拆下 · 等待清洁与晾干",
+      "repairedStatus": "进风量恢复 · 同一持续负载复测通过"
+    },
+    "completionMessage": "风扇和鳍片都健康，但上游进风滤网堵塞仍会让整条散热链缺少冷空气。维修后保持风扇与散热器不变，才能确认恢复的是机箱供风。",
+    "hint": "沿气流方向排查：先看机箱进气滤网，再看风扇送风、鳍片换热和热管传热。",
+    "rootCauseExplanations": {
+      "dustFilter": "机箱前置防尘网积尘使进风量降到 15%；风扇仍为 2,000 RPM，散热鳍片、热管和导热界面均正常。"
+    }
+  }
+}

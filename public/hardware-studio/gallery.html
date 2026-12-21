@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PC WORLD · 硬件写真集</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10151b;color:#f3f5ef;font:15px system-ui,"Microsoft YaHei",sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100dvh}
+header,footer,nav{display:flex;align-items:center;gap:10px}header,footer{justify-content:space-between;padding:14px 3vw;flex-wrap:wrap}b{letter-spacing:.15em}span{color:#aec4cc;font-size:14px}em{color:#ffab61;font-style:normal;margin-right:10px}
+button{color:#ddd;background:#202932;border:1px solid #394754;border-radius:7px;padding:10px 14px;cursor:pointer;font:inherit}button[aria-pressed=true]{background:#f2c295;color:#201409}button:hover,button:focus-visible{border-color:#f2c295}
+main{overflow:auto;background:#080b0f;display:flex}img{margin:auto;width:100%;height:100%;object-fit:contain;cursor:zoom-in}main.zoom img{width:var(--w);height:auto;flex:none;cursor:zoom-out}
+nav{overflow:auto;padding:8px 3vw 16px}nav button{white-space:nowrap}strong{font-size:17px}footer{padding-bottom:8px}
+</style>
+<header><b><em>//</em>PC WORLD</b><span>硬件写真集　·　Blender 离线渲染</span><div><button id="prev" aria-label="上一张">←</button> <button id="mag">放大细看</button> <button id="next" aria-label="下一张">→</button></div></header>
+<main><img alt=""></main><div><footer aria-live="polite"><strong></strong><span id="desc"></span></footer><nav aria-label="照片列表"></nav></div>
+<script>
+const slides=[
+['nvme','固态盘','M.2 2280 的 22 与 80 表示宽度和长度，单位是毫米。'],
+['nvme-controller','主控与金手指','主控负责管理闪存。选购时还要核对主板插槽支持的协议。'],
+['ddr5','DDR5 特写','在两排颗粒中间找找 PMIC 和 SPD，它们分别参与供电管理和配置读取。'],
+['memory','内存代际','DDR4 与 DDR5 不能混插。先看主板支持的代际，再选容量。'],
+['dimm-slot','内存槽','对齐槽内定位键与内存缺口，观察卡扣位置。'],
+['ATX','主板全景','从处理器插座出发，找到内存槽和显卡槽。'],
+['Socket','AM5 插座','压框用于固定处理器，金色触点负责电气连接。'],
+['cpu','处理器','相似外观下可能有不同核显配置，查型号确认视频输出能力。'],
+['gpu','显卡','中央是 GPU，周围的 GDDR 芯片构成独立显存。'],
+['gpu-pcie-6plus2','显卡 6+2','观察可分离的两针副头，注意与 CPU 供电接口的区别。'],
+['gpu-12v-2x6','12V-2×6','观察供电触点上方的四个侧带触点。'],
+['atx24','主板供电','主板 24 针供电与处理器辅助供电分工不同。'],
+['eps8','CPU 供电','观察 EPS 4+4 的拼接处。'],
+['storage','存储对比','机械盘依靠磁头寻道，固态盘通过闪存访问数据。'],
+['front-io','前面板','机箱按钮与指示灯要按主板针脚定义接线。'],
+['cooler','散热器','热管把热量传到鳍片，气流将热量带走。'],
+['fan','风扇','观察扇叶和支撑框，实际方向以扇框箭头为准。'],
+['psu','电源','模组线需核对电源端定义，外观相近不代表兼容。']]
+const $=s=>document.querySelector(s),main=$('main'),img=$('img'),mag=$('#mag')
+let index=0
+const keys=slides.map((s,i)=>{const b=document.createElement('button');b.textContent=s[1];b.onclick=()=>show(i);$('nav').append(b);return b})
+function zoom(on,x=.5,y=.5){main.classList.toggle('zoom',on);mag.textContent=on?'适应窗口':'放大细看';if(on){img.style.setProperty('--w',Math.max(img.naturalWidth,main.clientWidth*1.65)+'px');main.scrollTo(x*main.scrollWidth-main.clientWidth/2,y*main.scrollHeight-main.clientHeight/2)}}
+function show(n){index=(n+slides.length)%slides.length;zoom(false);const [path,title,desc]=slides[index];img.src=path+'.png';img.alt=title;$('strong').textContent=(index+1)+' / '+slides.length+'　'+title;$('#desc').textContent=desc;keys.forEach((k,i)=>k.setAttribute('aria-pressed',i===index));keys[index].scrollIntoView({block:'nearest',inline:'nearest'})}
+mag.onclick=()=>zoom(!main.classList.contains('zoom'));$('#prev').onclick=()=>show(index-1);$('#next').onclick=()=>show(index+1)
+img.onclick=e=>{const r=img.getBoundingClientRect(),s=Math.min(r.width/img.naturalWidth,r.height/img.naturalHeight);zoom(!main.classList.contains('zoom'),.5+(e.clientX-r.left-r.width/2)/(s*img.naturalWidth),.5+(e.clientY-r.top-r.height/2)/(s*img.naturalHeight))}
+document.onkeydown=e=>{if(e.key==='ArrowRight')show(index+1);if(e.key==='ArrowLeft')show(index-1);if(e.key==='Escape')zoom(false)};show(Math.max(0,slides.findIndex(s=>s[0]===location.hash.slice(1))))
+</script></html>

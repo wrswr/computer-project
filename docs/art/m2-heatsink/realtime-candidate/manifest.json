@@ -1,0 +1,32 @@
+{
+  "units": "meters",
+  "up": "+Y",
+  "nodes": [
+    {
+      "name": "m2_heatsink",
+      "triangles": 1336
+    },
+    {
+      "name": "m2_thermal_pad",
+      "triangles": 108
+    },
+    {
+      "name": "m2_protective_film",
+      "triangles": 216
+    },
+    {
+      "name": "m2_mounting_posts",
+      "triangles": 552
+    },
+    {
+      "name": "m2_screw_front",
+      "triangles": 732
+    },
+    {
+      "name": "m2_screw_tail",
+      "triangles": 732
+    }
+  ],
+  "triangles": 3676,
+  "bytes": 180360
+}

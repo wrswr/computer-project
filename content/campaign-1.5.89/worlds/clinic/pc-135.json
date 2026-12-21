@@ -1,0 +1,173 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-135",
+  "gameCase": {
+    "id": "PC-135",
+    "name": "风扇转得正常，散热鳍片却被灰尘堵住",
+    "headline": [
+      "持续热交换链",
+      "散热鳍片气流受阻"
+    ],
+    "description": "风扇 PWM 和转速反馈正常，CPU 与散热器接触面良好，热管也能把热量送到鳍片；但鳍片积尘使换热效率降到 15%，风穿不过散热片，持续游戏负载下 CPU 过热降频。清洁鳍片和防尘网后保持相同风扇曲线、热管、CPU 与负载复测。读数为游戏教学模型。",
+    "symptom": "游戏玩一会儿就越来越卡，风扇声音和转速都正常，重复涂导热膏也没有效果。",
+    "targetFps": 90,
+    "seed": 135041,
+    "rootCause": "radiatorFins",
+    "componentConditions": {
+      "radiatorFins": "root",
+      "cpu": "complication",
+      "fan": "normal",
+      "heatPipe": "normal",
+      "case": "normal"
+    },
+    "initialMetrics": {
+      "fps": 47.3,
+      "cpuUtilization": 50.8,
+      "cpuTemperature": 110.4,
+      "cpuThrottle": 61,
+      "gpuUtilization": 23.1,
+      "fanRpm": 2000,
+      "heatsinkEfficiencyPercent": 15
+    },
+    "repairedMetrics": {
+      "fps": 121.3,
+      "cpuUtilization": 50.8,
+      "cpuTemperature": 50.6,
+      "cpuThrottle": 0,
+      "gpuUtilization": 59.1,
+      "fanRpm": 2000,
+      "heatsinkEfficiencyPercent": 100
+    },
+    "partReadings": {
+      "radiatorFins": {
+        "role": "多层散热鳍片提供换热表面积；灰尘和纤维堵塞缝隙时，风扇仍可转动但空气无法有效通过。",
+        "initial": "鳍片换热效率 15% · 表面灰尘堵塞 · 风扇仍 2,000 RPM",
+        "pending": "散热组件已断电拆下 · 等待清除鳍片缝隙中的积尘",
+        "repaired": "鳍片换热效率 100% · 气流通过顺畅 · 同负载复测通过",
+        "status": {
+          "initial": "病根 · 有风但换热差",
+          "pending": "维修中 · 清洁鳍片",
+          "repaired": "已恢复 · 持续负载通过"
+        },
+        "currentConfiguration": "塔式散热器 · 鳍片换热效率 15% · 防尘网积尘",
+        "normalReference": "鳍片缝隙应可见通透，风扇同速下有持续气流；清洁后换热效率和 CPU 温度应改善。",
+        "causeExplanation": "风扇和热管正常，但被灰尘堵住的鳍片无法把热量充分交给气流，造成 CPU 保护性降频。",
+        "treatmentAdvice": "关机断电后固定风扇叶轮，再用防静电刷和低压气流沿鳍片方向清洁；检查防尘网并复装，避免让风扇超速空转或把灰尘吹入插槽。"
+      },
+      "fan": {
+        "role": "提供穿过鳍片的气流；本案转速和 PWM 控制正常。",
+        "initial": "风扇 2,000 RPM · PWM 与测速反馈正常",
+        "pending": "保留风扇并监控气流变化",
+        "repaired": "风扇仍 2,000 RPM · 清洁后的鳍片获得稳定气流",
+        "status": {
+          "initial": "正常对照 · 转速正常",
+          "pending": "原件保留",
+          "repaired": "正常 · 转速不变"
+        },
+        "currentConfiguration": "120 mm PWM 风扇 · 健康状态",
+        "normalReference": "风扇 RPM 正常只能证明叶轮在转；仍需检查风能否穿过鳍片。",
+        "causeExplanation": "维修前后风扇转速相同；帧率变化来自鳍片换热恢复，不是提高转速。",
+        "treatmentAdvice": "保留正常风扇，不用盲目拉高转速掩盖堵塞。"
+      },
+      "heatPipe": {
+        "role": "把 CPU 底座的热量送到远端鳍片；本案传热效率正常。",
+        "initial": "热管两端温升同步 · 效率 100%",
+        "pending": "保持热管与底座安装不变",
+        "repaired": "热管仍 100% · 鳍片与气流恢复后热量正常排出",
+        "status": {
+          "initial": "正常对照 · 热量已送达",
+          "pending": "原件保留",
+          "repaired": "正常 · 状态不变"
+        },
+        "currentConfiguration": "健康热管 · 传热效率 100%",
+        "normalReference": "底座热量能传至鳍片，但鳍片最终仍需要气流带走热量。",
+        "causeExplanation": "热管传热正常，问题发生在热量到达鳍片之后的空气换热阶段。",
+        "treatmentAdvice": "不要重复涂抹导热材料或更换健康热管，检查鳍片通透度。"
+      },
+      "cpu": {
+        "role": "持续执行游戏负载；高温时主动降频以保护核心。",
+        "initial": "50.8% 占用 · 110.4°C · 61% 保护性降频",
+        "pending": "保留 CPU，清洁散热路径后复测",
+        "repaired": "CPU 温度 50.6°C · 热降频解除 · 原核心保留",
+        "status": {
+          "initial": "并发症 · 受热降频",
+          "pending": "原件保留",
+          "repaired": "正常 · 保护解除"
+        },
+        "currentConfiguration": "桌面处理器 · 健康度 100%",
+        "normalReference": "持续负载下需区分芯片自身故障与外部热交换不足；降频是保护表现。",
+        "causeExplanation": "CPU 核心健康且使用率未满载；高温由堵塞鳍片引起，CPU 降频属于下游保护。",
+        "treatmentAdvice": "先恢复散热换热，再在相同持续负载下核对温度和频率，不要更换健康 CPU。"
+      },
+      "case": {
+        "role": "提供进出风通道；本案机箱滤网以外的风道布局正常。",
+        "initial": "机箱进排风布局正常 · 无线缆遮挡",
+        "pending": "保留机箱风道和风扇曲线",
+        "repaired": "进排风方向与风扇曲线不变 · 鳍片气流恢复",
+        "status": {
+          "initial": "正常对照 · 风道畅通",
+          "pending": "原件保留",
+          "repaired": "正常 · 状态不变"
+        },
+        "currentConfiguration": "桌面中塔机箱 · 前进后出风道",
+        "normalReference": "机箱整体风道有余量；局部鳍片积尘仍可能降低散热器换热。",
+        "causeExplanation": "机箱风道与布局正常，维修只清洁散热器鳍片和可拆防尘网。",
+        "treatmentAdvice": "保留当前机箱风道，避免把局部鳍片堵塞误判成需要增装风扇。"
+      }
+    },
+    "choices": [
+      {
+        "id": "radiatorFins",
+        "label": "散热鳍片与防尘网",
+        "clue": "检查鳍片通透度、同速气流和换热效率"
+      },
+      {
+        "id": "fan",
+        "label": "散热风扇",
+        "clue": "核对 PWM、测速反馈和实际转速"
+      },
+      {
+        "id": "heatPipe",
+        "label": "CPU 散热热管",
+        "clue": "比较处理器底座和远端鳍片的温升"
+      },
+      {
+        "id": "cpu",
+        "label": "CPU 处理器",
+        "clue": "检查核心自检、负载、温度和热保护"
+      }
+    ],
+    "wrongFeedback": {
+      "fan": "风扇保持 2,000 RPM、PWM 与测速反馈正常；风扇转动不等于空气能穿过被积尘堵塞的鳍片。",
+      "heatPipe": "热管两端温升同步、传热效率 100%；热量已经送到散热片，异常在鳍片之后的空气换热。",
+      "cpu": "CPU 自检正常，温度升高后才触发保护性降频；先清洁散热鳍片并以同一负载复测。"
+    },
+    "causeChain": {
+      "initial": [
+        "固定 1080p 游戏负载持续运行；风扇约 2,000 RPM，PWM、CPU 接触面和热管传热均正常。",
+        "鳍片/防尘网被积尘堵塞，换热效率只有 15%；热量已到散热器，但气流无法有效带走。",
+        "CPU 温度升至 110.4°C 并触发 61% 热降频，帧率降至 47.3 FPS；CPU、风扇和热管均健康。"
+      ],
+      "repaired": [
+        "断电后固定风扇叶轮，拆下防尘网并观察鳍片气流通道。",
+        "沿鳍片方向清理积尘，避免风扇超速空转；复装防尘网并保持原风扇曲线。",
+        "鳍片换热效率恢复到 100%，风扇仍为 2,000 RPM；同一持续负载复测 121.3 FPS、无热降频。"
+      ]
+    },
+    "repair": {
+      "workflow": "hardware-bench",
+      "domain": "hardware",
+      "title": "清洁散热鳍片并恢复气流",
+      "detail": "关闭整机并断电，固定风扇叶轮，拆下可拆防尘网；用防静电刷或低压气流沿鳍片方向清洁积尘。检查鳍片无弯折后复装，保留风扇、热管、导热界面、CPU 与机箱风道。",
+      "time": "03:10",
+      "confirmation": "已断电固定风扇并清洁鳍片/防尘网，且确认风扇和热管状态未变？",
+      "pendingStatus": "散热器已拆下 · 等待清洁鳍片与防尘网",
+      "repairedStatus": "鳍片气流恢复 · 同一持续负载复测通过"
+    },
+    "completionMessage": "风扇有转速，热管也能传热，热量仍可能被堵住的鳍片困住。维修后保持原风扇转速，才能证明恢复的是换热能力。",
+    "hint": "沿散热链分段看：风扇负责送风，热管负责把热量送到鳍片，鳍片要让气流带走热量。",
+    "rootCauseExplanations": {
+      "radiatorFins": "散热鳍片积尘使换热效率降到 15%；风扇 2,000 RPM、热管与导热界面均正常。"
+    }
+  }
+}

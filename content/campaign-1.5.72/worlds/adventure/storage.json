@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "worldId": "storage",
+  "workload": "creator-4k",
+  "component": "storage",
+  "faultAmount": 45,
+  "expected": "存储",
+  "variable": {
+    "name": "working-set-gb",
+    "value": 8
+  },
+  "scanRoute": [
+    "storage",
+    "memory"
+  ]
+}

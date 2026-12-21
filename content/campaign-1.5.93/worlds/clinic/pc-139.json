@@ -1,0 +1,189 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-139",
+  "gameCase": {
+    "id": "PC-139",
+    "name": "笔记本内屏面板刷新异常",
+    "headline": [
+      "GPU 帧率正常",
+      "内屏刷新能力退化"
+    ],
+    "description": "这台笔记本 GPU 与驱动持续正常渲染约 120 FPS，外接屏也能达到 144 Hz，但内屏自检和面板诊断显示只有 58 Hz。检查面板时序控制器与自检信息；eDP 排线、外接线、GPU 和驱动均为健康对照。按型号更换内屏后固定同一负载复测。刷新率和帧率属于游戏教学模型。",
+    "symptom": "笔记本内屏刷新异常并有残影；外接屏模式正常，GPU 帧率没有下降。",
+    "targetFps": 120,
+    "deviceFormFactor": "laptop",
+    "seed": 139021,
+    "rootCause": "display",
+    "componentConditions": {
+      "displayPanelCable": "normal",
+      "displayCable": "normal",
+      "displayDock": "normal",
+      "display": "root",
+      "gpu": "normal",
+      "driver": "normal"
+    },
+    "initialMetrics": {
+      "fps": 58.4,
+      "cpuUtilization": 76.9,
+      "cpuTemperature": 63.1,
+      "cpuThrottle": 0,
+      "gpuUtilization": 84.8,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "displayRefreshHz": 57.6,
+      "displayCableMaxRefreshHz": 144,
+      "gpuRenderFps": 121.6
+    },
+    "repairedMetrics": {
+      "fps": 121.6,
+      "gpuRenderFps": 121.6,
+      "cpuUtilization": 76.9,
+      "cpuTemperature": 63.1,
+      "cpuThrottle": 0,
+      "gpuUtilization": 84.8,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "displayRefreshHz": 144,
+      "displayCableMaxRefreshHz": 144
+    },
+    "partReadings": {
+      "displayCable": {
+        "role": "外接 DP/HDMI 视频线不连接本案的笔记本内屏；它是健康对照。",
+        "initial": "外接视频链路不在内屏回路中 · 内屏收到 60 Hz",
+        "pending": "保持外接视频配件不变",
+        "repaired": "外接视频链路保持不变 · 内屏恢复 144 Hz",
+        "status": {
+          "pending": "原件保留",
+          "initial": "正常对照 · 线缆余量充足",
+          "repaired": "正常 · 状态不变"
+        },
+        "currentConfiguration": "健康外接视频连接 · 与笔记本内部 eDP 排线相互独立",
+        "normalReference": "外接屏输出正常不能证明内屏排线正常；两条显示路径需分别检查。",
+        "causeExplanation": "本案问题只影响内置面板，外接屏链路不经过转轴 eDP 排线。",
+        "treatmentAdvice": "用外接屏做旁路对照，同时比较内屏 OSD/系统模式与 GPU 渲染 FPS。"
+      },
+      "display": {
+        "role": "笔记本内置显示面板与时序控制器；当前面板可用刷新能力退化。",
+        "initial": "内屏面板可用模式约 58 Hz · eDP 排线 144 Hz · 外接屏 144 Hz · GPU 120.2 FPS",
+        "pending": "已断电并断开电池 · 面板排线已解锁 · 等待核对面板型号与替换件",
+        "repaired": "内屏面板可用模式 144 Hz · eDP 排线 144 Hz · GPU 仍为 120.2 FPS",
+        "status": {
+          "initial": "根因 · 内屏刷新能力退化",
+          "pending": "面板已拆下 · 等待兼容面板安装",
+          "repaired": "兼容面板已安装 · 输出模式恢复"
+        },
+        "currentConfiguration": "笔记本内屏面板自检能力退化；排线和视频链路均正常",
+        "normalReference": "面板自检能力、系统收到的刷新率、eDP 排线能力与 GPU FPS 是不同读数；先用外接屏旁路区分面板与链路。",
+        "causeExplanation": "内屏自检上限约 58 Hz，但排线和外接屏都能传输 144 Hz；GPU 稳定渲染约 120.2 FPS。",
+        "treatmentAdvice": "确认内屏自检与型号后更换兼容面板；断开适配器和电池，保护排线锁扣与屏幕边框。不要因同一症状误换正常 eDP 排线、GPU 或驱动。"
+      },
+      "gpu": {
+        "role": "GPU 负责按游戏负载生成帧，与面板最终刷新输出分开判断。",
+        "initial": "游戏负载 GPU 稳定渲染约 120.2 FPS · 内屏收到 58 Hz · 外接屏可达 144 Hz",
+        "pending": "维修期间 GPU 和相同游戏负载保持不变",
+        "repaired": "GPU 仍约 120.2 FPS · 内屏面板收到 144 Hz",
+        "status": {
+          "initial": "状态正常 · 输出帧稳定",
+          "pending": "保持原负载",
+          "repaired": "状态正常 · 负载不变"
+        },
+        "currentConfiguration": "GPU 帧生成正常；内屏面板自检能力低于目标模式",
+        "normalReference": "FPS 是 GPU 每秒生成的帧数，Hz 是屏幕每秒刷新次数；内屏低刷不代表 GPU 帧率下降。",
+        "causeExplanation": "GPU 前后均约 120.2 FPS，面板维修只恢复屏幕可用刷新模式。",
+        "treatmentAdvice": "保持 GPU、驱动和画质设置不变，用固定负载对比内屏与外接屏。"
+      },
+      "driver": {
+        "role": "显卡驱动管理渲染和显示模式；本案驱动可正常提供 144 Hz 模式。",
+        "initial": "驱动状态正常 · 144 Hz 模式可用 · GPU 渲染 120.2 FPS",
+        "pending": "保持驱动与显示设置不变",
+        "repaired": "原驱动不变 · 扩展坞输出 144 Hz",
+        "status": {
+          "pending": "原件保留",
+          "initial": "正常对照",
+          "repaired": "正常 · 状态不变"
+        },
+        "currentConfiguration": "稳定版显卡驱动 · 可选择 144 Hz 输出模式",
+        "normalReference": "驱动无重置且直连输出正常时，应沿扩展坞及其接口能力继续检查。",
+        "causeExplanation": "驱动与显示模式无变化；替换扩展坞后输出恢复。",
+        "treatmentAdvice": "查看驱动日志和可选显示模式，并使用直连对照；没有证据时不要重装驱动。"
+      },
+      "displayPanelCable": {
+        "role": "笔记本内屏 eDP 排线把主板显示信号传到内置面板。",
+        "initial": "eDP 排线可用模式 144 Hz · 面板自检上限 58 Hz · GPU 120.2 FPS",
+        "pending": "等待面板拆装 · eDP 排线保持原位并检查锁扣",
+        "repaired": "eDP 排线能力保持 144 Hz · 内屏面板模式恢复 144 Hz",
+        "status": {
+          "initial": "状态正常 · 带宽充足",
+          "pending": "保持连接 · 检查锁扣",
+          "repaired": "状态正常 · 复装完成"
+        },
+        "currentConfiguration": "健康 eDP 排线连接到刷新能力退化的内屏面板",
+        "normalReference": "链路能力高于面板自检上限时，故障应定位到面板；维修前后 eDP 最大模式保持 144 Hz。",
+        "causeExplanation": "外接屏可达 144 Hz，说明 GPU/驱动和主板输出路径正常；内屏只低刷且自检限速，排线不构成瓶颈。",
+        "treatmentAdvice": "先断电并断开电池，核对排线锁扣、折弯和型号。排线无损时保留原线，只更换兼容内屏面板。"
+      }
+    },
+    "choices": [
+      {
+        "label": "笔记本内屏面板时序控制器退化",
+        "id": "display",
+        "clue": "核对面板自检结果、面板型号与外接屏旁路对照"
+      },
+      {
+        "label": "内屏 eDP 排线通道受限",
+        "id": "displayPanelCable",
+        "clue": "比较排线能力、锁扣接触与面板自检模式上限"
+      },
+      {
+        "label": "外接 DP/HDMI 视频线带宽不足",
+        "id": "displayCable",
+        "clue": "外接线不在内屏路径，且外接屏已达到 144 Hz"
+      },
+      {
+        "label": "GPU 无法渲染高帧率画面",
+        "id": "gpu",
+        "clue": "分别记录 GPU FPS 与面板收到的刷新率"
+      },
+      {
+        "label": "显卡驱动未提供高刷新率模式",
+        "id": "driver",
+        "clue": "检查驱动模式列表与外接屏 144 Hz 对照"
+      }
+    ],
+    "wrongFeedback": {
+      "displayPanelCable": "eDP 排线能力达到 144 Hz，内屏面板自检上限仍为约 58 Hz；应按证据检查面板本身。",
+      "displayCable": "外接视频线不连接笔记本内屏，而且外接屏已正常达到 144 Hz。",
+      "gpu": "GPU 稳定渲染约 120.2 FPS；外接屏正常，故障只出现在内屏面板输出。",
+      "driver": "GPU 与驱动已提供目标模式，外接屏也达到 144 Hz；内屏自检结果指向面板。"
+    },
+    "causeChain": {
+      "initial": [
+        "GPU 在固定游戏负载下稳定渲染约 120.2 FPS；驱动提供 144 Hz 模式，外接屏实际输出 144 Hz。",
+        "笔记本内屏只收到约 58 Hz，面板自检也报告刷新能力退化。",
+        "eDP 内屏排线能力为 144 Hz，不是限速根因；外接视频线不在内屏路径中。",
+        "面板维修是硬件操作，应先关闭设备、断开适配器和电池，再按型号拆装。"
+      ],
+      "repaired": [
+        "断开电源并检查屏幕边框、排线两端和锁扣；保留健康 eDP 排线。",
+        "核对面板型号与接口后，安装支持目标模式的兼容内屏。",
+        "内屏恢复 144 Hz；相同游戏负载下 GPU 仍约 120.2 FPS。",
+        "本案刷新率与帧率是教学模型参数，不代表实机跑分。"
+      ]
+    },
+    "repair": {
+      "title": "检修并更换笔记本内屏面板",
+      "detail": "关机并断开适配器、电池；按机型拆下屏幕边框，先检查 eDP 排线锁扣与面板自检，再核对排线针脚、分辨率、尺寸和刷新规格。确认排线正常后，更换匹配型号的内屏面板，避免带电插拔或拉扯屏线。",
+      "time": "约 20 分钟",
+      "confirmation": "面板型号、分辨率和排线接口已核对；新屏装好后无夹线、亮线或闪烁？",
+      "pendingStatus": "内屏面板已拆下 · 等待兼容面板安装",
+      "repairedStatus": "面板自检与内屏输出恢复 · 同负载复测 144 Hz",
+      "workflow": "hardware-bench",
+      "domain": "hardware"
+    },
+    "completionMessage": "内屏面板能力、eDP 排线带宽、外接显示路径与 GPU 渲染 FPS 是不同环节。面板自检结果和旁路对照可避免把屏幕退化误判成排线或显卡故障。",
+    "hint": "内屏与外接屏分开测试：如果外接屏达到 144 Hz、GPU 帧率正常，而内屏自检本身只支持约 58 Hz，优先检查面板。",
+    "rootCauseExplanations": {
+      "display": "内屏自检与面板诊断均显示该面板只能稳定输出约 58 Hz；GPU、驱动、内屏 eDP 排线、外接线和扩展坞模式均正常。匹配型号面板更换后，内屏恢复 144 Hz，GPU FPS 保持不变。"
+    }
+  }
+}

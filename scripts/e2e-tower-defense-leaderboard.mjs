@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import pg from 'pg';
 import {
   createTowerDefenseReplay,
   createTowerDefenseState,
+  normalizeDefenseRelease,
   BUILTIN_DEFENSE_CONTENT_VERSION,
   defenseLanes,
   reconfigureDefenseNode,
@@ -20,7 +22,10 @@ const suffix = randomUUID();
 const email = 'pcworld-defense-' + suffix + '@example.test';
 const password = 'Defense!' + randomUUID() + 'Aa9';
 const nickname = '防线验收';
-const pool = new Pool({ connectionString: process.env.DATABASE_URL ?? 'postgresql://pcworld:pcworld-dev-only@127.0.0.1:5432/pcworld' });
+const defaultDatabaseUrl = existsSync('/.dockerenv')
+  ? 'postgresql://pcworld:pcworld-dev-only@db:5432/pcworld'
+  : 'postgresql://pcworld:pcworld-dev-only@127.0.0.1:5432/pcworld';
+const pool = new Pool({ connectionString: process.env.DATABASE_URL ?? defaultDatabaseUrl });
 let userId = null;
 const runIds = [];
 let cookie = '';
@@ -165,7 +170,9 @@ try {
   );
   const board = await request('/api/leaderboards?mode=tower-defense&limit=20');
   assert.equal(board.response.ok, true, 'tower-defense leaderboard query failed');
-  assertCondition(board.body.entries.some((entry) => entry.nickname === nickname && Number(entry.best_score) === state.score), 'verified win is missing from the season leaderboard');
+  const boardEntry = board.body.entries.find((entry) => entry.nickname === nickname && Number(entry.best_score) === state.score);
+  assertCondition(boardEntry, 'verified win is missing from the season leaderboard');
+  assert.equal(boardEntry.replay_id, run.id, 'tower-defense leaderboard must link the win to its verified replay');
   assert.equal(board.body.entries.some((entry) => entry.nickname === nickname && Number(entry.best_score) === 101), false);
 
   const persisted = await pool.query(
@@ -181,7 +188,55 @@ try {
   assert.equal(publicReplay.response.ok, true, 'public replay could not be reverified: ' + JSON.stringify(publicReplay.body));
   assert.equal(publicReplay.body.verification.valid, true, 'replay endpoint did not verify the match');
   assert.equal(publicReplay.body.replay.score, state.score, 'public replay score mismatch');
+  assert.equal(publicReplay.body.replayEnvelope?.mode, 'tower-defense', 'tower-defense replay response is missing its common envelope');
+  assert.deepEqual(publicReplay.body.replayEnvelope?.payload?.commands, publicReplay.body.replay.commands, 'tower-defense replay envelope payload mismatch');
+  assert.match(publicReplay.body.replayEnvelope?.initialFingerprint ?? '', /^[a-f0-9]{64}$/, 'tower-defense replay envelope is missing its initial snapshot fingerprint');
+  assert.match(publicReplay.body.replayEnvelope?.finalFingerprint ?? '', /^[a-f0-9]{64}$/, 'tower-defense replay envelope is missing its final snapshot fingerprint');
   assert.deepEqual(publicReplay.body.replay.release, run.release, 'public replay must carry the original snapshot');
+
+  const historicalContentVersion = 'campaign-1.5.75';
+  const archivedDefense = await pool.query(
+    `SELECT r.manifest_json, d.content_sha256, d.document_json
+     FROM content_releases r JOIN content_world_documents d ON d.content_version = r.content_version
+     WHERE r.content_version = $1 AND d.world_id = 'hardware-defense'`,
+    [historicalContentVersion],
+  );
+  assert.equal(archivedDefense.rowCount, 1, 'historical tower-defense release is missing');
+  const archivedEntry = archivedDefense.rows[0].manifest_json.worlds.find((item) => item.id === 'hardware-defense' && item.type === 'tower-defense');
+  assert.equal(archivedEntry?.sha256, archivedDefense.rows[0].content_sha256, 'historical tower-defense hash does not match its release manifest');
+  const historicalRelease = normalizeDefenseRelease({
+    contentVersion: historicalContentVersion,
+    challenge: archivedDefense.rows[0].document_json.challenge,
+  });
+  assertCondition(historicalRelease, 'historical tower-defense content failed schema validation');
+  const historicalState = createTowerDefenseState(historicalRelease);
+  const historicalSeed = Number.parseInt(randomUUID().replaceAll('-', '').slice(0, 8), 16) || 1;
+  const activeSeason = await pool.query("SELECT slug FROM seasons WHERE status = 'active' ORDER BY starts_at DESC LIMIT 1");
+  assertCondition(activeSeason.rows[0]?.slug, 'no active season is available for archived defense replay');
+  const historicalMeta = { seasonSlug: activeSeason.rows[0].slug, dateKey: new Date().toISOString().slice(0, 10) };
+  const historicalMatch = await pool.query(
+    `INSERT INTO matches (mode, status, rules_version, content_version, seed, initial_state_json, result_json, started_at, expires_at)
+     VALUES ('tower-defense', 'running', $1, $2, $3, $4, $5, now(), $6) RETURNING id`,
+    [TOWER_DEFENSE_RULES_VERSION, historicalContentVersion, historicalSeed, historicalState,
+      { challenge: historicalMeta }, new Date(Date.now() + 60 * 60 * 1000).toISOString()],
+  );
+  const historicalId = historicalMatch.rows[0].id;
+  runIds.push(historicalId);
+  await pool.query('INSERT INTO match_players (match_id, user_id, side) VALUES ($1, $2, 1)', [historicalId, userId]);
+  const historicalRun = await request('/api/tower-defense-runs/' + historicalId + '/complete', {
+    method: 'POST', body: JSON.stringify({ replay: buildWinningReplay(historicalRelease).replay }),
+  });
+  assert.equal(historicalRun.response.ok, true, 'archived tower-defense settlement failed: ' + JSON.stringify(historicalRun.body));
+  const historicalReplay = await request('/api/matches/' + historicalId + '/replay');
+  assert.equal(historicalReplay.response.ok, true, 'archived tower-defense replay failed: ' + JSON.stringify(historicalReplay.body));
+  assert.equal(historicalReplay.body.replay.contentVersion, historicalContentVersion);
+  assert.deepEqual(historicalReplay.body.replay.release, historicalRelease);
+  await pool.query(
+    "UPDATE matches SET initial_state_json = jsonb_set(initial_state_json, '{release,challenge,title}', $2::jsonb) WHERE id = $1",
+    [historicalId, JSON.stringify('tampered archived defense')],
+  );
+  const tamperedHistoricalReplay = await request('/api/matches/' + historicalId + '/replay');
+  assert.equal(tamperedHistoricalReplay.response.status, 409, 'replay accepted an initial defense snapshot that differs from its immutable release');
 
   await pool.query('UPDATE match_commands SET tick = tick + 1 WHERE match_id = $1 AND sequence = 0', [run.id]);
   const corruptedReplay = await request('/api/matches/' + run.id + '/replay');
@@ -195,6 +250,8 @@ try {
     verifiedLeaderboardEntry: true,
     commandCount: replay.commands.length,
     publicReplayReverified: true,
+    historicalArchivedReleaseReverified: true,
+    historicalReleaseTamperRejected: true,
     tamperedReplayRejected: true,
     idempotentRetry: true,
     lanes: defenseLanes.length,

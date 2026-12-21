@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "worldId": "driver",
+  "workload": "boot-check",
+  "component": "driver",
+  "faultAmount": 85,
+  "expected": "驱动",
+  "scanRoute": [
+    "operatingSystem",
+    "driver"
+  ]
+}

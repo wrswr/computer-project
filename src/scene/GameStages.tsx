@@ -1,9 +1,13 @@
-import { useEffect, useMemo, useRef, type RefObject } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { GameCanvas as Canvas } from './GameCanvas';
 import * as THREE from 'three';
 import { defenseLanes, type DefenseLane } from '../simulation/tower-defense';
 import type { RepairApproach } from '../game/adventure-rules';
+import { adventureBusEdgeKey, getAdventureBusPulsePhase, hardwareBusLinks } from '../game/adventure-bus';
 import { useRenderProfile } from './render-quality';
+import { RenderQualityMonitor } from './RenderQualityMonitor';
+import type { SimulationComponentId } from '../simulation/engine';
 
 const adventureWorlds = [
   { id: 'cpu', x: -6, z: 3, color: '#ff985f' },
@@ -21,55 +25,151 @@ const adventureWorlds = [
   { id: 'display', x: 1.7, z: -3, color: '#64d9ff' },
 ] as const;
 
-type WorldId = typeof adventureWorlds[number]['id'];
-type AdventureMapProps = { selected: WorldId; completed: string[]; failedWorld: WorldId | null; repairApproach: RepairApproach; onSelect: (world: WorldId) => void; focus: boolean; dronePosition: readonly [number, number]; beaconPosition: readonly [number, number]; scanPulseId: number; scannedBeaconPosition?: readonly [number, number]; labels: RefObject<Partial<Record<WorldId, HTMLButtonElement>>>; onScanBeacon?: () => void };
+const DefenseLeviathan = lazy(() => import('./DefenseLeviathan'));
 
-function ProjectAdventureLabels({ labels, selected }: Pick<AdventureMapProps, 'labels' | 'selected'>) {
+type WorldId = typeof adventureWorlds[number]['id'];
+type AdventureMapProps = { selected: WorldId; completed: string[]; unlockedWorlds: readonly WorldId[]; nextUnlockWorld: WorldId | null; failedWorld: WorldId | null; repairApproach: RepairApproach; onSelect: (world: WorldId) => void; focus: boolean; dronePosition: readonly [number, number]; droneFlightPath?: readonly (readonly [number, number])[]; beaconPosition: readonly [number, number]; scanPulseId: number; clearPulseId: number; clearPulseWorld: WorldId | null; scannedBeaconPosition?: readonly [number, number]; labels: RefObject<Partial<Record<WorldId, HTMLButtonElement>>>; onScanBeacon?: () => void; busXray: boolean; traceComponents: readonly WorldId[]; traceRevealed: boolean; traceCompleted: boolean; ghostDronePosition?: readonly [number, number] | null; ghostDronePath?: readonly (readonly [number, number])[] };
+
+function AdventureBusXray({ traceComponents, traceRevealed, traceCompleted }: Pick<AdventureMapProps, 'traceComponents' | 'traceRevealed' | 'traceCompleted'>) {
+  const pulses = useRef<Array<THREE.Mesh | null>>([]);
+  const reducedMotion = useRef(typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  useEffect(() => {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => { reducedMotion.current = preference.matches; };
+    sync();
+    preference.addEventListener('change', sync);
+    return () => preference.removeEventListener('change', sync);
+  }, []);
+  const links = useMemo(() => {
+    const routeEdges = new Set(traceComponents.slice(1).map((component, index) => adventureBusEdgeKey(traceComponents[index], component)));
+    return hardwareBusLinks.map((link) => {
+      const start = adventureWorlds.find((world) => world.id === link.from)!;
+      const end = adventureWorlds.find((world) => world.id === link.to)!;
+      const dx = end.x - start.x;
+      const dz = end.z - start.z;
+      const distance = Math.hypot(dx, dz) || 1;
+      const inset = Math.min(0.92, distance * 0.28);
+      const startPoint = new THREE.Vector3(start.x + dx / distance * inset, 0.14, start.z + dz / distance * inset);
+      const endPoint = new THREE.Vector3(end.x - dx / distance * inset, 0.14, end.z - dz / distance * inset);
+      const isCpuMemory = adventureBusEdgeKey(link.from, link.to) === adventureBusEdgeKey('cpu', 'memory');
+      const curve = new THREE.CatmullRomCurve3([
+        startPoint,
+        new THREE.Vector3((startPoint.x + endPoint.x) / 2, 0.31,
+          (startPoint.z + endPoint.z) / 2 - (isCpuMemory ? 1.2 : 0)),
+        endPoint,
+      ]);
+      const key = adventureBusEdgeKey(link.from, link.to);
+      const highlighted = traceRevealed && routeEdges.has(key);
+      return {
+        ...link,
+        curve,
+        key: `${link.from}>${link.to}`,
+        highlighted,
+      };
+    });
+  }, [traceComponents, traceRevealed]);
   const point = useMemo(() => new THREE.Vector3(), []);
-  useFrame(({ camera }) => {
-    camera.updateMatrixWorld();
-    for (const { id, x, z } of adventureWorlds) {
-      const label = labels.current[id];
-      if (!label) continue;
-      point.set(x, id === selected ? 1.18 : 1.08, z).project(camera);
-      label.style.left = `${(point.x + 1) * 50}%`;
-      label.style.top = `${(1 - point.y) * 50}%`;
-      label.style.visibility = Math.abs(point.x) <= 1 && Math.abs(point.y) <= 1 && Math.abs(point.z) <= 1 ? 'visible' : 'hidden';
-    }
+  useFrame(({ clock }) => {
+    links.forEach((link, index) => {
+      const pulse = pulses.current[index];
+      if (!pulse || !link.highlighted) return;
+      const phase = getAdventureBusPulsePhase(clock.elapsedTime, index, traceCompleted, reducedMotion.current);
+      link.curve.getPointAt(phase, point);
+      pulse.position.copy(point);
+    });
   });
-  return null;
+  return <>{links.map((link, index) => <group key={link.key}>
+    <mesh>
+      <tubeGeometry args={[link.curve, 24, link.highlighted ? 0.042 : 0.022, 5, false]} />
+      <meshBasicMaterial
+        color={link.highlighted ? traceCompleted ? '#72ffc0' : '#ffc06b' : link.color}
+        transparent
+        opacity={link.highlighted ? 0.94 : 0.32}
+        depthWrite={false}
+        toneMapped={false}
+      />
+    </mesh>
+    {link.highlighted && <mesh ref={(mesh) => { pulses.current[index] = mesh; }}>
+      <sphereGeometry args={[0.075, 8, 6]} />
+      <meshBasicMaterial color={traceCompleted ? '#c3ffe0' : '#fff0ad'} toneMapped={false} />
+    </mesh>}
+  </group>)}</>;
 }
 
-function FitAdventureCamera({ selected, focus }: { selected: WorldId; focus: boolean }) {
+function FitAdventureCamera({ selected, focus, labels }: Pick<AdventureMapProps, 'selected' | 'focus' | 'labels'>) {
   const { camera, size } = useThree();
+  const point = useMemo(() => new THREE.Vector3(), []);
   const desiredPosition = useRef(new THREE.Vector3(0, 14, 14));
   const desiredTarget = useRef(new THREE.Vector3());
   const currentTarget = useRef(new THREE.Vector3());
   const desiredZoom = useRef(43);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!(camera instanceof THREE.OrthographicCamera)) return;
     const world = adventureWorlds.find((item) => item.id === selected) ?? adventureWorlds[0];
     const targetX = focus ? world.x + 0.8 : 0;
-    const targetZ = focus ? world.z : size.height > size.width ? 7.2 : 1.1;
+    const narrowMap = size.height > size.width * 1.35;
+    const overviewTargetZ = narrowMap ? 7.2 : size.width < 1200 ? 2.25 : 1.1;
+    const targetZ = focus ? world.z : overviewTargetZ;
     const portraitPan = focus && size.height > size.width * 1.35 ? Math.min(1, size.height / size.width * 0.42) : 0;
     const panAxis = portraitPan * Math.SQRT1_2;
     desiredPosition.current.set(targetX, focus ? 11 - panAxis : 14, targetZ + (focus ? 11 + panAxis : 14));
     desiredTarget.current.set(targetX, -panAxis, targetZ + panAxis);
     desiredZoom.current = focus
       ? Math.min(136, Math.max(size.height > size.width * 1.35 ? 80 : 96, size.width / 9.3))
-      : Math.min(43, size.width / 17);
-  }, [camera, selected, focus, size.width, size.height]);
-  useFrame((_, delta) => {
+      : Math.min(43, size.width / (narrowMap ? 21 : 17), narrowMap ? 43 : size.height / 18);
+    // Returning from a battle remounts the HTML marker buttons. Do not wait
+    // for the first WebGL frame to place them: a paused/throttled frame loop
+    // can otherwise leave every marker at the browser's default (-48, -39).
+    // The map overview is static, so fit it and project the DOM hit targets
+    // during the same layout commit that makes those buttons visible.
+    if (!focus) {
+      camera.position.copy(desiredPosition.current);
+      currentTarget.current.copy(desiredTarget.current);
+      // oxlint-disable-next-line react/immutability -- R3F owns the mutable camera instance.
+      camera.zoom = desiredZoom.current;
+      camera.lookAt(currentTarget.current);
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld(true);
+      for (const { id, x, z } of adventureWorlds) {
+        const label = labels.current[id];
+        if (!label) continue;
+        point.set(x, id === selected ? 1.18 : 1.08, z).project(camera);
+        // oxlint-disable-next-line react/immutability -- project DOM hit targets during the layout commit.
+        label.style.left = `${(point.x + 1) * 50}%`;
+        label.style.top = `${(1 - point.y) * 50}%`;
+        label.style.visibility = Math.abs(point.x) <= 1 && Math.abs(point.y) <= 1 && Math.abs(point.z) <= 1 ? 'visible' : 'hidden';
+        label.style.pointerEvents = label.style.visibility === 'visible' ? '' : 'none';
+      }
+    }
+  }, [camera, selected, focus, labels, size.width, size.height, point]);
+  useFrame(({ gl }, delta) => {
     if (!(camera instanceof THREE.OrthographicCamera)) return;
-    const blend = 1 - Math.exp(-delta * 4.2);
+    // The overview must be fitted before the HTML island controls are projected.
+    // Battle close-ups still ease in, while returning to the map is immediate.
+    const blend = focus ? 1 - Math.exp(-delta * 4.2) : 1;
     camera.position.lerp(desiredPosition.current, blend);
     currentTarget.current.lerp(desiredTarget.current, blend);
     camera.lookAt(currentTarget.current);
-    const zoom = THREE.MathUtils.damp(camera.zoom, desiredZoom.current, 5.5, delta);
+    const zoom = focus ? THREE.MathUtils.damp(camera.zoom, desiredZoom.current, 5.5, delta) : desiredZoom.current;
     if (Math.abs(camera.zoom - zoom) > 0.001) {
+      // Three.js camera properties are mutable runtime state owned by R3F.
+      // oxlint-disable-next-line react/immutability
       camera.zoom = zoom;
       camera.updateProjectionMatrix();
     }
+    if (focus) return;
+    camera.updateMatrixWorld();
+    for (const { id, x, z } of adventureWorlds) {
+      const label = labels.current[id];
+      if (!label) continue;
+      point.set(x, id === selected ? 1.18 : 1.08, z).project(camera);
+      // oxlint-disable-next-line react/immutability
+      label.style.left = `${(point.x + 1) * 50}%`;
+      label.style.top = `${(1 - point.y) * 50}%`;
+      label.style.visibility = Math.abs(point.x) <= 1 && Math.abs(point.y) <= 1 && Math.abs(point.z) <= 1 ? 'visible' : 'hidden';
+      label.style.pointerEvents = label.style.visibility === 'visible' ? '' : 'none';
+    }
+    gl.domElement.dataset.adventureProjection = JSON.stringify({ position: camera.position.toArray(), zoom: camera.zoom, target: currentTarget.current.toArray(), width: size.width, height: size.height });
   });
   return null;
 }
@@ -115,7 +215,7 @@ function BoardFloor({ color = '#132b3b', center = [0, 0], mapDetails = true, ima
       </mesh>
       {[4.2, 6.2, 8.05].map((radius, index) => <mesh key={radius} position={[center[0], -1.02 + index * 0.012, center[1]]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[radius, radius + 0.045, 8]} />
-        <meshBasicMaterial color={index === 2 ? '#72d9cb' : '#4b9eaa'} transparent opacity={index === 2 ? 0.42 : 0.32} />
+        <meshBasicMaterial color={index === 2 ? '#72d9cb' : '#4b9eaa'} transparent opacity={mapDetails ? 0.08 : index === 2 ? 0.42 : 0.32} />
       </mesh>)}
       {mapDetails && <>
         <mesh position={[-7.5, -1.1, 2.2]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[1.2, 1.24, 48]} /><meshBasicMaterial color="#286174" transparent opacity={0.38} /></mesh>
@@ -138,26 +238,65 @@ function CircuitVent({ position, scale = 1 }: { position: [number, number, numbe
   );
 }
 
-function RepairDrone({ color, active, repairApproach, position = [-0.47, 0.48, 0.4] }: { color: string; active: boolean; repairApproach: RepairApproach; position?: [number, number, number] }) {
+function RepairDrone({ color, active, repairApproach, position = [-0.47, 0.48, 0.4], flightPath = [] }: { color: string; active: boolean; repairApproach: RepairApproach; position?: [number, number, number]; flightPath?: readonly (readonly [number, number])[] }) {
   const drone = useRef<THREE.Group>(null);
   const aura = useRef<THREE.Group>(null);
-  const spawnPosition = useRef(position);
+  const leftRotor = useRef<THREE.Group>(null);
+  const rightRotor = useRef<THREE.Group>(null);
+  const reducedMotion = useRef(false);
+  const flight = useRef<{ points: readonly (readonly [number, number])[]; startedAt: number; start: [number, number] } | null>(null);
+  const targetX = position[0];
+  const targetZ = position[2];
+  const [spawnPosition] = useState(() => position);
   const rush = repairApproach === 'field-patch';
   const approachColor = rush ? '#ffab62' : '#63e5ca';
+  useEffect(() => {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const syncPreference = () => { reducedMotion.current = preference.matches; };
+    syncPreference();
+    preference.addEventListener('change', syncPreference);
+    return () => preference.removeEventListener('change', syncPreference);
+  }, []);
+  useEffect(() => {
+    if (!flightPath.length) return;
+    flight.current = {
+      points: flightPath,
+      startedAt: performance.now(),
+      start: [drone.current?.position.x ?? targetX, drone.current?.position.z ?? targetZ],
+    };
+  }, [flightPath, targetX, targetZ]);
   useFrame(({ clock }, delta) => {
+    const motionScale = reducedMotion.current ? 0 : 1;
     if (drone.current) {
-      drone.current.position.x = THREE.MathUtils.damp(drone.current.position.x, position[0], 12, delta);
-      drone.current.position.z = THREE.MathUtils.damp(drone.current.position.z, position[2], 12, delta);
-      drone.current.position.y = 0.48 + Math.sin(clock.elapsedTime * (rush ? 5.2 : 1.3)) * (rush ? 0.11 : 0.025);
-      drone.current.rotation.y = Math.sin(clock.elapsedTime * (rush ? 2.1 : 0.7)) * (rush ? 0.2 : 0.08);
+      const currentFlight = flight.current;
+      if (currentFlight && motionScale > 0) {
+        const segmentDuration = 0.18;
+        const elapsed = Math.max(0, (performance.now() - currentFlight.startedAt) / 1000);
+        const segment = Math.min(currentFlight.points.length - 1, Math.floor(elapsed / segmentDuration));
+        const progress = Math.min(1, Math.max(0, (elapsed - segment * segmentDuration) / segmentDuration));
+        const from = segment === 0 ? currentFlight.start : currentFlight.points[segment - 1];
+        const to = currentFlight.points[segment];
+        drone.current.position.x = THREE.MathUtils.lerp(from[0], to[0], progress);
+        drone.current.position.z = THREE.MathUtils.lerp(from[1], to[1], progress);
+        if (elapsed >= currentFlight.points.length * segmentDuration) flight.current = null;
+      } else {
+        flight.current = null;
+        drone.current.position.x = THREE.MathUtils.damp(drone.current.position.x, position[0], 12, delta);
+        drone.current.position.z = THREE.MathUtils.damp(drone.current.position.z, position[2], 12, delta);
+      }
+      drone.current.position.y = 0.48 + Math.sin(clock.elapsedTime * (rush ? 5.2 : 1.3)) * (rush ? 0.11 : 0.025) * motionScale;
+      drone.current.rotation.y = Math.sin(clock.elapsedTime * (rush ? 2.1 : 0.7)) * (rush ? 0.2 : 0.08) * motionScale;
     }
     if (aura.current) {
-      aura.current.scale.setScalar(rush ? 0.92 + Math.sin(clock.elapsedTime * 7.2) * 0.12 : 0.98 + Math.sin(clock.elapsedTime * 1.8) * 0.025);
-      aura.current.rotation.y = clock.elapsedTime * (rush ? 1.4 : 0.24);
+      aura.current.scale.setScalar(reducedMotion.current ? 0.98 : rush ? 0.92 + Math.sin(clock.elapsedTime * 7.2) * 0.12 : 0.98 + Math.sin(clock.elapsedTime * 1.8) * 0.025);
+      aura.current.rotation.y = clock.elapsedTime * (rush ? 1.4 : 0.24) * motionScale;
     }
+    const rotorSpeed = (rush ? 24 : 14) * motionScale;
+    if (leftRotor.current) leftRotor.current.rotation.y += delta * rotorSpeed;
+    if (rightRotor.current) rightRotor.current.rotation.y -= delta * rotorSpeed;
   });
   return (
-    <group ref={drone} position={spawnPosition.current} scale={active ? 1 : 0.8}>
+    <group ref={drone} position={spawnPosition} scale={active ? 1 : 0.8}>
       {active && <group ref={aura} position={[0, 0.04, 0]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.25, 0.34, 12]} /><meshBasicMaterial color={approachColor} transparent opacity={rush ? 0.86 : 0.48} toneMapped={false} /></mesh>
         <pointLight position={[0, 0.12, 0]} color={approachColor} intensity={rush ? 0.85 : 0.32} distance={1.35} />
@@ -165,6 +304,22 @@ function RepairDrone({ color, active, repairApproach, position = [-0.47, 0.48, 0
       <mesh position={[0, 0.18, 0]} castShadow><boxGeometry args={[0.28, 0.27, 0.22]} /><meshStandardMaterial color="#f5d38a" metalness={0.18} roughness={0.46} /></mesh>
       <mesh position={[0, 0.4, 0]}><sphereGeometry args={[0.19, 8, 6]} /><meshStandardMaterial color="#f4e8c9" roughness={0.5} /></mesh>
       <mesh position={[0, 0.42, 0.16]}><boxGeometry args={[0.22, 0.075, 0.045]} /><meshStandardMaterial color="#1c4755" emissive={color} emissiveIntensity={active ? 0.72 : 0.35} /></mesh>
+      <mesh position={[0, 0.43, 0.193]}><sphereGeometry args={[0.043, 8, 6]} /><meshStandardMaterial color="#a9fff2" emissive="#63e5ca" emissiveIntensity={1.1} metalness={0.18} roughness={0.2} /></mesh>
+      {active && <>
+        <mesh position={[0, 0.27, 0]} rotation={[0, 0, Math.PI / 2]} castShadow><cylinderGeometry args={[0.045, 0.07, 0.62, 6]} /><meshStandardMaterial color="#315e65" metalness={0.68} roughness={0.28} /></mesh>
+        {[-1, 1].map((side) => <group key={side} ref={side < 0 ? leftRotor : rightRotor} position={[side * 0.37, 0.38, 0]}>
+          <mesh castShadow><cylinderGeometry args={[0.09, 0.12, 0.09, 8]} /><meshStandardMaterial color="#f3bd6c" metalness={0.62} roughness={0.28} /></mesh>
+          <mesh position={[0, 0.052, 0]}><boxGeometry args={[0.36, 0.018, 0.055]} /><meshStandardMaterial color="#80f0df" emissive="#38cbbd" emissiveIntensity={0.48} transparent opacity={0.84} /></mesh>
+          <mesh position={[0, 0.056, 0]} rotation={[0, Math.PI / 2, 0]}><boxGeometry args={[0.3, 0.014, 0.045]} /><meshStandardMaterial color="#c5fff6" emissive="#4ee1d3" emissiveIntensity={0.38} transparent opacity={0.7} /></mesh>
+          <pointLight position={[0, 0.1, 0]} color="#62e7d5" intensity={0.22} distance={0.75} />
+        </group>)}
+        <group position={[0.23, 0.1, 0.23]} rotation={[0.24, 0, -0.34]}>
+          <mesh position={[0, -0.08, 0]} rotation={[0, 0, -0.22]} castShadow><cylinderGeometry args={[0.025, 0.034, 0.2, 5]} /><meshStandardMaterial color="#d7ddc9" metalness={0.54} roughness={0.3} /></mesh>
+          <mesh position={[0, -0.19, 0.045]} rotation={[0.2, 0, 0]}><torusGeometry args={[0.055, 0.016, 5, 8, Math.PI * 1.45]} /><meshStandardMaterial color="#ffc477" metalness={0.44} roughness={0.32} /></mesh>
+          <pointLight position={[0, -0.1, 0.12]} color={approachColor} intensity={0.32} distance={0.52} />
+        </group>
+        <mesh position={[0, -0.01, 0]}><cylinderGeometry args={[0.12, 0.08, 0.035, 8]} /><meshBasicMaterial color={approachColor} transparent opacity={0.44} /></mesh>
+      </>}
       {[-1, 1].map((side) => <group key={side} position={[side * 0.24, 0.18, 0]} rotation={[0, 0, side * -0.22]}>
         <mesh position={[side * 0.09, 0, 0]}><cylinderGeometry args={[0.025, 0.04, 0.2, 5]} /><meshStandardMaterial color="#b6d2c8" /></mesh>
         <mesh position={[side * 0.17, -0.09, 0]}><sphereGeometry args={[0.055, 6, 5]} /><meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.3} /></mesh>
@@ -244,6 +399,9 @@ function Landmark({ world, color }: { world: WorldId; color: string }) {
 }
 
 function MissionBeacon({ position, color, dronePosition, scanPulseId, scannedPosition = position, onScan }: { position: readonly [number, number]; color: string; dronePosition: readonly [number, number]; scanPulseId: number; scannedPosition?: readonly [number, number]; onScan?: () => void }) {
+  const canvas = useThree((state) => state.gl.domElement);
+  const canScan = Boolean(onScan);
+  useEffect(() => () => { canvas.style.removeProperty('cursor'); }, [canvas, canScan]);
   const beacon = useRef<THREE.Group>(null);
   const scanWave = useRef<THREE.Mesh>(null);
   const scanWaveMaterial = useRef<THREE.MeshBasicMaterial>(null);
@@ -278,7 +436,10 @@ function MissionBeacon({ position, color, dronePosition, scanPulseId, scannedPos
   });
   return <group>
     <group ref={beacon} position={[position[0], 0.38, position[1]]}>
-    {onScan && <mesh position={[0, 0.18, 0]} onClick={(event) => { event.stopPropagation(); onScan(); }}>
+    {onScan && <mesh position={[0, 0.18, 0]}
+      onPointerOver={(event) => { event.stopPropagation(); canvas.style.setProperty('cursor', 'pointer'); }}
+      onPointerOut={() => canvas.style.removeProperty('cursor')}
+      onClick={(event) => { event.stopPropagation(); onScan(); }}>
       <sphereGeometry args={[0.29, 8, 6]} /><meshBasicMaterial visible={false} />
     </mesh>}
     <mesh rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.16, 0.22, 8]} /><meshBasicMaterial color={color} transparent opacity={0.9} /></mesh>
@@ -309,9 +470,51 @@ function createIslandOutline(world: WorldId) {
   return shape;
 }
 
-function WorldIsland({ world, x, z, color, selected, spotlight, completed, failed, repairApproach, highDetail, onSelect, dronePosition, beaconPosition, scanPulseId = 0, scannedBeaconPosition, onScanBeacon }: { world: WorldId; x: number; z: number; color: string; selected: boolean; spotlight: boolean; completed: boolean; failed: boolean; repairApproach: RepairApproach; highDetail: boolean; onSelect?: () => void; dronePosition?: readonly [number, number]; beaconPosition?: readonly [number, number]; scanPulseId?: number; scannedBeaconPosition?: readonly [number, number]; onScanBeacon?: () => void }) {
+function GhostTrail({ points }: { points: readonly (readonly [number, number])[] }) {
+  const geometry = useMemo(() => {
+    if (points.length < 2) return null;
+    const curve = new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, 0.235, z)));
+    return new THREE.TubeGeometry(curve, Math.max(16, points.length * 8), 0.032, 5, false);
+  }, [points]);
+  useEffect(() => () => geometry?.dispose(), [geometry]);
+  if (!geometry) return null;
+  return <mesh geometry={geometry}>
+    <meshBasicMaterial color="#7dfff0" transparent opacity={0.46} depthWrite={false} toneMapped={false} />
+  </mesh>;
+}
+
+function GhostDrone({ position }: { position: readonly [number, number] }) {
+  const drone = useRef<THREE.Group>(null);
+  const [spawnPosition] = useState(() => position);
+  const reduceMotion = useMemo(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
+  useFrame(({ clock }, delta) => {
+    if (!drone.current) return;
+    drone.current.position.x = reduceMotion ? position[0] : THREE.MathUtils.damp(drone.current.position.x, position[0], 8, delta);
+    drone.current.position.z = reduceMotion ? position[1] : THREE.MathUtils.damp(drone.current.position.z, position[1], 8, delta);
+    drone.current.position.y = 0.93 + (reduceMotion ? 0 : Math.sin(clock.elapsedTime * 2.3) * 0.035);
+    drone.current.rotation.y = reduceMotion ? 0 : Math.sin(clock.elapsedTime * 1.4) * 0.16;
+  });
+  return <group ref={drone} position={[spawnPosition[0], 0.93, spawnPosition[1]]}>
+    <mesh rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.26, 0.32, 10]} /><meshBasicMaterial color="#9affee" transparent opacity={0.76} toneMapped={false} /></mesh>
+    <mesh position={[0, 0.15, 0]}><octahedronGeometry args={[0.2, 0]} /><meshBasicMaterial color="#9affee" wireframe transparent opacity={0.78} toneMapped={false} /></mesh>
+    <mesh position={[0, 0.18, 0.16]}><sphereGeometry args={[0.045, 7, 5]} /><meshBasicMaterial color="#fff2b1" toneMapped={false} /></mesh>
+    <pointLight position={[0, 0.2, 0]} color="#5effe4" intensity={0.38} distance={1.6} />
+  </group>;
+}
+
+function WorldIsland({ world, x, z, color, selected, spotlight, completed, available, nextUnlock, failed, repairApproach, highDetail, onSelect, dronePosition, droneFlightPath, beaconPosition, scanPulseId = 0, clearPulseId = 0, scannedBeaconPosition, onScanBeacon, ghostDronePosition, ghostDronePath }: { world: WorldId; x: number; z: number; color: string; selected: boolean; spotlight: boolean; completed: boolean; available: boolean; nextUnlock: boolean; failed: boolean; repairApproach: RepairApproach; highDetail: boolean; onSelect?: () => void; dronePosition?: readonly [number, number]; droneFlightPath?: readonly (readonly [number, number])[]; beaconPosition?: readonly [number, number]; scanPulseId?: number; clearPulseId?: number; scannedBeaconPosition?: readonly [number, number]; onScanBeacon?: () => void; ghostDronePosition?: readonly [number, number] | null; ghostDronePath?: readonly (readonly [number, number])[] }) {
   const island = useRef<THREE.Group>(null);
   const failurePulse = useRef<THREE.Group>(null);
+  const selectedPulse = useRef<THREE.Mesh>(null);
+  const frontierPulse = useRef<THREE.Mesh>(null);
+  const clearWave = useRef<THREE.Mesh>(null);
+  const clearWaveMaterial = useRef<THREE.MeshBasicMaterial>(null);
+  const clearFragments = useRef<THREE.Group>(null);
+  const selectedPulseMaterial = useRef<THREE.MeshBasicMaterial>(null);
+  const reduceMotion = useRef(false);
+  const seenClearPulseId = useRef(0);
+  const clearPulseStartedAt = useRef<number | null>(null);
+  const dormant = !available && !completed && !nextUnlock && !selected;
   const terrain = useMemo(() => {
     const geometry = new THREE.ExtrudeGeometry(createIslandOutline(world), { depth: 0.46, steps: 1, bevelEnabled: true, bevelSegments: 1, bevelSize: 0.055, bevelThickness: 0.07, curveSegments: 1 });
     geometry.rotateX(-Math.PI / 2);
@@ -325,36 +528,93 @@ function WorldIsland({ world, x, z, color, selected, spotlight, completed, faile
     return geometry;
   }, [world]);
   useEffect(() => () => { terrain.dispose(); surface.dispose(); }, [terrain, surface]);
+  useEffect(() => {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const syncPreference = () => { reduceMotion.current = preference.matches; };
+    syncPreference();
+    preference.addEventListener('change', syncPreference);
+    return () => preference.removeEventListener('change', syncPreference);
+  }, []);
   useFrame(({ clock }) => {
-    if (island.current) island.current.position.y = 0.06 + Math.sin(clock.elapsedTime * 1.2 + x) * 0.055;
+    const motion = reduceMotion.current ? 0 : 1;
+    if (island.current) island.current.position.y = 0.06 + Math.sin(clock.elapsedTime * 1.2 + x) * 0.055 * motion;
     if (failurePulse.current) {
-      failurePulse.current.scale.setScalar(0.94 + Math.sin(clock.elapsedTime * 4.8) * 0.11);
-      failurePulse.current.rotation.y = clock.elapsedTime * 1.1;
+      failurePulse.current.scale.setScalar(reduceMotion.current ? 1 : 0.94 + Math.sin(clock.elapsedTime * 4.8) * 0.11);
+      failurePulse.current.rotation.y = clock.elapsedTime * 1.1 * motion;
+    }
+    if (selectedPulse.current && selectedPulseMaterial.current) {
+      const pulse = 1 + Math.sin(clock.elapsedTime * 2.8) * 0.055 * motion;
+      selectedPulse.current.scale.setScalar(pulse);
+      selectedPulseMaterial.current.opacity = reduceMotion.current ? 0.64 : 0.58 + Math.sin(clock.elapsedTime * 2.8) * 0.16;
+    }
+    if (frontierPulse.current) frontierPulse.current.scale.setScalar(1 + Math.sin(clock.elapsedTime * 1.8) * 0.035 * motion);
+    if (clearPulseId < seenClearPulseId.current) {
+      seenClearPulseId.current = clearPulseId;
+    } else if (clearPulseId > seenClearPulseId.current) {
+      seenClearPulseId.current = clearPulseId;
+      clearPulseStartedAt.current = clock.elapsedTime;
+    }
+    const clearProgress = clearPulseStartedAt.current === null ? 1 : (clock.elapsedTime - clearPulseStartedAt.current) / 0.82;
+    const clearActive = !reduceMotion.current && clearProgress >= 0 && clearProgress < 1;
+    if (clearWave.current) {
+      clearWave.current.visible = clearActive;
+      clearWave.current.scale.setScalar(0.9 + Math.max(0, clearProgress) * 4.6);
+    }
+    if (clearWaveMaterial.current) clearWaveMaterial.current.opacity = clearActive ? (1 - clearProgress) * 0.92 : 0;
+    const fragments = clearFragments.current;
+    if (fragments) {
+      fragments.visible = clearActive;
+      if (clearActive) {
+        const eased = 1 - (1 - clearProgress) * (1 - clearProgress);
+        const fragmentCount = fragments.children.length;
+        fragments.children.forEach((fragment, index) => {
+          const angle = (index / fragmentCount) * Math.PI * 2 - Math.PI / 2;
+          const radius = 0.24 + eased * 1.56;
+          const arc = Math.sin(clearProgress * Math.PI) * (0.7 + (index % 3) * 0.11);
+          fragment.position.set(Math.cos(angle) * radius, 0.08 + arc, Math.sin(angle) * radius);
+          fragment.rotation.set(clearProgress * (2 + index % 3), clearProgress * (3 + index % 2), clearProgress * (1.5 + index % 4));
+          fragment.scale.setScalar((1 - clearProgress) * (0.94 + (index % 3) * 0.1));
+          const material = (fragment as THREE.Mesh).material;
+          if (material instanceof THREE.MeshBasicMaterial) material.opacity = Math.min(1, (1 - clearProgress) * 1.35);
+        });
+      }
     }
   });
   return (
-    <group ref={island} position={[x, 0, z]} scale={spotlight ? 1.14 : selected ? 1.08 : 1} onClick={onSelect ? (event) => { event.stopPropagation(); onSelect(); } : undefined}>
-      {selected && <mesh position={[0, -0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[1.02, 1.24, 8]} /><meshBasicMaterial color="#fff0a0" /></mesh>}
-      <mesh position={[0, -0.285, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.79, 1.015, 8]} /><meshBasicMaterial color={failed ? '#ff5d75' : completed ? '#49d7bf' : selected ? '#e2a76d' : '#5b8b84'} transparent opacity={failed ? 0.9 : completed ? 0.72 : selected ? 0.78 : 0.28} depthWrite={false} /></mesh>
-      {[[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dockX, dockZ], index) => <mesh key={'dock-' + index} position={[dockX * 0.92, -0.263, dockZ * 0.92]}><boxGeometry args={[dockX === 0 ? 0.16 : 0.1, 0.028, dockZ === 0 ? 0.1 : 0.16]} /><meshStandardMaterial color={selected ? '#d99b63' : completed ? '#65d9b7' : '#66827b'} metalness={0.5} roughness={0.44} emissive={completed ? '#247b69' : '#1b3f3d'} emissiveIntensity={selected ? 0.32 : completed ? 0.2 : 0.08} /></mesh>)}
-      <mesh position={[0, -0.45, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[1.12, 0.82, 1]}><circleGeometry args={[0.9, 12]} /><meshBasicMaterial color="#06191d" transparent opacity={0.3} depthWrite={false} /></mesh>
-      <mesh position={[0, -0.421, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.89, 1.02, 8]} /><meshBasicMaterial color={completed ? '#49d7bf' : selected ? '#e2a76d' : '#3d908b'} transparent opacity={completed ? 0.58 : selected ? 0.56 : 0.25} depthWrite={false} /></mesh>
-      <mesh geometry={terrain} position={[0, -0.15, 0]} castShadow receiveShadow><meshStandardMaterial color={completed ? '#334e49' : '#303d45'} roughness={0.74} metalness={0.16} /></mesh>
-      <mesh geometry={surface} position={[0, 0.322, 0]} rotation={[0, (adventureWorlds.findIndex((item) => item.id === world) % 3) * 0.16, 0]}><meshStandardMaterial color={failed ? '#633c48' : completed ? '#426453' : selected ? '#315e5e' : '#344e4e'} roughness={0.84} metalness={0.12} /></mesh>
-      {highDetail && [[-0.36, -0.44, 0.12], [0.28, -0.48, -0.22], [0.06, -0.39, 0.43]].map(([shardX, shardY, shardZ], index) => <mesh key={`shard-${index}`} position={[shardX, shardY, shardZ]} rotation={[Math.PI, index * 0.7, 0]} castShadow><coneGeometry args={[index === 1 ? 0.17 : 0.12, index === 1 ? 0.42 : 0.3, 5]} /><meshStandardMaterial color={index === 1 ? '#253c47' : '#365055'} roughness={0.82} metalness={0.12} /></mesh>)}
-      <mesh position={[0, 0.412, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.57, 0.6, 7]} /><meshBasicMaterial color={selected ? '#ffc37b' : completed ? '#53deb4' : '#39b9bd'} transparent opacity={0.86} /></mesh>
-      {Array.from({ length: 7 }, (_, index) => {
+    <group ref={island} position={[x, 0, z]} scale={spotlight ? 1.14 : selected ? 1.08 : dormant ? 0.62 : 1} onClick={onSelect ? (event) => { event.stopPropagation(); onSelect(); } : undefined}>
+      {selected && <mesh ref={selectedPulse} position={[0, -0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[1.02, 1.24, 8]} /><meshBasicMaterial ref={selectedPulseMaterial} color={completed ? '#78ffd0' : '#ffe09a'} transparent opacity={0.62} toneMapped={false} /></mesh>}
+      <mesh ref={clearWave} position={[0, 0.46, 0]} rotation={[-Math.PI / 2, 0, 0]} visible={false}><ringGeometry args={[0.26, 0.34, 24]} /><meshBasicMaterial ref={clearWaveMaterial} color="#dffff0" transparent opacity={0} toneMapped={false} depthWrite={false} /></mesh>
+      <group ref={clearFragments} position={[0, 0.5, 0]} visible={false}>
+        {Array.from({ length: highDetail ? 14 : 7 }, (_, index) => <mesh key={index}>
+          <octahedronGeometry args={[0.21 + (index % 3) * 0.028, 0]} />
+          <meshBasicMaterial color={['#ffe19b', '#86f6df', '#9fd8ff', '#ffc082'][index % 4]} transparent opacity={0} depthTest={false} depthWrite={false} toneMapped={false} />
+        </mesh>)}
+      </group>
+      {nextUnlock && !selected && <mesh ref={frontierPulse} position={[0, -0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.98, 1.06, 8]} /><meshBasicMaterial color="#82d6cf" transparent opacity={0.26} depthWrite={false} /></mesh>}
+      {!dormant && <mesh position={[0, -0.285, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.79, 1.015, 8]} /><meshBasicMaterial color={failed ? '#ff5d75' : completed ? '#49d7bf' : selected ? '#e2a76d' : nextUnlock ? '#6fb8b2' : '#5b8b84'} transparent opacity={failed ? 0.9 : completed ? 0.72 : selected ? 0.78 : nextUnlock ? 0.32 : 0.28} depthWrite={false} /></mesh>}
+      {highDetail && !dormant && [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dockX, dockZ], index) => <mesh key={'dock-' + index} position={[dockX * 0.92, -0.263, dockZ * 0.92]}><boxGeometry args={[dockX === 0 ? 0.16 : 0.1, 0.028, dockZ === 0 ? 0.1 : 0.16]} /><meshStandardMaterial color={selected ? '#d99b63' : completed ? '#65d9b7' : '#66827b'} metalness={0.5} roughness={0.44} emissive={completed ? '#247b69' : selected ? '#1b3f3d' : '#111d21'} emissiveIntensity={selected ? 0.32 : completed ? 0.2 : 0.04} /></mesh>)}
+      {!dormant && <mesh position={[0, -0.45, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[1.12, 0.82, 1]}><circleGeometry args={[0.9, 12]} /><meshBasicMaterial color="#06191d" transparent opacity={0.3} depthWrite={false} /></mesh>}
+      {!dormant && <mesh position={[0, -0.421, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.89, 1.02, 8]} /><meshBasicMaterial color={completed ? '#49d7bf' : selected ? '#e2a76d' : '#3d908b'} transparent opacity={completed ? 0.58 : selected ? 0.56 : 0.25} depthWrite={false} /></mesh>}
+      <mesh geometry={terrain} position={[0, -0.15, 0]} castShadow receiveShadow><meshStandardMaterial color={dormant ? '#46545a' : completed ? '#334e49' : '#303d45'} transparent={dormant} opacity={dormant ? 0.42 : 1} depthWrite={!dormant} roughness={0.74} metalness={0.16} /></mesh>
+      <mesh geometry={surface} position={[0, 0.322, 0]} rotation={[0, (adventureWorlds.findIndex((item) => item.id === world) % 3) * 0.16, 0]}><meshStandardMaterial color={dormant ? '#667176' : failed ? '#633c48' : completed ? '#426453' : selected ? '#315e5e' : available ? '#344e4e' : '#313f43'} transparent={dormant} opacity={dormant ? 0.3 : 1} depthWrite={!dormant} roughness={0.84} metalness={0.12} /></mesh>
+      {highDetail && (available || completed || nextUnlock) && [[-0.36, -0.44, 0.12], [0.28, -0.48, -0.22], [0.06, -0.39, 0.43]].map(([shardX, shardY, shardZ], index) => <mesh key={`shard-${index}`} position={[shardX, shardY, shardZ]} rotation={[Math.PI, index * 0.7, 0]} castShadow><coneGeometry args={[index === 1 ? 0.17 : 0.12, index === 1 ? 0.42 : 0.3, 5]} /><meshStandardMaterial color={index === 1 ? '#253c47' : '#365055'} roughness={0.82} metalness={0.12} /></mesh>)}
+      {!dormant && <mesh position={[0, 0.412, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.57, 0.6, 7]} /><meshBasicMaterial color={selected ? '#ffc37b' : completed ? '#53deb4' : nextUnlock ? '#77cbc0' : '#39b9bd'} transparent opacity={selected || completed ? 0.86 : nextUnlock ? 0.3 : 0.42} /></mesh>}
+      {highDetail && !dormant && Array.from({ length: 7 }, (_, index) => {
         const angle = (index / 7) * Math.PI * 2;
         return <mesh key={index} position={[Math.cos(angle) * 0.67, 0.4, Math.sin(angle) * 0.67]}><boxGeometry args={[0.095, 0.024, 0.045]} /><meshStandardMaterial color="#d29355" metalness={0.62} roughness={0.35} /></mesh>;
       })}
-      <CircuitVent position={[-0.42, 0.4, -0.22]} scale={0.72} />
-      <CircuitVent position={[0.48, 0.4, -0.17]} scale={0.6} />
-      <CircuitVent position={[0.25, 0.4, 0.42]} scale={0.52} />
-      <RepairDrone color={color} active={spotlight} repairApproach={repairApproach} position={dronePosition ? [dronePosition[0], 0.48, dronePosition[1]] : undefined} />
+      {highDetail && (available || completed || nextUnlock) && <>
+        <CircuitVent position={[-0.42, 0.4, -0.22]} scale={0.72} />
+        <CircuitVent position={[0.48, 0.4, -0.17]} scale={0.6} />
+        <CircuitVent position={[0.25, 0.4, 0.42]} scale={0.52} />
+      </>}
+      {spotlight && ghostDronePath && <GhostTrail points={ghostDronePath} />}
+      {(spotlight || selected) && <RepairDrone color={color} active={spotlight || selected} repairApproach={repairApproach} position={dronePosition ? [dronePosition[0], 0.48, dronePosition[1]] : undefined} flightPath={droneFlightPath} />}
+      {spotlight && ghostDronePosition && <GhostDrone position={ghostDronePosition} />}
       {spotlight && beaconPosition && <MissionBeacon position={beaconPosition} color={color} dronePosition={dronePosition ?? [0, 0]} scanPulseId={scanPulseId} scannedPosition={scannedBeaconPosition} onScan={onScanBeacon} />}
-      <group position={[0, 0.22, 0]} scale={1.12}><Landmark world={world} color={color} /></group>
-      {[-1, 1].map((side) => <mesh key={side} position={[side * 0.54, 0.34, 0.31]}><sphereGeometry args={[0.075, 7, 5]} /><meshStandardMaterial color={color} emissive={color} emissiveIntensity={selected ? 0.75 : 0.3} /></mesh>)}
-      <mesh position={[0, 0.84, 0]}><sphereGeometry args={[failed ? 0.115 : selected ? 0.105 : 0.08, 8, 6]} /><meshBasicMaterial color={failed ? '#ff667d' : completed ? '#a9ffda' : color} /></mesh>
+      {(available || completed || nextUnlock || selected) && <group position={[0, 0.22, 0]} scale={1.12}><Landmark world={world} color={color} /></group>}
+      {highDetail && !dormant && [-1, 1].map((side) => <mesh key={side} position={[side * 0.54, 0.34, 0.31]}><sphereGeometry args={[0.075, 7, 5]} /><meshStandardMaterial color={color} emissive={color} emissiveIntensity={selected ? 0.75 : completed ? 0.45 : 0.24} /></mesh>)}
+      {!dormant && <mesh position={[0, 0.84, 0]}><sphereGeometry args={[failed ? 0.115 : selected ? 0.105 : 0.08, 8, 6]} /><meshBasicMaterial color={failed ? '#ff667d' : completed ? '#a9ffda' : color} /></mesh>}
       {failed && <group ref={failurePulse} position={[0, 1.08, 0]}>
         <mesh><torusGeometry args={[0.22, 0.026, 6, 14]} /><meshBasicMaterial color="#ff647a" transparent opacity={0.88} toneMapped={false} /></mesh>
         <mesh position={[0, 0.04, 0]}><octahedronGeometry args={[0.1, 0]} /><meshStandardMaterial color="#ff6178" emissive="#e62950" emissiveIntensity={1.15} /></mesh>
@@ -378,19 +638,21 @@ function SignalRunner({ active }: { active: boolean }) {
   return <mesh ref={orb} visible={active}><sphereGeometry args={[0.11, 8, 6]} /><meshBasicMaterial color="#fff2a6" /></mesh>;
 }
 
-export function AdventureMapScene({ selected, completed, failedWorld, repairApproach, onSelect, focus, dronePosition, beaconPosition, scanPulseId, scannedBeaconPosition, labels, onScanBeacon }: AdventureMapProps) {
+export function AdventureMapScene({ selected, completed, unlockedWorlds, nextUnlockWorld, failedWorld, repairApproach, onSelect, focus, dronePosition, droneFlightPath, beaconPosition, scanPulseId, clearPulseId, clearPulseWorld, scannedBeaconPosition, labels, onScanBeacon, busXray, traceComponents, traceRevealed, traceCompleted, ghostDronePosition, ghostDronePath }: AdventureMapProps) {
   const profile = useRenderProfile();
   const completedSet = new Set(completed);
+  const unlockedSet = new Set(unlockedWorlds);
   const focusWorld = adventureWorlds.find((item) => item.id === selected) ?? adventureWorlds[0];
   return (
-    <Canvas key={profile.resolved} shadows={profile.shadows} orthographic camera={{ position: [0, 14, 14], zoom: 43, near: 0.1, far: 80 }} dpr={[1, profile.pixelRatioCap]} gl={{ antialias: profile.antialias, alpha: true, powerPreference: profile.resolved === 'performance' ? 'low-power' : 'high-performance' }}>
-      <FitAdventureCamera selected={selected} focus={focus} />
-      {!focus && <ProjectAdventureLabels labels={labels} selected={selected} />}
+    <Canvas key={profile.resolved} shadows={profile.shadows ? 'percentage' : false} orthographic camera={{ position: [0, 14, 14], zoom: 43, near: 0.1, far: 80 }} dpr={[1, profile.pixelRatioCap]} gl={{ antialias: profile.antialias, alpha: true, powerPreference: profile.resolved === 'performance' ? 'low-power' : 'high-performance' }}>
+      <RenderQualityMonitor />
+      <FitAdventureCamera selected={selected} focus={focus} labels={labels} />
       <ambientLight intensity={0.82} color="#a8c6d2" />
       <directionalLight castShadow position={[-5, 10, 6]} intensity={1.55} color="#ffe0bd" shadow-mapSize-width={1024} shadow-mapSize-height={1024} />
       <pointLight position={[-5, 3, 2]} intensity={1.2} color="#23dbe8" distance={18} />
       <pointLight position={[5, 2, -2]} intensity={1.1} color="#dc854a" distance={15} />
       <BoardFloor center={focus ? [focusWorld.x, focusWorld.z] : [0, 0]} mapDetails={!focus} imageBackedOcean />
+      {!focus && busXray && <AdventureBusXray traceComponents={traceComponents} traceRevealed={traceRevealed} traceCompleted={traceCompleted} />}
       {!focus && adventureWorlds.slice(0, -1).map((item, index) => {
         const next = adventureWorlds[index + 1];
         return <CircuitLink key={item.id} from={[item.x, item.z]} to={[next.x, next.z]} completed={completedSet.has(item.id)} active={selected === item.id && !completedSet.has(next.id)} failed={failedWorld === item.id || failedWorld === next.id} />;
@@ -399,14 +661,53 @@ export function AdventureMapScene({ selected, completed, failedWorld, repairAppr
       <DriftCloud position={[-7.4, 2.5, 4.4]} delay={0.4} />
       <DriftCloud position={[7.1, 2.8, -3.8]} delay={1.8} />
       {focus
-        ? <WorldIsland world={focusWorld.id} x={focusWorld.x} z={focusWorld.z} color={focusWorld.color} selected spotlight completed={completedSet.has(focusWorld.id)} failed={failedWorld === focusWorld.id} repairApproach={repairApproach} highDetail={profile.resolved !== 'performance'} dronePosition={dronePosition} beaconPosition={beaconPosition} scanPulseId={scanPulseId} scannedBeaconPosition={scannedBeaconPosition} onScanBeacon={onScanBeacon} />
-        : adventureWorlds.map((item) => <WorldIsland key={item.id} world={item.id} x={item.x} z={item.z} color={selected === item.id || completedSet.has(item.id) ? item.color : '#546f74'} selected={selected === item.id} spotlight={false} completed={completedSet.has(item.id)} failed={failedWorld === item.id} repairApproach={repairApproach} highDetail={profile.resolved !== 'performance'} onSelect={() => onSelect(item.id)} />)}
+        ? <WorldIsland world={focusWorld.id} x={focusWorld.x} z={focusWorld.z} color={focusWorld.color} selected={true} spotlight={true} completed={completedSet.has(focusWorld.id)} available={unlockedSet.has(focusWorld.id)} nextUnlock={nextUnlockWorld === focusWorld.id} failed={failedWorld === focusWorld.id} repairApproach={repairApproach} highDetail={profile.resolved !== 'performance'} dronePosition={dronePosition} droneFlightPath={droneFlightPath} beaconPosition={beaconPosition} scanPulseId={scanPulseId} clearPulseId={clearPulseWorld === focusWorld.id ? clearPulseId : 0} scannedBeaconPosition={scannedBeaconPosition} onScanBeacon={onScanBeacon} ghostDronePosition={ghostDronePosition} ghostDronePath={ghostDronePath} />
+        : adventureWorlds.map((item) => <WorldIsland key={item.id} world={item.id} x={item.x} z={item.z} color={selected === item.id || completedSet.has(item.id) ? item.color : unlockedSet.has(item.id) ? '#6e8987' : '#47565c'} selected={selected === item.id} spotlight={selected === item.id} completed={completedSet.has(item.id)} available={unlockedSet.has(item.id)} nextUnlock={nextUnlockWorld === item.id} failed={failedWorld === item.id} repairApproach={repairApproach} highDetail={profile.resolved !== 'performance'} onSelect={unlockedSet.has(item.id) ? () => onSelect(item.id) : undefined} dronePosition={dronePosition} droneFlightPath={droneFlightPath} beaconPosition={beaconPosition} scanPulseId={scanPulseId} clearPulseId={clearPulseWorld === item.id ? clearPulseId : 0} scannedBeaconPosition={scannedBeaconPosition} onScanBeacon={selected === item.id ? onScanBeacon : undefined} />)}
       <mesh position={[7.3, 0.02, -3.2]}><torusGeometry args={[0.48, 0.07, 5, 8]} /><meshBasicMaterial color="#83e9cf" /></mesh>
     </Canvas>
   );
 }
 
-type DefenseSceneProps = { nodes: Array<{ lane: DefenseLane; level: number } | null>; loads: Partial<Record<DefenseLane, number>>; residual: Partial<Record<DefenseLane, number>>; selectedSlot: number; engaged: boolean; integrity: number; impact: boolean; onSelectSlot: (slot: number) => void };
+type DefenseSceneProps = {
+  nodes: Array<{ lane: DefenseLane; level: number } | null>;
+  loads: Partial<Record<DefenseLane, number>>;
+  residual: Partial<Record<DefenseLane, number>>;
+  selectedSlot: number;
+  engaged: boolean;
+  integrity: number;
+  impact: boolean;
+  showBoss?: boolean;
+  bossAttacking?: boolean;
+  onSelectSlot: (slot: number) => void;
+  maintenanceMenu?: RefObject<HTMLDivElement | null>;
+};
+
+function DefenseSlotMenuAnchor({ slot, target }: { slot: number; target: RefObject<HTMLDivElement | null> }) {
+  const { camera, size } = useThree();
+  const anchor = useMemo(() => new THREE.Vector3([-4.4, 0, 4.4][slot], 1.45, 1.25), [slot]);
+  const projected = useMemo(() => new THREE.Vector3(), []);
+
+  useFrame(() => {
+    const element = target.current;
+    if (!element) return;
+    // oxlint-disable-next-line react/immutability
+    projected.copy(anchor).project(camera);
+    const x = (projected.x + 1) * size.width / 2;
+    const y = (-projected.y + 1) * size.height / 2;
+    const halfMenu = Math.min(150, size.width / 2 - 12);
+    // oxlint-disable-next-line react/immutability -- update the DOM anchor outside React rendering in the R3F frame loop.
+    element.style.left = `${Math.max(halfMenu + 12, Math.min(size.width - halfMenu - 12, x))}px`;
+    const menuHeight = element.offsetHeight || 226;
+    const placeBelow = y < menuHeight + 28;
+    element.dataset.placement = placeBelow ? 'below' : 'above';
+    element.style.top = placeBelow
+      ? `${Math.max(14, Math.min(size.height - menuHeight - 14, y + 16))}px`
+      : `${Math.max(menuHeight + 28, Math.min(size.height - 18, y))}px`;
+    element.style.visibility = projected.z < 1 ? 'visible' : 'hidden';
+  });
+
+  return null;
+}
 
 function DefenseNodeModel({ lane, color, height }: { lane: DefenseLane; color: string; height: number }) {
   if (lane === 'memory') {
@@ -627,29 +928,32 @@ function FitDefenseCamera() {
   useEffect(() => {
     if (!(camera instanceof THREE.OrthographicCamera)) return;
     // Fit the island and leave room for the status and deployment controls.
+    // oxlint-disable-next-line react/immutability
     camera.zoom = Math.max(1, Math.min(41, (size.width - 24) / 18, (size.height - 106) / 14));
     camera.updateProjectionMatrix();
   }, [camera, size.width, size.height]);
   return null;
 }
 
-export function DefenseMapScene({ nodes, loads, residual, selectedSlot, engaged, integrity, impact, onSelectSlot }: DefenseSceneProps) {
+export function DefenseMapScene({ nodes, loads, residual, selectedSlot, engaged, integrity, impact, showBoss = false, bossAttacking = false, onSelectSlot, maintenanceMenu }: DefenseSceneProps) {
   const profile = useRenderProfile();
   return (
-    <Canvas key={profile.resolved} shadows={profile.shadows} orthographic camera={{ position: [0, 11, 12], zoom: 41, near: 0.1, far: 80 }} dpr={[1, profile.pixelRatioCap]} gl={{ antialias: profile.antialias, alpha: true, powerPreference: profile.resolved === 'performance' ? 'low-power' : 'high-performance' }}>
+    <Canvas key={profile.resolved} shadows={profile.shadows ? 'percentage' : false} orthographic camera={{ position: [0, 11, 12], zoom: 41, near: 0.1, far: 80 }} dpr={[1, profile.pixelRatioCap]} gl={{ antialias: profile.antialias, alpha: true, powerPreference: profile.resolved === 'performance' ? 'low-power' : 'high-performance' }}>
+      <RenderQualityMonitor />
       <FitDefenseCamera />
-      <color attach="background" args={['#257e8e']} />
       <ambientLight intensity={1.35} />
       <directionalLight castShadow position={[-4, 9, 5]} intensity={2.4} color="#fff5d4" shadow-mapSize-width={1024} shadow-mapSize-height={1024} />
       <pointLight position={[-4, 4, 1]} intensity={1.35} color="#57e0c9" distance={15} />
-      <BoardFloor color="#198695" />
+      <BoardFloor color="#198695" imageBackedOcean />
       <DefenseDeck />
       <DefenseVent position={[-5.65, 0, -3.65]} color="#7ee5d1" />
       <DefenseVent position={[-1.95, 0, -3.9]} color="#9ad8ff" />
       <DefenseVent position={[2.1, 0, -3.85]} color="#a89aff" />
       <DefenseVent position={[4.65, 0, 3.85]} color="#ffd27a" />
       <DefenseCitadel />
+      <Suspense fallback={null}>{showBoss && <DefenseLeviathan attacking={bossAttacking} />}</Suspense>
       {nodes.map((node, index) => <DefenseTower key={index} x={[-4.4, 0, 4.4][index]} node={node} selected={selectedSlot === index} onSelect={() => onSelectSlot(index)} />)}
+      {maintenanceMenu && <DefenseSlotMenuAnchor slot={selectedSlot} target={maintenanceMenu} />}
       <IncomingPackets active={engaged} nodes={nodes} loads={loads} residual={residual} />
       <DefenseBolts nodes={nodes} active={engaged} loads={loads} residual={residual} />
       <DefenseCore integrity={integrity} impact={impact} />
@@ -657,47 +961,157 @@ export function DefenseMapScene({ nodes, loads, residual, selectedSlot, engaged,
   );
 }
 
-type ArenaNodeId = 'cpu' | 'gpu' | 'memory' | 'storage' | 'psu' | 'cooling';
-type ArenaSceneProps = { root: ArenaNodeId; predictionLocked: boolean; completed: boolean };
+type ArenaNodeId = 'cpu' | 'gpu' | 'memory' | 'storage' | 'psu' | 'cooling' | 'motherboard' | 'case' | 'network' | 'firmware' | 'operatingSystem' | 'driver' | 'display';
+type ArenaSceneProps = { selected: ArenaNodeId; predictionLocked: boolean; completed: boolean; onPick?: (id: SimulationComponentId) => void; actionPulse?: number };
+
+const arenaTargetLayout: Array<{ type: ArenaNodeId; x: number; z: number; color: string }> = [
+  { type: 'cpu', x: -3.3, z: -1.6, color: '#ff9a62' },
+  { type: 'gpu', x: 3.3, z: -1.6, color: '#a194ff' },
+  { type: 'memory', x: 0, z: 3.05, color: '#64e1bf' },
+  { type: 'storage', x: -4.3, z: 2.1, color: '#ffd369' },
+  { type: 'psu', x: 4.3, z: 2.1, color: '#ff7887' },
+  { type: 'cooling', x: 0, z: -4.1, color: '#71dbff' },
+  { type: 'motherboard', x: -2.2, z: 4.22, color: '#63e4a4' },
+  { type: 'case', x: 2.2, z: 4.22, color: '#6db9ff' },
+  { type: 'network', x: -5, z: -1.2, color: '#60dce9' },
+  { type: 'firmware', x: -2.2, z: -4.25, color: '#ffbf66' },
+  { type: 'operatingSystem', x: 2.2, z: -4.25, color: '#b396ff' },
+  { type: 'driver', x: 5, z: -1.2, color: '#f17abd' },
+  { type: 'display', x: 0, z: 5.25, color: '#6bdfff' },
+];
 
 function ArenaCameraFit() {
   const camera = useThree((state) => state.camera);
   const size = useThree((state) => state.size);
-  useEffect(() => {
-    if (!(camera instanceof THREE.OrthographicCamera)) return;
-    const fitScale = Math.min(1, size.width / 1260, size.height / 290);
+  const canvas = useThree((state) => state.gl.domElement);
+  const invalidate = useThree((state) => state.invalidate);
+  useLayoutEffect(() => {
+    if (!('isOrthographicCamera' in camera) || !camera.isOrthographicCamera) return;
+    const orthographicCamera = camera as THREE.OrthographicCamera;
+    const fittedZoom = Math.max(1, Math.min(42, (size.width - 24) / 14, (size.height - 56) / 10.8));
     // oxlint-disable-next-line react/immutability -- R3F camera zoom is mutable scene state and must track the viewport.
-    camera.zoom = 42 * fitScale;
-    camera.updateProjectionMatrix();
-  }, [camera, size.height, size.width]);
+    orthographicCamera.zoom = fittedZoom;
+    orthographicCamera.updateProjectionMatrix();
+    orthographicCamera.updateMatrixWorld();
+    // Expose the actual scene projection for browser hit-test verification.
+    canvas.dataset.arenaTargets = JSON.stringify(Object.fromEntries(arenaTargetLayout.map(({ type, x, z }) => {
+      const point = new THREE.Vector3(x, 0.56, z).project(orthographicCamera);
+      return [type, { x: point.x, y: point.y }];
+    })));
+    invalidate();
+  }, [camera, canvas, invalidate, size.height, size.width]);
   return null;
 }
 
-function ArenaTarget({ x, z, color, focus, type }: { x: number; z: number; color: string; focus: boolean; type: ArenaNodeId }) {
-  const group = useRef<THREE.Group>(null);
-  useFrame(({ clock }) => { if (group.current) group.current.position.y = 0.1 + Math.sin(clock.elapsedTime * 1.7 + x) * 0.06; });
-  return <group ref={group} position={[x, 0, z]}><mesh position={[0, 0.03, 0]}><cylinderGeometry args={[0.76, 0.9, 0.18, 6]} /><meshStandardMaterial color={focus ? '#773e45' : '#1c4a59'} /></mesh><mesh position={[0, 0.46, 0]}><boxGeometry args={type === 'gpu' ? [0.74, 0.27, 0.32] : type === 'memory' ? [0.16, 0.48, 0.2] : [0.46, 0.46, 0.46]} /><meshStandardMaterial color={color} emissive={focus ? color : '#000000'} emissiveIntensity={focus ? 0.34 : 0.06} /></mesh>{type === 'gpu' && [-0.2, 0.2].map((dx) => <mesh key={dx} position={[dx, 0.48, 0.18]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.11, 0.11, 0.06, 8]} /><meshBasicMaterial color="#eee7ff" /></mesh>)}{type === 'storage' && <mesh position={[0.18, 0.71, 0]}><sphereGeometry args={[0.04, 7, 5]} /><meshBasicMaterial color="#fff0a5" /></mesh>}{type === 'psu' && <mesh position={[0, 0.75, 0]}><torusGeometry args={[0.16, 0.035, 5, 8]} /><meshBasicMaterial color="#ffe2a1" /></mesh>}{type === 'cooling' && <mesh position={[0, 0.75, 0]}><coneGeometry args={[0.17, 0.3, 5]} /><meshBasicMaterial color="#c5f4ff" /></mesh>}<mesh position={[0, 0.78, 0]}><sphereGeometry args={[0.055, 7, 5]} /><meshBasicMaterial color={focus ? '#fff2a5' : color} /></mesh></group>;
+function ArenaDeckTraces() {
+  const traces = useRef<THREE.InstancedMesh>(null);
+  const invalidate = useThree((state) => state.invalidate);
+  const matrices = useMemo(() => arenaTargetLayout.map(({ x, z }) => {
+    const transform = new THREE.Object3D();
+    const length = Math.hypot(x, z);
+    const inset = 1.12;
+    const midpoint = (length + inset) / 2;
+    transform.position.set(x / length * midpoint, -0.062, z / length * midpoint);
+    transform.rotation.y = Math.atan2(x, z);
+    transform.scale.set(1, 1, Math.max(0.1, length - inset));
+    transform.updateMatrix();
+    return transform.matrix.clone();
+  }), []);
+  useEffect(() => {
+    if (!traces.current) return;
+    matrices.forEach((matrix, index) => traces.current?.setMatrixAt(index, matrix));
+    traces.current.instanceMatrix.needsUpdate = true;
+    invalidate();
+  }, [invalidate, matrices]);
+  return <instancedMesh ref={traces} args={[undefined, undefined, matrices.length]}>
+    <boxGeometry args={[0.045, 0.018, 1]} />
+    <meshStandardMaterial color="#4e8891" emissive="#1b5158" emissiveIntensity={0.22} metalness={0.4} roughness={0.5} />
+  </instancedMesh>;
 }
 
-export function ArenaScene({ root, predictionLocked, completed }: ArenaSceneProps) {
+function ArenaTarget({ x, z, color, focus, type, actionPulse, reducedMotion, onPick }: { x: number; z: number; color: string; focus: boolean; type: ArenaNodeId; actionPulse: number; reducedMotion: boolean; onPick?: (id: SimulationComponentId) => void }) {
+  const group = useRef<THREE.Group>(null);
+  const pulseRing = useRef<THREE.Mesh>(null);
+  const previousPulse = useRef(actionPulse);
+  const pulseStartedAt = useRef(-1);
+  useFrame(({ clock }) => {
+    if (group.current) group.current.position.y = 0.1 + (reducedMotion ? 0 : Math.sin(clock.elapsedTime * 1.7 + x) * 0.06);
+    if (actionPulse !== previousPulse.current) {
+      previousPulse.current = actionPulse;
+      pulseStartedAt.current = clock.elapsedTime;
+    }
+    const ring = pulseRing.current;
+    if (!ring) return;
+    const elapsed = clock.elapsedTime - pulseStartedAt.current;
+    const material = ring.material as THREE.MeshBasicMaterial;
+    if (focus && !reducedMotion && elapsed >= 0 && elapsed < 0.55) {
+      ring.visible = true;
+      ring.scale.setScalar(1 + elapsed * 1.9);
+      material.opacity = 1 - elapsed / 0.55;
+    } else {
+      ring.visible = false;
+      ring.scale.setScalar(1);
+      material.opacity = 0;
+    }
+  });
+  const moduleShape: [number, number, number] = type === 'gpu' ? [0.74, 0.27, 0.32]
+    : type === 'memory' ? [0.16, 0.48, 0.2]
+    : type === 'display' ? [0.48, 0.34, 0.08]
+    : type === 'motherboard' ? [0.58, 0.11, 0.46]
+    : type === 'network' ? [0.48, 0.13, 0.34]
+    : type === 'firmware' || type === 'driver' ? [0.34, 0.14, 0.34]
+    : type === 'operatingSystem' ? [0.45, 0.11, 0.36]
+    : type === 'case' ? [0.34, 0.52, 0.28]
+    : [0.46, 0.46, 0.46];
+  return <group ref={group} position={[x, 0, z]}
+    onClick={onPick ? (event) => { event.stopPropagation(); onPick(type); } : undefined}
+    onPointerOver={onPick ? (event) => {
+      event.stopPropagation();
+      if (event.nativeEvent.target instanceof HTMLCanvasElement) event.nativeEvent.target.style.cursor = 'pointer';
+    } : undefined}
+    onPointerOut={(event) => { if (event.nativeEvent.target instanceof HTMLCanvasElement) event.nativeEvent.target.style.removeProperty('cursor'); }}>
+    {focus && <mesh position={[0, 0.14, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.79, 0.88, 6]} /><meshBasicMaterial color="#fff1ae" /></mesh>}
+    <mesh position={[0, 0.03, 0]}><cylinderGeometry args={[0.76, 0.9, 0.18, 6]} /><meshStandardMaterial color={focus ? '#78543e' : '#1c4a59'} emissive={focus ? color : '#000000'} emissiveIntensity={focus ? 0.12 : 0} /></mesh>
+    <mesh ref={pulseRing} position={[0, 0.15, 0]} rotation={[-Math.PI / 2, 0, 0]} visible={false}><ringGeometry args={[0.82, 0.9, 8]} /><meshBasicMaterial color={color} transparent opacity={0} depthWrite={false} /></mesh>
+    <mesh position={[0, 0.46, 0]}><boxGeometry args={moduleShape} /><meshStandardMaterial color={color} emissive={focus ? color : '#000000'} emissiveIntensity={focus ? 0.48 : 0.06} metalness={0.3} roughness={0.42} /></mesh>
+    {type === 'gpu' && [-0.2, 0.2].map((dx) => <mesh key={dx} position={[dx, 0.48, 0.18]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.11, 0.11, 0.06, 8]} /><meshBasicMaterial color="#eee7ff" /></mesh>)}
+    {type === 'motherboard' && <>{[-0.18, 0.18].map((dx) => <mesh key={dx} position={[dx, 0.54, 0]}><boxGeometry args={[0.12, 0.05, 0.16]} /><meshBasicMaterial color="#e6c77d" /></mesh>)}</>}
+    {type === 'case' && <mesh position={[0, 0.46, 0]}><boxGeometry args={[0.31, 0.5, 0.25]} /><meshBasicMaterial color="#c9e9ff" wireframe transparent opacity={0.74} /></mesh>}
+    {type === 'network' && [-0.12, 0.12].map((dx) => <mesh key={dx} position={[dx, 0.72, -0.09]} rotation={[0, 0, -0.18]}><cylinderGeometry args={[0.018, 0.018, 0.34, 5]} /><meshStandardMaterial color="#e0f6f0" metalness={0.65} /></mesh>)}
+    {(type === 'firmware' || type === 'driver') && <>{[-0.22, 0.22].flatMap((dx) => [-0.14, 0.14].map((dz) => <mesh key={`${dx}-${dz}`} position={[dx, 0.47, dz]}><boxGeometry args={[0.09, 0.045, 0.045]} /><meshBasicMaterial color="#f4d98b" /></mesh>))}</>}
+    {type === 'operatingSystem' && <mesh position={[0, 0.55, 0]}><octahedronGeometry args={[0.15, 0]} /><meshBasicMaterial color="#ecddff" /></mesh>}
+    {type === 'display' && <mesh position={[0, 0.47, 0.055]}><planeGeometry args={[0.32, 0.22]} /><meshStandardMaterial color="#b7f4ff" emissive="#69d9ff" emissiveIntensity={0.5} /></mesh>}
+    {type === 'storage' && <mesh position={[0.18, 0.71, 0]}><sphereGeometry args={[0.04, 7, 5]} /><meshBasicMaterial color="#fff0a5" /></mesh>}
+    {type === 'psu' && <mesh position={[0, 0.75, 0]}><torusGeometry args={[0.16, 0.035, 5, 8]} /><meshBasicMaterial color="#ffe2a1" /></mesh>}
+    {type === 'cooling' && <mesh position={[0, 0.75, 0]}><coneGeometry args={[0.17, 0.3, 5]} /><meshBasicMaterial color="#c5f4ff" /></mesh>}
+    <mesh position={[0, 0.78, 0]}><sphereGeometry args={[0.055, 7, 5]} /><meshBasicMaterial color={focus ? '#fff2a5' : color} /></mesh>
+    {focus && <pointLight position={[0, 0.6, 0]} color={color} intensity={0.58} distance={2.8} />}
+  </group>;
+}
+
+export function ArenaScene({ selected, predictionLocked, completed, onPick, actionPulse = 0 }: ArenaSceneProps) {
   const profile = useRenderProfile();
-  const active = root;
+  const [reducedMotion, setReducedMotion] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  useEffect(() => {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = () => setReducedMotion(preference.matches);
+    preference.addEventListener('change', onChange);
+    return () => preference.removeEventListener('change', onChange);
+  }, []);
+  const active = predictionLocked ? selected : null;
   return (
-    <Canvas key={profile.resolved} shadows={profile.shadows} orthographic camera={{ position: [0, 12, 12], zoom: 42, near: 0.1, far: 80 }} dpr={[1, profile.pixelRatioCap]} gl={{ antialias: profile.antialias, alpha: true, powerPreference: profile.resolved === 'performance' ? 'low-power' : 'high-performance' }}>
+    <Canvas key={profile.resolved} frameloop={reducedMotion ? 'demand' : 'always'} shadows={profile.shadows ? 'percentage' : false} orthographic camera={{ position: [0, 12, 12], zoom: 42, near: 0.1, far: 80 }} dpr={[1, profile.pixelRatioCap]} gl={{ antialias: profile.antialias, alpha: true, powerPreference: profile.resolved === 'performance' ? 'low-power' : 'high-performance' }}>
+      <RenderQualityMonitor onDemand={reducedMotion} />
       <ArenaCameraFit />
       <ambientLight intensity={1.3} />
       <directionalLight castShadow position={[-5, 9, 6]} intensity={2} color="#fff0dc" shadow-mapSize-width={1024} shadow-mapSize-height={1024} />
       <mesh position={[0, -0.3, 0]}><cylinderGeometry args={[6.5, 6.9, 0.42, 8]} /><meshStandardMaterial color="#253c4d" /></mesh>
-      <mesh position={[0, -0.055, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[4.3, 4.38, 8]} /><meshBasicMaterial color={completed ? '#69f0c5' : predictionLocked ? '#ffd06b' : '#52778b'} /></mesh>
+      <ArenaDeckTraces />
+      <mesh position={[0, -0.055, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[5.55, 5.64, 13]} /><meshBasicMaterial color={completed ? '#69f0c5' : predictionLocked ? '#ffd06b' : '#52778b'} /></mesh>
       <mesh position={[0, 0.1, 0]}><cylinderGeometry args={[1.05, 1.25, 0.38, 6]} /><meshStandardMaterial color="#395e6a" /></mesh>
       <mesh position={[0, 0.47, 0]}><octahedronGeometry args={[0.57, 0]} /><meshStandardMaterial color={completed ? '#80f3c8' : '#f1bb69'} emissive="#e9a64f" emissiveIntensity={0.26} /></mesh>
       <mesh position={[0, 0.99, 0]}><torusGeometry args={[0.81, 0.045, 5, 8]} /><meshBasicMaterial color={completed ? '#8ff6cf' : '#ffcc74'} /></mesh>
-      <ArenaTarget x={-3.3} z={-1.6} type="cpu" color="#ff9a62" focus={active === 'cpu'} />
-      <ArenaTarget x={3.3} z={-1.6} type="gpu" color="#a194ff" focus={active === 'gpu'} />
-      <ArenaTarget x={0} z={3} type="memory" color="#64e1bf" focus={active === 'memory'} />
-      <ArenaTarget x={-4.3} z={2.1} type="storage" color="#ffd369" focus={active === 'storage'} />
-      <ArenaTarget x={4.3} z={2.1} type="psu" color="#ff7887" focus={active === 'psu'} />
-      <ArenaTarget x={0} z={-4.1} type="cooling" color="#71dbff" focus={active === 'cooling'} />
+      {arenaTargetLayout.map(({ type, x, z, color }) => <ArenaTarget key={type} x={x} z={z} type={type} color={color} focus={active === type} actionPulse={actionPulse} reducedMotion={reducedMotion} onPick={onPick} />)}
     </Canvas>
   );
 }

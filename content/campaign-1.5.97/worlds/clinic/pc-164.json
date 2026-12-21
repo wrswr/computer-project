@@ -1,0 +1,222 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-164",
+  "gameCase": {
+    "id": "PC-164",
+    "name": "系统更新后启动失败？找回匹配的存储驱动",
+    "headline": [
+      "固件看得到系统盘",
+      "系统却加载不了启动驱动"
+    ],
+    "description": "训练机更新后无法进入桌面。固件已识别系统盘，启动项仍存在，恢复日志提示存储控制器驱动与当前控制器不匹配。区分驱动加载、引导配置和磁盘故障。",
+    "symptom": "完成 POST 后系统加载中断，恢复日志提示启动存储驱动无法加载。",
+    "targetFps": 30,
+    "seed": 164087,
+    "deviceFormFactor": "desktop",
+    "rootCause": "driver",
+    "rootCauseExplanations": {
+      "driver": "当前启动存储驱动与虚拟控制器不匹配，系统加载阶段无法访问已识别的启动卷。"
+    },
+    "componentConditions": {
+      "driver": "root",
+      "storage": "normal",
+      "firmware": "normal",
+      "operatingSystem": "complication"
+    },
+    "initialMetrics": {
+      "fps": 0,
+      "gpuRenderFps": 0,
+      "cpuUtilization": 10.3,
+      "cpuTemperature": 36.8,
+      "cpuThrottle": 0,
+      "gpuUtilization": 5.4,
+      "memoryUtilization": 12.5,
+      "vramUtilization": 75,
+      "gpuMemoryOverflowGb": 0,
+      "storageActivity": 15.4,
+      "storageFreeSpaceGb": 100,
+      "gpuPowerLimit": 0,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "systemPowerW": 180.6,
+      "powerHeadroomW": 469.4,
+      "stabilityScore": 100,
+      "bootStatus": "驱动未就绪",
+      "displayRefreshHz": 144
+    },
+    "repairedMetrics": {
+      "fps": 30.2,
+      "gpuRenderFps": 30.2,
+      "cpuUtilization": 10.3,
+      "cpuTemperature": 36.8,
+      "cpuThrottle": 0,
+      "gpuUtilization": 5.4,
+      "memoryUtilization": 12.5,
+      "vramUtilization": 75,
+      "gpuMemoryOverflowGb": 0,
+      "storageActivity": 15.4,
+      "storageFreeSpaceGb": 100,
+      "gpuPowerLimit": 0,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "systemPowerW": 180.6,
+      "powerHeadroomW": 469.4,
+      "stabilityScore": 100,
+      "bootStatus": "就绪",
+      "displayRefreshHz": 144
+    },
+    "partReadings": {
+      "driver": {
+        "role": "启动时为系统提供存储控制器访问路径。",
+        "initial": "控制器已识别 · 启动驱动不匹配",
+        "pending": "匹配驱动已恢复 · 等待启动复测",
+        "repaired": "启动驱动已加载 · 系统进入就绪状态",
+        "currentConfiguration": "虚拟控制器硬件 ID 与更新后驱动绑定不匹配。",
+        "normalReference": "启动驱动需与控制器和系统版本匹配。",
+        "causeExplanation": "固件能读到设备，但系统加载阶段缺少匹配的启动驱动。",
+        "treatmentAdvice": "核对控制器 ID 与系统版本，恢复已知匹配的签名驱动。",
+        "status": {
+          "initial": "待诊断",
+          "pending": "等待复测",
+          "repaired": "复测完成"
+        }
+      },
+      "storage": {
+        "role": "保存系统卷与用户数据。",
+        "initial": "系统盘在线 · 健康检查通过",
+        "pending": "保留原系统盘",
+        "repaired": "系统盘在线 · 健康检查通过",
+        "currentConfiguration": "虚拟系统盘已由固件识别。",
+        "normalReference": "介质健康与启动驱动加载是不同检查。",
+        "causeExplanation": "盘体健康，驱动加载失败并不证明磁盘损坏。",
+        "treatmentAdvice": "保留系统盘与数据，避免格式化。",
+        "status": {
+          "initial": "待诊断",
+          "pending": "等待复测",
+          "repaired": "复测完成"
+        }
+      },
+      "firmware": {
+        "role": "完成自检并选择启动设备。",
+        "initial": "POST 通过 · 启动项存在",
+        "pending": "保留固件设置",
+        "repaired": "POST 通过 · 启动项正常",
+        "currentConfiguration": "虚拟固件自检通过。",
+        "normalReference": "POST 与启动设备选择先于操作系统驱动加载。",
+        "causeExplanation": "故障发生在固件交接之后。",
+        "treatmentAdvice": "保留已验证的启动顺序与控制器模式。",
+        "status": {
+          "initial": "待诊断",
+          "pending": "等待复测",
+          "repaired": "复测完成"
+        }
+      },
+      "operatingSystem": {
+        "role": "加载引导配置与启动驱动。",
+        "initial": "引导项存在 · 加载阶段中断",
+        "pending": "驱动绑定已修复 · 等待启动",
+        "repaired": "引导项存在 · 系统就绪",
+        "currentConfiguration": "恢复日志中引导配置检查通过。",
+        "normalReference": "先核对引导配置与驱动加载日志。",
+        "causeExplanation": "引导配置正常，启动卷访问依赖的驱动加载失败。",
+        "treatmentAdvice": "只恢复匹配的启动驱动，保留引导配置与数据。",
+        "status": {
+          "initial": "待诊断",
+          "pending": "等待复测",
+          "repaired": "复测完成"
+        }
+      }
+    },
+    "choices": [
+      {
+        "id": "driver",
+        "label": "启动存储控制器驱动不匹配",
+        "clue": "对照控制器硬件 ID、驱动绑定与加载日志。"
+      },
+      {
+        "id": "storage",
+        "label": "系统盘物理故障",
+        "clue": "固件识别和介质健康检查是否通过？"
+      },
+      {
+        "id": "firmware",
+        "label": "固件或启动顺序异常",
+        "clue": "POST 与启动项记录是否正常？"
+      },
+      {
+        "id": "operatingSystem",
+        "label": "引导配置损坏",
+        "clue": "引导配置校验是否通过，错误发生在哪个阶段？"
+      }
+    ],
+    "wrongFeedback": {
+      "storage": "系统盘健康且固件可以识别；先核对系统加载驱动的记录。",
+      "firmware": "POST 与启动项均通过，失败发生在系统加载阶段。",
+      "operatingSystem": "引导配置校验通过，日志明确指向控制器驱动绑定。"
+    },
+    "causeChain": {
+      "initial": [
+        "固件识别系统盘并交接启动",
+        "引导配置通过校验",
+        "系统尝试加载不匹配的存储控制器驱动",
+        "启动卷访问失败，系统加载中断"
+      ],
+      "repaired": [
+        "核对控制器 ID 和系统版本",
+        "在虚拟恢复台恢复匹配的签名驱动",
+        "保留系统卷、引导项和控制器模式",
+        "同一训练机启动复测通过"
+      ]
+    },
+    "maintenanceConsole": {
+      "station": "虚拟恢复台 · 启动存储驱动",
+      "evidence": [
+        "POST 通过，固件识别系统盘且启动项存在。",
+        "引导配置校验通过，系统盘健康检查正常。",
+        "启动日志：控制器硬件 ID 与已绑定驱动不匹配。"
+      ],
+      "actions": [
+        {
+          "id": "restore-matched-boot-driver",
+          "label": "核对控制器 ID 后恢复匹配的签名驱动",
+          "detail": "保留控制器模式、启动项和系统卷。",
+          "correct": true,
+          "feedback": "匹配的虚拟驱动已恢复，等待同一启动链复测。"
+        },
+        {
+          "id": "format-boot-volume",
+          "label": "格式化系统卷后重装",
+          "detail": "会破坏数据，未核对驱动绑定。",
+          "correct": false,
+          "feedback": "系统卷健康，格式化会丢失数据且不能证明驱动匹配。"
+        },
+        {
+          "id": "change-controller-mode",
+          "label": "直接切换固件中的存储控制器模式",
+          "detail": "未核对现有系统驱动支持的模式。",
+          "correct": false,
+          "feedback": "随意改变控制器模式可能导致系统继续无法访问启动卷。"
+        },
+        {
+          "id": "rebuild-valid-boot-entry",
+          "label": "重建已通过校验的引导项",
+          "detail": "忽略驱动加载失败日志。",
+          "correct": false,
+          "feedback": "引导项已经通过检查，重建不能修复驱动绑定。"
+        }
+      ]
+    },
+    "repair": {
+      "workflow": "system-console",
+      "domain": "software",
+      "title": "恢复匹配的启动存储驱动",
+      "detail": "仅在虚拟恢复台核对控制器与系统版本，恢复匹配的签名驱动，保留数据和启动配置。",
+      "time": "约 4 分钟",
+      "confirmation": "匹配驱动已恢复，重新运行同一启动检查。",
+      "pendingStatus": "驱动已恢复 · 等待启动复测",
+      "repairedStatus": "启动驱动加载成功"
+    },
+    "completionMessage": "固件识别磁盘只证明启动链的前段正常。核对引导配置与驱动加载日志，恢复匹配驱动后再验证系统启动。所有操作仅作用于虚拟训练机。",
+    "hint": "先找到启动链停止的位置，再对照控制器 ID、驱动绑定和系统卷健康。"
+  }
+}

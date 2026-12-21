@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "worldId": "build-sff-001",
+  "challenge": {
+    "id": "BUILD-SFF-001",
+    "title": "极限缩舱：12 L 迷你主机装机",
+    "brief": "前线通讯站只有 12 L 空间。选对 Mini-ITX 主板与 SFX 电源，再核对显卡长度和散热器限高；体积小不等于兼容自动成立。",
+    "scenario": "小体积高画质游戏主机",
+    "minCpuTier": 3,
+    "minGpuTier": 3,
+    "minMemoryGb": 16,
+    "minVramGb": 8,
+    "textureWorkingSetGb": 8,
+    "minStorageGb": 1000,
+    "minStorageReadMb": 3000,
+    "efficiencyReferencePowerW": 350,
+    "minimumPowerHeadroomRatio": 1.2,
+    "minimumCoolingHeadroomRatio": 1.1,
+    "workloadWeights": {
+      "cpu": 0.2,
+      "gpu": 0.45,
+      "memory": 0.2,
+      "storage": 0.15
+    },
+    "scoreModelVersion": 2,
+    "maximumCaseVolumeLiters": 12
+  }
+}

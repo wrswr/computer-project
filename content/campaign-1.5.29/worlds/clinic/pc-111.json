@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-111",
+  "gameCase": {
+    "id": "PC-111",
+    "name": "风扇转得飞快，处理器为什么还是过热？",
+    "headline": [
+      "风扇转速正常",
+      "热量传不出核心"
+    ],
+    "description": "CPU 持续负载后快速过热并降频，风扇转速、机箱风道和散热器鳍片都正常。检查散热器底座与处理器之间的导热界面，区分风量问题和热传导问题。",
+    "symptom": "游戏开始几分钟后帧率快速下滑，风扇已经满速但处理器温度仍持续升高",
+    "targetFps": 90,
+    "deviceFormFactor": "desktop",
+    "seed": 111059,
+    "rootCause": "cooling",
+    "componentConditions": {
+      "cooling": "root",
+      "cpu": "complication",
+      "fan": "normal",
+      "case": "normal"
+    },
+    "initialMetrics": {
+      "fps": 24.4,
+      "cpuUtilization": 76.9,
+      "cpuTemperature": 122.2,
+      "cpuThrottle": 80,
+      "gpuUtilization": 17,
+      "fanRpm": 2000
+    },
+    "repairedMetrics": {
+      "fps": 121.8,
+      "cpuUtilization": 76.9,
+      "cpuTemperature": 63.1,
+      "cpuThrottle": 0,
+      "gpuUtilization": 84.8,
+      "fanRpm": 2000
+    },
+    "partReadings": {
+      "cooling": {
+        "role": "把处理器热量从顶盖传到散热器底座，再由鳍片和气流带走",
+        "initial": "导热界面效率约 22% · CPU 125°C · 保护性降频 80%",
+        "pending": "散热器已拆下，清洁旧导热材料并重新涂敷后等待复测",
+        "repaired": "界面均匀贴合 · CPU 温度回落 · 持续负载降频解除",
+        "status": {
+          "initial": "热传导异常 · 病根",
+          "pending": "等待界面复测",
+          "repaired": "热传导恢复"
+        },
+        "currentConfiguration": "塔式散热器与 CPU 接触面 · 教学导热界面效率 22%",
+        "normalReference": "风扇与鳍片状态正常时，接触面完整均匀，持续负载温度应保持在安全范围",
+        "causeExplanation": "导热膏干裂或涂布不均使 CPU 到散热器的热阻增大；风扇仍满速，但核心热量无法及时传出",
+        "treatmentAdvice": "停机后均匀卸下散热器，清洁两侧旧材料并重新涂敷适量导热膏；不要因高温直接换 CPU 或风扇"
+      },
+      "cpu": {
+        "role": "执行游戏逻辑并在过热时主动降低频率保护核心",
+        "initial": "CPU 125°C · 热保护降频 80% · 硬件自检正常",
+        "pending": "处理器保持安装，重新建立散热器与顶盖的导热接触",
+        "repaired": "CPU 63.1°C · 热降频 0% · 同负载性能恢复",
+        "status": {
+          "initial": "受热影响",
+          "pending": "等待温升复测",
+          "repaired": "保护解除"
+        },
+        "currentConfiguration": "桌面处理器 · 78 点教学容量 · 核心自检正常",
+        "normalReference": "持续负载应查看温度、时钟和降频；温度异常不直接证明处理器损坏",
+        "causeExplanation": "高温与降频是导热界面失效的下游保护表现，CPU 运算与自检正常",
+        "treatmentAdvice": "先恢复热传导路径，再运行同一负载；只有自检/错误证据指向核心时才处理 CPU"
+      },
+      "fan": {
+        "role": "推动空气流过散热器鳍片并排出热量",
+        "initial": "风扇约 2,000 RPM · PWM、供电与测速反馈正常",
+        "pending": "风扇保持安装，继续监控实际转速",
+        "repaired": "风扇仍约 2,000 RPM · 负责带走已传到鳍片的热量",
+        "status": {
+          "initial": "运行正常",
+          "pending": "正常对照",
+          "repaired": "运行正常"
+        },
+        "currentConfiguration": "120 mm PWM 风扇 · 健康状态",
+        "normalReference": "相同曲线下转速稳定；若转速已正常，应继续检查热传导和鳍片接触",
+        "causeExplanation": "风扇转速和控制信号正常，不能解释热量无法从 CPU 传到散热器",
+        "treatmentAdvice": "保留风扇，不要因温度高就重复更换已正常工作的风扇"
+      },
+      "case": {
+        "role": "提供无遮挡的进气与排气路径",
+        "initial": "前进后出气流畅通 · 滤网无明显积尘",
+        "pending": "机箱风道保持不变",
+        "repaired": "气流路径保持正常 · CPU 温度恢复",
+        "status": {
+          "initial": "风道正常",
+          "pending": "正常对照",
+          "repaired": "状态正常"
+        },
+        "currentConfiguration": "桌面中塔机箱 · 前进后出风道",
+        "normalReference": "机箱内外气流顺畅，不应导致 CPU 核心与散热器之间出现异常热阻",
+        "causeExplanation": "风道正常而风扇满速；温度问题发生在热量进入散热器之前",
+        "treatmentAdvice": "维持当前气流，不要把导热接触问题错判为机箱风道故障"
+      }
+    },
+    "choices": [
+      {
+        "id": "cooling",
+        "label": "导热膏干裂或散热器接触不良",
+        "clue": "风扇转速正常但核心温升很快；检查接触面热传导读数"
+      },
+      {
+        "id": "fan",
+        "label": "风扇轴承或 PWM 控制故障",
+        "clue": "确认转速反馈和控制信号是否低于健康参考"
+      },
+      {
+        "id": "case",
+        "label": "机箱风道阻塞",
+        "clue": "对照进气滤网、机箱排风和热空气路径"
+      },
+      {
+        "id": "cpu",
+        "label": "处理器核心损坏",
+        "clue": "检查硬件自检与错误记录，区分核心损坏和温度保护"
+      }
+    ],
+    "wrongFeedback": {
+      "fan": "风扇稳定在约 2,000 RPM，PWM 与测速反馈正常；风量充足但 CPU 仍过热，继续检查接触面的热传导。",
+      "case": "进气滤网与排气路径畅通；机箱风道不能解释满速风扇下的核心到散热器温差。",
+      "cpu": "CPU 自检通过，降频是热保护结果。先修复散热接触，再观察温度和持续性能。"
+    },
+    "causeChain": {
+      "initial": [
+        "导热界面干裂/覆盖不均，接触热阻升高",
+        "风扇转速、散热器鳍片与机箱风道保持正常",
+        "热量无法及时传到散热器，CPU 进入保护性降频",
+        "GPU 等待 CPU 供给，持续游戏帧率显著下降"
+      ],
+      "repaired": [
+        "停机卸下散热器并清洁旧导热材料",
+        "按规范重新涂敷并均匀压合接触面",
+        "CPU 热量重新传到散热器，温度回到安全区",
+        "同 seed 与游戏负载复测解除降频并达到目标帧率"
+      ]
+    },
+    "repair": {
+      "title": "清洁并重新涂敷 CPU 导热材料",
+      "detail": "拆下散热器，清洁 CPU 顶盖与散热器底座上的旧导热膏，再均匀涂敷适量材料并确认扣具压力；风扇和处理器保持原件",
+      "time": "约 6 分钟",
+      "confirmation": "导热界面重新建立。使用相同游戏负载复测 CPU 温度、降频和帧率。",
+      "pendingStatus": "导热材料已更换，等待温升复测",
+      "repairedStatus": "热传导恢复，CPU 持续运行正常",
+      "workflow": "hardware-bench",
+      "domain": "hardware"
+    },
+    "completionMessage": "风扇转得快不代表热量已经离开 CPU。把风扇转速、核心温度与导热界面读数放在一起，才能分清气流故障和接触热阻。",
+    "hint": "先确认风扇确实在转，再沿 CPU 顶盖、导热材料、散热器底座和鳍片追踪热量传递。"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "worldId": "gpu",
+  "workload": "game-1080p",
+  "component": "gpu",
+  "faultAmount": 0,
+  "expected": "GPU",
+  "variable": {
+    "name": "resolution-scale",
+    "value": 1.8
+  },
+  "scanRoute": [
+    "gpu",
+    "cpu"
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "worldId": "build-display-001",
+  "challenge": {
+    "id": "BUILD-DISPLAY-001",
+    "title": "决胜画面：打通 1440p 高刷信号链",
+    "brief": "战队显卡已达到任务性能等级，但训练屏只有 60 Hz。更换显示器和视频线，打通从 GPU 到面板的输出链路；渲染帧率、刷新率与分辨率要分别看。",
+    "scenario": "1440p 高画质竞技 · 高刷新画面输出",
+    "minCpuTier": 2,
+    "minGpuTier": 3,
+    "minMemoryGb": 16,
+    "minVramGb": 8,
+    "textureWorkingSetGb": 8,
+    "minStorageGb": 1000,
+    "minStorageReadMb": 3000,
+    "efficiencyReferencePowerW": 360,
+    "minimumPowerHeadroomRatio": 1.2,
+    "minimumCoolingHeadroomRatio": 1.1,
+    "workloadWeights": {
+      "cpu": 0.2,
+      "gpu": 0.45,
+      "memory": 0.2,
+      "storage": 0.15
+    },
+    "scoreModelVersion": 2,
+    "requiredComponentCategories": [
+      "monitor",
+      "videoCable"
+    ],
+    "minimumDisplayWidthPx": 2560,
+    "minimumDisplayHeightPx": 1440,
+    "minimumDisplayRefreshHz": 144
+  }
+}

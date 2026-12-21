@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "worldId": "build-airflow-001",
+  "challenge": {
+    "id": "BUILD-AIRFLOW-001",
+    "title": "风道告急：守住持续高负载",
+    "brief": "高画质任务连续运行后机箱热量积聚。组好整机，并给机箱选择能装得下、风量有余量的风扇套件。",
+    "scenario": "持续高画质战区",
+    "minCpuTier": 3,
+    "minGpuTier": 3,
+    "minMemoryGb": 16,
+    "minVramGb": 8,
+    "textureWorkingSetGb": 8,
+    "minStorageGb": 1000,
+    "minStorageReadMb": 3000,
+    "efficiencyReferencePowerW": 500,
+    "minimumPowerHeadroomRatio": 1.2,
+    "minimumCoolingHeadroomRatio": 1.2,
+    "workloadWeights": {
+      "cpu": 0.2,
+      "gpu": 0.5,
+      "memory": 0.15,
+      "storage": 0.15
+    },
+    "scoreModelVersion": 2,
+    "requiredComponentCategories": [
+      "caseCooling"
+    ],
+    "minimumCaseAirflowCfm": 100,
+    "minimumCaseAirflowHeadroomRatio": 1.15
+  }
+}

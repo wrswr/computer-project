@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    command: ["sh", "docker-dev-init.sh", "pnpm", "dev", "--host", "0.0.0.0", "--port", "5174", "--strictPort"]
+    command: ["sh", "docker-dev-init.sh", "sh", "-c", "node scripts/build-clinic-case-assets.mjs && exec node node_modules/vite/bin/vite.js --host 0.0.0.0 --port 5174 --strictPort"]
     init: true
     working_dir: /workspace
     ports:
@@ -22,9 +22,11 @@ services:
     restart: unless-stopped
 
   preview:
-    image: computerstudy-web
+    build:
+      context: .
+      dockerfile: Dockerfile
     profiles: ["preview"]
-    command: ["sh", "-lc", "pnpm build && pnpm preview --host 0.0.0.0 --port 4173 --strictPort"]
+    command: ["sh", "docker-dev-init.sh", "sh", "-lc", "node scripts/build-clinic-case-assets.mjs && node node_modules/typescript/bin/tsc -b && node node_modules/vite/bin/vite.js build && exec node node_modules/vite/bin/vite.js preview --host 0.0.0.0 --port 4173 --strictPort"]
     init: true
     working_dir: /workspace
     ports:
@@ -55,7 +57,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.api
-    command: ["sh", "docker-dev-init.sh", "pnpm", "dev:api"]
+    command: ["sh", "docker-dev-init.sh", "node", "--watch", "apps/api/server.mjs"]
     init: true
     working_dir: /workspace
     ports:
@@ -95,8 +97,9 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      start_period: 180s
       interval: 10s
-      timeout: 3s
+      timeout: 10s
       retries: 10
     restart: unless-stopped
 
@@ -104,7 +107,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.api
-    command: ["sh", "docker-dev-init.sh", "pnpm", "dev:realtime"]
+    command: ["sh", "docker-dev-init.sh", "node", "--watch", "apps/realtime/server.mjs"]
     init: true
     working_dir: /workspace
     ports:
@@ -128,8 +131,9 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3100/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      start_period: 45s
       interval: 10s
-      timeout: 3s
+      timeout: 10s
       retries: 10
     restart: unless-stopped
 

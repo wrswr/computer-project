@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "worldId": "build-vrm-001",
+  "challenge": {
+    "id": "BUILD-VRM-001",
+    "title": "稳帧核心：压住主板供电温度",
+    "brief": "处理器与显卡型号都达标，但连续高负载时 CPU 仍掉速。观察主板 VRM 供电区温度和功率限制，选一块能持续喂饱 CPU 的主板。",
+    "scenario": "85% CPU 持续负载 · VRM 热管理",
+    "minCpuTier": 3,
+    "minGpuTier": 3,
+    "minMemoryGb": 16,
+    "minVramGb": 8,
+    "textureWorkingSetGb": 8,
+    "minStorageGb": 1000,
+    "minStorageReadMb": 3000,
+    "efficiencyReferencePowerW": 360,
+    "minimumPowerHeadroomRatio": 1.2,
+    "minimumCoolingHeadroomRatio": 1.1,
+    "workloadWeights": {
+      "cpu": 0.4,
+      "gpu": 0.3,
+      "memory": 0.15,
+      "storage": 0.15
+    },
+    "scoreModelVersion": 2,
+    "targetCpuLoadPercent": 85,
+    "minimumVrmCoolingEfficiencyPercent": 90
+  }
+}

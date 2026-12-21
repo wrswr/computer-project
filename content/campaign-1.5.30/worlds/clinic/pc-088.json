@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-088",
+  "gameCase": {
+    "id": "PC-088",
+    "name": "明明有内存，文件为什么存不上？",
+    "headline": [
+      "文件保存失败",
+      "内存真的不够吗？"
+    ],
+    "description": "应用提示内存不足，但需要沿写入链检查虚拟系统盘，而不是只看症状文字。",
+    "symptom": "文件无法保存，多个应用提示资源不足",
+    "targetFps": 72,
+    "seed": 88088,
+    "rootCause": "storage",
+    "componentConditions": {
+      "storage": "root",
+      "memory": "complication",
+      "cpu": "normal"
+    },
+    "initialMetrics": {
+      "fps": 24,
+      "cpuUtilization": 62,
+      "cpuTemperature": 71,
+      "cpuThrottle": 0,
+      "gpuUtilization": 22,
+      "memoryUtilization": 94,
+      "storageActivity": 100
+    },
+    "repairedMetrics": {
+      "fps": 76,
+      "cpuUtilization": 48,
+      "cpuTemperature": 65,
+      "cpuThrottle": 0,
+      "gpuUtilization": 32,
+      "memoryUtilization": 62,
+      "storageActivity": 28
+    },
+    "partReadings": {
+      "storage": {
+        "role": "长期保存文件，并承接系统页面文件与临时写入",
+        "initial": "系统分区仅剩 1 GB / 100 GB · 写入队列饱和",
+        "pending": "虚拟系统盘已安全清理 · 等待复测",
+        "repaired": "剩余空间 24 GB / 100 GB · 写入队列恢复",
+        "status": {
+          "initial": "空间不足 · 根因",
+          "pending": "等待复测",
+          "repaired": "写入正常"
+        },
+        "currentConfiguration": "100 GB 虚拟系统分区 · 仅剩 1 GB 可用空间",
+        "normalReference": "保留至少 15% 可用空间，队列延迟处于教学正常区间",
+        "causeExplanation": "系统分区只剩 1 GB，临时写入空间耗尽 → 页面文件扩展与应用缓存写入失败 → 内存压力无法通过页面文件缓解",
+        "treatmentAdvice": "只移除可重建的缓存与临时文件，保留用户文件和系统启动文件"
+      },
+      "memory": {
+        "role": "暂存正在运行的应用数据；压力过高时会借助页面文件",
+        "initial": "16 GB · 占用 94% · 分页写入受磁盘空间限制",
+        "pending": "内存配置未变 · 等待根因修复后复测",
+        "repaired": "占用 62% · 页面文件可正常读写",
+        "status": {
+          "initial": "受到影响",
+          "pending": "等待复测",
+          "repaired": "压力缓解"
+        },
+        "currentConfiguration": "16 GB DDR5 · 页面文件需要系统盘空间",
+        "normalReference": "工作集留有余量，不持续换页或挤占系统资源",
+        "causeExplanation": "存储设备 是本案病根；该部件的异常属于被连带影响的结果。",
+        "treatmentAdvice": "先处理 存储设备 全部病根，再复测该部件；不要只治疗并发症。"
+      },
+      "cpu": {
+        "role": "处理应用任务与文件写入请求",
+        "initial": "占用 62% · 温度 71°C · 仍有余量",
+        "pending": "状态正常 · 等待复测",
+        "repaired": "占用 48% · 温度 65°C",
+        "status": {
+          "initial": "对照正常",
+          "pending": "对照正常",
+          "repaired": "运行正常"
+        },
+        "currentConfiguration": "6 核 12 线程桌面处理器 · 教学型号",
+        "normalReference": "任务队列可在目标时间内完成，且温度与占用不过载",
+        "causeExplanation": "当前读数用于和异常部件对照，没有发现与本案相关的故障。",
+        "treatmentAdvice": "不需要更换或维修；保留为本案正常参照。"
+      }
+    },
+    "choices": [
+      {
+        "id": "storage",
+        "label": "系统盘空间耗尽",
+        "clue": "临时文件和页面文件没有可用写入空间"
+      },
+      {
+        "id": "memory",
+        "label": "物理内存容量不足",
+        "clue": "应用确实提示资源不足，但要确认分页链是否畅通"
+      },
+      {
+        "id": "cpu",
+        "label": "处理器性能不足",
+        "clue": "处理器有余量，保存失败发生在写入阶段"
+      }
+    ],
+    "wrongFeedback": {
+      "memory": "内存占用很高，但它不是唯一线索。页面文件依赖系统盘空间；先查磁盘是否还有写入余量。",
+      "cpu": "CPU 占用只有 62%，温度也正常。失败集中在文件写入链。"
+    },
+    "causeChain": {
+      "initial": [
+        "系统分区只剩 1 GB，临时写入空间耗尽",
+        "页面文件扩展与应用缓存写入失败",
+        "内存压力无法通过页面文件缓解",
+        "应用把资源不足表现为保存失败和内存提示"
+      ],
+      "repaired": [
+        "清理虚拟系统盘中的可丢弃缓存，保留用户文件",
+        "系统盘恢复 24 GB 可用空间",
+        "页面文件和应用临时写入恢复",
+        "内存压力下降，文件保存通过复测"
+      ]
+    },
+    "repair": {
+      "title": "安全清理虚拟系统盘",
+      "detail": "只移除可重建的缓存与临时文件，保留用户文件和系统启动文件",
+      "time": "约 1 分钟",
+      "confirmation": "系统盘空间已恢复。页面文件和应用缓存现在可以正常写入。",
+      "pendingStatus": "虚拟系统盘已清理，等待复测",
+      "repairedStatus": "写入空间充足",
+      "workflow": "system-console",
+      "domain": "software"
+    },
+    "completionMessage": "应用提示内存不足并不总是内存条的故障。系统盘爆满会阻断页面文件与临时写入，产生相似症状。",
+    "hint": "比较内存占用与系统盘剩余空间。若分页和缓存无法写入，先追查长期存储。"
+  }
+}

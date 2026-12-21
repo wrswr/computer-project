@@ -1,0 +1,170 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-133",
+  "gameCase": {
+    "id": "PC-133",
+    "name": "风扇满速仍然掉帧：处理器热管传热失效",
+    "headline": [
+      "持续散热链",
+      "处理器热管传热故障"
+    ],
+    "description": "风扇转速和机箱风道正常，CPU 导热界面状态良好，但持续游戏负载下处理器底座热、远端鳍片升温慢。热管传热效率仅 15%，CPU 因散热受阻触发保护性降频。检查两端温升和热管状态，只更换故障热管组件，再以同一负载复测。读数为游戏教学模型。",
+    "symptom": "持续游玩后处理器温度不断攀升、帧率下降；风扇转速正常，重新涂敷导热材料也没有改善。",
+    "targetFps": 90,
+    "seed": 133041,
+    "rootCause": "heatPipe",
+    "componentConditions": {
+      "heatPipe": "root",
+      "cpu": "complication",
+      "fan": "normal",
+      "cooling": "normal",
+      "case": "normal"
+    },
+    "initialMetrics": {
+      "fps": 46.6,
+      "cpuUtilization": 50.8,
+      "cpuTemperature": 110.4,
+      "cpuThrottle": 61,
+      "gpuUtilization": 23.1,
+      "fanRpm": 2000,
+      "heatPipeTransferEfficiencyPercent": 15
+    },
+    "repairedMetrics": {
+      "fps": 119.6,
+      "cpuUtilization": 50.8,
+      "cpuTemperature": 50.6,
+      "cpuThrottle": 0,
+      "gpuUtilization": 59.1,
+      "fanRpm": 2000,
+      "heatPipeTransferEfficiencyPercent": 100
+    },
+    "partReadings": {
+      "heatPipe": {
+        "role": "把处理器底座的热量快速送到远端散热鳍片；热管传热与风扇吹风是串联的两步。",
+        "initial": "热管传热效率 15% · 底座热、鳍片端升温慢 · CPU 保护性降频",
+        "pending": "散热组件已拆下，等待更换匹配热管组件并重新压紧固定",
+        "repaired": "热管传热效率 100% · 底座与鳍片温升同步 · 同负载复测通过",
+        "status": {
+          "initial": "病根 · 热量送不过去",
+          "pending": "维修中 · 更换热管",
+          "repaired": "已恢复 · 热传递复测通过"
+        },
+        "currentConfiguration": "塔式 CPU 散热器 · 双热管训练组件 · 热管传热效率 15%",
+        "normalReference": "风扇有气流时，热管应把底座热量传到鳍片；热管两端温差应随持续负载逐步缩小。",
+        "causeExplanation": "热管传热效率下降，CPU 底座积热而鳍片未充分升温；风扇和导热界面正常，CPU 降频是下游保护。",
+        "treatmentAdvice": "停机断电后检查热管外观、压接和安装压力；更换兼容的散热器热管组件并均匀固定，复测两端温升。不要重复换风扇或 CPU。"
+      },
+      "cpu": {
+        "role": "执行当前游戏任务；过热时会主动降低频率，保护核心。",
+        "initial": "CPU 负载约 55% · 温度持续攀升 · 热保护降频",
+        "pending": "处理器自检正常，保留原 CPU，等待恢复散热通路后复测",
+        "repaired": "CPU 同负载温度与帧率恢复 · 热降频解除",
+        "status": {
+          "initial": "并发症 · 受热降频",
+          "pending": "正常对照 · 保留原件",
+          "repaired": "正常 · 保护解除"
+        },
+        "currentConfiguration": "桌面处理器 · 核心健康度 100% · 原件保留",
+        "normalReference": "持续负载下应结合温度、频率和降频原因判断；温度升高不等于处理器本体损坏。",
+        "causeExplanation": "核心自检和请求负载正常；温度与热管传热不足同时出现，CPU 降频是保护表现。",
+        "treatmentAdvice": "先恢复从 CPU 底座到鳍片的热传递，再用同一负载复测；没有核心故障证据时不要换 CPU。"
+      },
+      "fan": {
+        "role": "推动气流穿过散热鳍片，把已经传到鳍片的热量排出机箱。",
+        "initial": "风扇约 2,000 RPM · PWM 与测速反馈正常",
+        "pending": "保留风扇并继续监控实际转速",
+        "repaired": "风扇仍约 2,000 RPM · 鳍片获得正常气流",
+        "status": {
+          "initial": "正常对照 · 转速稳定",
+          "pending": "正常 · 不更换",
+          "repaired": "正常 · 原件保留"
+        },
+        "currentConfiguration": "120 mm PWM 风扇 · 健康状态",
+        "normalReference": "相同曲线下转速应稳定；风扇正常只能证明有气流，不能证明热量已传到鳍片。",
+        "causeExplanation": "风扇转速和供电正常；鳍片端温升不足，不能解释为气流不足。",
+        "treatmentAdvice": "保留健康风扇，先修复热管传热路径。"
+      },
+      "cooling": {
+        "role": "提供散热器、导热界面和鳍片等部件的总成状态。",
+        "initial": "散热器健康 · 导热界面效率 100% · 鳍片无堵塞",
+        "pending": "散热器与接触面保持检查状态，仅更换热管组件",
+        "repaired": "散热器总成其余部分保持原状 · 整机温度恢复",
+        "status": {
+          "initial": "正常对照 · 总成其余部分健康",
+          "pending": "保留健康部件",
+          "repaired": "正常 · 仅热管维修"
+        },
+        "currentConfiguration": "桌面塔式散热器 · 风扇、底座、导热材料与鳍片健康",
+        "normalReference": "散热器、导热界面和鳍片健康；故障应能定位到热管内部传热，而非整组散热器都坏。",
+        "causeExplanation": "总成的其他部分健康；只有热管两端传热效率低。",
+        "treatmentAdvice": "只处理热管组件，不重复更换散热器、导热材料或风扇。"
+      },
+      "case": {
+        "role": "提供无遮挡的进气与排气路径。",
+        "initial": "机箱进排风顺畅 · 滤网无明显积尘",
+        "pending": "保持机箱风道不变",
+        "repaired": "气流路径保持正常 · CPU 同负载温度恢复",
+        "status": {
+          "initial": "正常对照 · 风道畅通",
+          "pending": "状态不变",
+          "repaired": "正常 · 保留原机箱"
+        },
+        "currentConfiguration": "桌面中塔机箱 · 前进后出气流路径畅通",
+        "normalReference": "机箱内外气流顺畅，不会造成热量无法从 CPU 底座传到散热鳍片。",
+        "causeExplanation": "机箱气流和滤网正常，根因位于散热器内部的热量传输路径。",
+        "treatmentAdvice": "不需要改变风扇曲线或机箱布局；保留当前风道。"
+      }
+    },
+    "choices": [
+      {
+        "id": "heatPipe",
+        "label": "处理器散热热管",
+        "clue": "比较 CPU 底座、热管与鳍片端的温升和传热效率读数"
+      },
+      {
+        "id": "fan",
+        "label": "散热风扇",
+        "clue": "检查风扇 RPM、PWM 调速与鳍片气流"
+      },
+      {
+        "id": "cooling",
+        "label": "导热界面或散热总成",
+        "clue": "核对接触面、导热材料与鳍片是否堵塞"
+      },
+      {
+        "id": "cpu",
+        "label": "CPU 核心",
+        "clue": "查看核心自检和负载；温度保护不等于芯片损坏"
+      }
+    ],
+    "wrongFeedback": {
+      "fan": "风扇保持约 2,000 RPM，PWM 和风道正常；问题线索是 CPU 底座热而鳍片端升温慢，热量没有沿热管送过去。",
+      "cooling": "导热界面和鳍片状态均正常；整组换散热器会更换健康部件。请依据热管传热效率定位内部传热断点。",
+      "cpu": "CPU 自检通过，温度升高后才触发保护性降频；先恢复散热热管传热，再判断核心状态。"
+    },
+    "causeChain": {
+      "initial": [
+        "固定 1080p 游戏负载持续运行，风扇约 2,000 RPM、导热界面效率 100%，机箱风道畅通。",
+        "热管传热效率只有 15%；CPU 底座积热，但远端鳍片温升明显滞后。",
+        "持续高温触发 CPU 热保护降频，帧率未达到任务目标；CPU 核心和风扇仍健康。"
+      ],
+      "repaired": [
+        "停机断电后检查热管压接与固定，拆下不合格热管组件。",
+        "安装兼容的热管组件并按顺序均匀固定；保留原 CPU、风扇、导热界面与机箱。",
+        "热管传热效率恢复后，运行相同负载观察温升、降频和帧率。"
+      ]
+    },
+    "repair": {
+      "workflow": "hardware-bench",
+      "domain": "hardware",
+      "title": "更换处理器散热热管组件",
+      "detail": "关闭整机并断电，检查热管压接、弯折损伤和散热器固定压力；更换兼容的热管组件，均匀锁紧后确认热量能从底座送到鳍片。保留健康风扇、导热界面、CPU 和机箱风道。",
+      "time": "04:20",
+      "confirmation": "已断电检查热管与散热器固定，并更换兼容热管组件？",
+      "pendingStatus": "处理器散热组件已拆下 · 等待热管维修",
+      "repairedStatus": "热管传热恢复 · 同一持续负载温升与帧率复测通过"
+    },
+    "completionMessage": "风扇有气流、导热膏也正常，不代表热量已经传到鳍片。修复热管后再看两端温升，才能确认散热链真正恢复。",
+    "hint": "对照风扇转速、CPU 底座温度、热管另一端和鳍片温度。若风扇与接触面正常、远端升温却滞后，就沿热管传热路径检查。"
+  }
+}

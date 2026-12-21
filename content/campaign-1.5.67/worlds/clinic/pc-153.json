@@ -1,0 +1,216 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-153",
+  "gameCase": {
+    "id": "PC-153",
+    "name": "开机后谁在偷偷占用计算资源？",
+    "headline": [
+      "登录后持续卡顿",
+      "核验异常自启动再隔离"
+    ],
+    "description": "训练机登录后 CPU 持续满载，游戏帧率低于目标。启动审计发现最近新增且未通过签名核验的自启动服务；温度、处理器和显卡硬件检查正常。请在虚拟安全维护台保存事件摘要、隔离异常项，再使用同一负载复测。",
+    "symptom": "进入游戏前 CPU 已经满载，游戏帧率低于目标；温度正常，重启后占用仍会回来。",
+    "targetFps": 114,
+    "seed": 153019,
+    "rootCause": "operatingSystem",
+    "componentConditions": {
+      "operatingSystem": "root",
+      "cpu": "complication",
+      "gpu": "complication",
+      "cooling": "normal",
+      "driver": "normal"
+    },
+    "initialMetrics": {
+      "fps": 110,
+      "gpuRenderFps": 110,
+      "cpuUtilization": 100,
+      "cpuTemperature": 74.4,
+      "cpuThrottle": 0,
+      "gpuUtilization": 78.7,
+      "memoryUtilization": 87.5,
+      "storageActivity": 34.6
+    },
+    "repairedMetrics": {
+      "fps": 118.4,
+      "gpuRenderFps": 118.4,
+      "cpuUtilization": 76.9,
+      "cpuTemperature": 63.1,
+      "cpuThrottle": 0,
+      "gpuUtilization": 84.8,
+      "memoryUtilization": 75,
+      "storageActivity": 34.6
+    },
+    "partReadings": {
+      "operatingSystem": {
+        "role": "管理登录、自启动项目和后台服务；异常服务会持续占用前台应用需要的资源。",
+        "initial": "未通过签名核验的虚构助手自动启动 · 额外占用 24 CPU 单位和 2 GB 常驻内存",
+        "pending": "事件摘要已保存 · 异常启动项已隔离 · 等待同负载复测",
+        "repaired": "异常启动项留在虚拟隔离区 · 后台额外负载归零",
+        "status": {
+          "initial": "异常自启动待核验",
+          "pending": "等待复测",
+          "repaired": "隔离完成"
+        },
+        "currentConfiguration": "虚构的 Driver Telemetry Helper 服务 · 登录时启动 · 训练机模拟对象",
+        "normalReference": "启动项需要结合来源、签名状态、创建时间和进程行为核验；单凭名称不能判定安全或恶意。",
+        "causeExplanation": "启动审计显示该服务在卡顿开始时新增且不属于已批准的软件清单；相同服务持续占用 CPU 和内存，硬件温度与自检正常。",
+        "treatmentAdvice": "保留事件摘要，只把证据确认的异常项移入虚拟隔离区；不要关闭全部启动项或停用系统防护。"
+      },
+      "cpu": {
+        "role": "同时处理前台游戏和后台服务；两者会争用计算时间。",
+        "initial": "CPU 使用率 100% · 温度 74.4°C · 降频 0% · 自检通过",
+        "pending": "处理器保持原配置 · 隔离后台服务后等待前台负载复测",
+        "repaired": "CPU 使用率 76.9% · 温度 63.1°C · 降频 0%",
+        "status": {
+          "initial": "被后台任务挤占",
+          "pending": "等待复测",
+          "repaired": "资源余量恢复"
+        },
+        "currentConfiguration": "桌面处理器 · 78 点教学容量 · 硬件自检正常",
+        "normalReference": "CPU 满载时还需区分前台负载、后台进程、温度和保护性降频；占用率本身不能证明 CPU 损坏。",
+        "causeExplanation": "后台服务占用与登录时间一致，处理器温度和降频正常；隔离服务后同一游戏能获得更多计算时间。",
+        "treatmentAdvice": "先查进程来源和启动记录；本案无需更换处理器。"
+      },
+      "gpu": {
+        "role": "接收 CPU 提交的游戏画面任务并进行图形计算。",
+        "initial": "GPU 利用率 78.7% · 图形渲染 110 FPS · 设备自检正常",
+        "pending": "显卡和驱动保持不变 · 等待 CPU 后台负载解除后复测",
+        "repaired": "GPU 利用率 84.8% · 图形渲染 118.4 FPS",
+        "status": {
+          "initial": "前台任务受到影响",
+          "pending": "等待复测",
+          "repaired": "随整机恢复"
+        },
+        "currentConfiguration": "独立显卡与稳定版驱动 · 教学训练配置",
+        "normalReference": "GPU 利用率应结合 CPU 提交速度、温度和同一游戏负载观察。",
+        "causeExplanation": "显卡和驱动检查正常；前台帧率随后台 CPU 占用解除而提升。",
+        "treatmentAdvice": "保留显卡与驱动作为对照，不要用换件代替启动项审查。"
+      },
+      "cooling": {
+        "role": "带走处理器热量，避免高温触发保护性降频。",
+        "initial": "CPU 74.4°C · 降频 0% · 散热自检正常",
+        "pending": "散热配置保持不变 · 作为复测对照",
+        "repaired": "CPU 63.1°C · 降频 0% · 散热正常",
+        "status": {
+          "initial": "正常对照",
+          "pending": "正常对照",
+          "repaired": "状态正常"
+        },
+        "currentConfiguration": "风扇、散热器与机箱风道检查通过",
+        "normalReference": "温度和降频读数均在本案教学正常区间。",
+        "causeExplanation": "本案温度未触发降频；CPU 使用率由后台服务造成。",
+        "treatmentAdvice": "保留散热硬件，不需要清灰或换散热器。"
+      },
+      "driver": {
+        "role": "让操作系统使用显卡的硬件加速路径。",
+        "initial": "稳定版签名驱动 · 设备状态正常 · 无回退事件",
+        "pending": "驱动版本保持不变 · 作为维护前后对照",
+        "repaired": "同一驱动继续正常运行",
+        "status": {
+          "initial": "正常对照",
+          "pending": "正常对照",
+          "repaired": "状态正常"
+        },
+        "currentConfiguration": "虚构稳定版图形驱动 · 硬件加速已启用",
+        "normalReference": "驱动签名和设备状态正常时，不应因单纯 CPU 占用高而重装驱动。",
+        "causeExplanation": "异常自启动服务而非显卡驱动造成资源竞争。",
+        "treatmentAdvice": "保留驱动和显卡配置，只隔离已被证据确认的异常启动项。"
+      }
+    },
+    "choices": [
+      {
+        "id": "operatingSystem",
+        "label": "未批准的后台服务随登录启动并持续占用资源",
+        "clue": "把自启动创建时间、签名核验结果与进程资源读数放在一起判断。"
+      },
+      {
+        "id": "cpu",
+        "label": "处理器性能不足或芯片损坏",
+        "clue": "对照 CPU 自检、温度、降频和登录后进程占用。"
+      },
+      {
+        "id": "gpu",
+        "label": "显卡硬件算力不足",
+        "clue": "查看设备自检、驱动状态，以及后台服务解除后的同负载表现。"
+      },
+      {
+        "id": "cooling",
+        "label": "散热故障触发处理器降频",
+        "clue": "本案 CPU 温度和保护性降频是否支持这个判断？"
+      }
+    ],
+    "wrongFeedback": {
+      "cpu": "CPU 自检通过，温度 74.4°C 且降频为 0%；启动记录和进程读数指向后台服务。",
+      "gpu": "显卡自检和稳定版驱动正常；CPU 后台占用解除后，原显卡在相同负载下恢复。",
+      "cooling": "温度没有触发保护性降频。更换散热器不会移除随登录启动的后台服务。"
+    },
+    "causeChain": {
+      "initial": [
+        "最近安装的虚构训练包在启动审计中新增了未批准服务",
+        "服务每次登录后自动启动并持续占用 24 CPU 单位与 2 GB 内存",
+        "处理器硬件健康、温度正常，但前台游戏与服务争用计算时间",
+        "帧率低于目标；仅结束一次进程会在下次登录后再次出现"
+      ],
+      "repaired": [
+        "进入隔离的虚拟系统维护台并保存本案事件摘要",
+        "只把证据确认的异常自启动项移入虚拟隔离区，保留系统防护",
+        "重启训练机后核对该项没有重新启动，后台资源占用归零",
+        "使用相同 seed 和游戏负载复测，帧率达到目标且原硬件保持不变"
+      ]
+    },
+    "maintenanceConsole": {
+      "station": "隔离虚拟安全维护台 · 自启动与服务审查",
+      "evidence": [
+        "启动审计 · Driver Telemetry Helper 在卡顿开始时新增；该名称仅为虚构训练数据。",
+        "签名核验 · 服务未通过训练环境的批准清单校验；需结合来源和行为判断，不按名称猜测。",
+        "进程遥测 · 登录后额外消耗 24 CPU 单位与 2 GB 内存；结束游戏后服务仍运行。",
+        "硬件对照 · CPU 与显卡自检正常，CPU 74.4°C、降频 0%；本案所有数值均为游戏模型。"
+      ],
+      "actions": [
+        {
+          "id": "quarantine-unapproved-startup",
+          "label": "保存事件摘要，只隔离未批准的自启动项",
+          "detail": "在虚拟维护环境中核验启动时间和签名状态，将证据确认的服务送入隔离区；保留系统防护和其他启动项。",
+          "correct": true,
+          "feedback": "异常服务已在虚拟训练机内隔离，事件摘要保留；重启后确认它没有重新启动，再执行同一游戏负载复测。"
+        },
+        {
+          "id": "stop-unapproved-startup-once",
+          "label": "只结束当前进程，不处理启动记录",
+          "detail": "不核验服务来源，也不检查它是否会在下次登录重新启动。",
+          "correct": false,
+          "feedback": "本次占用暂时下降，但该服务仍保留自启动入口；重新登录后它会再次运行。继续依据启动审计处理持久化项。"
+        },
+        {
+          "id": "delete-all-startup-items",
+          "label": "删除所有启动项并停用系统防护",
+          "detail": "对没有问题的启动项和防护机制进行大范围更改。",
+          "correct": false,
+          "feedback": "范围过大的更改会破坏正常服务，也会降低训练系统保护；本案只需隔离有证据的单一异常项。"
+        },
+        {
+          "id": "replace-cpu-for-background-process",
+          "label": "更换 CPU 并重装显卡驱动",
+          "detail": "忽略自启动、签名和进程读数，替换自检正常的硬件。",
+          "correct": false,
+          "feedback": "硬件更换不会移除自动启动的后台服务；CPU 温度、降频和驱动检查均正常。"
+        }
+      ]
+    },
+    "repair": {
+      "title": "保存事件记录并隔离异常自启动项",
+      "detail": "所有操作只作用于本案虚拟训练机：依据启动时间、签名核验和进程负载确定单一异常项，在隔离维护环境中处理，再检查重启状态。",
+      "time": "约 3 分钟",
+      "confirmation": "虚拟训练机中的异常启动项已隔离；系统防护和其他启动项保持不变，现用同一 seed 和游戏负载复测。",
+      "pendingStatus": "异常启动项已隔离 · 等待同负载复测",
+      "repairedStatus": "异常服务未重新启动 · 前台资源恢复",
+      "workflow": "system-console",
+      "domain": "software"
+    },
+    "completionMessage": "CPU 占用高不等于 CPU 损坏，也不能仅凭名称判断某个程序恶意。把启动时间、签名状态、进程行为和资源读数结合起来；只隔离证据明确的异常项，并保留事件记录与系统防护。",
+    "hint": "从卡顿开始时间往前查启动审计，再对比服务签名、登录后的 CPU/内存变化和硬件温度。只结束进程可能让它在下一次登录后回来。",
+    "rootCauseExplanations": {
+      "operatingSystem": "未批准的虚构服务随登录启动并持续争用 CPU；在隔离虚拟维护台中处理后，使用同一负载复测恢复。"
+    }
+  }
+}

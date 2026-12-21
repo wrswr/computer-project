@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-112",
+  "gameCase": {
+    "id": "PC-112",
+    "name": "战斗一会就限频，处理器温度却不高？",
+    "headline": [
+      "持续负载性能下滑",
+      "问题藏在主板供电区"
+    ],
+    "description": "CPU 温度、风扇、整机电源余量和处理器自检都正常，但持续游戏负载下有效供电突然下降。检查主板 VRM 供电区温度与散热垫接触，找出和 CPU 散热故障不同的过热源。",
+    "symptom": "游戏刚开始帧率正常，持续战斗后处理器性能被限制；CPU 温度不高，电源也没有过载",
+    "targetFps": 90,
+    "deviceFormFactor": "desktop",
+    "seed": 112059,
+    "rootCause": "motherboard",
+    "componentConditions": {
+      "motherboard": "root",
+      "cpu": "complication",
+      "psu": "normal",
+      "cooling": "normal"
+    },
+    "initialMetrics": {
+      "fps": 38.6,
+      "cpuUtilization": 100,
+      "cpuTemperature": 74.4,
+      "cpuThrottle": 0,
+      "gpuUtilization": 27.6,
+      "gpuPowerLimit": 0,
+      "vrmTemperatureC": 160.7,
+      "vrmPowerLimitPercent": 75
+    },
+    "repairedMetrics": {
+      "fps": 118.7,
+      "cpuUtilization": 76.9,
+      "cpuTemperature": 63.1,
+      "cpuThrottle": 0,
+      "gpuUtilization": 84.8,
+      "gpuPowerLimit": 0,
+      "vrmTemperatureC": 92.7,
+      "vrmPowerLimitPercent": 0
+    },
+    "partReadings": {
+      "motherboard": {
+        "role": "主板 VRM 将 ATX 供电转换为处理器可用电压，并在过热时保护供电级",
+        "initial": "VRM 约 160°C · CPU 供电保护限制 75% · 主板自检正常",
+        "pending": "VRM 散热垫与散热片重新贴合，等待同负载温度和供电复测",
+        "repaired": "VRM 约 93°C · CPU 供电限制 0% · 主板保持原配置",
+        "status": {
+          "initial": "VRM 热保护 · 病根",
+          "pending": "等待供电区复测",
+          "repaired": "供电余量恢复"
+        },
+        "currentConfiguration": "mATX 主板 · CPU 12 相教学 VRM · 散热垫接触效率 20%",
+        "normalReference": "持续游戏负载下供电区应保持在热保护阈值以内，并持续满足 CPU 电压电流需求",
+        "causeExplanation": "VRM 散热垫接触不良导致供电 MOSFET 温度持续升高，主板为保护供电级主动限制 CPU 功率",
+        "treatmentAdvice": "检查 VRM 散热片固定与导热垫接触，清理并更换正确厚度散热垫；不要先换 CPU 或把正常 ATX 电源判为不足"
+      },
+      "cpu": {
+        "role": "处理游戏逻辑，按主板供电级提供的安全功率运行",
+        "initial": "CPU 使用率 100% · 有效供给受限 · 核心温度约 70°C · CPU 热降频 0%",
+        "pending": "处理器保持原配置，等待 VRM 温度与可用供电恢复",
+        "repaired": "CPU 使用率约 77% · 有效供给恢复 · 相同负载达到目标帧率",
+        "status": {
+          "initial": "受到主板供电影响",
+          "pending": "等待供电复测",
+          "repaired": "运行余量恢复"
+        },
+        "currentConfiguration": "桌面处理器 · 78 点教学容量 · 核心自检正常",
+        "normalReference": "核心温度和自身自检正常时，持续限频还需检查主板供电与功率保护读数",
+        "causeExplanation": "CPU 性能下降是主板 VRM 热保护的下游表现；核心温度正常，故障随 VRM 温度变化",
+        "treatmentAdvice": "先恢复主板供电区散热，再运行相同游戏工况复测，不应为了绕过保护升级 CPU"
+      },
+      "psu": {
+        "role": "为整机提供足够且稳定的 12 V 输入",
+        "initial": "整机功耗约 337 W · 650 W 电源余量充足 · GPU 供电限制 0%",
+        "pending": "ATX 电源保持原状，作为供电区维修对照",
+        "repaired": "整机功耗约 418 W · 电源余量仍充足",
+        "status": {
+          "initial": "输入供电正常",
+          "pending": "正常对照",
+          "repaired": "余量正常"
+        },
+        "currentConfiguration": "650 W ATX 电源 · 输出与线缆自检通过",
+        "normalReference": "整机功耗远低于电源持续输出能力且无 GPU 限制时，应继续检查主板局部供电转换",
+        "causeExplanation": "电源余量充足、GPU 未受 PSU 限制；故障位于主板 12 V 到 CPU 核心电压的 VRM 转换与散热环节",
+        "treatmentAdvice": "保留工作正常的 ATX 电源，避免误换电源掩盖 VRM 热保护病因"
+      },
+      "cooling": {
+        "role": "通过 CPU 散热器与风扇带走处理器核心热量",
+        "initial": "CPU 核心约 70°C · 风扇转速正常 · CPU 热降频 0%",
+        "pending": "CPU 散热器和机箱风道维持原状",
+        "repaired": "CPU 核心温度与主板供电区均处于正常范围",
+        "status": {
+          "initial": "CPU 散热正常",
+          "pending": "正常对照",
+          "repaired": "状态正常"
+        },
+        "currentConfiguration": "塔式 CPU 散热器 · 风扇约 2,000 RPM · 机箱气流正常",
+        "normalReference": "CPU 核心温度安全且风扇正常时，不应把主板供电级的局部高温误判为 CPU 散热失效",
+        "causeExplanation": "CPU 核心散热工作正常；异常温度读数位于主板 VRM 区而非处理器核心",
+        "treatmentAdvice": "保留 CPU 散热器与风扇，检查主板 VRM 散热片和导热垫"
+      }
+    },
+    "choices": [
+      {
+        "id": "motherboard",
+        "label": "主板 VRM 散热垫接触异常并触发 CPU 供电保护",
+        "clue": "对照 VRM 温度、CPU 供电限制与主板传感器事件"
+      },
+      {
+        "id": "cpu",
+        "label": "处理器本体性能不足或核心损坏",
+        "clue": "检查 CPU 核心温度、自检记录和降频类型"
+      },
+      {
+        "id": "psu",
+        "label": "整机电源输出不足",
+        "clue": "检查整机功耗、PSU 余量与 GPU 是否受到功率限制"
+      },
+      {
+        "id": "cooling",
+        "label": "CPU 风扇或散热器失效",
+        "clue": "核对核心温度、风扇转速和 CPU 温度降频信号"
+      }
+    ],
+    "wrongFeedback": {
+      "cpu": "CPU 核心自检正常，温度约 70°C 且没有热降频；限制来自主板 VRM 温度对应的供电保护。",
+      "psu": "整机功耗约 337 W，650 W 电源余量充足，GPU 供电限制为 0%；异常位于主板局部供电转换级。",
+      "cooling": "CPU 核心温度、风扇转速和热降频均正常；VRM 传感器显示的是主板供电区过热，不是 CPU 散热器故障。"
+    },
+    "causeChain": {
+      "initial": [
+        "主板 VRM 散热垫接触不良，无法及时把 MOSFET 热量传给散热片",
+        "持续游戏负载使 VRM 温度超过教学保护阈值",
+        "主板主动限制 CPU 可用功率，处理器核心温度仍正常",
+        "CPU 供给下降后 GPU 等待，整机帧率持续下滑"
+      ],
+      "repaired": [
+        "检查 VRM 散热片固定和散热垫压合范围",
+        "更换匹配厚度的导热垫并重新固定 VRM 散热片",
+        "VRM 温度回到安全区，CPU 供电限制解除",
+        "同 seed、同游戏负载复测 CPU/GPU 供给与帧率恢复"
+      ]
+    },
+    "repair": {
+      "title": "恢复主板 VRM 散热垫接触",
+      "detail": "断电后拆检主板供电区，清理失效导热垫并按间隙更换匹配厚度的新垫，确认 VRM 散热片压合平整后装回主板",
+      "time": "约 8 分钟",
+      "confirmation": "VRM 散热接触已恢复。使用相同游戏负载复测供电区温度、CPU 限制与帧率。",
+      "pendingStatus": "VRM 散热垫已更换，等待供电复测",
+      "repairedStatus": "主板供电级温度与 CPU 供给恢复",
+      "workflow": "hardware-bench",
+      "domain": "hardware"
+    },
+    "completionMessage": "电源瓦数足够、CPU 核心温度正常，也不代表主板供电级一定安全。VRM 温度和 CPU 供电限制能揭示主板局部过热保护。",
+    "hint": "先区分 CPU 核心热降频与 VRM 供电保护；查看主板 VRM 传感器和供电限制，而非只看 CPU 温度。"
+  }
+}

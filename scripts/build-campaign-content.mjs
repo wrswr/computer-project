@@ -10,7 +10,7 @@ import { buildChallenges } from '../src/content/hardware.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { precisionScenarios, defenseWaves, bootEscapeScenarios } = await (async () => {
-  const loader = await createServer({ server: { middlewareMode: true }, appType: 'custom', optimizeDeps: { noDiscovery: true, include: [] } });
+  const loader = await createServer({ configFile: false, server: { middlewareMode: true }, appType: 'custom', optimizeDeps: { noDiscovery: true, include: [] } });
   try {
     const [arena, defense, boot] = await Promise.all([
       loader.ssrLoadModule('/src/game/precision-challenge.ts'),
@@ -28,6 +28,7 @@ const { precisionScenarios, defenseWaves, bootEscapeScenarios } = await (async (
 })();
 const sourceRoot = path.join(root, 'content', 'adventure', 'campaign-1');
 const contentVersion = process.argv[2];
+const releaseNotes = process.argv[3] ?? 'Versioned PC WORLD campaign content.';
 if (!contentVersion || !/^campaign-[0-9]+\.[0-9]+\.[0-9]+$/.test(contentVersion)) throw new Error('Pass a new content version such as campaign-1.4.0.');
 const outputRoot = path.join(root, 'content', contentVersion);
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -134,10 +135,15 @@ const arenaWorldByComponent = new Map(worldEntries
   .filter((world) => world.type === 'arena')
   .map((world) => [documentById.get(world.id).scenario.rootComponent, world.id]));
 const buildWorldByComponent = {
-  cpu: 'build-1080p-001',
+  cpu: ['build-1080p-001', 'build-vrm-001'],
   gpu: 'build-vram-003',
   memory: 'build-vram-003',
-  storage: 'build-creator-002',
+  storage: ['build-creator-002', 'build-ssd-001', 'build-storage-001'],
+  psu: 'build-power-001',
+  cooling: 'build-airflow-001',
+  case: 'build-sff-001',
+  motherboard: ['build-sff-001', 'build-vrm-001', 'build-pcie-001'],
+  network: 'build-network-001',
 };
 const defenseWorldComponents = new Set(['cpu', 'gpu', 'memory', 'storage', 'cooling', 'psu']);
 const bootWorldByComponent = {
@@ -158,7 +164,10 @@ for (const world of worldEntries.filter((entry) => entry.type === 'adventure')) 
     const causes = new Set([clinic.rootCause, ...(clinic.rootCauses ?? [])]);
     if (causes.has(document.component)) addReference('diagnosis', clinicWorld.id);
   }
-  if (buildWorldByComponent[document.component]) addReference('assembly', buildWorldByComponent[document.component]);
+  const buildWorldIds = buildWorldByComponent[document.component];
+  for (const buildWorldId of Array.isArray(buildWorldIds) ? buildWorldIds : buildWorldIds ? [buildWorldIds] : []) {
+    addReference('assembly', buildWorldId);
+  }
   if (defenseWorldComponents.has(document.component)) addReference('defense', 'hardware-defense');
   if (bootWorldByComponent[document.component]) addReference('boot-recovery', bootWorldByComponent[document.component]);
   world.references = references;
@@ -168,7 +177,7 @@ const manifest = contentManifestSchema.parse({
   schemaVersion: 1,
   contentVersion,
   simulationVersion: sourceManifest.simulationVersion,
-  releaseNotes: 'Includes all campaign, clinic, build, arena, defense, and boot escape content with strict per-mode schemas and a validated cross-play reference graph.',
+  releaseNotes,
   worlds: worldEntries,
   assets: sourceManifest.assets ?? [],
 });

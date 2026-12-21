@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "worldId": "display",
+  "workload": "game-1080p",
+  "component": "display",
+  "faultAmount": 55,
+  "expected": "显示器",
+  "scanRoute": [
+    "gpu",
+    "display"
+  ]
+}

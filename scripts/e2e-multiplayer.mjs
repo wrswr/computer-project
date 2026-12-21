@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { createServer as createTcpServer } from 'node:net';
+import { readFile } from 'node:fs/promises';
 import pg from 'pg';
 import WebSocket from 'ws';
 
 const { Pool } = pg;
+const outcomeFixtures = JSON.parse(await readFile(new URL('./fixtures/multiplayer-match-v1-outcomes.json', import.meta.url), 'utf8'));
 const runningInCompose = Boolean(process.env.DATABASE_URL);
 const baseUrl = process.env.PCW_E2E_BASE_URL ?? (runningInCompose ? 'http://api:3000' : 'http://127.0.0.1:3000');
 const externalSocketUrl = process.env.PCW_E2E_SOCKET_URL ?? '';
@@ -31,6 +33,7 @@ const pool = new Pool({ connectionString: databaseUrl });
 let createdUsers = [];
 let managedRealtimeProcess = null;
 let managedRealtimePort = 0;
+let managedRealtimeLogs = '';
 
 async function reserveLoopbackPort() {
   const listener = createTcpServer();
@@ -48,23 +51,30 @@ async function startManagedRealtime() {
   if (externalSocketUrl) return;
   managedRealtimePort ||= await reserveLoopbackPort();
   socketUrl = `ws://127.0.0.1:${managedRealtimePort}/realtime`;
+  managedRealtimeLogs = '';
   const child = spawn(process.execPath, ['apps/realtime/server.mjs'], {
     cwd: process.cwd(),
     windowsHide: true,
-    stdio: 'ignore',
+    stdio: ['ignore', 'pipe', 'pipe'],
     env: {
       ...process.env,
-      NODE_ENV: 'development',
+      NODE_ENV: 'test',
       PORT: String(managedRealtimePort),
       DATABASE_URL: databaseUrl,
       WEB_ORIGIN: origin,
       WEB_ORIGINS: origin,
       REQUIRE_VERIFIED_EMAIL: 'false',
+      PCWORLD_TEST_PLAYER_GRACE_MS: '5000',
+      PCWORLD_TEST_ROUND_LIMIT_MS: '12000',
     },
   });
+  for (const stream of [child.stdout, child.stderr]) {
+    stream.setEncoding('utf8');
+    stream.on('data', (chunk) => { managedRealtimeLogs = (managedRealtimeLogs + chunk).slice(-12_000); });
+  }
   managedRealtimeProcess = child;
   for (let attempt = 0; attempt < 150; attempt += 1) {
-    if (child.exitCode !== null) throw new Error('isolated realtime process exited before health became ready');
+    if (child.exitCode !== null) throw new Error(`isolated realtime process exited before health became ready (${child.exitCode}): ${managedRealtimeLogs.slice(-3000)}`);
     try {
       const response = await fetch(`http://127.0.0.1:${managedRealtimePort}/health`, { signal: AbortSignal.timeout(500) });
       if (response.ok) return;
@@ -178,13 +188,14 @@ function assert(condition, message) {
 }
 
 async function register(account) {
+  const password = `E2e!${randomUUID()}Aa9`;
   let response;
   let body;
   for (let attempt = 0; attempt < 3; attempt += 1) {
     response = await fetch(`${baseUrl}/api/auth/register`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', host },
-      body: JSON.stringify({ ...account, password: `E2e!${randomUUID()}Aa9` }),
+      body: JSON.stringify({ ...account, password }),
     });
     const responseText = await response.text();
     try { body = JSON.parse(responseText); } catch { throw new Error(`registration returned non-JSON (${response.status}): ${responseText.slice(0, 200)}`); }
@@ -199,7 +210,7 @@ async function register(account) {
   const cookie = cookieHeader.split(';', 1)[0];
   assert(cookie.startsWith('pcw_session='), 'registration did not set a session cookie');
   createdUsers.push(body.user.id);
-  return { user: body.user, token: cookie.slice('pcw_session='.length) };
+  return { user: body.user, token: cookie.slice('pcw_session='.length), password };
 }
 
 function createSocket(token) {
@@ -445,13 +456,256 @@ try {
   const replayResponse = await fetch(`${baseUrl}/api/matches/${matchId}/replay`, { headers: { host } });
   const replay = await replayResponse.json();
   assert(replayResponse.ok && replay.verification?.valid === true, `replay verification failed (${replayResponse.status}): ${JSON.stringify(replay)}`);
+  assert(replay.replayEnvelope?.mode === 'multiplayer' && replay.replayEnvelope.schemaVersion === 1 &&
+    replay.replayEnvelope.rulesVersion === 'pc-world-match-1' && replay.replayEnvelope.contentVersion === 'pc-world-content-v1' &&
+    replay.replayEnvelope.payload?.result_json?.reason === 'all-rounds-resolved' && /^[a-f0-9]{64}$/.test(replay.replayEnvelope.finalFingerprint),
+  'multiplayer replay response is missing its immutable v1 rules/content envelope');
   assert(replay.replay.result_json?.reason === 'all-rounds-resolved', 'completed replay has the wrong outcome');
   assert(Object.keys(replay.replay.result_json?.audienceVotes ?? {}).length === 6, 'audience votes were not persisted for every round');
+  const firstPersistedAction = await pool.query(
+    "SELECT sequence, command_json FROM match_commands WHERE match_id = $1 AND command_json->>'type' = 'submit_action' ORDER BY sequence LIMIT 1",
+    [matchId],
+  );
+  assert(firstPersistedAction.rowCount === 1, 'completed replay is missing persisted player commands');
+  const oldAction = firstPersistedAction.rows[0].command_json;
+  const changedComponent = ['cpu', 'gpu', 'memory', 'storage', 'cooling', 'psu'].find((component) => component !== oldAction.component);
+  await pool.query(
+    "UPDATE match_commands SET command_json = jsonb_set(command_json, '{component}', $3::jsonb) WHERE match_id = $1 AND sequence = $2",
+    [matchId, firstPersistedAction.rows[0].sequence, JSON.stringify(changedComponent)],
+  );
+  const tamperedActionReplayResponse = await fetch(`${baseUrl}/api/matches/${matchId}/replay`, { headers: { host } });
+  assert(tamperedActionReplayResponse.status === 409, 'public replay accepted a player action that differs from its persisted command log');
+  await pool.query('UPDATE match_commands SET command_json = $3::jsonb WHERE match_id = $1 AND sequence = $2', [
+    matchId, firstPersistedAction.rows[0].sequence, JSON.stringify(oldAction),
+  ]);
+
+  const replaySource = (await pool.query(
+    'SELECT seed, rules_version, content_version, initial_state_json, result_json FROM matches WHERE id = $1', [matchId],
+  )).rows[0];
+  const snapshotUsers = await pool.query('SELECT side, user_id FROM match_players WHERE match_id = $1', [matchId]);
+  const userBySide = new Map(snapshotUsers.rows.map((row) => [Number(row.side), row.user_id]));
+  for (const snapshot of outcomeFixtures.snapshots) {
+    const resultJson = structuredClone(replaySource.result_json);
+    resultJson.rounds = resultJson.rounds.slice(0, snapshot.result.rounds.length);
+    resultJson.rounds.forEach((round) => { round.audienceVotes = { 1: 0, 2: 0 }; });
+    resultJson.audienceVotes = {};
+    resultJson.finalScores = resultJson.rounds.reduce((scores, round) => {
+      scores[round.engineerSide] += round.engineer.points;
+      scores[round.auditorSide] += round.auditor.points;
+      return scores;
+    }, { 1: 0, 2: 0 });
+    resultJson.winnerSide = snapshot.result.winnerSide;
+    resultJson.reason = 'forfeit';
+    resultJson.finishedAt = snapshot.result.finishedAt;
+    assert(resultJson.rulesVersion === replaySource.rules_version && resultJson.contentVersion === replaySource.content_version &&
+      resultJson.seed === Number(replaySource.seed), `fixture ${snapshot.id} does not match the source release metadata`);
+    const snapshotId = randomUUID();
+    await pool.query(
+      "INSERT INTO matches (id, mode, status, rules_version, content_version, seed, initial_state_json, result_json, winner_user_id, started_at, finished_at) " +
+      "VALUES ($1, 'multiplayer', 'completed', $2, $3, $4, $5::jsonb, $6::jsonb, $7, now(), now())",
+      [snapshotId, replaySource.rules_version, replaySource.content_version, replaySource.seed,
+        JSON.stringify(replaySource.initial_state_json), JSON.stringify(resultJson), userBySide.get(resultJson.winnerSide)],
+    );
+    const persistedActions = resultJson.rounds.length === 0 ? { rows: [] } : await pool.query(
+      "SELECT user_id, tick, command_json FROM match_commands WHERE match_id = $1 AND command_json->>'type' = 'submit_action' AND tick < $2 ORDER BY sequence",
+      [matchId, resultJson.rounds.length],
+    );
+    assert(persistedActions.rows.length === resultJson.rounds.length * 2,
+      `fixture ${snapshot.id} expected two actions per resolved round`);
+    for (const [sequence, row] of persistedActions.rows.entries()) {
+      await pool.query(
+        'INSERT INTO match_commands (match_id, sequence, user_id, tick, command_json, accepted) VALUES ($1, $2, $3, $4, $5::jsonb, true)',
+        [snapshotId, sequence, row.user_id, row.tick, JSON.stringify(row.command_json)],
+      );
+    }
+    const historicalReplayResponse = await fetch(`${baseUrl}/api/matches/${snapshotId}/replay`, { headers: { host } });
+    const historicalReplay = await historicalReplayResponse.json();
+    assert(historicalReplayResponse.ok && historicalReplay.verification?.valid === true &&
+      historicalReplay.replay?.result_json?.reason === 'forfeit' &&
+      historicalReplay.replay?.result_json?.rounds?.length === resultJson.rounds.length &&
+      historicalReplay.replayEnvelope?.finalFingerprint,
+    `PostgreSQL JSONB snapshot ${snapshot.id} did not survive server re-verification: ${JSON.stringify(historicalReplay)}`);
+  }
+
   const leaderboardResponse = await fetch(`${baseUrl}/api/leaderboards?mode=multiplayer&limit=100`, { headers: { host } });
   const leaderboard = await leaderboardResponse.json();
   assert(leaderboardResponse.ok && [first.user.nickname, second.user.nickname].every((nickname) => leaderboard.entries.some((entry) => entry.nickname === nickname)), 'verified results did not reach the public leaderboard');
+  assert([first.user.nickname, second.user.nickname].every((nickname) => leaderboard.entries.some((entry) => entry.nickname === nickname && entry.replay_id === matchId)),
+    'multiplayer leaderboard must link both players to the verified room replay');
+
+  let disconnectGraceForfeit = false;
+  let roundTimeoutVoid = false;
+  if (!externalSocketUrl) {
+    send(player1, { type: 'leave_room' });
+    await waitFor(player1, (message) => message.type === 'room_left', 'player 1 leaves completed match');
+    send(player2, { type: 'leave_room' });
+    await waitFor(player2, (message) => message.type === 'room_left', 'player 2 leaves completed match');
+
+    send(player1, { type: 'create_room' });
+    const timeoutRoom = await waitFor(player1,
+      (message) => message.type === 'room_joined' && message.roomCode !== roomCode,
+      'host creates a room for the round-timeout path');
+    send(player2, { type: 'join_room', roomCode: timeoutRoom.roomCode });
+    await waitFor(player2, (message) => message.type === 'room_joined' && message.roomCode === timeoutRoom.roomCode, 'second player joins round-timeout room');
+    send(player1, { type: 'start_match' });
+    const timeoutRoomStarted = await waitFor(player1,
+      (message) => message.type === 'room_state' && message.room?.roomCode === timeoutRoom.roomCode && message.room.status === 'running',
+      'round-timeout room starts');
+    let timeoutResult;
+    try {
+      timeoutResult = await waitFor(player1,
+        (message) => message.type === 'room_state' && message.room?.roomCode === timeoutRoom.roomCode && message.room.status === 'void' && message.room.result?.reason === 'round-timeout',
+        'two connected players time out the round without submitting',
+        20_000);
+    } catch (error) {
+      const persistedTimeout = await pool.query('SELECT status, room_state_json, result_json FROM matches WHERE id = $1', [timeoutRoomStarted.room.matchId]);
+      throw new Error(`${error instanceof Error ? error.message : String(error)}; persisted=${JSON.stringify(persistedTimeout.rows[0] ?? null)}; realtimeLogs=${managedRealtimeLogs.slice(-4000)}`);
+    }
+    assert(timeoutResult.room.result.winnerSide === null, 'a mutual round timeout should not award either side the win');
+    const timedOutMatch = await pool.query("SELECT status, result_json->>'reason' AS reason, winner_user_id FROM matches WHERE id = $1", [timeoutResult.room.matchId]);
+    assert(timedOutMatch.rows[0]?.status === 'void' && timedOutMatch.rows[0]?.reason === 'round-timeout' && timedOutMatch.rows[0]?.winner_user_id === null,
+      'mutual round timeout was not persisted as a void draw');
+    roundTimeoutVoid = true;
+
+    send(player1, { type: 'leave_room' });
+    await waitFor(player1, (message) => message.type === 'room_left', 'player 1 leaves timed-out match');
+    send(player2, { type: 'leave_room' });
+    await waitFor(player2, (message) => message.type === 'room_left', 'player 2 leaves timed-out match');
+
+    send(player1, { type: 'create_room' });
+    const disconnectRoom = await waitFor(player1,
+      (message) => message.type === 'room_joined' && message.roomCode !== roomCode && message.roomCode !== timeoutRoom.roomCode,
+      'host creates a room for the abrupt-disconnect path');
+    send(player2, { type: 'join_room', roomCode: disconnectRoom.roomCode });
+    await waitFor(player2, (message) => message.type === 'room_joined' && message.roomCode === disconnectRoom.roomCode, 'second player joins abrupt-disconnect room');
+    send(player1, { type: 'start_match' });
+    const disconnectRoomState = await waitFor(player1,
+      (message) => message.type === 'room_state' && message.room?.roomCode === disconnectRoom.roomCode && message.room.status === 'running',
+      'abrupt-disconnect room starts');
+    player2.terminate();
+    await waitFor(player1,
+      (message) => message.type === 'room_state' && message.room?.roomCode === disconnectRoom.roomCode && message.room.players.some((player) => player.side === 2 && !player.connected),
+      'abrupt disconnect is reflected in connected-player state');
+    const disconnectResult = await waitFor(player1,
+      (message) => message.type === 'room_state' && message.room?.roomCode === disconnectRoom.roomCode && message.room.status === 'completed' && message.room.result?.reason === 'forfeit',
+      'abrupt disconnect reaches a forfeit result',
+      15_000);
+    assert(disconnectResult.room.result.winnerSide === 1, 'connected player did not win after the 5-second test grace period');
+    const disconnectReplayResponse = await fetch(`${baseUrl}/api/matches/${disconnectRoomState.room.matchId}/replay`, { headers: { host } });
+    const disconnectReplay = await disconnectReplayResponse.json();
+    assert(disconnectReplayResponse.ok && disconnectReplay.verification?.valid === true && disconnectReplay.replay.result_json?.winnerSide === 1,
+      `abrupt-disconnect replay did not verify (${disconnectReplayResponse.status}): ${JSON.stringify(disconnectReplay)}`);
+    disconnectGraceForfeit = true;
+  }
+
+  let quickMatchPersistence = false;
+  let quickMatchFirst = createSocket(first.token);
+  let quickMatchSecond = createSocket(second.token);
+  await Promise.all([
+    connect(quickMatchFirst, 'first quick-match player'),
+    connect(quickMatchSecond, 'second quick-match player'),
+  ]);
+  send(quickMatchFirst, { type: 'quick_match' });
+  const queued = await waitFor(quickMatchFirst,
+    (message) => message.type === 'room_joined' && message.quickMatch === true,
+    'first player enters the quick-match queue');
+  const waiting = await waitFor(quickMatchFirst,
+    (message) => message.type === 'room_state' && message.room?.matchId && message.room?.roomCode === queued.roomCode &&
+      message.room.status === 'waiting' && message.room.quickMatch === true && message.room.players.length === 1,
+    'server persists a single-player quick-match queue entry');
+  const queuedRow = await pool.query('SELECT status, room_state_json->>\'quickMatch\' AS quick_match FROM matches WHERE id = $1', [waiting.room.matchId]);
+  assert(queuedRow.rows[0]?.status === 'waiting' && queuedRow.rows[0]?.quick_match === 'true', 'quick-match queue was not persisted in PostgreSQL');
+
+  if (!externalSocketUrl) {
+    await stopManagedRealtime({ crash: true });
+    await startManagedRealtime();
+    quickMatchFirst.close(1000, 'replace socket after persisted queue recovery');
+    quickMatchFirst = createSocket(first.token);
+    quickMatchSecond.close(1000, 'replace socket after realtime recovery');
+    quickMatchSecond = createSocket(second.token);
+    await Promise.all([
+      connect(quickMatchFirst, 'queued player after realtime restart'),
+      connect(quickMatchSecond, 'second player after realtime restart'),
+    ]);
+    send(quickMatchFirst, { type: 'join_room', roomCode: queued.roomCode });
+    await waitFor(quickMatchFirst,
+      (message) => message.type === 'room_state' && message.room?.roomCode === queued.roomCode &&
+        message.room.status === 'waiting' && message.room.quickMatch === true && message.room.players[0]?.connected,
+      'waiting quick-match room restored and host reconnected after realtime restart');
+    send(quickMatchSecond, { type: 'quick_match' });
+    const pairedAfterRestart = await waitFor(quickMatchSecond,
+      (message) => message.type === 'room_joined' && message.roomCode === queued.roomCode && message.quickMatch === true,
+      'second player joins the recovered matchmaking queue');
+    assert(pairedAfterRestart.roomCode === queued.roomCode, 'recovered quick-match queue generated a different room');
+    quickMatchPersistence = true;
+    const pairedFirstState = await waitFor(quickMatchFirst,
+      (message) => message.type === 'room_state' && message.room?.roomCode === queued.roomCode && message.room.status === 'running',
+      'recovered queued match auto-starts for the first player');
+    const pairedSecondState = await waitFor(quickMatchSecond,
+      (message) => message.type === 'room_state' && message.room?.roomCode === queued.roomCode && message.room.status === 'running',
+      'recovered queued match auto-starts for the second player');
+    assert(pairedFirstState.room.matchId === pairedSecondState.room.matchId && pairedFirstState.room.quickMatch && pairedFirstState.room.players.length === 2,
+      'quick matchmaking did not put both players in the same authoritative match');
+    assert(queued.roomCode === pairedSecondState.room.roomCode, 'quick-match recovery changed the room code');
+  } else {
+    send(quickMatchSecond, { type: 'quick_match' });
+    const [pairedFirstState, pairedSecondState] = await Promise.all([quickMatchFirst, quickMatchSecond].map((socket) => waitFor(
+      socket,
+      (message) => message.type === 'room_state' && message.room?.roomCode === queued.roomCode && message.room?.status === 'running',
+      'quick match pairs two online players and auto-starts',
+    )));
+    assert(pairedFirstState.room.matchId === pairedSecondState.room.matchId && pairedFirstState.room.quickMatch && pairedFirstState.room.players.length === 2,
+      'quick matchmaking did not put both players in the same authoritative match');
+  }
+  send(quickMatchFirst, { type: 'leave_room' });
+  await waitFor(quickMatchFirst, (message) => message.type === 'room_left', 'first quick-match player exits the recovered match');
+  send(quickMatchSecond, { type: 'leave_room' });
+  await waitFor(quickMatchSecond, (message) => message.type === 'room_left', 'second quick-match player exits the recovered match');
+  const pairedRow = await pool.query('SELECT status, room_state_json->>\'quickMatch\' AS quick_match FROM matches WHERE room_code = $1', [queued.roomCode]);
+  assert(pairedRow.rows[0]?.status === 'completed', 'matched room result was not saved by the server');
+  assert(pairedRow.rows[0]?.quick_match === 'true', 'matched room lost its matchmaking mode');
+
+  send(quickMatchFirst, { type: 'quick_match' });
+  send(quickMatchSecond, { type: 'quick_match' });
+  const [concurrentJoinFirst, concurrentJoinSecond] = await Promise.all([quickMatchFirst, quickMatchSecond].map((socket) => waitFor(
+    socket,
+    (message) => message.type === 'room_joined' && message.quickMatch === true && message.roomCode !== queued.roomCode,
+    'two simultaneous quick-match requests join the same FIFO queue',
+  )));
+  assert(concurrentJoinFirst.roomCode === concurrentJoinSecond.roomCode, 'simultaneous quick-match requests were split into separate rooms');
+  const [concurrentStateFirst, concurrentStateSecond] = await Promise.all([quickMatchFirst, quickMatchSecond].map((socket) => waitFor(
+    socket,
+    (message) => message.type === 'room_state' && message.room?.roomCode === concurrentJoinFirst.roomCode && message.room?.status === 'running',
+    'serialized simultaneous quick-match requests auto-start one authoritative match',
+  )));
+  assert(concurrentStateFirst.room.matchId === concurrentStateSecond.room.matchId && concurrentStateFirst.room.players.length === 2,
+    'concurrent matchmaking did not resolve to a single two-player room');
+  send(quickMatchFirst, { type: 'leave_room' });
+  await waitFor(quickMatchFirst, (message) => message.type === 'room_left', 'first player leaves concurrent quick-match test');
+  send(quickMatchSecond, { type: 'leave_room' });
+  await waitFor(quickMatchSecond, (message) => message.type === 'room_left', 'second player leaves concurrent quick-match test');
+
   if (!externalSocketUrl) await assertRealtimeFailsClosedOnAuthorityLoss();
-  console.log(JSON.stringify({ passed: true, rounds: 6, spectatorVotes: 6, singletonGuard: !externalSocketUrl, authorityLossFailClosed: !externalSocketUrl, concurrentRoomGuard: true, reconnect: true, restartRecovery: !externalSocketUrl, restartDuplicateGuards: !externalSocketUrl, leaderboard: true, roomCode, matchId, replayVerified: true }));
+  const deletedAccount = await fetch(`${baseUrl}/api/account`, {
+    method: 'DELETE',
+    headers: { host, 'content-type': 'application/json', cookie: `pcw_session=${first.token}` },
+    body: JSON.stringify({ password: first.password }),
+  });
+  assert(deletedAccount.status === 204, `test account deletion failed (${deletedAccount.status})`);
+  const anonymousReplayState = await pool.query(
+    `SELECT m.initial_state_json, COUNT(c.sequence)::int AS commands,
+            COUNT(c.sequence) FILTER (WHERE c.user_id IS NULL)::int AS anonymized_actors
+     FROM matches m LEFT JOIN match_commands c ON c.match_id = m.id WHERE m.id = $1 GROUP BY m.id`,
+    [matchId],
+  );
+  assert(anonymousReplayState.rows[0]?.initial_state_json?.seed !== undefined, 'account deletion erased the deterministic replay seed');
+  assert(anonymousReplayState.rows[0]?.commands === 18 && anonymousReplayState.rows[0]?.anonymized_actors > 0,
+    'account deletion did not preserve anonymized multiplayer command evidence');
+  const anonymousReplayResponse = await fetch(`${baseUrl}/api/matches/${matchId}/replay`, { headers: { host } });
+  const anonymousReplay = await anonymousReplayResponse.json();
+  assert(anonymousReplayResponse.ok && anonymousReplay.verification?.valid === true,
+    `account deletion broke anonymized public replay (${anonymousReplayResponse.status}): ${JSON.stringify(anonymousReplay)}`);
+  console.log(JSON.stringify({ passed: true, rounds: 6, spectatorVotes: 6, multiplayerJsonbSnapshots: outcomeFixtures.snapshots.length, singletonGuard: !externalSocketUrl, authorityLossFailClosed: !externalSocketUrl, concurrentRoomGuard: true, reconnect: true, disconnectGraceForfeit, roundTimeoutVoid, restartRecovery: !externalSocketUrl, restartDuplicateGuards: !externalSocketUrl, quickMatch: true, quickMatchPersistence, leaderboard: true, roomCode, matchId, replayVerified: true, tamperedCommandLogRejected: true, anonymousReplayAfterDeletion: true }));
 } finally {
   try { await stopManagedRealtime(); } finally {
     try { await cleanUp(); } finally { await pool.end(); }

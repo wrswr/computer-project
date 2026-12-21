@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "worldId": "arena-case-airflow",
+  "scenario": {
+    "id": "case-airflow",
+    "title": "机箱风道反向拖累",
+    "symptom": "散热器本身工作正常，机箱内部热量却无法排出。",
+    "rootComponent": "case",
+    "rootLabel": "机箱",
+    "expectedSignals": [
+      "cpu-thermal-throttle"
+    ],
+    "workload": "game-1080p",
+    "setup": {
+      "componentHealth": {
+        "case": 25
+      }
+    },
+    "goal": "fps",
+    "debrief": "散热效率还受机箱进排风影响。只更换 CPU 散热器而不恢复风道，热空气仍会滞留在机箱内。",
+    "practiceSeed": 38022
+  }
+}

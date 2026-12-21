@@ -1,0 +1,173 @@
+{
+  "schemaVersion": 1,
+  "worldId": "boot-blackout-boot",
+  "scenario": {
+    "id": "blackout-boot",
+    "title": "黑潮停电 · 残响机站",
+    "intro": "静默调度协议切断主控机站的启动链。技师老算只发来一句：先让自检灯逐段亮起来，别跳过复测。",
+    "steps": [
+      {
+        "id": "post-memory",
+        "phase": "01 · POST",
+        "title": "越过主板自检",
+        "evidence": "按下电源后风扇转动，DRAM 指示灯一直亮，屏幕没有画面。",
+        "question": "启动流程目前停在哪个环节？先检查什么？",
+        "hint": "DRAM 是内存自检状态灯；此时系统还没开始载入操作系统。",
+        "options": [
+          {
+            "id": "reseat-memory",
+            "label": "断电后检查内存插槽与卡扣，再重新自检",
+            "detail": "先排除 POST 阶段的内存接触与训练问题。"
+          },
+          {
+            "id": "change-driver",
+            "label": "进入系统后重装显卡驱动",
+            "detail": "当前还没有通过自检，系统暂时不可进入。"
+          },
+          {
+            "id": "change-display",
+            "label": "把显示器刷新率改为 240 Hz",
+            "detail": "显示输出设置无法修复主板的 DRAM 自检停滞。"
+          }
+        ],
+        "correctOptionId": "reseat-memory",
+        "explanation": "主板 POST 自检发生在操作系统之前。先处理内存识别，才能继续验证固件与启动设备。"
+      },
+      {
+        "id": "firmware-mode",
+        "phase": "02 · UEFI",
+        "title": "修复固件启动模式",
+        "evidence": "固件能识别 NVMe 硬盘，但安装记录标记为 GPT；当前启动模式是 Legacy Only。",
+        "question": "怎样让固件按该系统的启动方式读取启动项？",
+        "hint": "GPT 安装通常通过 UEFI 启动项进入系统；注意匹配磁盘分区与固件模式。",
+        "options": [
+          {
+            "id": "enable-uefi",
+            "label": "切换为 UEFI 模式，并关闭仅 Legacy 启动",
+            "detail": "让固件查找对应的 UEFI 启动项。"
+          },
+          {
+            "id": "disable-nvme",
+            "label": "关闭 NVMe 控制器",
+            "detail": "这样会让系统盘从启动候选中消失。"
+          },
+          {
+            "id": "select-32bit",
+            "label": "把系统改为 32 位",
+            "detail": "操作系统位数与固件启动模式不是同一项设置。"
+          }
+        ],
+        "correctOptionId": "enable-uefi",
+        "explanation": "固件需要按正确模式读取系统盘上的启动程序。只看到磁盘硬件，不代表启动模式已经匹配。"
+      },
+      {
+        "id": "boot-target",
+        "phase": "03 · BOOT DEVICE",
+        "title": "选择正确的启动入口",
+        "evidence": "UEFI 已识别 NVMe 系统盘；启动顺序中 USB 网络启动排在最前，而且没有可启动 USB。",
+        "question": "应把哪个项目移到启动顺序首位？",
+        "hint": "优先选择操作系统安装时创建的启动管理器，而不是只看“哪个设备已连接”。",
+        "options": [
+          {
+            "id": "windows-manager",
+            "label": "系统盘上的启动管理器",
+            "detail": "它会把控制权交给系统盘中的引导程序。"
+          },
+          {
+            "id": "network-boot",
+            "label": "网络启动（PXE）",
+            "detail": "只有网络部署服务可用时，网络启动才有对应内容。"
+          },
+          {
+            "id": "empty-usb",
+            "label": "当前没有启动盘的 USB 设备",
+            "detail": "空 USB 不能提供系统引导文件。"
+          }
+        ],
+        "correctOptionId": "windows-manager",
+        "explanation": "启动顺序需要指向含有引导程序的入口。硬盘被识别与从它启动是两个不同步骤。"
+      },
+      {
+        "id": "os-architecture",
+        "phase": "04 · OS LOADER",
+        "title": "确认系统架构",
+        "evidence": "系统安装介质是 32 位版本，虚拟电脑装有 16 GB 内存；应用提示可用内存不足。",
+        "question": "为了让系统利用这台虚拟电脑的内存，应选择什么？",
+        "hint": "32 位桌面系统的可寻址内存空间有限；硬件容量本身不能解除系统架构限制。",
+        "options": [
+          {
+            "id": "install-64bit",
+            "label": "使用支持该平台的 64 位操作系统",
+            "detail": "架构允许系统管理超过 4 GB 的物理内存。"
+          },
+          {
+            "id": "remove-memory",
+            "label": "拆掉一半内存，让硬件适配 32 位限制",
+            "detail": "这会减少可用内存，不能修复系统架构选择。"
+          },
+          {
+            "id": "change-refresh",
+            "label": "把屏幕刷新率降到 30 Hz",
+            "detail": "显示参数不会改变操作系统可寻址的内存范围。"
+          }
+        ],
+        "correctOptionId": "install-64bit",
+        "explanation": "操作系统架构会限制硬件资源的使用方式。要发挥 16 GB 内存，应选择兼容的 64 位系统。"
+      },
+      {
+        "id": "gpu-driver",
+        "phase": "05 · DEVICE DRIVER",
+        "title": "让图形设备正确工作",
+        "evidence": "系统桌面可以显示，但设备管理列表把独立显卡标记为“基础显示适配器”。",
+        "question": "怎样恢复显卡的完整图形功能？",
+        "hint": "基础显示适配器意味着系统有通用显示输出，但设备专用功能还未准备好。",
+        "options": [
+          {
+            "id": "install-matching-driver",
+            "label": "安装与虚拟显卡型号匹配的驱动并重新检测设备",
+            "detail": "让操作系统正确识别设备并启用对应功能。"
+          },
+          {
+            "id": "replace-psu",
+            "label": "把电源额定功率提高一倍",
+            "detail": "当前显卡已经被系统枚举；证据指向驱动状态。"
+          },
+          {
+            "id": "switch-legacy",
+            "label": "将 UEFI 改回 Legacy Only",
+            "detail": "系统已进入桌面，回退启动模式不会修复设备驱动。"
+          }
+        ],
+        "correctOptionId": "install-matching-driver",
+        "explanation": "系统能显示桌面不等于显卡驱动完整。设备专用驱动让操作系统按正确方式调用显卡。"
+      },
+      {
+        "id": "display-output",
+        "phase": "06 · DISPLAY",
+        "title": "完成显示输出校准",
+        "evidence": "显示器最高支持 144 Hz，显卡驱动已就绪，当前桌面仍以 60 Hz 输出。",
+        "question": "哪个设置符合当前设备能力？",
+        "hint": "选择显示器和接口链路共同支持的刷新率；更大的数字不自动代表可用。",
+        "options": [
+          {
+            "id": "set-144",
+            "label": "选择 144 Hz，并确认输出链路支持该模式",
+            "detail": "设置与显示器标称上限一致，还需确认线材/接口支持。"
+          },
+          {
+            "id": "set-240",
+            "label": "强制设为 240 Hz",
+            "detail": "超过该显示器能力的模式可能不可用或无信号。"
+          },
+          {
+            "id": "disable-driver",
+            "label": "卸载显卡驱动以提高刷新率",
+            "detail": "卸载驱动会失去设备专用显示模式。"
+          }
+        ],
+        "correctOptionId": "set-144",
+        "explanation": "刷新率由显示器、显卡输出和连接链路共同限制。选择设备都能支持的模式才会稳定显示。"
+      }
+    ]
+  }
+}

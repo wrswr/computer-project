@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "worldId": "cooling",
+  "workload": "game-1080p",
+  "component": "cooling",
+  "faultAmount": 60,
+  "expected": "散热",
+  "scanRoute": [
+    "cooling",
+    "cpu"
+  ]
+}

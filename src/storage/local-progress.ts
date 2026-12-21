@@ -1,19 +1,41 @@
+import { CURRENT_SAVE_SCHEMA_VERSION } from './save-version';
 import type { GameCase } from '../game/types';
-import { buildChallenges, defaultBuildSelection, normalizeBuildSelection, type BuildSelection, type BuildSubmission } from '../content/hardware';
+import { createEmptyProgress } from './initial-progress';
+export { createEmptyProgress } from './initial-progress';
+import { buildChallenges, normalizeBuildSelection, type BuildSelection, type BuildSubmission } from '../content/hardware';
 import { evaluateBuild } from '../simulation/build-compatibility';
-import { getCompletedChapterIds } from '../content/campaign';
-import { normalizeWorldMissionReplays, type WorldMissionReplay } from '../game/mission-replay';
-import { normalizeTowerDefenseReplay, replayTowerDefense, type TowerDefenseReplay } from '../simulation/tower-defense';
-import { normalizeBootEscapeRuns, type BootEscapeRun } from '../simulation/boot-escape';
+import { getCompletedChapterIds } from '../content/campaign-core';
+import { isComputerSnapshot, normalizeWorldMissionReplays, type WorldMissionReplay } from '../game/mission-replay';
+import { upgradeComputerState } from '../simulation/engine';
+import { normalizeTowerDefenseCheckpoint, normalizeTowerDefenseReplay, replayTowerDefense, type TowerDefenseReplay } from '../simulation/tower-defense';
+import { normalizeBootEscapeCheckpoint, normalizeBootEscapeRuns, restoreBootEscapeCheckpoint, type BootEscapeCheckpoint, type BootEscapeRun } from '../simulation/boot-escape';
 import { normalizeClinicCaseRecords, type ClinicCaseRecord } from '../game/clinic-record';
+import { normalizeFreeLabCheckpoint, type FreeLabCheckpoint } from '../game/free-lab-experiment';
+import { normalizePrecisionArenaCheckpoint, restorePrecisionArenaCheckpoint, type PrecisionArenaCheckpoint } from '../game/precision-challenge';
+import { normalizeClinicCheckpoint, type ClinicCheckpoint } from '../game/clinic-checkpoint';
+import { normalizeAdventureCheckpoint, restoreAdventureCheckpoint, type AdventureCheckpoint } from '../game/adventure-checkpoint';
+import {
+  createAdventureReplayEnvelope,
+  createTowerDefenseReplayEnvelope,
+  normalizeReplayLibrary,
+  type ReplayLibrary,
+} from '../game/replay-envelope';
+import {
+  MAX_IMPORTED_ONLINE_REPLAYS,
+  normalizeImportedOnlineReplay,
+  normalizeImportedOnlineReplays,
+  type ImportedOnlineReplay,
+} from '../game/public-match-replay';
+import { createComputerState, type ComputerState } from '../simulation/engine';
 import { buildChallengeWorldDocumentSchema } from '../../apps/api/builder-content.mjs';
 import type { BuildChallenge } from '../content/hardware';
 
 const DATABASE_NAME = 'pc-world';
-const DATABASE_VERSION = 3;
+const DATABASE_VERSION = 4;
 const STORE_NAME = 'player-progress';
 const CLOUD_CHECKPOINT_STORE = 'cloud-sync-checkpoints';
 const SAVE_RECOVERY_STORE = 'save-recovery';
+const ONLINE_REPLAY_STORE = 'online-replays';
 const PROFILE_KEY = 'local-player';
 const WORLD_MISSION_IDS = new Set([
   'cpu', 'gpu', 'memory', 'storage', 'cooling', 'psu', 'motherboard', 'case',
@@ -21,7 +43,8 @@ const WORLD_MISSION_IDS = new Set([
 ]);
 
 export type PlayerProgress = {
-  schemaVersion: 19;
+  schemaVersion: typeof CURRENT_SAVE_SCHEMA_VERSION;
+  sharedComputer: ComputerState;
   lastCaseId: string;
   completedCaseIds: string[];
   bestScores: Record<string, number>;
@@ -37,10 +60,17 @@ export type PlayerProgress = {
   towerDefenseBestScore: number;
   towerDefenseWins: number;
   towerDefenseBestReplay: TowerDefenseReplay | null;
+  towerDefenseCheckpoint: TowerDefenseReplay | null;
   bootEscapeBestScore: number;
   bootEscapeCompletions: number;
   bootEscapeRuns: BootEscapeRun[];
+  bootEscapeCheckpoint: BootEscapeCheckpoint | null;
+  freeLabCheckpoint: FreeLabCheckpoint | null;
+  precisionArenaCheckpoint: PrecisionArenaCheckpoint | null;
+  clinicCheckpoint: ClinicCheckpoint | null;
+  adventureCheckpoint: AdventureCheckpoint | null;
   worldMissionReplays: Partial<Record<string, WorldMissionReplay>>;
+  replayLibrary: ReplayLibrary;
   clinicCaseRecords: ClinicCaseRecord[];
 };
 
@@ -50,37 +80,50 @@ export type SaveRecovery = {
   backupStored: boolean;
   snapshot: unknown;
   recoveredSections: string[];
+  damagedSections?: string[];
 };
 
 type StoredSaveRecovery = SaveRecovery & { resolvedAt: string | null };
 
-export function createEmptyProgress(firstCaseId: string): PlayerProgress {
-  return {
-    schemaVersion: 19,
-    lastCaseId: firstCaseId,
-    completedCaseIds: [],
-    bestScores: {},
-    completionCounts: {},
-    tutorialCompleted: false,
-    builderSelection: { ...defaultBuildSelection },
-    builderCompleted: false,
-    completedLessonIds: [],
-    builderCompletedChallengeIds: [],
-    completedChapterIds: [],
-    builderResults: {},
-    completedWorldMissionIds: [],
-    towerDefenseBestScore: 0,
-    towerDefenseWins: 0,
-    towerDefenseBestReplay: null,
-    bootEscapeBestScore: 0,
-    bootEscapeCompletions: 0,
-    bootEscapeRuns: [],
-    worldMissionReplays: {},
-    clinicCaseRecords: [],
-  };
+let databaseConnection: Promise<IDBDatabase> | null = null;
+let databaseUsers = 0;
+let databaseCloseTimer: ReturnType<typeof setTimeout> | undefined;
+
+function closeIdleDatabase() {
+  if (databaseUsers !== 0 || !databaseConnection) return;
+  const connection = databaseConnection;
+  databaseConnection = null;
+  void connection.then((database) => database.close(), () => {});
 }
 
-function openDatabase(): Promise<IDBDatabase> {
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => {
+    globalThis.clearTimeout(databaseCloseTimer);
+    const connection = databaseConnection;
+    databaseConnection = null;
+    if (connection) void connection.then((database) => database.close(), () => {});
+  });
+}
+
+async function openDatabase(): Promise<IDBDatabase> {
+  globalThis.clearTimeout(databaseCloseTimer);
+  databaseUsers += 1;
+  const connection = databaseConnection ??= openDatabaseConnection();
+  try {
+    return await connection;
+  } catch (error) {
+    databaseUsers -= 1;
+    if (databaseConnection === connection) databaseConnection = null;
+    throw error;
+  }
+}
+
+function releaseDatabase(_database: IDBDatabase) {
+  databaseUsers -= 1;
+  if (databaseUsers === 0) databaseCloseTimer = globalThis.setTimeout(closeIdleDatabase, 1000);
+}
+
+function openDatabaseConnection(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     if (typeof indexedDB === 'undefined') {
       reject(new Error('当前浏览器不支持 IndexedDB'));
@@ -88,7 +131,16 @@ function openDatabase(): Promise<IDBDatabase> {
     }
 
     const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
+    let blocked = false;
+    const timeout = globalThis.setTimeout(() => {
+      blocked = true;
+      reject(new Error('读取本机存档超时，请检查浏览器存储权限后重试'));
+    }, 20_000);
     request.onupgradeneeded = () => {
+      if (blocked) {
+        request.transaction?.abort();
+        return;
+      }
       const database = request.result;
       if (!database.objectStoreNames.contains(STORE_NAME)) {
         database.createObjectStore(STORE_NAME);
@@ -99,11 +151,47 @@ function openDatabase(): Promise<IDBDatabase> {
       if (!database.objectStoreNames.contains(SAVE_RECOVERY_STORE)) {
         database.createObjectStore(SAVE_RECOVERY_STORE);
       }
+      if (!database.objectStoreNames.contains(ONLINE_REPLAY_STORE)) {
+        database.createObjectStore(ONLINE_REPLAY_STORE, { keyPath: 'matchId' });
+      }
     };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error('无法打开本机存档'));
-    request.onblocked = () => reject(new Error('本机存档升级被其他页面阻塞'));
+    request.onsuccess = () => {
+      globalThis.clearTimeout(timeout);
+      if (blocked) {
+        request.result.close();
+        return;
+      }
+      const database = request.result;
+      const invalidateConnection = () => {
+        void databaseConnection?.then((current) => {
+          if (current === database) databaseConnection = null;
+        }, () => {});
+      };
+      database.onversionchange = () => { database.close(); invalidateConnection(); };
+      database.onclose = invalidateConnection;
+      resolve(database);
+    };
+    request.onerror = () => {
+      globalThis.clearTimeout(timeout);
+      reject(request.error ?? new Error('无法打开本机存档'));
+    };
+    request.onblocked = () => {
+      globalThis.clearTimeout(timeout);
+      blocked = true;
+      reject(new Error('本机存档升级被其他页面阻塞，请关闭较旧的游戏标签后重试'));
+    };
   });
+}
+
+// A browser storage service can stall after opening the database. Keep the
+// profile locked until the read succeeds, and expose the existing retry UI.
+function boundReadTransaction(transaction: IDBTransaction, reject: (reason: Error) => void) {
+  const timeout = globalThis.setTimeout(() => {
+    reject(new Error('读取本机存档超时，请重试'));
+    try { transaction.abort(); } catch { /* The transaction may already have finished. */ }
+  }, 15_000);
+  const clear = () => globalThis.clearTimeout(timeout);
+  for (const event of ['complete', 'abort', 'error']) transaction.addEventListener(event, clear, { once: true });
 }
 
 export function normalizePlayerProgress(value: unknown): PlayerProgress | null {
@@ -126,10 +214,18 @@ export function normalizePlayerProgress(value: unknown): PlayerProgress | null {
     towerDefenseBestScore?: unknown;
     towerDefenseWins?: unknown;
     towerDefenseBestReplay?: unknown;
+    towerDefenseCheckpoint?: unknown;
     bootEscapeBestScore?: unknown;
     bootEscapeCompletions?: unknown;
     bootEscapeRuns?: unknown;
+    bootEscapeCheckpoint?: unknown;
+    freeLabCheckpoint?: unknown;
+    precisionArenaCheckpoint?: unknown;
+    clinicCheckpoint?: unknown;
+    adventureCheckpoint?: unknown;
+    sharedComputer?: unknown;
     worldMissionReplays?: unknown;
+    replayLibrary?: unknown;
     clinicCaseRecords?: unknown;
   };
   const schemaVersion = candidate.schemaVersion;
@@ -142,7 +238,7 @@ export function normalizePlayerProgress(value: unknown): PlayerProgress | null {
     Object.values(entry).every((score) => typeof score === 'number' && Number.isFinite(score));
 
   if (
-    typeof schemaVersion !== 'number' || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19].includes(schemaVersion) ||
+    typeof schemaVersion !== 'number' || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26].includes(schemaVersion) ||
     typeof candidate.lastCaseId !== 'string' ||
     !Array.isArray(candidate.completedCaseIds) ||
     !isNumericRecord(bestScores) ||
@@ -163,7 +259,7 @@ export function normalizePlayerProgress(value: unknown): PlayerProgress | null {
   const builderResults: Record<string, BuildSubmission> = {};
   if (schemaVersion >= 7 && candidate.builderResults && typeof candidate.builderResults === 'object' && !Array.isArray(candidate.builderResults)) {
     for (const [challengeId, rawResult] of Object.entries(candidate.builderResults)) {
-      if ((challengeId !== 'BUILD-1080P-001' && challengeId !== 'BUILD-VRAM-003' && challengeId !== 'BUILD-CREATOR-002') || !rawResult || typeof rawResult !== 'object') continue;
+      if (!buildChallenges.some((challenge) => challenge.id === challengeId) || !rawResult || typeof rawResult !== 'object') continue;
       const result = rawResult as Record<string, unknown>;
       if (typeof result.score !== 'number' || !Number.isFinite(result.score) || result.score < 0 || result.score > 100) continue;
       const selection = normalizeBuildSelection(result.selection);
@@ -176,10 +272,10 @@ export function normalizePlayerProgress(value: unknown): PlayerProgress | null {
       const contentVersion = schemaVersion >= 17 && typeof result.contentVersion === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]{2,99}$/.test(result.contentVersion)
         ? result.contentVersion
         : 'builtin-build-v1';
-      const savedCatalogVersion = result.hardwareCatalogVersion === 1 || result.hardwareCatalogVersion === 2
+      const savedCatalogVersion = result.hardwareCatalogVersion === 1 || result.hardwareCatalogVersion === 2 || result.hardwareCatalogVersion === 3 || result.hardwareCatalogVersion === 4 || result.hardwareCatalogVersion === 5 || result.hardwareCatalogVersion === 6 || result.hardwareCatalogVersion === 7 || result.hardwareCatalogVersion === 8 || result.hardwareCatalogVersion === 9 || result.hardwareCatalogVersion === 10 || result.hardwareCatalogVersion === 11 || result.hardwareCatalogVersion === 12
         ? result.hardwareCatalogVersion
-        : typeof result.contentVersion === 'string' && /(?:-hw2|builtin-build-v2)$/.test(result.contentVersion)
-          ? 2
+        : typeof result.contentVersion === 'string' && /(?:-hw(1[0-2]|[23456789])|builtin-build-v(1[0-2]|[23456789]))$/.test(result.contentVersion)
+          ? Number(result.contentVersion.match(/(?:-hw(1[0-2]|[23456789])|builtin-build-v(1[0-2]|[23456789]))$/)?.slice(1).find(Boolean)) as 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12
           : 1;
       const evaluation = evaluateBuild(selection, challenge, savedCatalogVersion);
       builderResults[challengeId] = {
@@ -191,6 +287,24 @@ export function normalizePlayerProgress(value: unknown): PlayerProgress | null {
         estimatedSystemPowerW: evaluation.estimatedSystemPowerW,
         powerHeadroomW: evaluation.powerHeadroomW,
         usableMemoryGb: evaluation.usableMemoryGb,
+        ...(evaluation.batteryRuntimeMinutes !== undefined ? { batteryRuntimeMinutes: evaluation.batteryRuntimeMinutes } : {}),
+        ...(evaluation.adapterHeadroomW !== undefined ? { adapterHeadroomW: evaluation.adapterHeadroomW } : {}),
+        ...(evaluation.caseAirflowCfm !== undefined ? { caseAirflowCfm: evaluation.caseAirflowCfm } : {}),
+        ...(evaluation.powerCableIntegrityPercent !== undefined ? { powerCableIntegrityPercent: evaluation.powerCableIntegrityPercent } : {}),
+        ...(evaluation.storageControllerTemperatureC !== undefined ? { storageControllerTemperatureC: evaluation.storageControllerTemperatureC } : {}),
+        ...(evaluation.storageThermalThrottlePercent !== undefined ? { storageThermalThrottlePercent: evaluation.storageThermalThrottlePercent } : {}),
+        ...(evaluation.storageHeatsinkEfficiencyPercent !== undefined ? { storageHeatsinkEfficiencyPercent: evaluation.storageHeatsinkEfficiencyPercent } : {}),
+        ...(evaluation.storageThermallyLimitedReadMbps !== undefined ? { storageThermallyLimitedReadMbps: evaluation.storageThermallyLimitedReadMbps } : {}),
+        ...(evaluation.displayWidthPx !== undefined ? { displayWidthPx: evaluation.displayWidthPx } : {}),
+        ...(evaluation.displayHeightPx !== undefined ? { displayHeightPx: evaluation.displayHeightPx } : {}),
+        ...(evaluation.displayRefreshHz !== undefined ? { displayRefreshHz: evaluation.displayRefreshHz } : {}),
+        ...(evaluation.motherboardVrmTemperatureC !== undefined ? { motherboardVrmTemperatureC: evaluation.motherboardVrmTemperatureC } : {}),
+        ...(evaluation.motherboardVrmPowerLimitPercent !== undefined ? { motherboardVrmPowerLimitPercent: evaluation.motherboardVrmPowerLimitPercent } : {}),
+        ...(evaluation.motherboardVrmCoolingEfficiencyPercent !== undefined ? { motherboardVrmCoolingEfficiencyPercent: evaluation.motherboardVrmCoolingEfficiencyPercent } : {}),
+        ...(evaluation.effectiveCpuTier !== undefined ? { effectiveCpuTier: evaluation.effectiveCpuTier } : {}),
+        ...(evaluation.networkThroughputMbps !== undefined ? { networkThroughputMbps: evaluation.networkThroughputMbps } : {}),
+        ...(evaluation.networkLatencyMs !== undefined ? { networkLatencyMs: evaluation.networkLatencyMs } : {}),
+        ...(evaluation.networkPacketLossPercent !== undefined ? { networkPacketLossPercent: evaluation.networkPacketLossPercent } : {}),
         challengeSnapshot: { ...challenge, workloadWeights: { ...challenge.workloadWeights } },
         contentVersion,
         hardwareCatalogVersion: savedCatalogVersion,
@@ -198,8 +312,36 @@ export function normalizePlayerProgress(value: unknown): PlayerProgress | null {
     }
   }
 
+  const towerDefenseCheckpoint = schemaVersion >= 20 ? normalizeTowerDefenseCheckpoint(candidate.towerDefenseCheckpoint) : null;
+  const bootEscapeCheckpoint = schemaVersion >= 21 ? normalizeBootEscapeCheckpoint(candidate.bootEscapeCheckpoint) : null;
+  const freeLabCheckpoint = schemaVersion >= 21 ? normalizeFreeLabCheckpoint(candidate.freeLabCheckpoint) : null;
+  const precisionArenaCheckpoint = schemaVersion >= 22 ? normalizePrecisionArenaCheckpoint(candidate.precisionArenaCheckpoint) : null;
+  const clinicCheckpoint = schemaVersion >= 23 ? normalizeClinicCheckpoint(candidate.clinicCheckpoint) : null;
+  const adventureCheckpoint = schemaVersion >= 24 ? normalizeAdventureCheckpoint(candidate.adventureCheckpoint) : null;
+  const sharedComputer = schemaVersion >= 25 && isComputerSnapshot(candidate.sharedComputer)
+    ? upgradeComputerState(candidate.sharedComputer)
+    : upgradeComputerState(restoreAdventureCheckpoint(adventureCheckpoint)?.computer ??
+      freeLabCheckpoint?.computer ??
+      restoreBootEscapeCheckpoint(bootEscapeCheckpoint)?.machine ??
+      restorePrecisionArenaCheckpoint(precisionArenaCheckpoint)?.computer ??
+      createComputerState(51029, 'game-1080p'));
+  if (schemaVersion >= 25 && !isComputerSnapshot(candidate.sharedComputer)) return null;
+
+  const worldMissionReplays = schemaVersion >= 12 ? normalizeWorldMissionReplays(candidate.worldMissionReplays) : {};
+  const replayLibrary = normalizeReplayLibrary(schemaVersion >= 26 ? candidate.replayLibrary : null);
+  if (!replayLibrary.adventure) {
+    const latestAdventureReplay = Object.values(worldMissionReplays)
+      .filter((replay): replay is WorldMissionReplay => Boolean(replay))
+      .sort((left, right) => right.createdAt - left.createdAt)[0];
+    if (latestAdventureReplay) replayLibrary.adventure = createAdventureReplayEnvelope(latestAdventureReplay);
+  }
+  if (!replayLibrary['tower-defense'] && validatedTowerDefenseBestReplay) {
+    replayLibrary['tower-defense'] = createTowerDefenseReplayEnvelope(validatedTowerDefenseBestReplay);
+  }
+
   return {
-    schemaVersion: 19,
+    schemaVersion: CURRENT_SAVE_SCHEMA_VERSION,
+    sharedComputer,
     lastCaseId: candidate.lastCaseId,
     completedCaseIds,
     bestScores: { ...bestScores },
@@ -209,7 +351,7 @@ export function normalizePlayerProgress(value: unknown): PlayerProgress | null {
     builderCompleted: schemaVersion >= 3 && candidate.builderCompleted === true,
     completedLessonIds,
     builderCompletedChallengeIds: schemaVersion >= 5 && Array.isArray(candidate.builderCompletedChallengeIds)
-      ? candidate.builderCompletedChallengeIds.filter((id): id is string => id === 'BUILD-1080P-001' || id === 'BUILD-VRAM-003' || id === 'BUILD-CREATOR-002')
+      ? candidate.builderCompletedChallengeIds.filter((id): id is string => buildChallenges.some((challenge) => challenge.id === id))
       : schemaVersion >= 3 && candidate.builderCompleted ? ['BUILD-1080P-001'] : [],
     completedChapterIds: getCompletedChapterIds(completedLessonIds, completedCaseIds),
     builderResults,
@@ -221,6 +363,7 @@ export function normalizePlayerProgress(value: unknown): PlayerProgress | null {
       ? Math.max(0, candidate.towerDefenseWins)
       : 0,
     towerDefenseBestReplay: validatedTowerDefenseBestReplay,
+    towerDefenseCheckpoint,
     bootEscapeBestScore: schemaVersion >= 11 && typeof candidate.bootEscapeBestScore === 'number' && Number.isFinite(candidate.bootEscapeBestScore)
       ? Math.max(0, Math.min(100, Math.round(candidate.bootEscapeBestScore)))
       : 0,
@@ -228,7 +371,13 @@ export function normalizePlayerProgress(value: unknown): PlayerProgress | null {
       ? Math.max(0, candidate.bootEscapeCompletions)
       : 0,
     bootEscapeRuns: schemaVersion >= 15 ? normalizeBootEscapeRuns(candidate.bootEscapeRuns) : [],
-    worldMissionReplays: schemaVersion >= 12 ? normalizeWorldMissionReplays(candidate.worldMissionReplays) : {},
+    bootEscapeCheckpoint,
+    freeLabCheckpoint,
+    precisionArenaCheckpoint,
+    clinicCheckpoint,
+    adventureCheckpoint,
+    worldMissionReplays,
+    replayLibrary,
     clinicCaseRecords: schemaVersion >= 16 ? normalizeClinicCaseRecords(candidate.clinicCaseRecords) : [],
   };
 }
@@ -244,6 +393,7 @@ export async function loadPlayerProgress(firstCaseId: string): Promise<{
     const activeRecovery = await readActiveSaveRecovery(database);
     const record = await new Promise<unknown>((resolve, reject) => {
       const transaction = database.transaction(STORE_NAME, 'readonly');
+      boundReadTransaction(transaction, reject);
       const request = transaction.objectStore(STORE_NAME).get(PROFILE_KEY);
       let result: unknown;
       request.onsuccess = () => {
@@ -256,7 +406,10 @@ export async function loadPlayerProgress(firstCaseId: string): Promise<{
     });
 
     const normalizedProgress = normalizePlayerProgress(record);
-    if (normalizedProgress) {
+    const damagedSections = normalizedProgress && isRecord(record)
+      ? getDamagedSaveSections(record, normalizedProgress)
+      : [];
+    if (normalizedProgress && damagedSections.length === 0) {
       return { progress: normalizedProgress, hasSavedData: true, recovery: activeRecovery };
     }
 
@@ -268,7 +421,7 @@ export async function loadPlayerProgress(firstCaseId: string): Promise<{
     let recovery = activeRecovery;
     if (!recovery) {
       try {
-        recovery = await archiveCorruptedProgress(database, record, recovered?.sections ?? []);
+        recovery = await archiveCorruptedProgress(database, record, recovered?.sections ?? [], damagedSections);
       } catch {
         recovery = {
           id: null,
@@ -276,6 +429,7 @@ export async function loadPlayerProgress(firstCaseId: string): Promise<{
           backupStored: false,
           snapshot: record,
           recoveredSections: recovered?.sections ?? [],
+          damagedSections,
         };
       }
     }
@@ -285,12 +439,30 @@ export async function loadPlayerProgress(firstCaseId: string): Promise<{
       recovery,
     };
   } finally {
-    database.close();
+    releaseDatabase(database);
   }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+// A valid profile can still contain a damaged nested checkpoint. Preserve the
+// original before the normalizer discards that checkpoint.
+export function getDamagedSaveSections(value: unknown, progress: PlayerProgress): string[] {
+  if (!isRecord(value) || typeof value.schemaVersion !== 'number') return [];
+  const record = value;
+  const version = record.schemaVersion as number;
+  const checkpoints = [
+    ['towerDefenseCheckpoint', 20, '硬件防线断点'],
+    ['bootEscapeCheckpoint', 21, '启动密室断点'],
+    ['freeLabCheckpoint', 21, '自由实验断点'],
+    ['precisionArenaCheckpoint', 22, '竞技断点'],
+    ['clinicCheckpoint', 23, '门诊断点'],
+    ['adventureCheckpoint', 24, '冒险断点'],
+  ] as const;
+  return checkpoints.filter(([key, introduced]) =>
+    version >= introduced && record[key] != null && progress[key] === null).map(([, , label]) => label);
 }
 
 function sanitizeNumberRecord(value: unknown, integerOnly = false): Record<string, number> {
@@ -301,7 +473,10 @@ function sanitizeNumberRecord(value: unknown, integerOnly = false): Record<strin
 
 function inferRecoverySchemaVersion(record: Record<string, unknown>): number {
   const rawVersion = record.schemaVersion;
-  if (typeof rawVersion === 'number' && Number.isInteger(rawVersion) && rawVersion >= 1 && rawVersion <= 19) return rawVersion;
+  if (typeof rawVersion === 'number' && Number.isInteger(rawVersion) && rawVersion >= 1 && rawVersion <= 26) {
+    return rawVersion === 25 && !isComputerSnapshot(record.sharedComputer) ? 24 : rawVersion;
+  }
+  if ('towerDefenseCheckpoint' in record) return 20;
   if ('clinicCaseRecords' in record) return 19;
   if ('worldMissionReplays' in record) return 18;
   if ('bootEscapeRuns' in record) return 15;
@@ -335,12 +510,15 @@ function salvageCorruptedProgress(value: unknown, firstCaseId: string): { progre
   if (progress.towerDefenseWins || progress.towerDefenseBestReplay) sections.push('硬件防线战绩');
   if (progress.worldMissionReplays && Object.keys(progress.worldMissionReplays).length) sections.push('冒险回放');
   if (progress.clinicCaseRecords.length) sections.push('门诊档案');
+  if (progress.towerDefenseCheckpoint || progress.bootEscapeCheckpoint || progress.freeLabCheckpoint ||
+      progress.precisionArenaCheckpoint || progress.clinicCheckpoint || progress.adventureCheckpoint) sections.push('可验证的任务断点');
   return { progress, sections };
 }
 
 function readActiveSaveRecovery(database: IDBDatabase): Promise<SaveRecovery | null> {
   return new Promise((resolve, reject) => {
     const transaction = database.transaction(SAVE_RECOVERY_STORE, 'readonly');
+    boundReadTransaction(transaction, reject);
     const request = transaction.objectStore(SAVE_RECOVERY_STORE).getAll();
     let active: StoredSaveRecovery | null = null;
     request.onsuccess = () => {
@@ -356,13 +534,14 @@ function readActiveSaveRecovery(database: IDBDatabase): Promise<SaveRecovery | n
       backupStored: true,
       snapshot: active.snapshot,
       recoveredSections: active.recoveredSections,
+      damagedSections: active.damagedSections,
     } : null);
     transaction.onerror = () => reject(transaction.error ?? new Error('读取隔离存档失败'));
     transaction.onabort = () => reject(transaction.error ?? new Error('读取隔离存档已中断'));
   });
 }
 
-function archiveCorruptedProgress(database: IDBDatabase, snapshot: unknown, recoveredSections: string[]): Promise<SaveRecovery> {
+function archiveCorruptedProgress(database: IDBDatabase, snapshot: unknown, recoveredSections: string[], damagedSections: string[] = []): Promise<SaveRecovery> {
   return new Promise((resolve, reject) => {
     const transaction = database.transaction(SAVE_RECOVERY_STORE, 'readwrite');
     const store = transaction.objectStore(SAVE_RECOVERY_STORE);
@@ -377,7 +556,7 @@ function archiveCorruptedProgress(database: IDBDatabase, snapshot: unknown, reco
         return;
       }
       const id = `recovery-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-      recovery = { id, detectedAt: new Date().toISOString(), backupStored: true, snapshot, recoveredSections, resolvedAt: null };
+      recovery = { id, detectedAt: new Date().toISOString(), backupStored: true, snapshot, recoveredSections, damagedSections, resolvedAt: null };
       store.put(recovery, id);
     };
     read.onerror = () => reject(read.error ?? new Error('无法检查已隔离的存档'));
@@ -402,7 +581,71 @@ export async function savePlayerProgress(progress: PlayerProgress): Promise<void
       transaction.onabort = () => reject(transaction.error ?? new Error('保存本机进度已中断'));
     });
   } finally {
-    database.close();
+    releaseDatabase(database);
+  }
+}
+
+export async function loadImportedOnlineReplays(): Promise<ImportedOnlineReplay[]> {
+  const database = await openDatabase();
+  try {
+    return await new Promise<ImportedOnlineReplay[]>((resolve, reject) => {
+      const transaction = database.transaction(ONLINE_REPLAY_STORE, 'readonly');
+      const request = transaction.objectStore(ONLINE_REPLAY_STORE).getAll();
+      let replays: ImportedOnlineReplay[] = [];
+      request.onsuccess = () => { replays = normalizeImportedOnlineReplays(request.result); };
+      request.onerror = () => reject(request.error ?? new Error('读取线上回放失败'));
+      transaction.oncomplete = () => resolve(replays);
+      transaction.onerror = () => reject(transaction.error ?? new Error('读取线上回放失败'));
+      transaction.onabort = () => reject(transaction.error ?? new Error('读取线上回放已中断'));
+    });
+  } finally {
+    releaseDatabase(database);
+  }
+}
+
+export async function saveImportedOnlineReplayRecord(value: unknown): Promise<ImportedOnlineReplay[]> {
+  const replay = normalizeImportedOnlineReplay(value);
+  if (!replay) throw new Error('线上战报格式无效或超过本机保存上限');
+  const database = await openDatabase();
+  try {
+    return await new Promise<ImportedOnlineReplay[]>((resolve, reject) => {
+      const transaction = database.transaction(ONLINE_REPLAY_STORE, 'readwrite');
+      const store = transaction.objectStore(ONLINE_REPLAY_STORE);
+      store.put(replay);
+      const request = store.getAll();
+      let retained: ImportedOnlineReplay[] = [];
+      request.onsuccess = () => {
+        retained = normalizeImportedOnlineReplays(request.result).slice(0, MAX_IMPORTED_ONLINE_REPLAYS);
+        const retainedIds = new Set(retained.map(({ matchId }) => matchId));
+        for (const raw of request.result) {
+          if (raw && typeof raw === 'object' && typeof raw.matchId === 'string' && !retainedIds.has(raw.matchId)) {
+            store.delete(raw.matchId);
+          }
+        }
+      };
+      request.onerror = () => reject(request.error ?? new Error('整理线上回放失败'));
+      transaction.oncomplete = () => resolve(retained);
+      transaction.onerror = () => reject(transaction.error ?? new Error('保存线上回放失败'));
+      transaction.onabort = () => reject(transaction.error ?? new Error('保存线上回放已中断'));
+    });
+  } finally {
+    releaseDatabase(database);
+  }
+}
+
+export async function removeImportedOnlineReplayRecord(matchId: string): Promise<void> {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(matchId)) return;
+  const database = await openDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction(ONLINE_REPLAY_STORE, 'readwrite');
+      transaction.objectStore(ONLINE_REPLAY_STORE).delete(matchId);
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error ?? new Error('移除线上回放失败'));
+      transaction.onabort = () => reject(transaction.error ?? new Error('移除线上回放已中断'));
+    });
+  } finally {
+    releaseDatabase(database);
   }
 }
 
@@ -433,7 +676,7 @@ export async function resolveSaveRecovery(progress: PlayerProgress, recoveryId: 
       transaction.onabort = () => reject(transaction.error ?? new Error('保存恢复后的进度已中断'));
     });
   } finally {
-    database.close();
+    releaseDatabase(database);
   }
 }
 
@@ -452,7 +695,8 @@ export async function loadCloudSyncCheckpoint(accountId: string): Promise<CloudS
         if (!value || typeof value !== 'object') { resolve(null); return; }
         const candidate = value as { revision?: unknown; progress?: unknown };
         const progress = normalizePlayerProgress(candidate.progress);
-        if (!progress || typeof candidate.revision !== 'number' || !Number.isInteger(candidate.revision) || candidate.revision < 0) {
+        if (!progress || getDamagedSaveSections(candidate.progress, progress).length ||
+            typeof candidate.revision !== 'number' || !Number.isInteger(candidate.revision) || candidate.revision < 0) {
           resolve(null);
           return;
         }
@@ -461,7 +705,7 @@ export async function loadCloudSyncCheckpoint(accountId: string): Promise<CloudS
       transaction.onerror = () => reject(transaction.error ?? new Error('读取云同步检查点失败'));
       transaction.onabort = () => reject(transaction.error ?? new Error('读取云同步检查点已中断'));
     });
-  } finally { database.close(); }
+  } finally { releaseDatabase(database); }
 }
 
 export async function saveCloudSyncCheckpoint(accountId: string, checkpoint: CloudSyncCheckpoint): Promise<void> {
@@ -474,7 +718,7 @@ export async function saveCloudSyncCheckpoint(accountId: string, checkpoint: Clo
       transaction.onerror = () => reject(transaction.error ?? new Error('保存云同步检查点失败'));
       transaction.onabort = () => reject(transaction.error ?? new Error('保存云同步检查点已中断'));
     });
-  } finally { database.close(); }
+  } finally { releaseDatabase(database); }
 }
 
 export async function clearCloudSyncCheckpoint(accountId: string): Promise<void> {
@@ -487,7 +731,7 @@ export async function clearCloudSyncCheckpoint(accountId: string): Promise<void>
       transaction.onerror = () => reject(transaction.error ?? new Error('清理云同步检查点失败'));
       transaction.onabort = () => reject(transaction.error ?? new Error('清理云同步检查点已中断'));
     });
-  } finally { database.close(); }
+  } finally { releaseDatabase(database); }
 }
 
 export function resolveSavedCase(progress: PlayerProgress, cases: GameCase[]): string {

@@ -1,0 +1,248 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-161",
+  "gameCase": {
+    "id": "PC-161",
+    "name": "更新中断后无法启动？恢复匹配的固件映像",
+    "headline": [
+      "固件更新中断",
+      "如何安全恢复启动？"
+    ],
+    "description": "虚拟训练机在更新主板固件时失去供电，重启后进入恢复模式。CPU、内存和主板连接均正常；请根据板型、修订号与恢复日志选择受支持的恢复流程。所有恢复过程只在游戏模拟台执行。",
+    "symptom": "按下电源后风扇短转，显示器无画面，主板提示固件恢复失败",
+    "targetFps": 30,
+    "deviceFormFactor": "desktop",
+    "seed": 161027,
+    "rootCause": "firmware",
+    "componentConditions": {
+      "firmware": "root",
+      "motherboard": "normal",
+      "cpu": "normal",
+      "memory": "normal",
+      "psu": "normal",
+      "storage": "normal",
+      "operatingSystem": "normal",
+      "driver": "normal"
+    },
+    "initialMetrics": {
+      "fps": 0,
+      "gpuRenderFps": 0,
+      "cpuUtilization": 10.3,
+      "cpuTemperature": 36.8,
+      "cpuThrottle": 0,
+      "gpuUtilization": 5.4,
+      "memoryUtilization": 12.5,
+      "vramUtilization": 75,
+      "gpuMemoryOverflowGb": 0,
+      "storageActivity": 15.4,
+      "storageFreeSpaceGb": 100,
+      "gpuPowerLimit": 0,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "systemPowerW": 180.6,
+      "powerHeadroomW": 469.4,
+      "stabilityScore": 100,
+      "bootStatus": "固件检查失败",
+      "displayRefreshHz": 144
+    },
+    "repairedMetrics": {
+      "fps": 29.7,
+      "gpuRenderFps": 29.7,
+      "cpuUtilization": 10.3,
+      "cpuTemperature": 36.8,
+      "cpuThrottle": 0,
+      "gpuUtilization": 5.4,
+      "memoryUtilization": 12.5,
+      "vramUtilization": 75,
+      "gpuMemoryOverflowGb": 0,
+      "storageActivity": 15.4,
+      "storageFreeSpaceGb": 100,
+      "gpuPowerLimit": 0,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "systemPowerW": 180.6,
+      "powerHeadroomW": 469.4,
+      "stabilityScore": 100,
+      "bootStatus": "就绪",
+      "displayRefreshHz": 144
+    },
+    "partReadings": {
+      "firmware": {
+        "role": "初始化处理器、内存和启动设备，并保存主板平台固件。",
+        "initial": "恢复日志：更新中断 · 映像校验失败 · 尚未进入 POST",
+        "pending": "已核对平台身份并选择本型号支持的恢复映像 · 等待重新自检",
+        "repaired": "恢复映像校验通过 · POST 与启动设备检查就绪",
+        "status": {
+          "initial": "病根 · 固件映像无法校验",
+          "pending": "等待复测",
+          "repaired": "运行正常"
+        },
+        "currentConfiguration": "虚拟主板型号与修订号已记录；本病例配套的恢复工具可识别其固件映像。",
+        "normalReference": "主板固件映像必须匹配具体型号/修订，并按该型号支持的恢复方法操作；不同型号的按键、端口和文件名可能不同。",
+        "causeExplanation": "本病例的恢复日志指出固件映像校验未通过；处理器、内存、供电和主板连接作为健康对照。",
+        "treatmentAdvice": "先核对主板型号与修订号，再验证对应厂商映像和恢复能力；过程供电稳定且不得中断。"
+      },
+      "motherboard": {
+        "role": "连接并供电主板部件，提供读取和恢复平台固件的接口。",
+        "initial": "待机供电与板级连接检查通过 · 恢复控制器检测到固件校验异常",
+        "pending": "保留主板与连接 · 等待固件恢复完成",
+        "repaired": "恢复控制器与主板连接正常 · 自检通过",
+        "status": {
+          "initial": "正常对照",
+          "pending": "状态未变",
+          "repaired": "状态未变"
+        },
+        "currentConfiguration": "本病例恢复接口可用；没有插槽、供电或控制器损坏证据。",
+        "normalReference": "检查板级电源、恢复接口及型号标识；需遵从该型号主板手册。",
+        "causeExplanation": "主板本体和恢复控制器可工作，异常仅在被读取的固件映像。",
+        "treatmentAdvice": "保留主板，核对配套恢复映像；不要因固件读取失败就更换主板。"
+      },
+      "cpu": {
+        "role": "执行启动固件交接后的系统指令与游戏任务。",
+        "initial": "CPU 健康对照正常 · 尚未开始初始化",
+        "pending": "保持 CPU 不变 · 等待 POST",
+        "repaired": "原 CPU 完成初始化",
+        "status": {
+          "initial": "正常对照",
+          "pending": "状态未变",
+          "repaired": "状态未变"
+        },
+        "currentConfiguration": "CPU 与主板插槽、支持版本匹配；固件恢复前系统尚未执行 OS。",
+        "normalReference": "CPU 温度与健康检查正常，故障发生在启动固件初始化之前。",
+        "causeExplanation": "系统尚未通过固件阶段，CPU 并无过热、插槽或初始化故障证据。",
+        "treatmentAdvice": "不要更换 CPU；先处理恢复日志指出的固件映像校验失败。"
+      },
+      "memory": {
+        "role": "保存启动和运行期间需要的工作数据。",
+        "initial": "DIMM 快速检测通过 · 内存训练记录正常",
+        "pending": "保留原 DIMM · 等待 POST",
+        "repaired": "原内存完成训练",
+        "status": {
+          "initial": "正常对照",
+          "pending": "状态未变",
+          "repaired": "状态未变"
+        },
+        "currentConfiguration": "容量、训练和插槽识别正常；没有内存错误日志。",
+        "normalReference": "启动日志明确通过内存训练；固件恢复前系统未进入操作系统。",
+        "causeExplanation": "内存训练已经通过，无法解释固件映像校验错误。",
+        "treatmentAdvice": "保留健康内存；不要通过反复拔插 DIMM 处理固件恢复错误。"
+      },
+      "operatingSystem": {
+        "role": "固件完成 POST 后加载操作系统和应用程序。",
+        "initial": "启动设备尚未读取 · OS 未开始加载",
+        "pending": "系统卷保持原样 · 等待 POST 通过",
+        "repaired": "固件自检通过后可进入启动设备检查",
+        "status": {
+          "initial": "正常对照",
+          "pending": "状态未变",
+          "repaired": "状态未变"
+        },
+        "currentConfiguration": "操作系统卷健康信息未见异常；固件阶段失败时 OS 尚未运行。",
+        "normalReference": "若故障发生在操作系统启动前，重装系统不会修复无法通过 POST 的固件映像。",
+        "causeExplanation": "操作系统尚未接管启动流程，不是本次故障的根源。",
+        "treatmentAdvice": "不要格式化或重装系统；恢复固件并通过 POST 后再检查启动设备。"
+      }
+    },
+    "choices": [
+      {
+        "id": "firmware",
+        "label": "中断更新造成固件映像校验失败",
+        "clue": "恢复日志记录校验错误，其他部件自检记录正常。"
+      },
+      {
+        "id": "motherboard",
+        "label": "主板恢复控制器或插槽损坏",
+        "clue": "板级供电和恢复接口均有通过记录。"
+      },
+      {
+        "id": "memory",
+        "label": "内存模块损坏导致无法 POST",
+        "clue": "DIMM 快速检测与训练记录都已通过。"
+      },
+      {
+        "id": "operatingSystem",
+        "label": "操作系统引导文件损坏",
+        "clue": "系统尚未完成固件自检，也未读取启动卷。"
+      },
+      {
+        "id": "cpu",
+        "label": "处理器不兼容或温度过高",
+        "clue": "插槽与固件支持匹配，温度正常；故障发生在读取映像阶段。"
+      }
+    ],
+    "wrongFeedback": {
+      "motherboard": "恢复控制器能识别主板并读取恢复日志，板级连接通过；日志明确指向映像校验失败。",
+      "memory": "DIMM 检测与训练已经通过。不要用换内存来处理固件映像校验错误。",
+      "operatingSystem": "固件尚未通过 POST，操作系统没有开始加载；重装系统无法修复前置固件阶段。",
+      "cpu": "CPU 支持关系和温度正常，错误发生在固件读取阶段；没有换 CPU 的依据。"
+    },
+    "causeChain": {
+      "initial": [
+        "虚拟训练机更新记录显示固件写入期间供电中断。",
+        "重启后恢复控制器读取映像，但本病例的映像校验未通过，启动停在固件阶段。",
+        "CPU、DIMM、供电和恢复接口自检记录正常；操作系统尚未开始运行。",
+        "本案根因是匹配恢复映像可修复的固件映像异常；不代表所有主板都具备相同恢复功能。"
+      ],
+      "repaired": [
+        "先核对训练主板的完整型号与修订号，并确认本型号支持的恢复流程。",
+        "选择该型号的厂商恢复映像并通过签名/校验信息检查，保持供电稳定。",
+        "在虚拟恢复台执行恢复期间不关机、不重置；完成后重新检查 POST。",
+        "恢复后固件检查通过，启动设备可继续交由后续启动链验证。"
+      ]
+    },
+    "maintenanceConsole": {
+      "station": "虚拟主板固件恢复台 · 型号与映像校验",
+      "evidence": [
+        "更新日志：固件写入中断；当前映像校验失败，系统尚未进入 POST。",
+        "板型 ID 与硬件修订号已读取；本训练机有对应的厂商恢复映像和受支持的恢复入口。",
+        "CPU、DIMM、供电和恢复控制器自检通过；启动卷尚未读取。",
+        "固件恢复期间须保持稳定供电且不得中断；具体方法、文件名与接口依主板型号而异。"
+      ],
+      "actions": [
+        {
+          "id": "restore-verified-firmware-image",
+          "label": "核对板型/修订与映像校验，再执行本型号支持的恢复流程",
+          "detail": "先匹配厂商映像与训练主板标识，确认恢复入口和供电条件；仅在隔离虚拟训练台中模拟恢复。",
+          "correct": true,
+          "feedback": "板型、修订和映像校验匹配；虚拟恢复流程完成。实际主板的恢复方法需查阅对应型号手册。"
+        },
+        {
+          "id": "flash-neighbor-board-image",
+          "label": "刷入接口相同的另一款主板固件",
+          "detail": "只凭插槽或外观相似选择映像，不核对型号、修订或厂商校验信息。",
+          "correct": false,
+          "feedback": "拦截：接口相同不代表固件兼容；映像与板型/修订不匹配，不能执行。"
+        },
+        {
+          "id": "reinstall-operating-system",
+          "label": "格式化系统盘并重装操作系统",
+          "detail": "跳过固件阶段的恢复错误，改写尚未读取的系统卷。",
+          "correct": false,
+          "feedback": "拦截：固件尚未完成 POST，操作系统没有启动；重装系统既不对因也会造成不必要的数据风险。"
+        },
+        {
+          "id": "replace-memory-modules",
+          "label": "更换已经通过自检的内存模块",
+          "detail": "将启动失败一概当作 DIMM 故障，不核对训练日志。",
+          "correct": false,
+          "feedback": "拦截：内存自检和训练均通过，当前证据指向固件映像。"
+        }
+      ]
+    },
+    "repair": {
+      "title": "恢复匹配的主板固件映像",
+      "detail": "只在虚拟训练恢复台中操作：核对主板完整型号/修订号、厂商映像校验与受支持的恢复入口，维持稳定供电并等待流程完成。不同主板恢复方法不同；不得用相似型号映像或中断写入。",
+      "time": "约 4 分钟（虚拟训练台）",
+      "confirmation": "已确认映像与训练主板型号/修订匹配，恢复过程未中断；重新执行同平台 POST。",
+      "pendingStatus": "恢复映像已校验 · 等待重新 POST",
+      "repairedStatus": "固件映像恢复 · 启动链可继续检查",
+      "workflow": "system-console",
+      "domain": "firmware"
+    },
+    "completionMessage": "固件故障发生在操作系统启动之前，重装系统或更换健康部件不会修复映像校验错误。实际恢复方式因主板型号而异，先核对型号、修订、厂商映像和恢复能力；本关只模拟这些判断，不操作真实电脑。",
+    "hint": "对照恢复日志的映像校验、主板型号/修订、DIMM 训练和启动卷状态。先确认故障发生在 POST 之前还是操作系统加载之后。",
+    "rootCauseExplanations": {
+      "firmware": "虚拟训练机的固件映像在更新中断后无法通过校验；正确恢复必须匹配主板型号和该型号支持的恢复方法。"
+    }
+  }
+}

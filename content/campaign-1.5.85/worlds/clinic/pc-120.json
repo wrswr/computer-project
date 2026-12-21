@@ -1,0 +1,172 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-120",
+  "gameCase": {
+    "id": "PC-120",
+    "name": "外置 SSD 一接上，游戏就卡成幻灯片？",
+    "headline": [
+      "同一台电脑，游戏资源从外置盘读入时掉帧",
+      "分清 SSD 本体与 USB-C 数据线速率"
+    ],
+    "description": "玩家把游戏资源包放在高速外置 SSD 上，进入大型地图时出现严重卡顿。内置 M.2 SSD 健康、CPU/GPU 温度和占用正常；外置盘 SMART 正常，系统只协商到 USB 2.0 级别。沿外置 SSD、线缆和主机端口分层检查，替换数据规格不足的 USB-C 线并复测同一资源流送。",
+    "symptom": "启动器和菜单正常，一进入大型地图帧率就骤降；游戏资源在外置 USB-C SSD 上，换画质设置没有改善。",
+    "targetFps": 100,
+    "seed": 120041,
+    "rootCause": "usbCable",
+    "componentConditions": {
+      "usbCable": "root",
+      "storage": "normal",
+      "cpu": "normal",
+      "motherboard": "normal",
+      "driver": "normal"
+    },
+    "initialMetrics": {
+      "fps": 23.5,
+      "cpuUtilization": 54.5,
+      "cpuTemperature": 52.1,
+      "cpuThrottle": 0,
+      "gpuUtilization": 84.8,
+      "storageActivity": 100,
+      "usbStorageLinkMaxReadMbps": 35
+    },
+    "repairedMetrics": {
+      "fps": 121,
+      "cpuUtilization": 54.5,
+      "cpuTemperature": 55.5,
+      "cpuThrottle": 0,
+      "gpuUtilization": 84.8,
+      "storageActivity": 15,
+      "usbStorageLinkMaxReadMbps": 1200
+    },
+    "partReadings": {
+      "usbCable": {
+        "role": "USB-C 数据线把外置 SSD 连接到主机高速 USB 控制器",
+        "initial": "USB 2.0 协商 · 外置 SSD 读入上限 35 MB/s · 存储队列 100%",
+        "pending": "已拆下低速线缆 · 等待安装经过认证的高速 USB-C 数据线",
+        "repaired": "USB 3.2 Gen 2 协商 · 外置 SSD 读入上限 1,200 MB/s · 存储队列回落",
+        "status": {
+          "initial": "低速协商 · 病根",
+          "pending": "线缆缺件 · 待更换",
+          "repaired": "高速链路已恢复"
+        },
+        "currentConfiguration": "USB-C 线缆仅支持 USB 2.0 数据速率；外置 SSD 和主机高速端口支持 USB 3.2 Gen 2",
+        "normalReference": "同一外置 SSD 在 USB 3.x 端口使用认证高速线缆时应以高于 1,000 MB/s 的训练模型上限运行；连接形状相同不代表内部数据线规格相同",
+        "causeExplanation": "低规格线缆令外置 SSD 回落到 USB 2.0 级别，流送吞吐低于大型地图需求；内置 SSD、CPU、GPU 和驱动健康",
+        "treatmentAdvice": "核对线缆的数据传输规格与主机端口；使用有明确 10 Gbps 数据标识的合格线缆，不要只看 USB-C 插头形状或充电功率"
+      },
+      "storage": {
+        "role": "内置系统盘与外置固态盘承担游戏资源保存和读取",
+        "initial": "内置 M.2 SSD 健康 100% · 外置 SSD 自检通过 · 文件系统读写正常",
+        "pending": "SSD 本体、系统盘和文件系统保持不变作为对照",
+        "repaired": "原有 SSD 与资源文件未更换 · 相同地图流送性能恢复",
+        "status": {
+          "initial": "磁盘正常 · 对照",
+          "pending": "不换 SSD",
+          "repaired": "对照正常"
+        },
+        "currentConfiguration": "内置 NVMe 健康 100%；外置 SSD 健康状态正常，资源数据完整",
+        "normalReference": "若 SMART、自检和文件校验正常，而连接速率明显低于端口与设备能力，应继续检查外部传输链路",
+        "causeExplanation": "资源盘本体能够正常工作；更换 USB-C 数据线即可恢复同一外置盘的高速传输",
+        "treatmentAdvice": "用 SMART/厂商诊断和文件校验排除磁盘介质故障，再分别检查线缆、端口和控制器协商"
+      },
+      "cpu": {
+        "role": "CPU 承担游戏主线程、世界模拟和资源解压",
+        "initial": "CPU 请求占用 54.5% · 温度正常 · 无热降频",
+        "pending": "CPU 与处理器调度保持不变，验证数据链路上限",
+        "repaired": "原 CPU 同一负载运行正常 · 占用 54.5% · 无热降频",
+        "status": {
+          "initial": "计算余量充足 · 对照",
+          "pending": "不更换处理器",
+          "repaired": "对照正常"
+        },
+        "currentConfiguration": "训练 CPU · 默认 BIOS 设置 · 硬件遥测正常",
+        "normalReference": "CPU 需求低于其可用容量、温度和频率正常时，不应把外部磁盘等待误判成处理器损坏",
+        "causeExplanation": "CPU 等待外置盘数据到达；高速链路恢复后，原 CPU 便足以满足游戏负载",
+        "treatmentAdvice": "同时比较 CPU/GPU 利用率、储存队列和实际读取速率，先找到被阻塞的上游数据路径"
+      },
+      "motherboard": {
+        "role": "主板 USB 控制器和外接端口提供高速数据通道",
+        "initial": "USB 3.2 Gen 2 主机端口已识别 · 控制器驱动正常 · 无端口错误",
+        "pending": "端口与控制器保持不变，以隔离线缆变量",
+        "repaired": "相同主机端口稳定协商 10 Gbps 级训练链路",
+        "status": {
+          "initial": "高速端口正常 · 对照",
+          "pending": "端口不更换",
+          "repaired": "对照正常"
+        },
+        "currentConfiguration": "主机后置高速 Type-C 端口，控制器识别正常",
+        "normalReference": "换线后在同一端口恢复高速协商可排除主板端口损坏；线缆只有充电能力并不代表支持高速数据",
+        "causeExplanation": "端口支持更高数据速率，低速结果由连接线限制；更换线缆后原端口通过复测",
+        "treatmentAdvice": "尝试已知正常的设备与认证线缆，检查主机端口等级、线缆数据标识与控制器驱动"
+      },
+      "driver": {
+        "role": "芯片组与 USB 控制器驱动负责配置主机端口",
+        "initial": "系统控制器驱动签名有效 · 无重置/错误事件 · 外置 SSD 已识别",
+        "pending": "控制器驱动版本不变，单独验证物理连接速率",
+        "repaired": "原控制器驱动继续工作，端口与外置 SSD 正常协商",
+        "status": {
+          "initial": "驱动正常 · 对照",
+          "pending": "不重装驱动",
+          "repaired": "对照正常"
+        },
+        "currentConfiguration": "系统使用已验证 USB 控制器驱动，设备管理器无告警",
+        "normalReference": "设备已稳定识别且没有驱动重置时，应核对协商速率由端口、设备和线缆共同决定",
+        "causeExplanation": "驱动没有变化；只换成符合速率的线缆就恢复高速传输",
+        "treatmentAdvice": "保存设备与驱动日志；分别换用已知正常线材/端口再判断控制器或驱动"
+      }
+    },
+    "choices": [
+      {
+        "id": "usbCable",
+        "label": "USB-C 数据线规格不足，链路回落至 USB 2.0",
+        "clue": "对照 USB 端口等级、外置 SSD 自检与链路协商速率"
+      },
+      {
+        "id": "storage",
+        "label": "外置 SSD 闪存磨损或主控故障",
+        "clue": "检查 SMART、自检、介质错误和文件完整性"
+      },
+      {
+        "id": "motherboard",
+        "label": "主板 USB 控制器或高速端口损坏",
+        "clue": "确认端口规格、控制器日志，并用已知正常设备复核"
+      },
+      {
+        "id": "driver",
+        "label": "USB 控制器驱动损坏，设备传输退回兼容模式",
+        "clue": "查看驱动签名、控制器重置日志，并保持线缆/端口变量固定"
+      }
+    ],
+    "wrongFeedback": {
+      "storage": "外置 SSD 的 SMART、自检和文件校验均正常，系统只协商到 USB 2.0；先检查数据线规格，不要无证据更换磁盘。",
+      "motherboard": "同一高速端口换用认证数据线后即可恢复 10 Gbps 级链路，主板和控制器不需要更换。",
+      "driver": "驱动无重置事件，设备一直能被识别；换线即可恢复高速传输，重装驱动会掩盖连接规格问题。"
+    },
+    "causeChain": {
+      "initial": [
+        "固定游戏、外置 SSD、USB 端口和地图资源包作为同一测试工况",
+        "USB-C 线缆只支持 USB 2.0，外置盘最高读取速率只有 35 MB/s",
+        "地图资源需求超过 USB 链路吞吐，存储队列饱和、CPU/GPU 等待数据，帧率降到约 23 FPS",
+        "外置 SSD SMART、内置盘、主机端口、温度与驱动均健康"
+      ],
+      "repaired": [
+        "保存 SMART、控制器日志及线缆协商速率记录",
+        "拆下低规格线缆，安装明确标识 USB 3.2 Gen 2 / 10 Gbps 数据能力的合格 USB-C 线",
+        "保持原外置 SSD、主机端口、驱动和游戏资源包不变，链路恢复至 1,200 MB/s 训练上限",
+        "在相同地图、相同资源和相同电脑配置下复测，帧率与存储队列恢复"
+      ]
+    },
+    "repair": {
+      "title": "更换符合高速数据规格的 USB-C 线缆",
+      "detail": "先安全弹出外置盘并记录 USB 端口等级，拆下低速数据线，换上标识 USB 3.2 Gen 2 / 10 Gbps 数据能力的认证线，再在同一端口重连。",
+      "time": "约 2 分钟",
+      "confirmation": "高速 USB-C 数据线已装回。保持同一外置 SSD、USB 端口、驱动和游戏地图，执行相同资源流送复测。",
+      "pendingStatus": "低规格线已拆下 · 等待高速线缆连接",
+      "repairedStatus": "高速 USB 链路恢复 · 原 SSD 与主机端口通过复测",
+      "workflow": "hardware-bench",
+      "domain": "hardware"
+    },
+    "completionMessage": "USB-C 只说明接口形状，不自动代表线缆支持高速数据。先核对端口、设备和线缆的共同速率，用 SMART 和控制器日志排除 SSD、主板与驱动，再在同一游戏负载下验证流速、队列与帧率。所有数值均为教学模拟。",
+    "hint": "SSD 健康、主板端口支持高速、设备管理器没有重置，而 USB 连接只以 480 Mbps 级别运行时，检查手上的 USB-C 线是否只有充电/USB 2.0 数据能力。"
+  }
+}

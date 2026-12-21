@@ -1,0 +1,72 @@
+{
+  "units": "meters",
+  "up": "+Y",
+  "nodes": [
+    {
+      "name": "spk_speaker_left",
+      "triangles": 1188
+    },
+    {
+      "name": "spk_speaker_left_driver",
+      "triangles": 620
+    },
+    {
+      "name": "spk_speaker_left_grommet_1",
+      "triangles": 256
+    },
+    {
+      "name": "spk_speaker_left_screw_1",
+      "triangles": 544
+    },
+    {
+      "name": "spk_speaker_left_grommet_2",
+      "triangles": 256
+    },
+    {
+      "name": "spk_speaker_left_screw_2",
+      "triangles": 544
+    },
+    {
+      "name": "spk_speaker_right",
+      "triangles": 1188
+    },
+    {
+      "name": "spk_speaker_right_driver",
+      "triangles": 620
+    },
+    {
+      "name": "spk_speaker_right_grommet_1",
+      "triangles": 256
+    },
+    {
+      "name": "spk_speaker_right_screw_1",
+      "triangles": 544
+    },
+    {
+      "name": "spk_speaker_right_grommet_2",
+      "triangles": 256
+    },
+    {
+      "name": "spk_speaker_right_screw_2",
+      "triangles": 544
+    },
+    {
+      "name": "spk_board_header",
+      "triangles": 864
+    },
+    {
+      "name": "spk_speaker_plug",
+      "triangles": 1296
+    },
+    {
+      "name": "spk_plug_latch",
+      "triangles": 216
+    },
+    {
+      "name": "spk_routed_harness",
+      "triangles": 208
+    }
+  ],
+  "triangles": 9400,
+  "bytes": 406908
+}

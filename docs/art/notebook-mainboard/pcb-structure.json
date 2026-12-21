@@ -1,0 +1,126 @@
+[
+  {
+    "collection": "notebook-mainboard | HERO",
+    "nonmanifold_edges": 0,
+    "holes": [
+      {
+        "center_cm": [
+          -11.7,
+          -5
+        ],
+        "five_rays_clear": true,
+        "adjacent_pcb_present": true
+      },
+      {
+        "center_cm": [
+          -6.9,
+          -5.7
+        ],
+        "five_rays_clear": true,
+        "adjacent_pcb_present": true
+      },
+      {
+        "center_cm": [
+          6.9,
+          -5.7
+        ],
+        "five_rays_clear": true,
+        "adjacent_pcb_present": true
+      },
+      {
+        "center_cm": [
+          11.7,
+          -5
+        ],
+        "five_rays_clear": true,
+        "adjacent_pcb_present": true
+      },
+      {
+        "center_cm": [
+          -8.9,
+          5.2
+        ],
+        "five_rays_clear": true,
+        "adjacent_pcb_present": true
+      },
+      {
+        "center_cm": [
+          9.4,
+          5.2
+        ],
+        "five_rays_clear": true,
+        "adjacent_pcb_present": true
+      },
+      {
+        "center_cm": [
+          0,
+          5.3
+        ],
+        "five_rays_clear": true,
+        "adjacent_pcb_present": true
+      }
+    ]
+  },
+  {
+    "collection": "notebook-mainboard | LOD",
+    "nonmanifold_edges": 0,
+    "holes": [
+      {
+        "center_cm": [
+          -11.7,
+          -5
+        ],
+        "five_rays_clear": true,
+        "adjacent_pcb_present": true
+      },
+      {
+        "center_cm": [
+          -6.9,
+          -5.7
+        ],
+        "five_rays_clear": true,
+        "adjacent_pcb_present": true
+      },
+      {
+        "center_cm": [
+          6.9,
+          -5.7
+        ],
+        "five_rays_clear": true,
+        "adjacent_pcb_present": true
+      },
+      {
+        "center_cm": [
+          11.7,
+          -5
+        ],
+        "five_rays_clear": true,
+        "adjacent_pcb_present": true
+      },
+      {
+        "center_cm": [
+          -8.9,
+          5.2
+        ],
+        "five_rays_clear": true,
+        "adjacent_pcb_present": true
+      },
+      {
+        "center_cm": [
+          9.4,
+          5.2
+        ],
+        "five_rays_clear": true,
+        "adjacent_pcb_present": true
+      },
+      {
+        "center_cm": [
+          0,
+          5.3
+        ],
+        "five_rays_clear": true,
+        "adjacent_pcb_present": true
+      }
+    ]
+  }
+]

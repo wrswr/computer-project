@@ -1,0 +1,28 @@
+{
+  "units": "meters",
+  "up": "+Y",
+  "nodes": [
+    {
+      "name": "sodimm_socket",
+      "triangles": 864
+    },
+    {
+      "name": "sodimm_socket_contacts",
+      "triangles": 524
+    },
+    {
+      "name": "sodimm_clip_left",
+      "triangles": 432
+    },
+    {
+      "name": "sodimm_clip_right",
+      "triangles": 432
+    },
+    {
+      "name": "sodimm_module",
+      "triangles": 2472
+    }
+  ],
+  "triangles": 4724,
+  "bytes": 258940
+}

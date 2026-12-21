@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "worldId": "arena-gpu-render",
+  "scenario": {
+    "id": "gpu-render",
+    "title": "渲染管线过载",
+    "symptom": "画质拉高后帧率骤降，图形处理器持续满载。",
+    "rootComponent": "gpu",
+    "rootLabel": "GPU",
+    "expectedSignals": [
+      "gpu-bound"
+    ],
+    "workload": "game-1080p",
+    "setup": {
+      "variables": {
+        "resolutionScale": 1.8
+      }
+    },
+    "goal": "fps",
+    "debrief": "分辨率倍率会按平方放大像素工作量。降低渲染倍率或修复 GPU，都能让图形队列回到可承受范围。",
+    "practiceSeed": 32021
+  }
+}

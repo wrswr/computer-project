@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PC WORLD 试玩观察记录</title>
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; background: #101820; color: #e7eef4; font: 16px/1.6 system-ui, sans-serif }
+    main { max-width: 760px; padding: 24px; margin: auto }
+    section { border: 1px solid #455564; background: #192630; padding: 18px; border-radius: 12px; margin: 16px 0 }
+    h1, h2 { line-height: 1.3; margin: 0 0 12px }
+    h2 { font-size: 1.2rem }
+    label { display: block; margin: 10px 0 }
+    button, input, select { font: inherit; color: inherit; background: #243744; border: 1px solid #668092; border-radius: 7px; padding: 9px 12px; min-height: 44px }
+    button { cursor: pointer; margin: 4px 4px 4px 0 }
+    button:disabled { opacity: .45; cursor: default }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #76e8d0; outline-offset: 2px }
+    p { margin: 8px 0 }
+    .muted { color: #b0c0cc }
+    .clock { font-variant-numeric: tabular-nums; font-size: 1.8rem; color: #76e8d0 }
+    #events { padding-left: 24px }
+  </style>
+</head>
+<body>
+<main>
+  <h1>PC WORLD 试玩观察记录</h1>
+  <p class="muted">供观察员离线使用。记录只保存在当前页面内存，刷新会丢失。结束后请导出 JSON。请勿填写姓名、邮箱或其他身份信息。</p>
+  <section>
+    <h2>准备</h2>
+    <label>阶段
+      <select id="phase"><option value="baseline">首次试玩 · PC-155</option><option value="followup">延迟复测 · PC-156</option></select>
+    </label>
+    <label>匿名编号
+      <input id="code" maxlength="8" pattern="[A-F0-9]{8}" autocomplete="off" spellcheck="false">
+      <button id="generate" type="button">生成编号</button>
+    </label>
+    <p class="muted">复测时使用首次生成的同一编号。请在游戏准备好、参与者同意后开始计时。</p>
+    <fieldset id="pre-assessment">
+      <legend>首次试玩前测</legend>
+      <p class="muted">先完成纸面或口头前测，再开始计时。按观察结果勾选达到的项目。</p>
+      <div class="rubric"></div>
+      <label><input id="pre-confirmed" type="checkbox"> 前测已评分</label>
+    </fieldset>
+    <label><input id="consent" type="checkbox"> 参与者已同意本次匿名观察和本地导出</label>
+    <button id="start" type="button">开始计时</button>
+  </section>
+  <section>
+    <h2>观察</h2>
+    <div class="clock" id="clock" aria-live="off">00:00</div>
+    <p class="muted">有效行动指首次产生游戏状态变化的操作。失败和重试按实际发生顺序记录。解释需在告知答案前评分。</p>
+    <button data-event="valid_action" disabled>首次有效行动</button>
+    <button data-event="failure" disabled>发生失败</button>
+    <button data-event="retry" disabled>开始重试</button>
+    <label>因果解释评分
+      <select id="explanation" disabled><option value="">请选择</option><option value="true">正确</option><option value="false">不正确</option></select>
+    </label>
+    <button id="record-explanation" disabled>记录解释评分</button>
+    <button id="undo" disabled>撤销最后一条</button>
+    <ol id="events" aria-label="事件记录"></ol>
+  </section>
+  <section>
+    <h2>结束与导出</h2>
+    <label>任务结果
+      <select id="outcome" disabled><option value="completed">完成</option><option value="abandoned">中止</option></select>
+    </label>
+    <label>是否独立完成
+      <select id="independent" disabled><option value="">请选择</option><option value="true">是</option><option value="false">否</option></select>
+    </label>
+    <label>参与者是否愿意再玩
+      <select id="intent" disabled><option value="">请选择</option><option value="yes">愿意</option><option value="unsure">不确定</option><option value="no">不愿意</option></select>
+    </label>
+    <fieldset id="post-assessment">
+      <legend>任务结束后测</legend>
+      <p class="muted">揭示答案前按同一标准评分。</p>
+      <div class="rubric"></div>
+      <label><input id="post-confirmed" type="checkbox" disabled> 后测已评分</label>
+    </fieldset>
+    <button id="finish" disabled>结束记录</button>
+    <button id="export" disabled>导出 JSON</button>
+    <button id="reset" disabled>准备下一次记录</button>
+    <p id="status" role="status"></p>
+  </section>
+</main>
+<script src="./playtest-study-core.js"></script>
+<script src="./playtest-observer.js"></script>
+</body>
+</html>

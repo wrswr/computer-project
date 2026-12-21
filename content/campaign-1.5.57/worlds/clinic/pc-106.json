@@ -1,0 +1,163 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-106",
+  "gameCase": {
+    "id": "PC-106",
+    "name": "游戏突然变卡，换显卡前先查哪里？",
+    "headline": [
+      "显卡表现异常",
+      "先查软件还是硬件？"
+    ],
+    "description": "昨晚更新后，游戏帧率明显下降。温度和供电看起来正常，先查看虚拟系统日志，再选择安全的维护动作。",
+    "symptom": "更新后游戏帧率下降，画面进入兼容渲染模式",
+    "targetFps": 85,
+    "deviceFormFactor": "desktop",
+    "seed": 106037,
+    "rootCause": "driver",
+    "componentConditions": {
+      "driver": "root",
+      "gpu": "complication",
+      "cooling": "normal"
+    },
+    "initialMetrics": {
+      "fps": 64,
+      "cpuUtilization": 77,
+      "cpuTemperature": 66,
+      "cpuThrottle": 0,
+      "gpuUtilization": 100
+    },
+    "repairedMetrics": {
+      "fps": 118,
+      "cpuUtilization": 77,
+      "cpuTemperature": 64,
+      "cpuThrottle": 0,
+      "gpuUtilization": 84
+    },
+    "partReadings": {
+      "driver": {
+        "role": "让操作系统通过正确的硬件加速路径调用显卡",
+        "initial": "驱动健康度 45% · GPU 占用 100% · 帧率未达标",
+        "pending": "执行驱动维护后等待固定游戏负载复测",
+        "repaired": "驱动健康度 100% · GPU 加速路径恢复",
+        "status": {
+          "initial": "驱动回退/冲突",
+          "pending": "等待复测",
+          "repaired": "驱动正常"
+        },
+        "currentConfiguration": "兼容渲染路径；最近更新到 56.0-beta 教学版本",
+        "normalReference": "稳定版驱动已加载；相同游戏负载下 GPU 加速正常，帧率达到 85 FPS 教学目标",
+        "causeExplanation": "预览驱动安装后发生渲染超时 → 系统回退到低效兼容路径 → GPU 工作已满但帧率仍低",
+        "treatmentAdvice": "在虚拟维护台回滚到已知稳定版；再以同一 seed 和负载复测"
+      },
+      "gpu": {
+        "role": "执行图形计算并输出画面",
+        "initial": "GPU 占用 100% · 温度 66°C · 兼容渲染路径拖慢任务",
+        "pending": "硬件状态保持不变，等待驱动复测",
+        "repaired": "GPU 加速任务恢复 · 温度正常",
+        "status": {
+          "initial": "受到软件路径影响",
+          "pending": "等待复测",
+          "repaired": "硬件正常"
+        },
+        "currentConfiguration": "独立 GPU · 8 GB 显存 · 教学模型",
+        "normalReference": "温度与供电正常时，硬件加速路径应达到本案帧率目标",
+        "causeExplanation": "显卡本体和散热读数正常；低效渲染由上游软件驱动路径造成",
+        "treatmentAdvice": "先修复驱动，不要因 GPU 占用高就立即更换显卡"
+      },
+      "cooling": {
+        "role": "将处理器热量带离核心并维持持续性能",
+        "initial": "CPU 66°C · 降频 0% · 散热正常",
+        "pending": "维持现状，作为温度对照",
+        "repaired": "CPU 64°C · 降频 0%",
+        "status": {
+          "initial": "正常对照",
+          "pending": "正常对照",
+          "repaired": "正常"
+        },
+        "currentConfiguration": "双风扇散热 · 风道畅通",
+        "normalReference": "温度处于安全范围，未触发热降频",
+        "causeExplanation": "温度和热降频读数都正常，不支持散热故障假设",
+        "treatmentAdvice": "不需清灰或更换散热器；保留该项作为排除证据"
+      }
+    },
+    "choices": [
+      {
+        "id": "driver",
+        "label": "显卡驱动回退到兼容路径",
+        "clue": "更新记录和设备管理器是否显示硬件加速正常？"
+      },
+      {
+        "id": "gpu",
+        "label": "显卡硬件性能不足",
+        "clue": "GPU 占用很高，但温度、功耗和渲染路径也要一起判断"
+      },
+      {
+        "id": "cooling",
+        "label": "散热过热保护",
+        "clue": "温度与降频读数是否能支持过热判断？"
+      }
+    ],
+    "wrongFeedback": {
+      "gpu": "GPU 温度与供电余量正常；事件日志记录了更新后切换兼容渲染。先沿软件路径排查，不要把满载直接当成硬件损坏。",
+      "cooling": "CPU 温度只有 66°C，降频为 0%。这组读数不支持散热故障。"
+    },
+    "causeChain": {
+      "initial": [
+        "预览版驱动更新后首次运行游戏出现渲染超时",
+        "系统为保持画面输出切换到兼容渲染路径",
+        "GPU 硬件正常但无法走完整加速路径",
+        "GPU 持续满载，帧率低于目标"
+      ],
+      "repaired": [
+        "在虚拟维护台回滚到已知稳定版驱动",
+        "重建驱动配置并恢复完整硬件加速",
+        "相同 seed 与游戏负载下 GPU 不再被兼容路径拖慢",
+        "复测达到帧率目标，温度仍保持正常"
+      ]
+    },
+    "maintenanceConsole": {
+      "station": "虚拟系统维护台 · 显卡驱动服务",
+      "evidence": [
+        "事件 411 · 安装 display-56.0-beta 后，首次游戏渲染发生超时。",
+        "设备管理器 · GPU 设备仍在，当前走兼容渲染路径。",
+        "更新历史 · 昨夜由稳定版 55.2.1 切换到预览版 56.0-beta。",
+        "硬件遥测 · GPU 66°C、供电余量正常；帧率却低于目标。"
+      ],
+      "actions": [
+        {
+          "id": "rollback-stable-driver",
+          "label": "回滚到稳定版 55.2.1",
+          "detail": "恢复已知稳定驱动并重建图形配置。",
+          "correct": true,
+          "feedback": "驱动回滚完成，硬件加速已恢复；进入同一负载复测。"
+        },
+        {
+          "id": "reinstall-preview-driver",
+          "label": "重新安装同一预览版 56.0-beta",
+          "detail": "保留导致超时的预览版本。",
+          "correct": false,
+          "feedback": "同一预览版再次触发兼容回退，故障未解除。查看事件时间与驱动版本变化后再选。"
+        },
+        {
+          "id": "replace-gpu",
+          "label": "拆下显卡并换新硬件",
+          "detail": "更换温度、供电读数均正常的显卡。",
+          "correct": false,
+          "feedback": "更换显卡后故障仍在：驱动包没有改变，兼容渲染继续生效。"
+        }
+      ]
+    },
+    "repair": {
+      "title": "回滚显卡驱动并恢复硬件加速",
+      "detail": "先对照更新历史与事件日志，再在虚拟维护台选择维修动作；本案不得拆装真实硬件",
+      "time": "约 2 分钟",
+      "confirmation": "稳定版驱动已恢复。保持同一游戏负载与 seed 进行复测。",
+      "pendingStatus": "驱动已处理，等待固定负载复测",
+      "repairedStatus": "显卡硬件加速已恢复",
+      "workflow": "system-console",
+      "domain": "software"
+    },
+    "completionMessage": "GPU 满载不一定代表显卡损坏。更新日志、驱动路径、温度与同负载复测能区分软件冲突和硬件瓶颈。",
+    "hint": "先比对问题开始时间与驱动更新记录，再看设备管理器是否仍处在兼容渲染路径。"
+  }
+}

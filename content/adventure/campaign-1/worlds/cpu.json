@@ -3,9 +3,16 @@
   "worldId": "cpu",
   "workload": "game-1080p",
   "component": "cpu",
-  "faultAmount": 50,
+  "faultAmount": 0,
   "expected": "CPU",
   "scanRoute": [
-    "cpu"
-  ]
+    "cpu",
+    "memory"
+  ],
+  "cpuCache": {
+    "rulesVersion": "cpu-cache-v2",
+    "cacheCapacityMb": 8,
+    "workingSetMb": 512,
+    "accessPattern": "random"
+  }
 }

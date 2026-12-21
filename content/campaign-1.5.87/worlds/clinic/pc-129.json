@@ -1,0 +1,197 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-129",
+  "gameCase": {
+    "id": "PC-129",
+    "name": "系统盘读写正常，为什么只有游戏存档无法保存？",
+    "headline": [
+      "空间充足，卷也能写入",
+      "检查游戏目录的有效访问权限"
+    ],
+    "description": "维修委托来自一台状态稳定的游戏电脑：系统盘还有 120 GB 空间，文件系统以读写模式挂载，更新和截图都能正常保存，只有游戏存档连续失败。玩家需要在游戏内虚拟维护台检查进程身份、目录 ACL 和继承权限，分辨应用目录权限配置与磁盘、文件系统、驱动故障；只恢复游戏所需的最小写入权限，再以同一地图和存档负载复测。",
+    "symptom": "探索地图时提示“存档写入失败”，重试后储存队列持续升高；其他应用仍可在系统盘创建文件。",
+    "targetFps": 110,
+    "deviceFormFactor": "desktop",
+    "seed": 109059,
+    "rootCause": "operatingSystem",
+    "componentConditions": {
+      "operatingSystem": "root",
+      "storage": "normal",
+      "firmware": "normal",
+      "driver": "normal"
+    },
+    "initialMetrics": {
+      "fps": 89.4,
+      "cpuUtilization": 76.9,
+      "cpuTemperature": 63.1,
+      "cpuThrottle": 0,
+      "gpuUtilization": 84.8,
+      "storageActivity": 100,
+      "applicationWriteAllowed": false
+    },
+    "repairedMetrics": {
+      "fps": 120.3,
+      "cpuUtilization": 76.9,
+      "cpuTemperature": 63.1,
+      "cpuThrottle": 0,
+      "gpuUtilization": 84.8,
+      "storageActivity": 34.6,
+      "applicationWriteAllowed": true
+    },
+    "partReadings": {
+      "operatingSystem": {
+        "role": "操作系统的目录访问控制列表（ACL）决定游戏服务账户能否写入专属存档目录；卷挂载状态与目录授权是两个独立层次。",
+        "initial": "系统卷读写挂载 · 可用空间 120 GB · 游戏服务账户对存档目录只有读取权限 · 存档写入失败",
+        "pending": "虚拟系统维护台已确认目录 ACL 与游戏进程身份不匹配，等待恢复最小写入授权",
+        "repaired": "保留原 ACL 继承结构 · 游戏服务账户获得该目录所需的修改权限 · 存档写入成功",
+        "currentConfiguration": "系统卷 NTFS 读写挂载；游戏存档目录仅授权给当前虚拟游戏服务账户",
+        "normalReference": "卷空间充足、挂载为读写；游戏账户能在自己的存档目录创建、更新和删除训练文件。",
+        "causeExplanation": "卷可写不代表每个目录都授权给每个应用。有效访问检查显示拒绝项覆盖了游戏账户的写入请求。",
+        "treatmentAdvice": "检查实际进程身份、目录 ACL 与继承来源，只恢复该游戏目录的最小必要权限；不要授予全盘或 Everyone 完全控制。",
+        "status": {
+          "initial": "根因 · 游戏目录拒绝写入",
+          "pending": "修复中 · 保留原权限边界",
+          "repaired": "已恢复 · 最小权限写入通过"
+        }
+      },
+      "storage": {
+        "role": "NVMe 负责承载系统卷与游戏训练文件，空间余量、介质健康、卷挂载和目录 ACL 需要分层诊断。",
+        "initial": "NVMe 在线 · 健康 98% · 可用 120 GB · 系统卷读写挂载正常",
+        "pending": "NVMe、文件系统与存储驱动均保持原状，维修范围仅是游戏目录授权",
+        "repaired": "同一 NVMe 与文件系统保持原状 · 同一目录写入复测成功",
+        "status": {
+          "initial": "正常 · 盘体与卷均可读写",
+          "pending": "正常 · 无需拆换",
+          "repaired": "正常 · 原件保留"
+        },
+        "currentConfiguration": "1 TB NVMe · SMART 教学读数正常 · 空余空间充足",
+        "normalReference": "设备在线、健康度正常且可用空间充足时，应先查文件系统挂载状态与系统日志",
+        "causeExplanation": "存储设备、剩余空间与卷挂载均健康；故障限制位于游戏目录的操作系统访问控制。",
+        "treatmentAdvice": "保留健康磁盘，不要格式化或重装系统；检查目录有效权限与应用进程身份。"
+      },
+      "firmware": {
+        "role": "枚举 NVMe 并把启动控制权交给操作系统",
+        "initial": "UEFI 已识别系统盘 · 启动正常 · 存储自检通过",
+        "pending": "固件与启动顺序保持不变",
+        "repaired": "原启动链不变 · 操作系统与文件系统复测通过",
+        "status": {
+          "initial": "固件正常",
+          "pending": "对照项正常",
+          "repaired": "固件正常"
+        },
+        "currentConfiguration": "UEFI 启动正常 · NVMe 位于首选启动项",
+        "normalReference": "设备能启动且系统盘持续在线时，写入失败应继续沿 OS 和文件系统日志排查",
+        "causeExplanation": "固件已完成系统盘枚举与启动移交；只读状态由操作系统文件系统保护机制报告",
+        "treatmentAdvice": "不需要重置 BIOS 或更换系统盘；在虚拟恢复环境检查卷状态"
+      },
+      "driver": {
+        "role": "存储控制器驱动负责在操作系统中调度读写请求，并使用 DMA 在设备与内存间传输数据。",
+        "initial": "签名驱动正常 · DMA 已启用 · 传输上限 550 MB/s",
+        "pending": "驱动与 DMA 保持正常 · 无需更新或重新安装",
+        "repaired": "驱动仍为原签名版本 · DMA 已启用 · 传输路径未改变",
+        "currentConfiguration": "系统盘控制器使用稳定签名驱动，DMA 传输开启",
+        "normalReference": "设备在线、驱动签名有效、DMA 已启用；若只一个应用目录拒写，应继续查该目录的有效权限。",
+        "causeExplanation": "驱动传输模式正常，不能解释只有游戏专属目录被拒绝写入。",
+        "treatmentAdvice": "保留稳定驱动，不要通过重装或切换控制器模式处理 ACL 权限问题。",
+        "status": {
+          "initial": "正常 · DMA 已启用",
+          "pending": "正常 · 保持原配置",
+          "repaired": "正常 · 未改动"
+        }
+      }
+    },
+    "choices": [
+      {
+        "id": "operatingSystem",
+        "label": "游戏存档目录 ACL 拒绝当前游戏进程写入",
+        "clue": "对照游戏进程账户、目录 ACL、继承项和系统访问拒绝事件"
+      },
+      {
+        "id": "storage",
+        "label": "NVMe 剩余空间不足或闪存介质损坏",
+        "clue": "检查卷余量、SMART、自检和其它应用的写入结果"
+      },
+      {
+        "id": "firmware",
+        "label": "BIOS/UEFI 无法识别系统盘",
+        "clue": "确认 POST、启动状态和系统盘是否在线"
+      },
+      {
+        "id": "driver",
+        "label": "存储控制器驱动退回低速兼容传输",
+        "clue": "核对 DMA/PIO 状态、设备属性和控制器事件"
+      }
+    ],
+    "wrongFeedback": {
+      "storage": "NVMe 在线、健康度 98%、还有 120 GB，其他训练文件也能写入。换盘或清理空间不能修复游戏目录权限。",
+      "firmware": "系统已正常启动并可读写系统卷；UEFI 无法修复操作系统内的游戏目录 ACL。",
+      "operatingSystem": "不要把目录权限等同于整卷只读。卷已读写挂载，系统日志显示是游戏服务账户被单独拒绝；先查看有效 ACL。",
+      "driver": "控制器和卷都可正常读写，未发现 PIO 回退。存档失败只发生在一个应用目录，符合权限边界而非驱动吞吐故障。"
+    },
+    "causeChain": {
+      "initial": [
+        "游戏和训练数据使用同一健康 NVMe，系统卷以读写模式挂载且剩余空间为 120 GB",
+        "其它应用可以创建文件，只有游戏服务进程的存档请求被系统访问控制记录拒绝",
+        "有效 ACL 检查发现该目录的写入权限被错误移除，卷级挂载与存储驱动均正常",
+        "游戏反复重试存档写入，存储队列升高并拖慢固定游戏工况"
+      ],
+      "repaired": [
+        "在虚拟维护台核对游戏进程身份、目录 ACL 和权限继承来源",
+        "只为该游戏服务账户恢复存档目录所需的最小修改权限",
+        "不改变系统卷挂载、磁盘、固件、存储驱动或其他目录权限",
+        "同一地图与存档负载写入成功、队列回落，复测达到任务目标"
+      ]
+    },
+    "maintenanceConsole": {
+      "station": "虚拟系统工具 · 应用目录权限维护台",
+      "evidence": [
+        "卷状态 · NTFS 以读写模式挂载，可用空间 120 GB；系统更新和截图均能写入。",
+        "应用日志 · 只有游戏服务账户对专属存档目录的创建/更新请求返回访问拒绝。",
+        "有效访问 · ACL 中显式拒绝项覆盖了游戏进程所需的目录修改权限；NVMe SMART 和自检正常。",
+        "驱动与固件 · DMA 传输已启用，系统盘在线；启动链、更新和安全服务均正常。"
+      ],
+      "actions": [
+        {
+          "id": "restore-game-save-folder-acl",
+          "label": "核对进程身份后，仅恢复游戏存档目录的最小写入权限",
+          "detail": "在虚拟权限管理器验证游戏服务账户与权限继承来源，移除错误拒绝项，并只授予该账户对游戏存档目录的修改权限。",
+          "correct": true,
+          "feedback": "目录权限已按最小范围修复；系统卷、其它用户和其它目录权限保持不变。使用同一地图与存档负载复测。"
+        },
+        {
+          "id": "grant-everyone-full-control",
+          "label": "给所有用户授予整块系统盘完全控制",
+          "detail": "扩大到整个卷和所有用户，绕过有效 ACL 检查。",
+          "correct": false,
+          "feedback": "过宽授权会破坏系统与用户数据的权限边界；证据只要求修复游戏专属目录中当前服务账户的最小权限。"
+        },
+        {
+          "id": "format-healthy-volume",
+          "label": "格式化仍可正常读写的系统卷",
+          "detail": "擦除卷数据来处理一个应用目录的授权问题。",
+          "correct": false,
+          "feedback": "卷以读写模式挂载且其它应用可以写入；格式化会造成数据损失，也不会建立正确的游戏账户 ACL。"
+        },
+        {
+          "id": "disable-system-security",
+          "label": "关闭系统安全策略与访问控制",
+          "detail": "全局停用安全规则以绕过单个目录的拒绝项。",
+          "correct": false,
+          "feedback": "全局关闭安全策略既不必要也会扩大风险；应修正有日志证据支持的单个目录权限。"
+        }
+      ]
+    },
+    "repair": {
+      "workflow": "system-console",
+      "domain": "software",
+      "title": "虚拟维护台恢复游戏目录访问权限",
+      "detail": "在游戏内的虚拟操作系统检查进程账户与目录 ACL，仅修复游戏存档目录的授权；保留文件系统挂载、磁盘和全局安全设置。",
+      "time": "00:55",
+      "confirmation": "确认只为当前游戏服务账户恢复该存档目录的最小修改权限？",
+      "pendingStatus": "正在核对游戏账户、访问拒绝日志和权限继承范围",
+      "repairedStatus": "游戏存档目录 ACL 已修复 · 同工况写入和帧率复测通过"
+    },
+    "completionMessage": "系统卷能写入，不代表游戏账户能写入任意目录。先分清卷挂载、驱动通路与应用目录 ACL，再按最小权限修复，才能保住安全边界并恢复存档。",
+    "hint": "系统盘有余量、卷为读写、其他应用也能写。检查哪个主体在写哪个目录，以及访问拒绝事件对应的有效 ACL。"
+  }
+}

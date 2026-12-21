@@ -1,0 +1,128 @@
+{
+  "units": "meters",
+  "up": "+Y",
+  "nodes": [
+    {
+      "name": "base_cover",
+      "triangles": 7084
+    },
+    {
+      "name": "base_feet",
+      "triangles": 432
+    },
+    {
+      "name": "base_captive_screw_1",
+      "triangles": 704
+    },
+    {
+      "name": "base_captive_screw_2",
+      "triangles": 704
+    },
+    {
+      "name": "base_screw_3",
+      "triangles": 608
+    },
+    {
+      "name": "base_screw_4",
+      "triangles": 608
+    },
+    {
+      "name": "base_screw_5",
+      "triangles": 608
+    },
+    {
+      "name": "base_screw_6",
+      "triangles": 608
+    },
+    {
+      "name": "base_screw_7",
+      "triangles": 608
+    },
+    {
+      "name": "base_screw_8",
+      "triangles": 608
+    },
+    {
+      "name": "base_clip_rear_1",
+      "triangles": 324
+    },
+    {
+      "name": "base_clip_front_1",
+      "triangles": 324
+    },
+    {
+      "name": "base_clip_rear_2",
+      "triangles": 324
+    },
+    {
+      "name": "base_clip_front_2",
+      "triangles": 324
+    },
+    {
+      "name": "base_clip_rear_3",
+      "triangles": 324
+    },
+    {
+      "name": "base_clip_front_3",
+      "triangles": 324
+    },
+    {
+      "name": "base_clip_rear_4",
+      "triangles": 324
+    },
+    {
+      "name": "base_clip_front_4",
+      "triangles": 324
+    },
+    {
+      "name": "base_clip_rear_5",
+      "triangles": 324
+    },
+    {
+      "name": "base_clip_front_5",
+      "triangles": 324
+    },
+    {
+      "name": "base_clip_rear_6",
+      "triangles": 324
+    },
+    {
+      "name": "base_clip_front_6",
+      "triangles": 324
+    },
+    {
+      "name": "base_clip_left_1",
+      "triangles": 324
+    },
+    {
+      "name": "base_clip_left_2",
+      "triangles": 324
+    },
+    {
+      "name": "base_clip_left_3",
+      "triangles": 324
+    },
+    {
+      "name": "base_clip_left_4",
+      "triangles": 324
+    },
+    {
+      "name": "base_clip_right_1",
+      "triangles": 324
+    },
+    {
+      "name": "base_clip_right_2",
+      "triangles": 324
+    },
+    {
+      "name": "base_clip_right_3",
+      "triangles": 324
+    },
+    {
+      "name": "base_clip_right_4",
+      "triangles": 324
+    }
+  ],
+  "triangles": 19052,
+  "bytes": 945372
+}

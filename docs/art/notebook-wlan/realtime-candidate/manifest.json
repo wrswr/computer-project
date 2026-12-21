@@ -1,0 +1,52 @@
+{
+  "units": "meters",
+  "up": "+Y",
+  "nodes": [
+    {
+      "name": "wlan_m2_socket",
+      "triangles": 1452
+    },
+    {
+      "name": "wlan_mounting_post",
+      "triangles": 292
+    },
+    {
+      "name": "wlan_card",
+      "triangles": 886
+    },
+    {
+      "name": "wlan_main_socket",
+      "triangles": 576
+    },
+    {
+      "name": "wlan_main_plug",
+      "triangles": 424
+    },
+    {
+      "name": "wlan_main_cable",
+      "triangles": 52
+    },
+    {
+      "name": "wlan_aux_socket",
+      "triangles": 576
+    },
+    {
+      "name": "wlan_aux_plug",
+      "triangles": 424
+    },
+    {
+      "name": "wlan_aux_cable",
+      "triangles": 52
+    },
+    {
+      "name": "wlan_retaining_bracket",
+      "triangles": 560
+    },
+    {
+      "name": "wlan_retaining_screw",
+      "triangles": 544
+    }
+  ],
+  "triangles": 5838,
+  "bytes": 284144
+}

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "worldId": "cpu",
+  "workload": "game-1080p",
+  "component": "cpu",
+  "faultAmount": 50,
+  "expected": "CPU",
+  "scanRoute": [
+    "cpu"
+  ]
+}

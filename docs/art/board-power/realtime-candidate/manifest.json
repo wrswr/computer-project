@@ -1,0 +1,96 @@
+{
+  "units": "meters",
+  "up": "+Y",
+  "source": "board-power.blend",
+  "material": "glTF metallic-roughness, constant factors",
+  "assets": {
+    "atx24": {
+      "file": "atx24.glb",
+      "bytes": 320772,
+      "nodes": [
+        {
+          "id": "board_header",
+          "triangles": 2184,
+          "material_slots": 2
+        },
+        {
+          "id": "board_contacts",
+          "triangles": 288,
+          "material_slots": 1
+        },
+        {
+          "id": "plug_main",
+          "triangles": 3132,
+          "material_slots": 3
+        },
+        {
+          "id": "latch_main",
+          "triangles": 324,
+          "material_slots": 1
+        }
+      ],
+      "bounds_m_y_up": {
+        "min": [
+          -0.0255,
+          0.0,
+          -0.0047
+        ],
+        "max": [
+          0.0255,
+          0.01768,
+          0.00648
+        ]
+      },
+      "triangles": 5928
+    },
+    "eps8": {
+      "file": "eps8.glb",
+      "bytes": 226816,
+      "nodes": [
+        {
+          "id": "board_header",
+          "triangles": 1268,
+          "material_slots": 2
+        },
+        {
+          "id": "board_contacts",
+          "triangles": 96,
+          "material_slots": 1
+        },
+        {
+          "id": "plug_main",
+          "triangles": 972,
+          "material_slots": 3
+        },
+        {
+          "id": "latch_main",
+          "triangles": 324,
+          "material_slots": 1
+        },
+        {
+          "id": "plug_aux",
+          "triangles": 972,
+          "material_slots": 3
+        },
+        {
+          "id": "latch_aux",
+          "triangles": 324,
+          "material_slots": 1
+        }
+      ],
+      "bounds_m_y_up": {
+        "min": [
+          -0.0087,
+          0.0,
+          -0.0047
+        ],
+        "max": [
+          0.0087,
+          0.01744,
+          0.00648
+        ]
+      },
+      "triangles": 3956
+    }
+  }
+}

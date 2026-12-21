@@ -1,0 +1,1291 @@
+{
+  "schemaVersion": 1,
+  "contentVersion": "campaign-1.5.96",
+  "simulationVersion": "pc-world-sim-2",
+  "releaseNotes": "V12 tactical uplink, NIC and Wi-Fi antenna challenge",
+  "worlds": [
+    {
+      "id": "cpu",
+      "type": "adventure",
+      "title": "截断缓存数据风暴",
+      "objective": "战区数据不断从主存远道而来。扫描 CPU 与内存两端，调整访问局部性，把帧率航线从等待中夺回来。",
+      "contentFile": "worlds/adventure/cpu.json",
+      "sha256": "6979e27cc7ad78074842a1977c50391b9c07c48b822b863e1a55c3fa9d113e33",
+      "references": [
+        {
+          "relation": "practice",
+          "worldId": "arena-cpu-supply"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-032"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-091"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-103"
+        },
+        {
+          "relation": "assembly",
+          "worldId": "build-1080p-001"
+        },
+        {
+          "relation": "assembly",
+          "worldId": "build-vrm-001"
+        },
+        {
+          "relation": "defense",
+          "worldId": "hardware-defense"
+        }
+      ]
+    },
+    {
+      "id": "gpu",
+      "type": "adventure",
+      "title": "追踪图形渲染上限",
+      "objective": "渲染风暴压向显卡阵地，在画面崩溃前稳住图形输出。",
+      "contentFile": "worlds/adventure/gpu.json",
+      "sha256": "8d6cbc7f77dbcca6430772316aca133681ae637d300483a0c7a1e78bc710d6bf",
+      "references": [
+        {
+          "relation": "practice",
+          "worldId": "arena-gpu-render"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-021"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-089"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-103"
+        },
+        {
+          "relation": "assembly",
+          "worldId": "build-vram-003"
+        },
+        {
+          "relation": "defense",
+          "worldId": "hardware-defense"
+        }
+      ]
+    },
+    {
+      "id": "memory",
+      "type": "adventure",
+      "title": "工作集挤出内存",
+      "objective": "战场数据暴涨，清出被占满的内存通道，避免整机陷入换页泥沼。",
+      "contentFile": "worlds/adventure/memory.json",
+      "sha256": "f2f2e59a7631452cf5ec9f7f501a9591ae86ce48c325c7a5578cbc8251151e4b",
+      "references": [
+        {
+          "relation": "practice",
+          "worldId": "arena-memory-pressure"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-044"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-101"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-158"
+        },
+        {
+          "relation": "assembly",
+          "worldId": "build-vram-003"
+        },
+        {
+          "relation": "defense",
+          "worldId": "hardware-defense"
+        }
+      ]
+    },
+    {
+      "id": "storage",
+      "type": "adventure",
+      "title": "追踪存储队列",
+      "objective": "打通堵塞的存储队列，让补给数据重新抵达前线。",
+      "contentFile": "worlds/adventure/storage.json",
+      "sha256": "37f297aeff5628568d33ae81461178cc137b8d6c93b6273872a88870cf654d2f",
+      "references": [
+        {
+          "relation": "practice",
+          "worldId": "arena-storage-queue"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-057"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-088"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-101"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-157"
+        },
+        {
+          "relation": "assembly",
+          "worldId": "build-creator-002"
+        },
+        {
+          "relation": "assembly",
+          "worldId": "build-ssd-001"
+        },
+        {
+          "relation": "assembly",
+          "worldId": "build-storage-001"
+        },
+        {
+          "relation": "defense",
+          "worldId": "hardware-defense"
+        }
+      ]
+    },
+    {
+      "id": "cooling",
+      "type": "adventure",
+      "title": "热量堆积与保护降频",
+      "objective": "热浪席卷核心区，重启冷却塔，在保护停机前压住温度。",
+      "contentFile": "worlds/adventure/cooling.json",
+      "sha256": "da3a0dbd32c3a7913ed198a8b3336fd4698e31e0d8b8270daf0d06340f8ec960",
+      "references": [
+        {
+          "relation": "practice",
+          "worldId": "arena-cooling-throttle"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-014"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-102"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-111"
+        },
+        {
+          "relation": "assembly",
+          "worldId": "build-airflow-001"
+        },
+        {
+          "relation": "defense",
+          "worldId": "hardware-defense"
+        }
+      ]
+    },
+    {
+      "id": "psu",
+      "type": "adventure",
+      "title": "供电余量不足",
+      "objective": "电力中继站濒临过载，恢复供能余量，避免整条战线断电。",
+      "contentFile": "worlds/adventure/psu.json",
+      "sha256": "86e412a86febab7c4d688c0dee6c9788b59e20e73eed786f2b18aa99dbd0d556",
+      "references": [
+        {
+          "relation": "practice",
+          "worldId": "arena-power-limit"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-066"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-102"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-159"
+        },
+        {
+          "relation": "assembly",
+          "worldId": "build-power-001"
+        },
+        {
+          "relation": "defense",
+          "worldId": "hardware-defense"
+        }
+      ]
+    },
+    {
+      "id": "motherboard",
+      "type": "adventure",
+      "title": "平台自检失败",
+      "objective": "启动中枢无法通过自检，沿平台信号链找到失联节点。",
+      "contentFile": "worlds/adventure/motherboard.json",
+      "sha256": "67de1f35533293e8eda9ccae594896f9f1eda9a30b60c12a3a2405a05c2470aa",
+      "references": [
+        {
+          "relation": "practice",
+          "worldId": "arena-motherboard-post"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-078"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-112"
+        },
+        {
+          "relation": "assembly",
+          "worldId": "build-sff-001"
+        },
+        {
+          "relation": "assembly",
+          "worldId": "build-vrm-001"
+        },
+        {
+          "relation": "assembly",
+          "worldId": "build-pcie-001"
+        },
+        {
+          "relation": "boot-recovery",
+          "worldId": "boot-blackout-boot"
+        }
+      ]
+    },
+    {
+      "id": "case",
+      "type": "adventure",
+      "title": "机箱风道受阻",
+      "objective": "打开被堵塞的风道，为过热的整机恢复散热通路。",
+      "contentFile": "worlds/adventure/case.json",
+      "sha256": "16666384a02038e6d324d3b3131ffe38e87eacb8d901f06527efbc479bd5692e",
+      "references": [
+        {
+          "relation": "practice",
+          "worldId": "arena-case-airflow"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-083"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-152"
+        },
+        {
+          "relation": "assembly",
+          "worldId": "build-sff-001"
+        }
+      ]
+    },
+    {
+      "id": "network",
+      "type": "adventure",
+      "title": "延迟与丢包",
+      "objective": "清除链路上的干扰信标，让远端队友的指令准时抵达。",
+      "contentFile": "worlds/adventure/network.json",
+      "sha256": "31da6047316f3373dc7a87a3ea87760d7cbce55d3351e8701b9251da8040b685",
+      "references": [
+        {
+          "relation": "practice",
+          "worldId": "arena-network-latency"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-127"
+        },
+        {
+          "relation": "assembly",
+          "worldId": "build-network-001"
+        }
+      ]
+    },
+    {
+      "id": "firmware",
+      "type": "adventure",
+      "title": "固件阶段无法继续",
+      "objective": "固件守门节点拒绝放行，找回启动序列并打开下一道闸门。",
+      "contentFile": "worlds/adventure/firmware.json",
+      "sha256": "04f5da6edeb3c0ffe666308cc223dc8cd9c570926ea05f9c903ab8bf5ea10d3b",
+      "references": [
+        {
+          "relation": "practice",
+          "worldId": "arena-fan-curve-transfer"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-147"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-151"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-161"
+        },
+        {
+          "relation": "boot-recovery",
+          "worldId": "boot-blackout-boot"
+        }
+      ]
+    },
+    {
+      "id": "operating-system",
+      "type": "adventure",
+      "title": "提交额度危机",
+      "objective": "启动链仍然完好，但战场应用无法分配运行内存。恢复系统提交额度，让同一游戏负载重新启动。",
+      "contentFile": "worlds/adventure/operating-system.json",
+      "sha256": "11b6f7f2d47889fb940814c309189f3c1b1075814c706818533bf9fbd7385e2c",
+      "references": [
+        {
+          "relation": "practice",
+          "worldId": "arena-os-boot"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-107"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-109"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-110"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-118"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-119"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-121"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-129"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-141"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-148"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-153"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-154"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-155"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-156"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-160"
+        },
+        {
+          "relation": "boot-recovery",
+          "worldId": "boot-silent-override"
+        }
+      ]
+    },
+    {
+      "id": "driver",
+      "type": "adventure",
+      "title": "设备驱动未就绪",
+      "objective": "唤醒沉睡的设备节点，打通系统与硬件之间的最后一段链路。",
+      "contentFile": "worlds/adventure/driver.json",
+      "sha256": "184089b7be8d03f28ab0748f1a0cfddd8a17417b63c9d7781fcda0c155082f6f",
+      "references": [
+        {
+          "relation": "practice",
+          "worldId": "arena-driver-startup"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-106"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-124"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-144"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-162"
+        }
+      ]
+    },
+    {
+      "id": "display",
+      "type": "adventure",
+      "title": "输出设备限制刷新率",
+      "objective": "解除显示前哨的刷新封锁，让战场画面重新跟上节奏。",
+      "contentFile": "worlds/adventure/display.json",
+      "sha256": "6ab108bfb541e51bee2cd893774798384037ff05faa966c23f3ce53f3af5c1d0",
+      "references": [
+        {
+          "relation": "practice",
+          "worldId": "arena-display-refresh"
+        },
+        {
+          "relation": "diagnosis",
+          "worldId": "pc-139"
+        }
+      ]
+    },
+    {
+      "id": "pc-014",
+      "type": "clinic",
+      "title": "高端显卡为什么还掉帧？",
+      "objective": "画面卡顿，风扇很响",
+      "contentFile": "worlds/clinic/pc-014.json",
+      "sha256": "51f95ecdf1f5254dafb37dd2a71734b2e31bbd3480a4e5c1df14345c30461969"
+    },
+    {
+      "id": "pc-021",
+      "type": "clinic",
+      "title": "显卡占用 99%，帧率仍很低",
+      "objective": "高画质下画面迟滞，显卡风扇满转",
+      "contentFile": "worlds/clinic/pc-021.json",
+      "sha256": "4e9314b8355cf5a094aaf25baf457c56f8a7a705f94349acad33d7aad2233c5d"
+    },
+    {
+      "id": "pc-032",
+      "type": "clinic",
+      "title": "配置没过热，游戏却越玩越卡",
+      "objective": "打开多个程序后，游戏越来越不流畅",
+      "contentFile": "worlds/clinic/pc-032.json",
+      "sha256": "007665a296ec378e867b5aa8c3c2b9fdb0934096a79721d52eb0185054c98ad9"
+    },
+    {
+      "id": "pc-044",
+      "type": "clinic",
+      "title": "打开游戏后电脑越来越慢",
+      "objective": "切换窗口时卡住，游戏贴图迟迟加载",
+      "contentFile": "worlds/clinic/pc-044.json",
+      "sha256": "071907874668b1adf5bde83922e0b3dcc0bce9c7cd4b93e11c8f5c6f346bbe4d"
+    },
+    {
+      "id": "pc-057",
+      "type": "clinic",
+      "title": "地图载入慢，升级内存有用吗？",
+      "objective": "进入地图要等很久，载入期间画面停顿",
+      "contentFile": "worlds/clinic/pc-057.json",
+      "sha256": "fac52d3c8dc21568dc440874e7541f23f53abd7a6fc94b80a12600fdc363b58d"
+    },
+    {
+      "id": "pc-066",
+      "type": "clinic",
+      "title": "显卡温度正常却突然掉速",
+      "objective": "大型场景帧率忽高忽低，显卡温度并不高",
+      "contentFile": "worlds/clinic/pc-066.json",
+      "sha256": "201ead2c8de5b42fa04d5c64ae8722495ecc48e2f9ef78c916177e9de3fb4947"
+    },
+    {
+      "id": "pc-078",
+      "type": "clinic",
+      "title": "换了新处理器后无法启动",
+      "objective": "风扇转动几秒后重启，显示器没有画面",
+      "contentFile": "worlds/clinic/pc-078.json",
+      "sha256": "aadf732b10de81ecf9fc67e45818e068cb0ffca879ffa87939d140702bfb78dd"
+    },
+    {
+      "id": "pc-083",
+      "type": "clinic",
+      "title": "机箱风道让温度越玩越高",
+      "objective": "游戏开始流畅，十几分钟后帧率持续下降",
+      "contentFile": "worlds/clinic/pc-083.json",
+      "sha256": "91e369cce0e7efe9ed500be8f728d5fcc3c6dbde5e1ff0a5541c77cb4cf1e1fd"
+    },
+    {
+      "id": "pc-088",
+      "type": "clinic",
+      "title": "明明有内存，文件为什么存不上？",
+      "objective": "文件无法保存，多个应用提示资源不足",
+      "contentFile": "worlds/clinic/pc-088.json",
+      "sha256": "b395e84c9654e67249f1c278b3b5c6b63eb4609902865e7272070e45f1eff17b"
+    },
+    {
+      "id": "pc-089",
+      "type": "clinic",
+      "title": "显存不足为什么拖慢整台电脑？",
+      "objective": "切到高分辨率纹理后卡顿，其他应用也变慢",
+      "contentFile": "worlds/clinic/pc-089.json",
+      "sha256": "66347ccf1f04c0d39bfabeb52a493298c30e43d6c0a7dfa3a830b41548a43be9"
+    },
+    {
+      "id": "pc-091",
+      "type": "clinic",
+      "title": "高性能显卡为什么一直在等？",
+      "objective": "高画质游戏帧率低，显卡风扇转得不快",
+      "contentFile": "worlds/clinic/pc-091.json",
+      "sha256": "f5c35ff6656877641b2dce213ac187d6fe14d39a44aa408c8581a22b3b3c5e39"
+    },
+    {
+      "id": "pc-101",
+      "type": "clinic",
+      "title": "内存告急，系统盘也满了",
+      "objective": "多开应用后卡顿，文件保存失败，页面文件任务排队",
+      "contentFile": "worlds/clinic/pc-101.json",
+      "sha256": "af09235a7cde0984caabb4028efe12617b73c3ce5a319080b1d2a9f965c71af7"
+    },
+    {
+      "id": "pc-102",
+      "type": "clinic",
+      "title": "高负载下黑屏重启",
+      "objective": "游戏或渲染时温度升高并触发供电保护，轻负载时看似正常",
+      "contentFile": "worlds/clinic/pc-102.json",
+      "sha256": "dd3eb25b7cdf86e3cb980d755ac0d4b9b0a116dff3282a4509153e303e97243e"
+    },
+    {
+      "id": "pc-103",
+      "type": "clinic",
+      "title": "高端显卡为何又等又卡？",
+      "objective": "高画质游戏帧率低，系统内存占用同时升高",
+      "contentFile": "worlds/clinic/pc-103.json",
+      "sha256": "39dbfaa93b648428458c81a2a97c7a850ff32bff13951c535a7f4544fd471caa"
+    },
+    {
+      "id": "pc-104",
+      "type": "clinic",
+      "title": "离电就掉帧：旧电池拖垮整机",
+      "objective": "离电游戏掉帧，电量很快耗尽",
+      "contentFile": "worlds/clinic/pc-104.json",
+      "sha256": "1a2353d2e2ff0cfba09f586b483f817689820617f0d694b079193a4f730b6eb1"
+    },
+    {
+      "id": "pc-105",
+      "type": "clinic",
+      "title": "插着电仍没性能：适配器功率不够",
+      "objective": "接电游戏仍然卡顿，性能被压低",
+      "contentFile": "worlds/clinic/pc-105.json",
+      "sha256": "6deb3ef1ed3758e4407edeb5710faa54c681d6b14c8c5b4b294baab2b16bf592"
+    },
+    {
+      "id": "pc-106",
+      "type": "clinic",
+      "title": "游戏突然变卡，换显卡前先查哪里？",
+      "objective": "更新后游戏帧率下降，画面进入兼容渲染模式",
+      "contentFile": "worlds/clinic/pc-106.json",
+      "sha256": "82e547d77d767a8e209d7585aaaa7bd718edc093dff110fbe189886209525c66"
+    },
+    {
+      "id": "pc-107",
+      "type": "clinic",
+      "title": "硬盘还在，系统为什么启动不了？",
+      "objective": "更新重启后进入自动修复，无法进入桌面",
+      "contentFile": "worlds/clinic/pc-107.json",
+      "sha256": "e489281ffe1aef6630fe57090aeddec1f8c41a83d9b9ffa1c9867632934aefc8"
+    },
+    {
+      "id": "pc-108",
+      "type": "clinic",
+      "title": "满载就掉帧：问题出在散热器还是风扇？",
+      "objective": "游戏开始后帧率持续下滑，机箱风扇声音忽快忽慢",
+      "contentFile": "worlds/clinic/pc-108.json",
+      "sha256": "ce4afebde61572b49320c05acdab23b8847b803ac70163b0fee3385094d4caa0"
+    },
+    {
+      "id": "pc-109",
+      "type": "clinic",
+      "title": "系统盘空间充足，为什么游戏存档写不进去？",
+      "objective": "游戏能启动，但存档和更新持续报写入失败；重启后仍然如此",
+      "contentFile": "worlds/clinic/pc-109.json",
+      "sha256": "e906e7ff043c23761f22149fbcf295fc91944e883d7018af92e8493eb7c72d98"
+    },
+    {
+      "id": "pc-110",
+      "type": "clinic",
+      "title": "游戏还没开始，谁先把内存和 CPU 占满了？",
+      "objective": "桌面刚进入游戏就频繁卡顿，资源监视器里 CPU 长时间满载，切换窗口后也迟迟不降",
+      "contentFile": "worlds/clinic/pc-110.json",
+      "sha256": "c5228b9478b3ae9f9096985a27e75cfdb735b8f47894ac4d2971c0636ff2f8e6"
+    },
+    {
+      "id": "pc-111",
+      "type": "clinic",
+      "title": "风扇转得飞快，处理器为什么还是过热？",
+      "objective": "游戏开始几分钟后帧率快速下滑，风扇已经满速但处理器温度仍持续升高",
+      "contentFile": "worlds/clinic/pc-111.json",
+      "sha256": "176ba58360519e9735d751bdec71849e385a21151631d5d0cecfb8e496c1216f"
+    },
+    {
+      "id": "pc-112",
+      "type": "clinic",
+      "title": "战斗一会就限频，处理器温度却不高？",
+      "objective": "游戏刚开始帧率正常，持续战斗后处理器性能被限制；CPU 温度不高，电源也没有过载",
+      "contentFile": "worlds/clinic/pc-112.json",
+      "sha256": "aac94f8484aa555a714e3db1968783f2eeacc517aedfdde0c442faee5af0591a"
+    },
+    {
+      "id": "pc-113",
+      "type": "clinic",
+      "title": "断电后日期和启动顺序总是重置？",
+      "objective": "拔掉主机电源再开机就提示时间错误，启动设备要重新选择；在线时钟正常，系统盘也能识别",
+      "contentFile": "worlds/clinic/pc-113.json",
+      "sha256": "405aafe5a755dd95339cf094a10f9107b90049e25644c2de6fee4ac980edce38"
+    },
+    {
+      "id": "pc-114",
+      "type": "clinic",
+      "title": "网线明明插着，游戏却一直掉包？",
+      "objective": "网卡状态显示已连接，但对战延迟忽高忽低、语音断续；更换服务器无效，系统与显卡没有异常",
+      "contentFile": "worlds/clinic/pc-114.json",
+      "sha256": "7f226f061c57f93fc80d3b983d4b9cea7ae40c8350d87c89a4f59fa1877f7f7b"
+    },
+    {
+      "id": "pc-115",
+      "type": "clinic",
+      "title": "FPS 明明超过 120，屏幕看起来却只有 60？",
+      "objective": "游戏帧率计数在 120 FPS 左右，显示器信息页却显示 60 Hz；换显卡或降低游戏画质都没有改善屏幕刷新体验",
+      "contentFile": "worlds/clinic/pc-115.json",
+      "sha256": "99d3375bd4d73e82defa3f192a034af9d4ca393a934cbd816f3a847891703158"
+    },
+    {
+      "id": "pc-116",
+      "type": "clinic",
+      "title": "无线信号已连接却一直掉包？",
+      "objective": "无线图标显示已连接，但竞技指令延迟约 179 ms 且频繁丢包；有线 RJ45 对照正常，重启路由器和重装网卡驱动没有改善",
+      "contentFile": "worlds/clinic/pc-116.json",
+      "sha256": "3acdb1ddd702796dbdcf6efc416e94a0b8bbb495ee8f95ead5a0c41fa65b71d9"
+    },
+    {
+      "id": "pc-117",
+      "type": "clinic",
+      "title": "4K 素材读一半就卡住？",
+      "objective": "打开同一组 4K 素材时预览反复卡顿、资源加载很慢；SMART 显示 SSD 健康，换素材盘和重装剪辑软件都没有改善",
+      "contentFile": "worlds/clinic/pc-117.json",
+      "sha256": "f67236adaf6527ea1053f83b1c317a2e2f2b90166a12ac22db828579792f6df0"
+    },
+    {
+      "id": "pc-118",
+      "type": "clinic",
+      "title": "网关能通，游戏服务器却“消失”了？",
+      "objective": "网络图标显示在线，网关与公网 IP 探测正常，但游戏启动器提示无法解析服务器地址；更换网线、重装网卡驱动和重装游戏都没有改善。",
+      "contentFile": "worlds/clinic/pc-118.json",
+      "sha256": "a3c0288d60a0514411c854f3823acdd7256e32d752fd148509d7f82b0b961c97"
+    },
+    {
+      "id": "pc-119",
+      "type": "clinic",
+      "title": "昨晚更新后，游戏帧率突然腰斩？",
+      "objective": "昨晚系统维护后，游戏从稳定高帧变成明显卡顿；没有过热、蓝屏或设备掉线，重装游戏和降低画质也没有找回原来的性能。",
+      "contentFile": "worlds/clinic/pc-119.json",
+      "sha256": "bb99cdc5a6270ac72d4a867aa55448098e59b0a4c0a4f7163473614259b3d590"
+    },
+    {
+      "id": "pc-120",
+      "type": "clinic",
+      "title": "外置 SSD 一接上，游戏就卡成幻灯片？",
+      "objective": "启动器和菜单正常，一进入大型地图帧率就骤降；游戏资源在外置 USB-C SSD 上，换画质设置没有改善。",
+      "contentFile": "worlds/clinic/pc-120.json",
+      "sha256": "f0e2878137732887c4a30ada949af65ebadafafdbc7ba1125d9b822fc08859de"
+    },
+    {
+      "id": "pc-121",
+      "type": "clinic",
+      "title": "DNS明明正常，资源服务为什么连不上？",
+      "objective": "游戏启动器能登录大厅，但进入新地图时资源同步超时；网络和 DNS 状态正常，重装网卡驱动也没有改善。",
+      "contentFile": "worlds/clinic/pc-121.json",
+      "sha256": "aaf6a1c3809f7910b4224b78f1b050b4206fd0bd87613c321fedb1dbc03a6623"
+    },
+    {
+      "id": "pc-122",
+      "type": "clinic",
+      "title": "满电插电还掉帧：DC 电源插孔接触不良",
+      "objective": "电源指示灯偶尔闪烁；插头碰一下读数就变化。电池健康且充满，适配器铭牌功率充足，游戏却持续掉帧。",
+      "contentFile": "worlds/clinic/pc-122.json",
+      "sha256": "07afefe5996d16c4566c2f379d5d17c0bdec2897fc04e5a6e127695285d6635a"
+    },
+    {
+      "id": "pc-123",
+      "type": "clinic",
+      "title": "游戏加载总卡顿：SATA SSD 数据线协商降速",
+      "objective": "启动器和菜单流畅，一进入资源密集的地图就频繁卡顿；SSD 健康检测通过，但读取速度远低于该盘和主板的能力。",
+      "contentFile": "worlds/clinic/pc-123.json",
+      "sha256": "49fa51f965a57c99050b38235ad9090b8d3fada3f20287ea2c962f752ce413dd"
+    },
+    {
+      "id": "pc-124",
+      "type": "clinic",
+      "title": "SSD 与线缆都正常，游戏读取为何像旧硬盘？",
+      "objective": "SSD 健康、线缆和接口没有松动，但大型地图载入仍会卡顿，任务管理器显示磁盘活动接近 100%；近期系统恢复后问题出现。",
+      "contentFile": "worlds/clinic/pc-124.json",
+      "sha256": "8feb8d14bf300e55cf86bbeec05b2aabb2105265faad77f6e8d10a97abde1a09"
+    },
+    {
+      "id": "pc-125",
+      "type": "clinic",
+      "title": "电源额定功率充足，显卡为什么仍然掉帧？",
+      "objective": "桌面和轻负载正常，一进入 1080p 团战场景帧率就跌破目标；电源没有过载，显卡温度和驱动也正常。",
+      "contentFile": "worlds/clinic/pc-125.json",
+      "sha256": "69ba3d879aa285d99342350dd963556b14442708fb19f1c50dbcc8ee91893d2b"
+    },
+    {
+      "id": "pc-126",
+      "type": "clinic",
+      "title": "网速忽快忽慢：千兆网卡被旧驱动拖住",
+      "objective": "网络图标显示在线，网线已协商千兆，但游戏语音卡顿、技能延迟并间歇掉线；换线和重启路由器没有改善。",
+      "contentFile": "worlds/clinic/pc-126.json",
+      "sha256": "2c8b0126338befdbfa21f5183f2dda0160caedf5d43812668b982ac850cb0373"
+    },
+    {
+      "id": "pc-127",
+      "type": "clinic",
+      "title": "千兆链路在掉包：网卡控制器接触不稳",
+      "objective": "游戏内语音和操作间歇中断，网络图标仍在线、接口显示千兆；换网线、刷新 DNS 和安装当前稳定驱动都没有改善。",
+      "contentFile": "worlds/clinic/pc-127.json",
+      "sha256": "7c8f118889c117da261f0e09d0c0b3da18f251a94068c0dfd881849772aed0c4"
+    },
+    {
+      "id": "pc-128",
+      "type": "clinic",
+      "title": "充电器和线都正常：USB-C PD 控制器只给 15 W",
+      "objective": "使用原装百瓦 USB-C 充电器仍被限制低功耗；系统只显示“已连接电源”，但游戏帧率明显下降。",
+      "contentFile": "worlds/clinic/pc-128.json",
+      "sha256": "8dd6d4801ddeec2384e5f3641ebd73f58268b1dd86ab51975eb09b5f5ea0c975"
+    },
+    {
+      "id": "pc-129",
+      "type": "clinic",
+      "title": "系统盘读写正常，为什么只有游戏存档无法保存？",
+      "objective": "探索地图时提示“存档写入失败”，重试后储存队列持续升高；其他应用仍可在系统盘创建文件。",
+      "contentFile": "worlds/clinic/pc-129.json",
+      "sha256": "2490e323c920ca3868ef70e698f2bd6cd07af02520b98a972b38b883edc107b3"
+    },
+    {
+      "id": "pc-130",
+      "type": "clinic",
+      "title": "满电却只有低功耗：笔记本 BMS 限制了放电",
+      "objective": "拔掉电源后游戏帧率骤降，电量显示 100%，电池健康检查通过",
+      "contentFile": "worlds/clinic/pc-130.json",
+      "sha256": "5bcfe0179d7f31128d53eb10421a31fa67cafb1411365dad803d0346185bd263"
+    },
+    {
+      "id": "pc-131",
+      "type": "clinic",
+      "title": "风扇在转却还过热：水冷泵停止循环",
+      "objective": "冷排风扇转速正常，但持续游戏十几秒后 CPU 温度升高、帧率骤降",
+      "contentFile": "worlds/clinic/pc-131.json",
+      "sha256": "e489fd335699960c290a2fa60e72229fdb78489f1cd39335b065d2821fc9354b"
+    },
+    {
+      "id": "pc-132",
+      "type": "clinic",
+      "title": "高画质战区加载迟缓：显卡 PCIe 插槽只训练到 x4",
+      "objective": "进入高画质战区后纹理迟迟不载入，显卡利用率顶满但帧率只有约 68 FPS",
+      "contentFile": "worlds/clinic/pc-132.json",
+      "sha256": "bdedb8d5b807b3e24b060598fc06fb9d7b2305c6da0f458b51294f28c380491e"
+    },
+    {
+      "id": "pc-133",
+      "type": "clinic",
+      "title": "风扇满速仍然掉帧：处理器热管传热失效",
+      "objective": "持续游玩后处理器温度不断攀升、帧率下降；风扇转速正常，重新涂敷导热材料也没有改善。",
+      "contentFile": "worlds/clinic/pc-133.json",
+      "sha256": "077256c5bddf22bb445c318a543c8f4f28510c70ff40d3070f9c6a51ac6b647a"
+    },
+    {
+      "id": "pc-134",
+      "type": "clinic",
+      "title": "内存容量够用却帧时间抖动：DIMM 通道训练异常",
+      "objective": "游戏能启动，内存容量看起来正常，但大场景帧率明显偏低；增加内存容量并没有改善。",
+      "contentFile": "worlds/clinic/pc-134.json",
+      "sha256": "2f2ecbdbe6d2b8842533b36bd84600aa62dfc9d2e8afe4153b947a1338400401"
+    },
+    {
+      "id": "pc-135",
+      "type": "clinic",
+      "title": "风扇转得正常，散热鳍片却被灰尘堵住",
+      "objective": "游戏玩一会儿就越来越卡，风扇声音和转速都正常，重复涂导热膏也没有效果。",
+      "contentFile": "worlds/clinic/pc-135.json",
+      "sha256": "413e1d08cc228b8456ea0627d505ab41f2bc338b48cb73531db3f0f23d7db94e"
+    },
+    {
+      "id": "pc-136",
+      "type": "clinic",
+      "title": "进风防尘网堵了，鳍片却很干净",
+      "objective": "电脑玩游戏一会儿就掉帧，风扇转速正常，拆开机箱发现散热鳍片很干净。",
+      "contentFile": "worlds/clinic/pc-136.json",
+      "sha256": "03a3bca3ad2387a1f8e6996006da3c9c1de033b1324725df402802e4b4e17308"
+    },
+    {
+      "id": "pc-137",
+      "type": "clinic",
+      "title": "扩展坞一接入，外接屏就锁在 60 Hz",
+      "objective": "游戏帧率计数约 120 FPS，但连接扩展坞的 144 Hz 外接屏始终显示 60 Hz；直连显示器后刷新率恢复正常。",
+      "contentFile": "worlds/clinic/pc-137.json",
+      "sha256": "3797d5294ee0fc49160346bcfb3572d40adc6a1259791fda72e148c4c68c9c06"
+    },
+    {
+      "id": "pc-138",
+      "type": "clinic",
+      "title": "笔记本内屏忽然只有 60 Hz",
+      "objective": "外接屏可运行 144 Hz，笔记本内屏却固定在 60 Hz；GPU 仍渲染约 120 FPS，轻压屏幕转轴时内屏偶发闪断。",
+      "contentFile": "worlds/clinic/pc-138.json",
+      "sha256": "535bae42675c413d2aec099bd0151d6538baf970ed18b4345b7c58ccbb48fa9a"
+    },
+    {
+      "id": "pc-139",
+      "type": "clinic",
+      "title": "笔记本内屏面板刷新异常",
+      "objective": "笔记本内屏刷新异常并有残影；外接屏模式正常，GPU 帧率没有下降。",
+      "contentFile": "worlds/clinic/pc-139.json",
+      "sha256": "f9ed455be7910740fbcac33ce8d60ed700b29651b811823127eb1d2b21bd6e69"
+    },
+    {
+      "id": "pc-140",
+      "type": "clinic",
+      "title": "4K 项目素材盘持续读写过热降速",
+      "objective": "4K 素材预览越久越卡，SSD 温度飙升、吞吐骤降；重启后暂时恢复。",
+      "contentFile": "worlds/clinic/pc-140.json",
+      "sha256": "d38b536d614564906a888c3b233dd4a60d23e0ebad4e306e602a1cf0e82f67e9"
+    },
+    {
+      "id": "pc-141",
+      "type": "clinic",
+      "title": "CPU没坏，游戏为什么只跑两颗核心？",
+      "objective": "游戏突然严重掉帧，但整机 CPU 使用率看起来不高；温度、主板供电和硬件自检都正常。重装游戏和显卡驱动没有改善。",
+      "contentFile": "worlds/clinic/pc-141.json",
+      "sha256": "2cd28b4da15801e5f72eae039d9f2104dd5df079568e1b906d35e52bb1ded9e2"
+    },
+    {
+      "id": "pc-142",
+      "type": "clinic",
+      "title": "显卡核心没坏，持续负载为什么掉帧？",
+      "objective": "游戏运行一段时间后持续掉帧；重启短暂恢复。GPU 核心自检通过，CPU 温度、显卡供电线和整机电源读数正常。",
+      "contentFile": "worlds/clinic/pc-142.json",
+      "sha256": "5d5ea948bed756f53383029805dd41ce29b965e7c954a8a3105bd247e1f1b3b8"
+    },
+    {
+      "id": "pc-143",
+      "type": "clinic",
+      "title": "显存温度过高，画面间歇卡顿",
+      "objective": "高画质游戏运行数分钟后画面间歇停顿；纹理没有溢出，GPU 核心与系统内存自检正常。",
+      "contentFile": "worlds/clinic/pc-143.json",
+      "sha256": "aa1982d74f471e90cb7eb2ac63101c3776772f19f66cd63ba4a70bb21edf13c4"
+    },
+    {
+      "id": "pc-144",
+      "type": "clinic",
+      "title": "新平台为什么只跑半速？",
+      "objective": "新装系统后游戏帧率偏低，硬件监控没有明显异常",
+      "contentFile": "worlds/clinic/pc-144.json",
+      "sha256": "525ed82a0aefc6821b192652348e16628b9c10aae36726cabbee98d51fc81057"
+    },
+    {
+      "id": "pc-145",
+      "type": "clinic",
+      "title": "CPU 性能被谁卡住了？先查 EPS 供电线",
+      "objective": "进入固定团战负载后 CPU 性能受限、GPU 等待任务；轻负载可运行，温度与整机功率余量正常。",
+      "contentFile": "worlds/clinic/pc-145.json",
+      "sha256": "12ab69041e79389216d6f7222d0408423ea82480bf16c1ee9f92c7ec35618e52"
+    },
+    {
+      "id": "pc-146",
+      "type": "clinic",
+      "title": "按下开机键毫无反应？检查 ATX 24-pin 主供电",
+      "objective": "按下电源键后系统未能完成 POST；日志将故障限定在 ATX 主板主供电连接路径。请区分 24-pin 线束、整机 PSU 与主板本体。",
+      "contentFile": "worlds/clinic/pc-146.json",
+      "sha256": "7204650e8d086fb5a4c3b112aa064b3b86bb27e1988ab4c8be7a563efa3fab9f"
+    },
+    {
+      "id": "pc-147",
+      "type": "clinic",
+      "title": "训练后反复重启？恢复稳定的 XMP/EXPO 内存档案",
+      "objective": "开机训练数次后重启，主板停在内存自检灯；内存模块检测通过，故障只在启用 XMP/EXPO 后出现。",
+      "contentFile": "worlds/clinic/pc-147.json",
+      "sha256": "d3ad782e172e9fbdbc59e4fe9c724f3340c1c29e9f9f5ab6c4aa62ca2c1694dd"
+    },
+    {
+      "id": "pc-148",
+      "type": "clinic",
+      "title": "游戏帧率偏低？检查笔记本的独显分配",
+      "objective": "游戏开启后帧率明显偏低，独立显卡利用率很低；同一笔记本的独显压力测试通过。",
+      "contentFile": "worlds/clinic/pc-148.json",
+      "sha256": "d0fe3b246f583a8e62445e34f6ebff3025801f0d0d9d976269594b832f0c5167"
+    },
+    {
+      "id": "pc-151",
+      "type": "clinic",
+      "title": "游戏越玩越烫？检查 UEFI 静音风扇曲线",
+      "objective": "游戏刚开始正常，持续运行后帧率下降；风扇声音异常安静，CPU 出现热降频。",
+      "contentFile": "worlds/clinic/pc-151.json",
+      "sha256": "2db6e2a4b4d831acdf0b57cc6affcb272354f6159138343aac06468832f00563"
+    },
+    {
+      "id": "pc-152",
+      "type": "clinic",
+      "title": "迷你主机挤进柜格，游戏越玩越掉帧",
+      "objective": "游戏刚开始流畅，十几分钟后 CPU 温度上升、帧率下降；移到开放空间前，风扇和散热器检查都正常。",
+      "contentFile": "worlds/clinic/pc-152.json",
+      "sha256": "48c8e8c568b50b5c9f75c5c92eb82ca5b1cdb29a8d4531bbe3b302d8579fe9de"
+    },
+    {
+      "id": "pc-153",
+      "type": "clinic",
+      "title": "开机后谁在偷偷占用计算资源？",
+      "objective": "进入游戏前 CPU 已经满载，游戏帧率低于目标；温度正常，重启后占用仍会回来。",
+      "contentFile": "worlds/clinic/pc-153.json",
+      "sha256": "2cf3af50389963782df9946c829a4aaffbe04ee3fc8c094c7694217cfa2b1274"
+    },
+    {
+      "id": "pc-154",
+      "type": "clinic",
+      "title": "游戏启动失败？查提交额度与分页文件",
+      "objective": "进入战区时应用提示资源不足并退出；32 GB 内存、SSD 健康，系统盘仍有大量空间。",
+      "contentFile": "worlds/clinic/pc-154.json",
+      "sha256": "3b227bc115d6ad92043a300ecf5d307111d9509b71cb3b7ed9f471c60abd730b"
+    },
+    {
+      "id": "pc-155",
+      "type": "clinic",
+      "title": "CPU 和显卡都没满，游戏为何像卡死？",
+      "objective": "进入训练场后帧率约 12 FPS、操作延迟明显；CPU 约 41%、GPU 约 46%，温度正常，重启后问题仍会出现。",
+      "contentFile": "worlds/clinic/pc-155.json",
+      "sha256": "33e744249ac88e938f009cff97f54ca255a1808934bf2b696ff5c7592bc8e427"
+    },
+    {
+      "id": "pc-156",
+      "type": "clinic",
+      "title": "CPU 没跑满，游戏线程为什么还在排队？",
+      "objective": "训练场约 29.9 FPS、操作响应迟缓；CPU 约 41.4%、GPU 约 11.5%，队列等待约 480 ms，没有温度或设备错误。",
+      "contentFile": "worlds/clinic/pc-156.json",
+      "sha256": "8004dae1a00b580e972a5e5f0411308d1347ec7eafd57ebc72f364d2350294a3"
+    },
+    {
+      "id": "pc-157",
+      "type": "clinic",
+      "title": "素材盘读取重试飙升，换散热片有用吗？",
+      "objective": "相同素材反复读取时卡顿；健康日志中介质重试增加，但温度没有随吞吐下降而升高。",
+      "contentFile": "worlds/clinic/pc-157.json",
+      "sha256": "1d4dd78b4649e2876fe247bb14615562d0327995d5ec645742123ba7d431bd67"
+    },
+    {
+      "id": "pc-158",
+      "type": "clinic",
+      "title": "内存已装 32 GB，为什么大型地图仍然卡成幻灯片？",
+      "objective": "进入大型地图后帧率从稳定水平跌到约 35 FPS，页面文件活动持续饱和；重启和降低画质都不能稳定解决。",
+      "contentFile": "worlds/clinic/pc-158.json",
+      "sha256": "19b4860e068a519552ebac3634cb7de331a20e1a8de77324c63cbcc2ebaf913c"
+    },
+    {
+      "id": "pc-159",
+      "type": "clinic",
+      "title": "850 W 电源标称充足，团战时显卡为什么仍被限功率？",
+      "objective": "桌面和轻负载运行正常，进入团战场景后帧率停在约 92 FPS；电源铭牌写着 850 W，GPU 却持续报告功率限制。",
+      "contentFile": "worlds/clinic/pc-159.json",
+      "sha256": "6916aa9dbfb3413e8c675b881f79cbaf73d204e94a108cfe7c55f5c6803c1efb"
+    },
+    {
+      "id": "pc-160",
+      "type": "clinic",
+      "title": "单游戏帧率上限误锁",
+      "objective": "保持 1080p 高画质团战负载时，帧率始终被压在 30 FPS；切回桌面后其它应用正常。",
+      "contentFile": "worlds/clinic/pc-160.json",
+      "sha256": "51f2cee6d2a39fdbaaacedd5c1a21e113f957cc6a8509041606a572f21fa2cb1"
+    },
+    {
+      "id": "pc-161",
+      "type": "clinic",
+      "title": "更新中断后无法启动？恢复匹配的固件映像",
+      "objective": "按下电源后风扇短转，显示器无画面，主板提示固件恢复失败",
+      "contentFile": "worlds/clinic/pc-161.json",
+      "sha256": "43ed3e716860e0b706b968333fd8832fe9633662cbe6d33f80526dac4f4db310"
+    },
+    {
+      "id": "pc-162",
+      "type": "clinic",
+      "title": "接上采集卡后游戏间歇卡顿？先查外设驱动队列",
+      "objective": "USB 采集设备接入后出现周期性帧时抖动和输入延迟；设备未掉线，显卡温度正常。",
+      "contentFile": "worlds/clinic/pc-162.json",
+      "sha256": "0572e8e887cf78925d3c7b771a1ea4cd01bdd87b6557b1aa0aa8f7aed0d22ccb"
+    },
+    {
+      "id": "pc-163",
+      "type": "clinic",
+      "title": "迷你主机有风声却持续掉帧：低矮鼓风机老化",
+      "objective": "游戏初段流畅，随后出现风扇异响、温度爬升和保护性降频；设备没有被塞进柜格。",
+      "contentFile": "worlds/clinic/pc-163.json",
+      "sha256": "af540491b858f022336a2ad933c91c95b5cf30b6571be56bc787e51bfb5fe1f2"
+    },
+    {
+      "id": "build-1080p-001",
+      "type": "builder",
+      "title": "给高帧率玩家装一台电脑",
+      "objective": "为一位常玩 1080p 高画质游戏的玩家配置电脑。比较帧率目标、兼容、稳定供电和整机能效。",
+      "contentFile": "worlds/builder/build-1080p-001.json",
+      "sha256": "b51f35967981d4fb15746a3395005f0aac5a683f783baa51027b1e7ac3b68e14"
+    },
+    {
+      "id": "build-vram-003",
+      "type": "builder",
+      "title": "进阶挑战：顶住高纹理战区",
+      "objective": "战区纹理工作集需要 12 GB 显存。为高画质战斗配置整机；系统内存再大，也不能直接拼成显卡自己的显存。",
+      "contentFile": "worlds/builder/build-vram-003.json",
+      "sha256": "a064fa89dbc85e5eaa8649122574fcdbd9af46d76c082ce4b32ec918c1a5bf1e"
+    },
+    {
+      "id": "build-creator-002",
+      "type": "builder",
+      "title": "毕业挑战：配置视频剪辑工作站",
+      "objective": "一位创作者要剪辑多轨 4K 视频。先守住 32 GB 内存和 2 TB 素材盘底线，再在处理器余量、显卡性能、稳定储备与整机能效之间做取舍。",
+      "contentFile": "worlds/builder/build-creator-002.json",
+      "sha256": "9c46564a590b1f801c3e58c86a4151930e1e3e94e093fada0568ddfccbfd674d"
+    },
+    {
+      "id": "build-laptop-001",
+      "type": "builder",
+      "title": "移动战区：为外勤队员修复游戏本",
+      "objective": "外勤队员要带游戏本前往断网战区。修复电池并配齐适配器，在保障续航的同时满足高画质游戏性能。",
+      "contentFile": "worlds/builder/build-laptop-001.json",
+      "sha256": "425f9120739325d1ba7d145fbcf8ef136ed95a9a9a7ef749acd73f3366224055"
+    },
+    {
+      "id": "build-airflow-001",
+      "type": "builder",
+      "title": "风道告急：守住持续高负载",
+      "objective": "高画质任务连续运行后机箱热量积聚。组好整机，并给机箱选择能装得下、风量有余量的风扇套件。",
+      "contentFile": "worlds/builder/build-airflow-001.json",
+      "sha256": "36f4728a1708cc25facc54facd58cb97b2dd17ef734979a9a74c0bbded85f27d"
+    },
+    {
+      "id": "build-power-001",
+      "type": "builder",
+      "title": "断电警报：接好整机供电线束",
+      "objective": "维修舱上电失败。为游戏电脑接好主板 24-pin、CPU/EPS 和显卡 PCIe 专用线，确认模块化电源线束属于正确型号，并检查接点状态。",
+      "contentFile": "worlds/builder/build-power-001.json",
+      "sha256": "e6dd7ac640288e84b2254b5ce858310ab50402b29616df69bf05e8ba8f462370"
+    },
+    {
+      "id": "build-sff-001",
+      "type": "builder",
+      "title": "极限缩舱：12 L 迷你主机装机",
+      "objective": "前线通讯站只有 12 L 空间。选对 Mini-ITX 主板与 SFX 电源，再核对显卡长度和散热器限高；体积小不等于兼容自动成立。",
+      "contentFile": "worlds/builder/build-sff-001.json",
+      "sha256": "2d433cf6d400cd88504a0ce166aeb3b2a1b0dcc742f894d9b44c732622d87a9f"
+    },
+    {
+      "id": "build-ssd-001",
+      "type": "builder",
+      "title": "热战区：压住素材盘温度",
+      "objective": "长时间读取 4K 游戏素材时，M.2 控制器因导热垫错位而持续降速。组好高负载整机，选对 NVMe 散热片，让同一素材流稳定通过。",
+      "contentFile": "worlds/builder/build-ssd-001.json",
+      "sha256": "06e0cc0cea4a3a33d2a119488744e2acca4de12475b60fd0e3210c24339ba7a1"
+    },
+    {
+      "id": "build-display-001",
+      "type": "builder",
+      "title": "决胜画面：打通 1440p 高刷信号链",
+      "objective": "战队显卡已达到任务性能等级，但训练屏只有 60 Hz。更换显示器和视频线，打通从 GPU 到面板的输出链路；渲染帧率、刷新率与分辨率要分别看。",
+      "contentFile": "worlds/builder/build-display-001.json",
+      "sha256": "f39f0820048610aba43c7fde53ee8d690a8c1770aa2209e632da7e51fb9c1804"
+    },
+    {
+      "id": "build-vrm-001",
+      "type": "builder",
+      "title": "稳帧核心：压住主板供电温度",
+      "objective": "处理器与显卡型号都达标，但连续高负载时 CPU 仍掉速。观察主板 VRM 供电区温度和功率限制，选一块能持续喂饱 CPU 的主板。",
+      "contentFile": "worlds/builder/build-vrm-001.json",
+      "sha256": "074e84b235475db0727a8059f7be106d33e3565f3ffdd3c39fead1ec9defe56f"
+    },
+    {
+      "id": "build-pcie-001",
+      "type": "builder",
+      "title": "扩展战区：采集卡别抢 GPU 通道",
+      "objective": "直播小队要为整机加装 PCIe 采集卡。看清扩展槽的电气通道和主板资源分配：卡能插进去，不代表 GPU 仍有足够通道。",
+      "contentFile": "worlds/builder/build-pcie-001.json",
+      "sha256": "54a531a44228686d38180a5b7149abe6ad51c5366cdb20087cf8c018486552c8"
+    },
+    {
+      "id": "build-storage-001",
+      "type": "builder",
+      "title": "双盘补给线：装 NVMe 别断 SATA 系统盘",
+      "objective": "保留战区系统 SATA 盘的同时，为素材库增加一块高速 NVMe。检查主板的 M.2_2 与 SATA_2 拓扑：加装能插上，也要确认原盘仍在线。",
+      "contentFile": "worlds/builder/build-storage-001.json",
+      "sha256": "288b33c129fe7bc2164c1c9bf713c9c0d4b1ebae9432994ac4abbca6b2eb5e46"
+    },
+    {
+      "id": "build-network-001",
+      "type": "builder",
+      "title": "战术中继：打通稳定回传链路",
+      "objective": "战队需要上传 4K 战局并维持低延迟指挥。比较网卡标称速率、实际可用吞吐与无线信号；无线方案别忘了接好两根天线。",
+      "contentFile": "worlds/builder/build-network-001.json",
+      "sha256": "ae3d0ac6d8cf9ea3cc5522674f835512dff4200f83ad2aadd35eae94a5e50122"
+    },
+    {
+      "id": "arena-cpu-supply",
+      "type": "arena",
+      "title": "CPU 供给跟不上",
+      "objective": "帧率掉下去时，处理器负载已经顶满，显卡还有空闲。",
+      "contentFile": "worlds/arena/arena-cpu-supply.json",
+      "sha256": "509b2fa9dcce711135e2f62823be415c6de9e38861fc0fcbef572dbcab89d6d4"
+    },
+    {
+      "id": "arena-gpu-render",
+      "type": "arena",
+      "title": "渲染管线过载",
+      "objective": "画质拉高后帧率骤降，图形处理器持续满载。",
+      "contentFile": "worlds/arena/arena-gpu-render.json",
+      "sha256": "8a0607a27f4adc2b3c8307aa7f324f45063f2eed7a0ca349f674a3059dda75d5"
+    },
+    {
+      "id": "arena-memory-pressure",
+      "type": "arena",
+      "title": "工作集挤爆内存",
+      "objective": "多任务切换卡顿，磁盘队列也跟着拉长。",
+      "contentFile": "worlds/arena/arena-memory-pressure.json",
+      "sha256": "e56106252952f8d9b5c0746be7677bc6152533e3a3c5969549aff41447828777"
+    },
+    {
+      "id": "arena-storage-queue",
+      "type": "arena",
+      "title": "存储队列被写满",
+      "objective": "创作任务频繁等待，系统盘空间告急，缓存写入失败。",
+      "contentFile": "worlds/arena/arena-storage-queue.json",
+      "sha256": "ab114b4c622c2476f1a3b2fcec63df913f9cdb91cd7608c082466f5d63db97be"
+    },
+    {
+      "id": "arena-cooling-throttle",
+      "type": "arena",
+      "title": "热保护锁住性能",
+      "objective": "运行一段时间后频率下降，温度和降频信号一起升高。",
+      "contentFile": "worlds/arena/arena-cooling-throttle.json",
+      "sha256": "3b598b9ffa1ac7b8f1a419acdb01397fb42dbe2c1e3710826e0d54a9cb33a741"
+    },
+    {
+      "id": "arena-power-limit",
+      "type": "arena",
+      "title": "供电余量被吃光",
+      "objective": "高负载下图形频率上不去，电源限制同时亮起。",
+      "contentFile": "worlds/arena/arena-power-limit.json",
+      "sha256": "88666b8c3ea2790ef23f0efddd58f9f678f7f0b93882d4342e113b8166bac754"
+    },
+    {
+      "id": "arena-motherboard-post",
+      "type": "arena",
+      "title": "自检卡在主板阶段",
+      "objective": "开机自检无法通过，显示输出还没开始。",
+      "contentFile": "worlds/arena/arena-motherboard-post.json",
+      "sha256": "c75dcd8dedee8d66cf5a7cb21178c9fedd066fb187cdb5331c4b7c03304ff8d2"
+    },
+    {
+      "id": "arena-case-airflow",
+      "type": "arena",
+      "title": "机箱风道反向拖累",
+      "objective": "散热器本身工作正常，机箱内部热量却无法排出。",
+      "contentFile": "worlds/arena/arena-case-airflow.json",
+      "sha256": "2b7b5edadb68ec63f5185b0b81be8c135f05aab0f498488da8528f9175c50aae"
+    },
+    {
+      "id": "arena-network-latency",
+      "type": "arena",
+      "title": "链路延迟压垮对局",
+      "objective": "虚拟对战持续丢包，链路响应时间远超安全值。",
+      "contentFile": "worlds/arena/arena-network-latency.json",
+      "sha256": "6e3ddb43f7cd3b1910878601e6cc04d93dad3e43146d76206f6fe5cb18d42e5f"
+    },
+    {
+      "id": "arena-firmware-check",
+      "type": "arena",
+      "title": "固件检查没有通过",
+      "objective": "主板供电正常，但固件阶段没有交出启动权。",
+      "contentFile": "worlds/arena/arena-firmware-check.json",
+      "sha256": "58b88d3e2627ac913796158323c84aea1d17bcbf34a6b1e23d54917b23943f91"
+    },
+    {
+      "id": "arena-os-boot",
+      "type": "arena",
+      "title": "系统引导文件失联",
+      "objective": "固件已完成自检，启动链在载入系统前中断。",
+      "contentFile": "worlds/arena/arena-os-boot.json",
+      "sha256": "cddef7c4863d6be62ef8121c1c867449eb7924af0a546daceaf1a72472577a01"
+    },
+    {
+      "id": "arena-driver-startup",
+      "type": "arena",
+      "title": "驱动没能接管设备",
+      "objective": "系统已启动到驱动接管阶段，显示设备仍未就绪。",
+      "contentFile": "worlds/arena/arena-driver-startup.json",
+      "sha256": "607da7c2f6dc587b2946df347d749aba6465c449b06591170636fd812e9d93aa"
+    },
+    {
+      "id": "arena-display-refresh",
+      "type": "arena",
+      "title": "显示输出被刷新率封顶",
+      "objective": "GPU 还能渲染更多画面，受损面板却只能以较低刷新率输出。",
+      "contentFile": "worlds/arena/arena-display-refresh.json",
+      "sha256": "a56d3ce2f74c3a53b9237ceedab82e3921d9589fc48f88d4b0543a5536bd20bf"
+    },
+    {
+      "id": "arena-fan-curve-transfer",
+      "type": "arena",
+      "title": "换了整机，故障又回来了？",
+      "objective": "另一台训练机持续运行游戏后温度冲高、风扇声音仍很安静。锁定判断后扫描散热与固件，再采取修复。",
+      "contentFile": "worlds/arena/arena-fan-curve-transfer.json",
+      "sha256": "63e395e01512b79eac295fcfe2187e36fe8ac24729a4472358083398611f8236"
+    },
+    {
+      "id": "hardware-defense",
+      "type": "tower-defense",
+      "title": "硬件防线 · 五波保卫战",
+      "objective": "分析每波负载，在有限维护窗口里改装节点并守住核心。",
+      "contentFile": "worlds/tower-defense/hardware-defense.json",
+      "sha256": "79a1bc3d0534f46039c13c491e5ac7d8d55dcd4f6b708698cd407691a9ee2c6e"
+    },
+    {
+      "id": "boot-blackout-boot",
+      "type": "boot-escape",
+      "title": "黑潮停电 · 残响机站",
+      "objective": "静默调度协议切断主控机站的启动链。技师老算只发来一句：先让自检灯逐段亮起来，别跳过复测。",
+      "contentFile": "worlds/boot-escape/boot-blackout-boot.json",
+      "sha256": "1377ad92f67419377552e5fbf78e3e5afe37e5d5d72e9182d26e236c40030fec"
+    },
+    {
+      "id": "boot-silent-override",
+      "type": "boot-escape",
+      "title": "静默协议 · 救援航线",
+      "objective": "备用机的启动顺序被改写。按现场目标恢复它：不同工况，启动入口也不同。",
+      "contentFile": "worlds/boot-escape/boot-silent-override.json",
+      "sha256": "98f82d6fb718d6379732bc83014536a5ea4ad02cb122e8b93ede5b3687f390b5"
+    },
+    {
+      "id": "boot-rollback-relay",
+      "type": "boot-escape",
+      "title": "回滚救援 · 点亮归航",
+      "objective": "一台救援终端在更新后失去启动与图形输出。沿恢复点、签名驱动和显示自检的证据链行动，保留用户数据并把设备安全带回战区。",
+      "contentFile": "worlds/boot-escape/boot-rollback-relay.json",
+      "sha256": "dd888653c1bd4af0dfdb995e559ca94dc7b69243d5b9691873bd50cf5d4d972a"
+    }
+  ],
+  "assets": []
+}

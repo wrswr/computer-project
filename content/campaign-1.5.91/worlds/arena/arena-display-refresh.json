@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "worldId": "arena-display-refresh",
+  "scenario": {
+    "id": "display-refresh",
+    "title": "显示输出被刷新率封顶",
+    "symptom": "GPU 还能渲染更多画面，受损面板却只能以较低刷新率输出。",
+    "rootComponent": "display",
+    "rootLabel": "显示器",
+    "expectedSignals": [
+      "display-refresh-limit"
+    ],
+    "workload": "game-1080p",
+    "setup": {
+      "componentHealth": {
+        "display": 40
+      }
+    },
+    "goal": "display-refresh",
+    "debrief": "屏幕输出刷新率与 GPU 渲染 FPS 是不同指标。修复面板恢复输出 Hz，但它不会凭空增加 GPU 每秒生成的帧数。",
+    "practiceSeed": 43013
+  }
+}

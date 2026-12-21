@@ -1,0 +1,224 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-126",
+  "gameCase": {
+    "id": "PC-126",
+    "name": "网速忽快忽慢：千兆网卡被旧驱动拖住",
+    "headline": [
+      "网线与网卡都正常，游戏却高延迟丢包",
+      "核对驱动版本与硬件卸载路径"
+    ],
+    "description": "训练机通过网关和游戏服务器地址探测，千兆链路无误码，DNS 与防火墙策略也正常；但在固定网络实验负载下，延迟和丢包异常。设备日志显示系统回退到兼容轮询驱动，硬件校验和卸载关闭。对照网卡、RJ45 线缆、操作系统网络栈和受支持驱动版本，修复驱动卸载路径后用相同负载复测。",
+    "symptom": "网络图标显示在线，网线已协商千兆，但游戏语音卡顿、技能延迟并间歇掉线；换线和重启路由器没有改善。",
+    "targetFps": 50,
+    "seed": 126031,
+    "rootCause": "networkDriver",
+    "componentConditions": {
+      "networkDriver": "root",
+      "network": "normal",
+      "networkCable": "normal",
+      "operatingSystem": "normal"
+    },
+    "initialMetrics": {
+      "fps": 59.8,
+      "cpuUtilization": 25.6,
+      "cpuTemperature": 42,
+      "cpuThrottle": 0,
+      "gpuUtilization": 10.9,
+      "memoryUtilization": 25,
+      "storageActivity": 3.8,
+      "gpuPowerLimit": 0,
+      "networkLatencyMs": 706.7,
+      "packetLossPercent": 60,
+      "networkLinkSpeedMbps": 1000,
+      "networkLinkErrorsPercent": 0,
+      "networkDriverCapacityPercent": 10,
+      "dnsResolutionMs": 18,
+      "networkPolicyAllowsGameService": true,
+      "networkServerReachable": false,
+      "displayRefreshHz": 144
+    },
+    "repairedMetrics": {
+      "fps": 59.8,
+      "cpuUtilization": 25.6,
+      "cpuTemperature": 42,
+      "cpuThrottle": 0,
+      "gpuUtilization": 10.9,
+      "memoryUtilization": 25,
+      "storageActivity": 3.8,
+      "gpuPowerLimit": 0,
+      "networkLatencyMs": 22.7,
+      "packetLossPercent": 0,
+      "networkLinkSpeedMbps": 1000,
+      "networkLinkErrorsPercent": 0,
+      "networkDriverCapacityPercent": 100,
+      "dnsResolutionMs": 18,
+      "networkPolicyAllowsGameService": true,
+      "networkServerReachable": true,
+      "displayRefreshHz": 144
+    },
+    "partReadings": {
+      "networkDriver": {
+        "role": "网卡驱动协调操作系统网络请求与控制器硬件卸载路径，影响持续吞吐、排队延迟和丢包。",
+        "initial": "已加载兼容轮询路径 · 有效吞吐受限 · 高延迟与丢包",
+        "pending": "维护台已识别当前驱动分支，等待恢复厂商签名驱动与受支持卸载功能",
+        "repaired": "原生硬件卸载已启用 · 同一网络负载延迟与丢包回到目标范围",
+        "status": {
+          "initial": "驱动回退 · 病根",
+          "pending": "等待网络复测",
+          "repaired": "卸载路径恢复"
+        },
+        "currentConfiguration": "网卡硬件正常 · 当前加载兼容轮询驱动 · 校验和卸载未启用",
+        "normalReference": "接口在线、链路速率正常，但高负载时延和丢包上升，并伴随驱动回退日志，需检查驱动分支与卸载能力；不要把吞吐症状直接等同于网卡损坏。",
+        "causeExplanation": "旧版兼容驱动关闭了控制器支持的校验和卸载，数据包处理能力不足，导致固定游戏网络负载排队和丢失。",
+        "treatmentAdvice": "核对设备硬件 ID、操作系统版本和厂商签名；安装匹配的稳定版驱动，启用该控制器明确支持的卸载能力，再保持同一服务器、线缆和负载复测。"
+      },
+      "network": {
+        "role": "以太网控制器负责物理收发、链路协商和硬件包处理。",
+        "initial": "控制器自检通过 · 千兆链路在线 · 网关可达",
+        "pending": "保留当前网卡、端口与链路作为硬件对照",
+        "repaired": "原网卡继续工作 · 千兆链路保持不变",
+        "status": {
+          "initial": "硬件正常 · 对照",
+          "pending": "不换网卡",
+          "repaired": "对照正常"
+        },
+        "currentConfiguration": "板载千兆以太网控制器 · 设备状态正常 · 端口持续在线",
+        "normalReference": "链路协商为 1000 Mbps 且设备无硬件错误时，应先比较驱动日志、卸载配置与负载表现，再考虑更换网卡。",
+        "causeExplanation": "同一网卡与端口在正确驱动下可通过固定网络负载，硬件更换没有证据支持。",
+        "treatmentAdvice": "保留健康控制器，核对设备 ID 和错误状态；使用端口计数器区分硬件错误与软件处理能力不足。"
+      },
+      "networkCable": {
+        "role": "RJ45 网线承载电脑网卡与交换机/路由器之间的物理链路。",
+        "initial": "1000 Mbps 全双工 · 物理误码 0% · 网关 ping 通过",
+        "pending": "保留已验证线缆和端口，不改变网络环境",
+        "repaired": "原线缆仍为千兆 · 物理误码 0%",
+        "status": {
+          "initial": "物理链路正常 · 对照",
+          "pending": "不换线",
+          "repaired": "对照正常"
+        },
+        "currentConfiguration": "已知良好 Cat6 线缆 · 两端锁扣到位 · 交换机千兆端口",
+        "normalReference": "协商速率稳定、误码为零且网关响应正常时，持续高延迟更应与系统驱动队列和网络处理能力对照。",
+        "causeExplanation": "线缆误码为零且维修前后协商速度相同，物理线缆不能解释驱动卸载开启后时延恢复。",
+        "treatmentAdvice": "查看协商速率、接口错误计数和网关探测；没有物理层证据时保留线缆。"
+      },
+      "operatingSystem": {
+        "role": "操作系统网络栈处理地址、路由、名称解析、安全策略和套接字。",
+        "initial": "默认路由正常 · DNS 18 ms · 防火墙允许测试服务",
+        "pending": "保留路由、解析器与安全规则不变，检查驱动事件",
+        "repaired": "系统网络栈、安全策略与解析器均保持原配置",
+        "status": {
+          "initial": "网络栈正常 · 对照",
+          "pending": "保持配置",
+          "repaired": "对照正常"
+        },
+        "currentConfiguration": "已获地址与默认路由 · 解析器工作正常 · 最小权限防火墙规则放行测试服务",
+        "normalReference": "DNS 正常、服务器策略允许且网关响应稳定时，不应关闭防火墙或重置全部网络配置来掩盖驱动问题。",
+        "causeExplanation": "系统路由、DNS 和防火墙均无异常；只更换匹配驱动并恢复支持的卸载功能就能通过同一网络测试。",
+        "treatmentAdvice": "核对 DNS、路由与策略日志；除非证据指向该层，否则不清除所有网络设置、不关闭防火墙。"
+      }
+    },
+    "choices": [
+      {
+        "id": "networkDriver",
+        "label": "网卡驱动回退到兼容轮询模式，硬件卸载被关闭",
+        "clue": "对比驱动版本/硬件 ID、事件日志、卸载状态，以及固定网络负载下的时延与丢包。"
+      },
+      {
+        "id": "network",
+        "label": "网卡控制器硬件损坏，无法稳定收发",
+        "clue": "检查设备错误码、端口状态、链路协商和接口硬件错误计数。"
+      },
+      {
+        "id": "networkCable",
+        "label": "网线或 RJ45 端口故障，引发物理层误码",
+        "clue": "核对协商速率、物理误码、线缆与网关探测。"
+      },
+      {
+        "id": "operatingSystem",
+        "label": "操作系统 DNS、路由或安全策略配置错误",
+        "clue": "分别验证 DNS 查询、默认路由、防火墙规则与游戏服务器连通性。"
+      }
+    ],
+    "wrongFeedback": {
+      "network": "设备自检通过、千兆链路和网关都正常；切换到匹配驱动后同一网卡能通过网络负载测试，不应先换卡。",
+      "networkCable": "线缆协商千兆且物理误码为 0%；物理层证据不支持换线，继续核对驱动回退与卸载状态。",
+      "operatingSystem": "DNS、路由与防火墙规则已经通过检查；关闭防火墙或重置网络栈会引入新风险，也不会修复驱动卸载路径。"
+    },
+    "causeChain": {
+      "initial": [
+        "网卡设备在线并协商 1000 Mbps，网关探测成功，排除硬件断连和低速链路",
+        "RJ45 链路误码为 0%，DNS 与最小权限防火墙规则正常",
+        "系统事件记录驱动兼容回退，硬件校验和卸载未启用",
+        "固定网络负载下驱动处理能力不足，数据包排队造成时延和丢包"
+      ],
+      "repaired": [
+        "核对网卡硬件 ID、操作系统版本和厂商签名来源",
+        "安装匹配的稳定驱动并确认设备无错误或重复重置",
+        "仅启用该网卡明确支持的硬件卸载能力，保持安全策略与线缆不变",
+        "对同一游戏服务器运行同一网络负载，测量延迟与丢包是否达到目标"
+      ]
+    },
+    "maintenanceConsole": {
+      "station": "虚拟系统维护台 · 网卡驱动与卸载路径",
+      "evidence": [
+        "设备管理器：板载千兆网卡在线，硬件 ID 与设备状态正常。",
+        "链路检查：1000 Mbps 全双工；物理误码 0%；默认网关稳定响应。",
+        "系统事件：升级后加载兼容轮询分支，校验和卸载能力被停用。",
+        "网络实验：DNS 18 ms、防火墙允许服务；固定负载的延迟与丢包超过目标。",
+        "安全约束：仅安装匹配硬件 ID 的厂商签名稳定驱动，只启用该控制器明确支持的能力。"
+      ],
+      "actions": [
+        {
+          "id": "install-matched-signed-nic-driver",
+          "label": "安装匹配的厂商签名驱动并恢复受支持的硬件卸载",
+          "detail": "先核对硬件 ID、操作系统版本与签名，再切换稳定驱动分支；仅启用该控制器支持的校验和卸载并重启接口。",
+          "correct": true,
+          "feedback": "驱动已切到匹配的签名稳定版，受支持的卸载能力已恢复。保持网卡、线缆、DNS 与防火墙不变进行同负载复测。"
+        },
+        {
+          "id": "replace-healthy-network-card",
+          "label": "更换仍在线且自检通过的网卡",
+          "detail": "保留驱动事件和卸载状态不查，直接拆换网卡。",
+          "correct": false,
+          "feedback": "更换健康网卡没有处理兼容驱动回退；同一控制器切到匹配驱动即可恢复网络处理能力。"
+        },
+        {
+          "id": "disable-entire-firewall-network-driver",
+          "label": "关闭整台电脑的防火墙",
+          "detail": "忽略已通过的访问策略检查，关闭所有入站与出站保护。",
+          "correct": false,
+          "feedback": "防火墙规则已经允许目标服务；关闭全部防护会扩大攻击面，也不会恢复网卡驱动卸载。"
+        },
+        {
+          "id": "install-unsigned-driver",
+          "label": "安装来源不明的未签名驱动",
+          "detail": "跳过硬件 ID 与签名验证，强行覆盖设备驱动。",
+          "correct": false,
+          "feedback": "未签名驱动来源和兼容性都无法确认；先核对设备 ID 与操作系统版本，只安装厂商签名稳定版。"
+        }
+      ]
+    },
+    "repair": {
+      "workflow": "system-console",
+      "domain": "software",
+      "title": "恢复匹配网卡驱动与硬件卸载路径",
+      "detail": "核对硬件 ID、系统版本和签名，安装厂商稳定驱动并只启用控制器支持的卸载功能；不更换健康网卡和网线，不关闭防火墙。",
+      "time": "约 6 分钟",
+      "confirmation": "匹配的签名网卡驱动已加载，卸载路径恢复。使用原服务器、原线缆和相同网络负载复测延迟与丢包。",
+      "pendingStatus": "驱动维护已完成，等待固定网络负载复测",
+      "repairedStatus": "驱动卸载路径恢复 · 网络延迟与丢包达到目标"
+    },
+    "completionMessage": "网络驱动决定操作系统如何把数据交给网卡处理。千兆链路在线不代表驱动处理能力正常；分层检查驱动事件和卸载状态，才能避免误换网卡、乱装驱动或关闭整机防火墙。",
+    "hint": "网关、DNS、线缆与网卡都正常，但固定负载下持续高延迟/丢包，先查驱动版本回退记录和硬件卸载状态。",
+    "rootCauseExplanations": {
+      "networkDriver": "网卡仍工作且链路协商正常，但兼容轮询驱动关闭了硬件卸载，使有效网络处理能力不足，固定负载下产生排队时延和丢包。",
+      "network": "网卡自检通过且保持千兆连接；只恢复驱动卸载即可让同一控制器通过同一负载。",
+      "networkCable": "线缆误码为零、链路协商速率稳定；修复前后物理链路没有变化。",
+      "operatingSystem": "DNS 查询、默认路由与防火墙策略正常，系统网络栈能够访问服务；异常集中在驱动回退后的数据处理路径。"
+    },
+    "targetNetworkLatencyMs": 40,
+    "targetPacketLossPercent": 1
+  }
+}

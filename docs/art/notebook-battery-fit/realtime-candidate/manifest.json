@@ -1,0 +1,567 @@
+{
+  "file": "notebook-battery-fit.glb",
+  "units": "meters",
+  "up": "+Y",
+  "bytes": 443048,
+  "triangles": 9496,
+  "nodes": [
+    {
+      "mesh": 0,
+      "name": "Boss support bridge",
+      "translation": [
+        -0.11299999803304672,
+        -0.008799999952316284,
+        0.09799999743700027
+      ]
+    },
+    {
+      "mesh": 1,
+      "name": "Boss support bridge.001",
+      "translation": [
+        -0.05999999865889549,
+        -0.008799999952316284,
+        0.09799999743700027
+      ]
+    },
+    {
+      "mesh": 2,
+      "name": "Boss support bridge.002",
+      "translation": [
+        0.05999999865889549,
+        -0.008799999952316284,
+        0.09799999743700027
+      ]
+    },
+    {
+      "mesh": 3,
+      "name": "Boss support bridge.003",
+      "translation": [
+        0.11299999803304672,
+        -0.008799999952316284,
+        0.09799999743700027
+      ]
+    },
+    {
+      "mesh": 4,
+      "name": "Boss support bridge.004",
+      "translation": [
+        0,
+        -0.008799999952316284,
+        0.05000000074505806
+      ]
+    },
+    {
+      "mesh": 5,
+      "name": "Cross brace behind touchpad",
+      "translation": [
+        0,
+        -0.009499999694526196,
+        0.05000000074505806
+      ]
+    },
+    {
+      "mesh": 6,
+      "name": "Cross brace side end tab",
+      "translation": [
+        -0.06400000303983688,
+        -0.006899999920278788,
+        0.05000000074505806
+      ]
+    },
+    {
+      "mesh": 7,
+      "name": "Cross brace side end tab.001",
+      "translation": [
+        0.06400000303983688,
+        -0.006899999920278788,
+        0.05000000074505806
+      ]
+    },
+    {
+      "mesh": 8,
+      "name": "Battery captive insert"
+    },
+    {
+      "children": [
+        8
+      ],
+      "name": "fit_battery_boss_1",
+      "translation": [
+        -0.11299999803304672,
+        -0.011099999770522118,
+        0.09799999743700027
+      ]
+    },
+    {
+      "mesh": 9,
+      "name": "Battery captive insert.001"
+    },
+    {
+      "children": [
+        10
+      ],
+      "name": "fit_battery_boss_2",
+      "translation": [
+        -0.05999999865889549,
+        -0.011099999770522118,
+        0.09799999743700027
+      ]
+    },
+    {
+      "mesh": 10,
+      "name": "Battery captive insert.002"
+    },
+    {
+      "children": [
+        12
+      ],
+      "name": "fit_battery_boss_3",
+      "translation": [
+        0.05999999865889549,
+        -0.011099999770522118,
+        0.09799999743700027
+      ]
+    },
+    {
+      "mesh": 11,
+      "name": "Battery captive insert.003"
+    },
+    {
+      "children": [
+        14
+      ],
+      "name": "fit_battery_boss_4",
+      "translation": [
+        0.11299999803304672,
+        -0.011099999770522118,
+        0.09799999743700027
+      ]
+    },
+    {
+      "mesh": 12,
+      "name": "Battery captive insert.004"
+    },
+    {
+      "children": [
+        16
+      ],
+      "name": "fit_battery_boss_5",
+      "translation": [
+        0,
+        -0.011099999770522118,
+        0.05000000074505806
+      ]
+    },
+    {
+      "mesh": 13,
+      "name": "Front carrier attachment riser",
+      "translation": [
+        -0.11299999803304672,
+        -0.0064500002190470695,
+        0.09799999743700027
+      ]
+    },
+    {
+      "mesh": 14,
+      "name": "Front carrier attachment riser.001",
+      "translation": [
+        -0.05999999865889549,
+        -0.0064500002190470695,
+        0.09799999743700027
+      ]
+    },
+    {
+      "mesh": 15,
+      "name": "Front carrier attachment riser.002",
+      "translation": [
+        0.05999999865889549,
+        -0.0064500002190470695,
+        0.09799999743700027
+      ]
+    },
+    {
+      "mesh": 16,
+      "name": "Front carrier attachment riser.003",
+      "translation": [
+        0.11299999803304672,
+        -0.0064500002190470695,
+        0.09799999743700027
+      ]
+    },
+    {
+      "mesh": 17,
+      "name": "Insulating seat pad",
+      "translation": [
+        -0.10000000149011612,
+        -0.012000000104308128,
+        0.09099999815225601
+      ]
+    },
+    {
+      "mesh": 18,
+      "name": "Insulating seat pad.001",
+      "translation": [
+        -0.05400000140070915,
+        -0.012000000104308128,
+        0.09099999815225601
+      ]
+    },
+    {
+      "mesh": 19,
+      "name": "Insulating seat pad.002",
+      "translation": [
+        0.05400000140070915,
+        -0.012000000104308128,
+        0.09099999815225601
+      ]
+    },
+    {
+      "mesh": 20,
+      "name": "Insulating seat pad.003",
+      "translation": [
+        0.10000000149011612,
+        -0.012000000104308128,
+        0.09099999815225601
+      ]
+    },
+    {
+      "mesh": 21,
+      "name": "Lateral guide stop",
+      "translation": [
+        -0.12449999898672104,
+        -0.0142000000923872,
+        0.07400000095367432
+      ]
+    },
+    {
+      "mesh": 22,
+      "name": "Lateral guide stop.001",
+      "translation": [
+        0.12449999898672104,
+        -0.0142000000923872,
+        0.07400000095367432
+      ]
+    },
+    {
+      "mesh": 23,
+      "name": "Near edge resilient seat",
+      "translation": [
+        0,
+        -0.011300000362098217,
+        0.052400000393390656
+      ]
+    },
+    {
+      "children": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        9,
+        11,
+        13,
+        15,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28
+      ],
+      "name": "fit_battery_bay"
+    },
+    {
+      "mesh": 24,
+      "name": "fit_battery_board_socket",
+      "translation": [
+        -0.029999999329447746,
+        -0.013899999670684338,
+        0.034299999475479126
+      ]
+    },
+    {
+      "name": "fit_battery_case_anchor",
+      "translation": [
+        0,
+        -0.012400000356137753,
+        0.07400000095367432
+      ]
+    },
+    {
+      "name": "fit_battery_header_anchor",
+      "translation": [
+        -0.029999999329447746,
+        -0.013899999670684338,
+        0.034299999475479126
+      ]
+    },
+    {
+      "mesh": 25,
+      "name": "Battery harness retention tape",
+      "translation": [
+        -0.027000000700354576,
+        -0.017000000923871994,
+        0.05270000174641609
+      ]
+    },
+    {
+      "mesh": 26,
+      "name": "Closed pack to board conductor"
+    },
+    {
+      "mesh": 27,
+      "name": "Closed pack to board conductor.001"
+    },
+    {
+      "mesh": 28,
+      "name": "Closed pack to board conductor.002"
+    },
+    {
+      "mesh": 29,
+      "name": "Closed pack to board conductor.003"
+    },
+    {
+      "mesh": 30,
+      "name": "Closed pack to board conductor.004"
+    },
+    {
+      "mesh": 31,
+      "name": "Closed pack to board conductor.005"
+    },
+    {
+      "mesh": 32,
+      "name": "Closed pack to board conductor.006"
+    },
+    {
+      "mesh": 33,
+      "name": "Closed pack to board conductor.007"
+    },
+    {
+      "children": [
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41
+      ],
+      "name": "fit_battery_line_harness"
+    },
+    {
+      "mesh": 34,
+      "name": "fit_battery_plug_latch",
+      "translation": [
+        0,
+        0.0017999997362494469,
+        0.003100000321865082
+      ]
+    },
+    {
+      "children": [
+        43
+      ],
+      "mesh": 35,
+      "name": "fit_battery_line_plug",
+      "translation": [
+        -0.029999999329447746,
+        -0.016599999740719795,
+        0.03920000046491623
+      ]
+    },
+    {
+      "mesh": 36,
+      "name": "Pack flange with open screw eye",
+      "translation": [
+        -0.11299999803304672,
+        -0.013399999588727951,
+        0.09799999743700027
+      ]
+    },
+    {
+      "mesh": 37,
+      "name": "Pack flange with open screw eye.001",
+      "translation": [
+        -0.05999999865889549,
+        -0.013399999588727951,
+        0.09799999743700027
+      ]
+    },
+    {
+      "mesh": 38,
+      "name": "Pack flange with open screw eye.002",
+      "translation": [
+        0.05999999865889549,
+        -0.013399999588727951,
+        0.09799999743700027
+      ]
+    },
+    {
+      "mesh": 39,
+      "name": "Pack flange with open screw eye.003",
+      "translation": [
+        0.11299999803304672,
+        -0.013399999588727951,
+        0.09799999743700027
+      ]
+    },
+    {
+      "mesh": 40,
+      "name": "Pack flange with open screw eye.004",
+      "translation": [
+        0,
+        -0.013399999588727951,
+        0.05000000074505806
+      ]
+    },
+    {
+      "mesh": 41,
+      "name": "Side flange bridge",
+      "translation": [
+        -0.11299999803304672,
+        -0.013399999588727951,
+        0.09359999746084213
+      ]
+    },
+    {
+      "mesh": 42,
+      "name": "Side flange bridge.001",
+      "translation": [
+        -0.05999999865889549,
+        -0.013399999588727951,
+        0.09359999746084213
+      ]
+    },
+    {
+      "mesh": 43,
+      "name": "Side flange bridge.002",
+      "translation": [
+        0.05999999865889549,
+        -0.013399999588727951,
+        0.09359999746084213
+      ]
+    },
+    {
+      "mesh": 44,
+      "name": "Side flange bridge.003",
+      "translation": [
+        0.11299999803304672,
+        -0.013399999588727951,
+        0.09359999746084213
+      ]
+    },
+    {
+      "mesh": 45,
+      "name": "Side flange bridge.004",
+      "translation": [
+        0,
+        -0.013399999588727951,
+        0.0544000007212162
+      ]
+    },
+    {
+      "children": [
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54
+      ],
+      "name": "fit_battery_mount_ears"
+    },
+    {
+      "mesh": 46,
+      "name": "fit_battery_screw_1",
+      "translation": [
+        -0.11299999803304672,
+        -0.014750000089406967,
+        0.09799999743700027
+      ]
+    },
+    {
+      "mesh": 47,
+      "name": "fit_battery_screw_2",
+      "translation": [
+        -0.05999999865889549,
+        -0.014750000089406967,
+        0.09799999743700027
+      ]
+    },
+    {
+      "mesh": 48,
+      "name": "fit_battery_screw_3",
+      "translation": [
+        0.05999999865889549,
+        -0.014750000089406967,
+        0.09799999743700027
+      ]
+    },
+    {
+      "mesh": 49,
+      "name": "fit_battery_screw_4",
+      "translation": [
+        0.11299999803304672,
+        -0.014750000089406967,
+        0.09799999743700027
+      ]
+    },
+    {
+      "mesh": 50,
+      "name": "fit_battery_screw_5",
+      "translation": [
+        0,
+        -0.014750000089406967,
+        0.05000000074505806
+      ]
+    },
+    {
+      "mesh": 51,
+      "name": "fit_narrow_battery_pack",
+      "scale": [
+        0.9117646813392639,
+        1,
+        0.5121951103210449
+      ],
+      "translation": [
+        0,
+        -0.012400000356137753,
+        0.07400000095367432
+      ]
+    },
+    {
+      "children": [
+        29,
+        30,
+        31,
+        32,
+        42,
+        44,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61
+      ],
+      "name": "mobile_battery_fit_asset"
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "units": "meters",
+  "up": "+Y",
+  "nodes": [
+    {
+      "name": "webcam_camera_board",
+      "triangles": 988
+    },
+    {
+      "name": "webcam_lens_module",
+      "triangles": 958
+    },
+    {
+      "name": "webcam_microphone_left",
+      "triangles": 984
+    },
+    {
+      "name": "webcam_microphone_right",
+      "triangles": 984
+    },
+    {
+      "name": "webcam_cable_header",
+      "triangles": 576
+    },
+    {
+      "name": "webcam_cable_lock",
+      "triangles": 660
+    },
+    {
+      "name": "webcam_flex_cable",
+      "triangles": 360
+    },
+    {
+      "name": "webcam_privacy_bezel",
+      "triangles": 1344
+    },
+    {
+      "name": "webcam_privacy_slider",
+      "triangles": 324
+    },
+    {
+      "name": "webcam_mount_screw_1",
+      "triangles": 544
+    },
+    {
+      "name": "webcam_mount_screw_2",
+      "triangles": 544
+    }
+  ],
+  "triangles": 8266,
+  "bytes": 375096
+}

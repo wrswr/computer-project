@@ -1,6 +1,7 @@
-import { useState } from 'react';
-import { campaignChapters, getUnlockedLessonIndex, isCaseUnlocked } from '../content/campaign';
+import { useRef, useState } from 'react';
+import { campaignChapters, getUnlockedLessonIndex, isCaseUnlocked } from '../content/campaign-core';
 import { lessons } from '../content/lessons';
+import { HardwareAtlas } from './HardwareAtlas';
 
 type LearningPathProps = {
   completedLessonIds: string[];
@@ -23,6 +24,8 @@ export function LearningPath({
   const [selectedLessonId, setSelectedLessonId] = useState(lessons[Math.min(preferredIndex, unlockedIndex)].id);
   const [selectedAnswerId, setSelectedAnswerId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState('');
+  const [showAtlas, setShowAtlas] = useState(false);
+  const atlasLauncherRef = useRef<HTMLButtonElement>(null);
   const currentIndex = Math.max(0, lessons.findIndex((lesson) => lesson.id === selectedLessonId));
   const lesson = lessons[currentIndex] ?? lessons[0];
   const chapter = campaignChapters[currentIndex];
@@ -55,12 +58,37 @@ export function LearningPath({
     if (currentIndex < lessons.length - 1 && currentIndex + 1 <= unlockedIndex) selectLesson(currentIndex + 1);
   }
 
+  function closeAtlas() {
+    setShowAtlas(false);
+    window.requestAnimationFrame(() => atlasLauncherRef.current?.focus({ preventScroll: true }));
+  }
+
+  if (showAtlas) {
+    return (
+      <section className="learning-atlas-shell" aria-label="可选硬件情报图鉴" onKeyDown={(event) => {
+        if (event.key === 'Escape' && !event.defaultPrevented) {
+          event.preventDefault();
+          closeAtlas();
+        }
+      }}>
+        <div className="learning-atlas-toolbar">
+          <button type="button" className="learning-atlas-back" onClick={closeAtlas}><span aria-hidden="true">←</span> 返回课程</button>
+          <div><strong>自由查阅 · 不记课程成绩</strong><span>顶部「冒险世界」导航始终可用</span></div>
+        </div>
+        <HardwareAtlas completedCaseIds={completedCaseIds} onStartCase={onStartCase} />
+      </section>
+    );
+  }
+
   return (
     <section className="learning-layout" aria-label="硬件知识主线">
       <aside className="learning-map">
         <div className="eyebrow"><span className="eyebrow-line" /> HARDWARE ACADEMY</div>
         <h1>硬件入门主线</h1>
         <p>这里收录硬件情报与交互任务。课程进度独立记录；冒险地图可以直接开始，不需要先修课程。</p>
+        <button ref={atlasLauncherRef} type="button" className="lesson-atlas-launch" onClick={() => setShowAtlas(true)}>
+          <span aria-hidden="true">◈</span><span><strong>打开硬件情报图鉴</strong><small>搜症状 · 点选部件 · 进入可玩实战</small></span><i aria-hidden="true">→</i>
+        </button>
         <div className="learning-progress"><div><span>知识主线</span><strong>{completedLessonIds.filter((id) => lessons.some((lessonItem) => lessonItem.id === id)).length} / {lessons.length}</strong></div><i><b style={{ width: `${completedLessonIds.filter((id) => lessons.some((lessonItem) => lessonItem.id === id)).length / lessons.length * 100}%` }} /></i></div>
         <nav className="lesson-list" aria-label="课程章节">
           {lessons.map((item, index) => {

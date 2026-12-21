@@ -1,0 +1,196 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-110",
+  "gameCase": {
+    "id": "PC-110",
+    "name": "游戏还没开始，谁先把内存和 CPU 占满了？",
+    "headline": [
+      "待机时就卡顿",
+      "后台进程持续抢占"
+    ],
+    "description": "游戏运行后 CPU 与内存同时顶满，显卡利用率反而上不去。硬件自检、温度和驱动都正常；从任务管理器、启动项与事件日志里找出持续运行的后台服务。",
+    "symptom": "桌面刚进入游戏就频繁卡顿，资源监视器里 CPU 长时间满载，切换窗口后也迟迟不降",
+    "targetFps": 115,
+    "deviceFormFactor": "desktop",
+    "seed": 110059,
+    "rootCause": "operatingSystem",
+    "componentConditions": {
+      "operatingSystem": "root",
+      "cpu": "complication",
+      "memory": "complication",
+      "driver": "normal"
+    },
+    "initialMetrics": {
+      "fps": 105.3,
+      "cpuUtilization": 100,
+      "cpuTemperature": 74.4,
+      "cpuThrottle": 0,
+      "gpuUtilization": 82.7,
+      "memoryUtilization": 100,
+      "storageActivity": 71.2
+    },
+    "repairedMetrics": {
+      "fps": 118.4,
+      "cpuUtilization": 76.9,
+      "cpuTemperature": 63.1,
+      "cpuThrottle": 0,
+      "gpuUtilization": 84.8,
+      "memoryUtilization": 75,
+      "storageActivity": 34.6
+    },
+    "partReadings": {
+      "operatingSystem": {
+        "role": "启动并调度后台服务、自启动任务与前台应用",
+        "initial": "SyncCache Helper 自启动且仍在运行 · 额外占用约 20 CPU 单位和 6 GB 内存",
+        "pending": "后台服务已停用并移出自启动，等待同一游戏工况复测",
+        "repaired": "自启动任务已停用 · 后台额外负载归零",
+        "status": {
+          "initial": "后台服务异常占用",
+          "pending": "等待复测",
+          "repaired": "资源已释放"
+        },
+        "currentConfiguration": "虚构 SyncCache Helper 后台同步服务 · 每次登录自动启动 · 教学模型",
+        "normalReference": "关闭非必要应用后，空闲桌面不应持续出现额外 20 CPU 单位与 6 GB 常驻工作集",
+        "causeExplanation": "启动历史与任务管理器记录显示 SyncCache Helper 在登录后持续运行，CPU/内存负载随该服务同起同落",
+        "treatmentAdvice": "检查服务来源和任务计划，先停止本次进程并停用对应自启动；确认不是系统关键服务后再复测"
+      },
+      "cpu": {
+        "role": "处理游戏逻辑与后台任务，前台和后台会争用同一计算时间",
+        "initial": "CPU 总使用率 100% · 游戏帧率未达目标 · 温度与降频正常",
+        "pending": "处理器保持原配置，后台进程结束后观察前台可用时间",
+        "repaired": "CPU 使用率约 77% · 游戏获得足够计算时间",
+        "status": {
+          "initial": "被后台任务挤占",
+          "pending": "等待复测",
+          "repaired": "资源余量恢复"
+        },
+        "currentConfiguration": "桌面处理器 · 78 点教学容量 · 无热降频",
+        "normalReference": "同一游戏负载下，CPU 总使用率应包含游戏与后台进程；满载时要先核对进程来源",
+        "causeExplanation": "CPU 过载跟随操作系统后台服务启动；无异常温度、降频或处理器硬件错误",
+        "treatmentAdvice": "先处理证据指向的服务，不要把软件抢占误诊成 CPU 性能不足并更换处理器"
+      },
+      "memory": {
+        "role": "同时保存游戏工作集和后台服务常驻数据",
+        "initial": "16 GB 已用满 · 服务额外占用约 6 GB · 存储活动升至约 71%",
+        "pending": "内存条保持原位，停止服务后检查工作集与换页活动",
+        "repaired": "游戏工作集约 12 GB · 内存使用约 75% · 存储活动回到常态",
+        "status": {
+          "initial": "出现换页压力",
+          "pending": "等待复测",
+          "repaired": "工作集恢复"
+        },
+        "currentConfiguration": "16 GB DDR4 教学配置 · 双通道 · 规格与硬件自检正常",
+        "normalReference": "内存容量未变时，关闭额外 6 GB 常驻负载应让工作集回到可用容量内",
+        "causeExplanation": "额外常驻内存由 SyncCache Helper 提供；随服务停止，工作集下降且存储换页活动同步减少",
+        "treatmentAdvice": "先确认应用服务是否必要，再处理其自启动与常驻工作集；只有目标负载本身超过容量时才考虑升级内存"
+      },
+      "driver": {
+        "role": "将游戏图形工作提交给 GPU",
+        "initial": "硬件加速路径正常 · 驱动事件无崩溃/回退记录",
+        "pending": "显卡驱动不变，保持作为正常对照",
+        "repaired": "同一驱动继续正常工作 · GPU 得到更多游戏任务",
+        "status": {
+          "initial": "运行正常",
+          "pending": "对照项正常",
+          "repaired": "状态正常"
+        },
+        "currentConfiguration": "稳定版显卡驱动 · 设备启动正常 · 无渲染超时",
+        "normalReference": "CPU 和内存压力消退后，游戏应能向 GPU 提交更多图形任务",
+        "causeExplanation": "驱动日志和硬件加速均正常；GPU 利用率偏低是 CPU 被后台服务占用后的下游表现",
+        "treatmentAdvice": "保留当前稳定驱动，不要用重装显卡驱动替代后台进程诊断"
+      }
+    },
+    "choices": [
+      {
+        "id": "operatingSystem",
+        "label": "异常自启动后台服务持续占用资源",
+        "clue": "对比登录历史、任务管理器进程和 CPU/内存占用变化"
+      },
+      {
+        "id": "cpu",
+        "label": "处理器性能不足或硬件老化",
+        "clue": "判断 CPU 满载是硬件能力不足，还是前台和后台任务竞争"
+      },
+      {
+        "id": "memory",
+        "label": "内存条故障或容量不够",
+        "clue": "核对内存自检、工作集来源与服务退出后的占用变化"
+      },
+      {
+        "id": "driver",
+        "label": "显卡驱动失效导致 GPU 闲置",
+        "clue": "查看驱动事件及硬件加速状态，和 CPU/内存瓶颈作对比"
+      }
+    ],
+    "wrongFeedback": {
+      "cpu": "CPU 自检与温度正常，满载会随 SyncCache Helper 后台服务启动；先验证任务管理器里的进程来源。",
+      "memory": "内存条自检通过；额外工作集来自 6 GB 后台常驻进程，不是 DIMM 故障。",
+      "driver": "显卡驱动工作正常。GPU 等待 CPU 交付任务，是后台服务抢占 CPU/内存后的连带结果。"
+    },
+    "causeChain": {
+      "initial": [
+        "登录时 SyncCache Helper 被启动项自动拉起",
+        "后台服务额外占用 CPU 时间与 6 GB 内存",
+        "CPU 满载且工作集挤压后出现存储换页",
+        "游戏帧率低于目标，GPU 等待前台任务"
+      ],
+      "repaired": [
+        "核对虚拟任务管理器与启动事件，确认服务并非系统关键项",
+        "停止当前后台进程并禁用其自启动任务",
+        "同一游戏运行时 CPU 与内存余量恢复、换页活动下降",
+        "相同 seed 与负载复测达到帧率目标"
+      ]
+    },
+    "maintenanceConsole": {
+      "station": "虚拟系统工具 · 进程与启动项维护台",
+      "evidence": [
+        "CPU 历史 · 游戏启动后总使用率持续 100%；空闲桌面也有同一额外进程。",
+        "任务管理器 · SyncCache Helper 消耗约 20 CPU 单位，常驻工作集约 6 GB。",
+        "启动事件 · 该服务由虚构的 SyncCache 登录启动任务自动拉起，时间与卡顿出现吻合。",
+        "对照检查 · CPU 温度/降频、内存自检、SSD 健康与显卡驱动均正常。"
+      ],
+      "actions": [
+        {
+          "id": "stop-disable-synccache",
+          "label": "检查服务来源后停止进程并停用其自启动",
+          "detail": "在虚拟服务管理器核对 SyncCache Helper 的启动来源，停止当前进程并禁用对应登录任务。",
+          "correct": true,
+          "feedback": "已停止 SyncCache Helper 并禁用其自启动；没有改动关键系统服务。保持 CPU、内存和驱动原状，用同一负载复测。"
+        },
+        {
+          "id": "replace-cpu-for-service-load",
+          "label": "更换处理器以压过后台占用",
+          "detail": "在不处理进程来源的情况下，为前台游戏增加处理器容量。",
+          "correct": false,
+          "feedback": "更换 CPU 没有停止自动启动的服务，后台仍会占用新处理器与内存；先检查进程启动记录。"
+        },
+        {
+          "id": "disable-pagefile",
+          "label": "关闭页面文件避免 SSD 换页",
+          "detail": "禁用系统内存不足时的页面文件。",
+          "correct": false,
+          "feedback": "换页是后台服务挤压工作集后的结果。关闭页面文件会增加内存分配失败风险，并没有移除 6 GB 服务负载。"
+        },
+        {
+          "id": "reinstall-normal-driver",
+          "label": "重装当前正常的显卡驱动",
+          "detail": "对没有超时或回退记录的稳定驱动重复安装。",
+          "correct": false,
+          "feedback": "驱动日志正常；GPU 等待任务是 CPU 被后台服务占用的结果，重装驱动不会释放系统资源。"
+        }
+      ]
+    },
+    "repair": {
+      "title": "停用异常后台服务的自启动并结束当前进程",
+      "detail": "在虚拟服务维护台核对进程来源与启动事件后，停止 SyncCache Helper 并禁用对应登录任务；保留 CPU、内存条和显卡驱动",
+      "time": "约 4 分钟",
+      "confirmation": "异常后台服务已停用。使用相同游戏负载复测 CPU、内存、存储活动和帧率。",
+      "pendingStatus": "后台服务已停止，等待资源复测",
+      "repairedStatus": "自启动负载已清除，游戏资源恢复",
+      "workflow": "system-console",
+      "domain": "software"
+    },
+    "completionMessage": "CPU 满载和内存占满也可能来自软件服务。登录时间、进程来源、常驻工作集和下游换页变化，能区分应用负载与硬件故障。",
+    "hint": "对照进程启动时间与卡顿开始时间；留意停止某个服务后 CPU、内存、换页和 GPU 利用率是否一起变化。"
+  }
+}

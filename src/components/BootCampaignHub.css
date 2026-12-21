@@ -1,0 +1,41 @@
+
+.boot-hub-nav { display:flex; flex-wrap:wrap; gap:10px; margin: 14px auto; max-width: 1440px; padding:0 20px; }
+.boot-hub-nav button, .boot-campaign-actions button { min-height:44px; cursor:pointer; }
+.boot-hub-nav button { color:#c4d8dc; background:#14242d; border:1px solid #36515d; border-radius:8px; padding:8px 16px; font:inherit; }
+.boot-hub-nav button[aria-pressed="true"] { color:#e1fff5; border-color:#5bd6b5; background:#1b3939; }
+.boot-hub-nav small { margin-left:6px; color:#9eb7bd; }
+.boot-campaign-hub { max-width:1400px; margin:0 auto 30px; padding:20px; color:#e3eff1; }
+.boot-campaign-hub header, .boot-campaign-controls { background:#14232b; border:1px solid #304954; border-radius:12px; padding:20px; margin-bottom:14px; }
+.boot-campaign-hub h1, .boot-campaign-hub h2 { margin:8px 0; }
+.boot-campaign-hub p { color:#adc1c8; }
+.boot-campaign-readout, .boot-campaign-actions { display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
+.boot-campaign-readout strong { color:#6ae0bf; }
+.boot-campaign-controls { margin-top:14px; }
+.boot-campaign-actions button:disabled { cursor:default; opacity:.55; }
+.boot-hub-nav button:focus-visible, .boot-campaign-actions button:focus-visible { outline:2px solid #78e9c7; outline-offset:3px; }
+
+.boot-platform-nav { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+.boot-platform-nav button { min-height:44px; padding:8px 14px; color:#c4d8dc; background:#14242d; border:1px solid #36515d; border-radius:8px; cursor:pointer; }
+.boot-platform-nav button[aria-pressed="true"] { border-color:#5bd6b5; color:#e1fff5; }
+
+.boot-campaign-hub { display:grid; grid-template-columns:minmax(0, 1.7fr) minmax(300px, .8fr); gap:16px; align-items:start; }
+.boot-campaign-hub > header { grid-column:1 / -1; margin:0; }
+.boot-campaign-hub > .boot-scene-wrap { grid-template-rows:280px auto; min-height:0; align-self:start; }
+.boot-campaign-hub .boot-scene-wrap canvas { min-height:0; }
+.boot-campaign-panel { min-width:0; }
+.boot-campaign-panel .boot-platform-nav { margin:0 0 12px; }
+.boot-campaign-panel .boot-campaign-controls { margin:0; }
+@media (max-width: 850px) { .boot-campaign-hub { grid-template-columns:minmax(0,1fr); } .boot-campaign-hub > .boot-scene-wrap { grid-template-rows:220px auto; } }
+
+/* Keep the mode switch in the mission heading so the station remains on the first screen. */
+.boot-heading-compact .boot-hub-nav { margin:0; padding:0; gap:6px; flex:0 0 auto; }
+.boot-heading-compact .boot-hub-nav button { padding:6px 10px; font-size:11px; }
+.boot-heading-compact .boot-hub-nav small { margin-left:3px; font-size:9px; }
+.boot-heading-compact .boot-title-copy { min-width:0; }
+@media (min-width: 821px) and (max-height: 800px) {
+  .boot-heading-compact .boot-hub-nav button { min-height:36px; }
+}
+@media (max-width: 1050px) {
+  .boot-heading-compact { flex-wrap:wrap; }
+}
+

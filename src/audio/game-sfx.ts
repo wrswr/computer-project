@@ -1,0 +1,103 @@
+export type GameSfxCue = 'incoming' | 'blocked' | 'impact' | 'victory' | 'defeat' | 'ui' | 'scan' | 'correct' | 'repair';
+
+const STORAGE_KEY = 'pc-world.sound-enabled.v1';
+const MASTER_VOLUME = 0.12;
+
+type AudioContextWithMaster = AudioContext & { pcWorldMaster?: GainNode };
+
+const cueNotes: Record<GameSfxCue, { frequency: number; duration: number; type?: OscillatorType; delay?: number }[]> = {
+  incoming: [
+    { frequency: 660, duration: 0.11, type: 'triangle' },
+    { frequency: 440, duration: 0.16, type: 'triangle', delay: 0.12 },
+  ],
+  blocked: [
+    { frequency: 740, duration: 0.08, type: 'sine' },
+    { frequency: 990, duration: 0.12, type: 'sine', delay: 0.08 },
+  ],
+  impact: [{ frequency: 110, duration: 0.19, type: 'triangle' }],
+  victory: [
+    { frequency: 523, duration: 0.12, type: 'triangle' },
+    { frequency: 659, duration: 0.12, type: 'triangle', delay: 0.11 },
+    { frequency: 784, duration: 0.2, type: 'triangle', delay: 0.22 },
+  ],
+  defeat: [
+    { frequency: 392, duration: 0.14, type: 'triangle' },
+    { frequency: 294, duration: 0.14, type: 'triangle', delay: 0.13 },
+    { frequency: 196, duration: 0.22, type: 'triangle', delay: 0.26 },
+  ],
+  ui: [{ frequency: 620, duration: 0.055, type: 'sine' }],
+  scan: [
+    { frequency: 620, duration: 0.045, type: 'sine' },
+    { frequency: 930, duration: 0.065, type: 'sine', delay: 0.05 },
+  ],
+  correct: [
+    { frequency: 523, duration: 0.08, type: 'triangle' },
+    { frequency: 784, duration: 0.12, type: 'triangle', delay: 0.07 },
+  ],
+  repair: [
+    { frequency: 392, duration: 0.1, type: 'triangle' },
+    { frequency: 587, duration: 0.11, type: 'triangle', delay: 0.09 },
+    { frequency: 784, duration: 0.15, type: 'triangle', delay: 0.18 },
+  ],
+};
+
+export function getGameSoundEnabled(): boolean {
+  try {
+    return typeof window === 'undefined' || window.localStorage.getItem(STORAGE_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+export function setGameSoundEnabled(enabled: boolean): void {
+  try {
+    if (typeof window !== 'undefined') window.localStorage.setItem(STORAGE_KEY, enabled ? 'on' : 'off');
+  } catch {
+    // Sound remains usable for the current session when browser storage is blocked.
+  }
+}
+
+function getAudioContext(): AudioContextWithMaster | null {
+  if (typeof window === 'undefined' || typeof window.AudioContext === 'undefined') return null;
+  const context = (window as Window & { __pcWorldAudioContext?: AudioContextWithMaster }).__pcWorldAudioContext;
+  if (context) return context;
+  try {
+    const created = new window.AudioContext() as AudioContextWithMaster;
+    const master = created.createGain();
+    master.gain.value = MASTER_VOLUME;
+    master.connect(created.destination);
+    created.pcWorldMaster = master;
+    (window as Window & { __pcWorldAudioContext?: AudioContextWithMaster }).__pcWorldAudioContext = created;
+    return created;
+  } catch {
+    return null;
+  }
+}
+
+export function playGameSfx(cue: GameSfxCue): void {
+  if (!getGameSoundEnabled()) return;
+  const context = getAudioContext();
+  const master = context?.pcWorldMaster;
+  if (!context || !master || context.state === 'closed') return;
+  if (context.state === 'suspended') void context.resume().catch(() => undefined);
+
+  const now = context.currentTime;
+  for (const note of cueNotes[cue]) {
+    const start = now + (note.delay ?? 0);
+    const oscillator = context.createOscillator();
+    const envelope = context.createGain();
+    oscillator.type = note.type ?? 'triangle';
+    oscillator.frequency.setValueAtTime(note.frequency, start);
+    envelope.gain.setValueAtTime(0.0001, start);
+    envelope.gain.exponentialRampToValueAtTime(0.72, start + 0.012);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, start + note.duration);
+    oscillator.connect(envelope);
+    envelope.connect(master);
+    oscillator.onended = () => {
+      oscillator.disconnect();
+      envelope.disconnect();
+    };
+    oscillator.start(start);
+    oscillator.stop(start + note.duration + 0.01);
+  }
+}

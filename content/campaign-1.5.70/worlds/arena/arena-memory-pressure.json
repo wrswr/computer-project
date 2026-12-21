@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "worldId": "arena-memory-pressure",
+  "scenario": {
+    "id": "memory-pressure",
+    "title": "工作集挤爆内存",
+    "symptom": "多任务切换卡顿，磁盘队列也跟着拉长。",
+    "rootComponent": "memory",
+    "rootLabel": "内存",
+    "expectedSignals": [
+      "memory-pressure"
+    ],
+    "workload": "desktop",
+    "setup": {
+      "variables": {
+        "workingSetGb": 28
+      }
+    },
+    "goal": "fps",
+    "debrief": "工作集超过物理内存后，页面数据被挪到磁盘，卡顿会沿内存和存储队列传播。释放工作集能同时降低两边压力。",
+    "practiceSeed": 33044
+  }
+}

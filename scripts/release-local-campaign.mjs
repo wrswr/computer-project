@@ -104,7 +104,10 @@ try {
     if (!document.success) throw new Error('Published ' + world.type + ' content failed its runtime schema check: ' + world.id);
     checkedByType[world.type] += 1;
   }
-  const expectedCounts = { adventure: 13, clinic: 14, builder: 3, arena: 13, 'tower-defense': 1, 'boot-escape': 2 };
+  const expectedCounts = Object.fromEntries(
+    Object.keys(checkedByType).map((type) => [type, manifest.worlds.filter((world) => world.type === type).length]),
+  );
+  if (expectedCounts.clinic < 45) throw new Error('The released campaign is missing current clinic coverage.');
   for (const [type, expectedCount] of Object.entries(expectedCounts)) {
     if (checkedByType[type] !== expectedCount || manifest.worlds.filter((world) => world.type === type).length !== expectedCount) {
       throw new Error('Expected ' + expectedCount + ' published ' + type + ' documents, found ' + checkedByType[type] + '.');

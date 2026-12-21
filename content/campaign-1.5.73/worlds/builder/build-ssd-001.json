@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "worldId": "build-ssd-001",
+  "challenge": {
+    "id": "BUILD-SSD-001",
+    "title": "热战区：压住素材盘温度",
+    "brief": "长时间读取 4K 游戏素材时，M.2 控制器因导热垫错位而持续降速。组好高负载整机，选对 NVMe 散热片，让同一素材流稳定通过。",
+    "scenario": "持续 4K 素材读取与场景流送",
+    "minCpuTier": 3,
+    "minGpuTier": 3,
+    "minMemoryGb": 32,
+    "minVramGb": 8,
+    "textureWorkingSetGb": 8,
+    "minStorageGb": 2000,
+    "minStorageReadMb": 4000,
+    "efficiencyReferencePowerW": 500,
+    "minimumPowerHeadroomRatio": 1.2,
+    "minimumCoolingHeadroomRatio": 1.2,
+    "workloadWeights": {
+      "cpu": 0.2,
+      "gpu": 0.2,
+      "memory": 0.2,
+      "storage": 0.4
+    },
+    "scoreModelVersion": 2,
+    "requiredComponentCategories": [
+      "ssdCooling"
+    ],
+    "minimumStorageHeatsinkEfficiencyPercent": 90
+  }
+}

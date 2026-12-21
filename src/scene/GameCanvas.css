@@ -1,0 +1,132 @@
+.game-scene-fallback {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-height: 180px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 22px;
+  color: #d6e8e9;
+  text-align: center;
+  background: radial-gradient(ellipse at center, #203945, #101d27 72%);
+}
+
+.game-scene-fallback p {
+  margin: 0;
+  max-width: 28em;
+  color: #a9c2c9;
+  font-size: 0.9rem;
+}
+
+.game-scene-fallback button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid #629f9f;
+  border-radius: 6px;
+  background: #203b42;
+  color: #e2f5ef;
+  cursor: pointer;
+}
+
+.game-scene-fallback-mark {
+  display: flex;
+  align-items: end;
+  gap: 4px;
+  height: 28px;
+}
+
+.game-scene-fallback-mark i {
+  width: 7px;
+  height: 16px;
+  background: #70d7c3;
+  transform: skew(-16deg);
+}
+
+.game-scene-fallback-mark i:nth-child(2) { height: 25px; }
+.game-scene-fallback-mark i:nth-child(3) { height: 20px; }
+
+/* Adventure markers normally project from the 3D camera. Keep them reachable
+   when there is no camera, including after a WebGL context is lost. */
+.adventure-map-art:has(.game-scene-fallback) .game-scene-fallback {
+  justify-content: flex-start;
+  padding-top: 18px;
+}
+
+.adventure-map-art:has(.game-scene-fallback) .adventure-map-label {
+  inset: auto 12px 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+  gap: 8px;
+}
+
+.adventure-map-art:has(.game-scene-fallback) .adventure-map-marker {
+  position: relative;
+  visibility: visible !important;
+  left: auto !important;
+  top: auto !important;
+  transform: none;
+}
+
+.adventure-map-art:has(.game-scene-fallback):has(.adventure-map-label) {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(320px, 2fr);
+  align-items: start;
+  gap: 16px;
+  padding: 110px 18px 18px;
+}
+
+.adventure-map-art:has(.game-scene-fallback):has(.adventure-map-label) .game-scene-fallback {
+  grid-column: 1 / -1;
+  height: auto;
+  min-height: 140px;
+}
+
+.adventure-map-art:has(.game-scene-fallback) .adventure-map-label {
+  position: relative;
+  inset: auto;
+  grid-column: 2;
+  grid-row: 2;
+  z-index: 6;
+  pointer-events: none;
+}
+.adventure-map-art:has(.game-scene-fallback) .adventure-map-marker { pointer-events: auto; }
+
+.adventure-map-art:has(.game-scene-fallback):has(.adventure-map-label) .adventure-map-objective {
+  position: relative;
+  inset: auto;
+  grid-column: 1;
+  grid-row: 2;
+  width: 100%;
+}
+
+@media (max-width: 850px) {
+  .adventure-map-art:has(.game-scene-fallback):has(.adventure-map-label) {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 110px;
+  }
+  .adventure-map-art:has(.game-scene-fallback) .adventure-map-label,
+  .adventure-map-art:has(.game-scene-fallback):has(.adventure-map-label) .adventure-map-objective {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .adventure-map-art:has(.game-scene-fallback) .adventure-map-label { order: 2; z-index: 6; }
+  .adventure-map-art:has(.game-scene-fallback):has(.adventure-map-label) .adventure-map-objective { order: 1; }
+}
+
+.real-assembly-scene-wrap:has(.game-scene-fallback) .real-assembly-model-loading {
+  display: none;
+}
+
+.adventure-map-art-encounter:has(.game-scene-fallback) .game-scene-fallback {
+  position: absolute;
+  top: 94px;
+  left: 20px;
+  width: min(360px, calc(100% - 40px));
+  height: auto;
+  min-height: 140px;
+  border: 1px solid #39535d;
+  border-radius: 12px;
+}

@@ -1,5 +1,10 @@
 import { createAdventureChallenge, verifyAdventureActionLog } from '../apps/api/adventure-run-verifier.mjs';
 import {
+  adventureTacticalGoals,
+  adventureCrossCheck,
+  adventureScoreRecovery,
+  scoreAdventureMission,
+  replayTacticalGoals,
   evaluateMissionContract,
   fieldPatchTicks,
   fullRepairTicks,
@@ -15,12 +20,32 @@ import { advanceSimulation, applySimulationCommand } from '../src/simulation/eng
 
 import { nextDronePosition } from '../src/game/adventure-flight.ts';
 
+for (const approach of ['full', 'field-patch']) {
+  const run = { wrongPredictions: 0, extraScans: 0, observations: 1, approach, complete: true };
+  const goals = adventureTacticalGoals(run);
+  if (goals.filter((goal) => goal.achieved).length !== 4) throw new Error('tactical goals should distinguish repair approaches');
+  if (adventureTacticalGoals({ ...run, complete: false }).some((goal) => goal.achieved)) throw new Error('unfinished runs cannot earn tactical goals');
+  if (adventureTacticalGoals({ ...run, wrongPredictions: 1, extraScans: 1, observations: 2 }).filter((goal) => goal.achieved).length !== 1) throw new Error('tactical errors must affect the corresponding goals');
+}
+
+for (const approach of ['full', 'field-patch']) {
+  for (const wrongPredictions of [0, 1, 4]) for (const extraScans of [0, 1, 5]) {
+    const observations = wrongPredictions + 1;
+    const recovery = adventureScoreRecovery({ approach, wrongPredictions, observations, extraScans });
+    if (recovery.score !== scoreAdventureMission(approach, wrongPredictions, observations, extraScans)) throw new Error('recovery score differs from rules');
+    if (recovery.options.some((option, index, options) => option.gain < 0 || option.score > 100 || (index > 0 && option.gain > options[index - 1].gain))) throw new Error('invalid recovery estimates');
+    if (Boolean(recovery.options.length) !== Boolean(wrongPredictions || extraScans || approach === 'field-patch')) throw new Error('missing recovery choice');
+  }
+}
+
 function distance(position, target) {
   return Math.hypot(position[0] - target[0], position[1] - target[1]);
 }
-function makeWinningActions(challenge, approach) {
+function makeWinningActions(challenge, approach, crossCheck = false) {
   const { mission, baseState } = challenge;
-  const route = mission.scanRoute ?? [mission.component];
+  const required = mission.scanRoute ?? [mission.component];
+  const check = adventureCrossCheck(mission);
+  const route = crossCheck && check ? [...required, check.component] : required;
   let state = startAdventureMission(baseState, mission);
   let position = [0, 0];
   const actions = [];
@@ -66,9 +91,34 @@ for (const [index, mission] of [
   const challenge = createAdventureChallenge(mission, 7000 + index);
   for (const approach of ['full', 'field-patch']) {
     const actions = makeWinningActions(challenge, approach);
+    const earned = replayTacticalGoals({ actions, approach, missionSnapshot: challenge.mission }).filter((goal) => goal.achieved);
+    if (earned.length !== 4 || !earned.some((goal) => goal.id === (approach === 'full' ? 'steady' : 'tempo'))) {
+      throw new Error('tactical awards disagree with winning replay: ' + mission + '/' + approach);
+    }
     const result = verifyAdventureActionLog({ baseState: challenge.baseState, mission: challenge.mission, actions });
     if (!result.valid) throw new Error(mission + '/' + approach + ' rejected: ' + result.reason);
     if (result.score !== (approach === 'full' ? 100 : 92)) throw new Error(mission + '/' + approach + ' score mismatch: ' + result.score);
+    const check = adventureCrossCheck(challenge.mission);
+    if (!check) throw new Error('missing cross-check for ' + mission);
+    const checkedActions = makeWinningActions(challenge, approach, true);
+    const checkedResult = verifyAdventureActionLog({ baseState: challenge.baseState, mission: challenge.mission, actions: checkedActions });
+    const checkedGoals = replayTacticalGoals({ actions: checkedActions, approach, missionSnapshot: challenge.mission });
+    if (!checkedResult.valid || checkedResult.score !== result.score - 5 || !checkedGoals.some((goal) => goal.id === 'cross-check' && goal.achieved)) {
+      throw new Error(mission + '/' + approach + ' cross-check failed: ' + JSON.stringify(checkedResult));
+    }
+    if (earned.some((goal) => goal.id === 'cross-check')) throw new Error('cross-check earned without evidence: ' + mission);
+    const wrongFirst = structuredClone(checkedActions);
+    wrongFirst.splice(wrongFirst.findIndex((action) => action.kind === 'observation'), 0, { kind: 'observation', correct: false });
+    if (replayTacticalGoals({ actions: wrongFirst, approach, missionSnapshot: challenge.mission }).some((goal) => goal.id === 'cross-check' && goal.achieved)) {
+      throw new Error('cross-check awarded after a wrong first prediction: ' + mission);
+    }
+    const lateScan = structuredClone(checkedActions);
+    const controlIndex = lateScan.findIndex((action) => action.kind === 'scan' && action.component === check.component);
+    const [control] = lateScan.splice(controlIndex, 1);
+    lateScan.splice(lateScan.findIndex((action) => action.kind === 'lock') + 1, 0, control);
+    if (replayTacticalGoals({ actions: lateScan, approach, missionSnapshot: challenge.mission }).some((goal) => goal.id === 'cross-check' && goal.achieved)) {
+      throw new Error('cross-check awarded for evidence collected after locking: ' + mission);
+    }
     const tampered = structuredClone(actions);
     const scan = tampered.find((action) => action.kind === 'scan');
     scan.reading = scan.reading + '伪造';
@@ -78,4 +128,4 @@ for (const [index, mission] of [
   }
 }
 if (cases !== 26) throw new Error('unexpected verifier coverage: ' + cases);
-console.log(JSON.stringify({ passed: true, verifiedRoutes: cases, forgedEvidenceRejected: true }));
+console.log(JSON.stringify({ passed: true, verifiedRoutes: cases, crossCheckRoutes: cases, forgedEvidenceRejected: true }));

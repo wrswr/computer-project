@@ -1,0 +1,173 @@
+{
+  "schemaVersion": 1,
+  "worldId": "boot-silent-override",
+  "scenario": {
+    "id": "silent-override",
+    "title": "静默协议 · 救援航线",
+    "intro": "备用机的启动顺序被改写。按现场目标恢复它：不同工况，启动入口也不同。",
+    "steps": [
+      {
+        "id": "post-memory-channel",
+        "phase": "01 · POST",
+        "title": "从 DRAM 自检中脱困",
+        "evidence": "维修后第一次启动，主板 DRAM 指示灯常亮；只安装一条内存时可以进入固件。",
+        "question": "怎样排查第二条内存加入后无法通过 POST？",
+        "hint": "单条能启动、双条失败，优先核对插槽组合、卡扣和内存训练。",
+        "options": [
+          {
+            "id": "reseat-dual-channel",
+            "label": "断电后按主板推荐槽位重装两条内存，再训练",
+            "detail": "核对双通道插槽并让固件重新训练内存。"
+          },
+          {
+            "id": "force-2400",
+            "label": "直接把内存频率拉到最高档",
+            "detail": "提高频率会增加训练压力，无法先排除接触问题。"
+          },
+          {
+            "id": "replace-gpu",
+            "label": "换显卡后继续启动",
+            "detail": "POST 停在 DRAM，自检还没进入显卡初始化。"
+          }
+        ],
+        "correctOptionId": "reseat-dual-channel",
+        "explanation": "双通道要匹配主板推荐槽位；接触和训练稳定后，POST 才会继续。"
+      },
+      {
+        "id": "firmware-mode-mbr",
+        "phase": "02 · UEFI",
+        "title": "让固件模式匹配系统盘",
+        "evidence": "旧系统以 MBR/Legacy 模式安装；固件更新后切成 UEFI Only，启动项随之消失。",
+        "question": "要先恢复已有系统，应怎样处理固件启动模式？",
+        "hint": "当前目标是启动已有 MBR 系统；不要把 GPT/UEFI 规则套到所有磁盘上。",
+        "options": [
+          {
+            "id": "restore-legacy",
+            "label": "启用 Legacy/CSM 并验证原系统启动项",
+            "detail": "匹配这套 MBR 安装时使用的启动路径。"
+          },
+          {
+            "id": "disable-storage",
+            "label": "关闭 SATA/NVMe 控制器",
+            "detail": "控制器关闭后系统盘会从固件中消失。"
+          },
+          {
+            "id": "change-refresh-mode",
+            "label": "把显示器改为 60 Hz",
+            "detail": "显示刷新率与固件读取 MBR 启动项无关。"
+          }
+        ],
+        "correctOptionId": "restore-legacy",
+        "explanation": "启动模式要和已有安装路径匹配；迁移需要对应转换，不能只切换一个开关。"
+      },
+      {
+        "id": "boot-target-rescue",
+        "phase": "03 · BOOT DEVICE",
+        "title": "从救援介质启动",
+        "evidence": "本次目标是运行已插入的 UEFI 救援盘；系统盘可识别，但 PXE 网络里没有部署服务器。",
+        "question": "这次行动应优先选择哪个启动入口？",
+        "hint": "入口要匹配当前任务；这次明确要运行救援环境，不是进入本机桌面。",
+        "options": [
+          {
+            "id": "uefi-rescue-usb",
+            "label": "UEFI: 救援 USB",
+            "detail": "介质中有本次需要的维护环境。"
+          },
+          {
+            "id": "pxe-without-server",
+            "label": "PXE 网络启动",
+            "detail": "现场没有 PXE 服务器，网络入口没有映像可交接。"
+          },
+          {
+            "id": "local-manager",
+            "label": "本机 Windows Boot Manager",
+            "detail": "它会启动本机系统，不会进入救援环境。"
+          }
+        ],
+        "correctOptionId": "uefi-rescue-usb",
+        "explanation": "启动顺序应按当前目标选择含有所需环境的介质。"
+      },
+      {
+        "id": "os-architecture",
+        "phase": "04 · OS LOADER",
+        "title": "确认系统架构",
+        "evidence": "系统安装介质是 32 位版本，虚拟电脑装有 16 GB 内存；应用提示可用内存不足。",
+        "question": "为了让系统利用这台虚拟电脑的内存，应选择什么？",
+        "hint": "32 位桌面系统的可寻址内存空间有限；硬件容量本身不能解除系统架构限制。",
+        "options": [
+          {
+            "id": "install-64bit",
+            "label": "使用支持该平台的 64 位操作系统",
+            "detail": "架构允许系统管理超过 4 GB 的物理内存。"
+          },
+          {
+            "id": "remove-memory",
+            "label": "拆掉一半内存，让硬件适配 32 位限制",
+            "detail": "这会减少可用内存，不能修复系统架构选择。"
+          },
+          {
+            "id": "change-refresh",
+            "label": "把屏幕刷新率降到 30 Hz",
+            "detail": "显示参数不会改变操作系统可寻址的内存范围。"
+          }
+        ],
+        "correctOptionId": "install-64bit",
+        "explanation": "操作系统架构会限制硬件资源的使用方式。要发挥 16 GB 内存，应选择兼容的 64 位系统。"
+      },
+      {
+        "id": "gpu-driver",
+        "phase": "05 · DEVICE DRIVER",
+        "title": "让图形设备正确工作",
+        "evidence": "系统桌面可以显示，但设备管理列表把独立显卡标记为“基础显示适配器”。",
+        "question": "怎样恢复显卡的完整图形功能？",
+        "hint": "基础显示适配器意味着系统有通用显示输出，但设备专用功能还未准备好。",
+        "options": [
+          {
+            "id": "install-matching-driver",
+            "label": "安装与虚拟显卡型号匹配的驱动并重新检测设备",
+            "detail": "让操作系统正确识别设备并启用对应功能。"
+          },
+          {
+            "id": "replace-psu",
+            "label": "把电源额定功率提高一倍",
+            "detail": "当前显卡已经被系统枚举；证据指向驱动状态。"
+          },
+          {
+            "id": "switch-legacy",
+            "label": "将 UEFI 改回 Legacy Only",
+            "detail": "系统已进入桌面，回退启动模式不会修复设备驱动。"
+          }
+        ],
+        "correctOptionId": "install-matching-driver",
+        "explanation": "系统能显示桌面不等于显卡驱动完整。设备专用驱动让操作系统按正确方式调用显卡。"
+      },
+      {
+        "id": "display-output",
+        "phase": "06 · DISPLAY",
+        "title": "完成显示输出校准",
+        "evidence": "显示器最高支持 144 Hz，显卡驱动已就绪，当前桌面仍以 60 Hz 输出。",
+        "question": "哪个设置符合当前设备能力？",
+        "hint": "选择显示器和接口链路共同支持的刷新率；更大的数字不自动代表可用。",
+        "options": [
+          {
+            "id": "set-144",
+            "label": "选择 144 Hz，并确认输出链路支持该模式",
+            "detail": "设置与显示器标称上限一致，还需确认线材/接口支持。"
+          },
+          {
+            "id": "set-240",
+            "label": "强制设为 240 Hz",
+            "detail": "超过该显示器能力的模式可能不可用或无信号。"
+          },
+          {
+            "id": "disable-driver",
+            "label": "卸载显卡驱动以提高刷新率",
+            "detail": "卸载驱动会失去设备专用显示模式。"
+          }
+        ],
+        "correctOptionId": "set-144",
+        "explanation": "刷新率由显示器、显卡输出和连接链路共同限制。选择设备都能支持的模式才会稳定显示。"
+      }
+    ]
+  }
+}

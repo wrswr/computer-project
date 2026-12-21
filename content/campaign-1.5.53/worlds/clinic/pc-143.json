@@ -1,0 +1,253 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-143",
+  "gameCase": {
+    "id": "PC-143",
+    "name": "显存温度过高，画面间歇卡顿",
+    "headline": [
+      "纹理加载正常",
+      "画面却持续顿挫"
+    ],
+    "description": "训练显卡的纹理工作集仍在 12 GB 显存容量内，但显存温度与重试估计异常。区分显存热路径、GPU 核心、板载 VRM 和系统内存；温度/重试是合成教学数据，不是通用硬件阈值。",
+    "symptom": "高画质游戏运行数分钟后画面间歇停顿；纹理没有溢出，GPU 核心与系统内存自检正常。",
+    "targetFps": 110,
+    "seed": 143143,
+    "rootCause": "gpuMemory",
+    "componentConditions": {
+      "gpuMemory": "root",
+      "gpu": "normal",
+      "gpuVrm": "normal",
+      "memory": "normal",
+      "cpu": "normal",
+      "cooling": "normal",
+      "psu": "normal",
+      "motherboard": "normal",
+      "driver": "normal"
+    },
+    "initialMetrics": {
+      "fps": 78.8,
+      "gpuRenderFps": 78.8,
+      "cpuUtilization": 46.2,
+      "cpuTemperature": 49,
+      "cpuThrottle": 0,
+      "gpuUtilization": 100,
+      "vramUtilization": 95.8,
+      "gpuMemoryOverflowGb": 0,
+      "memoryUtilization": 18.8,
+      "storageActivity": 34.6,
+      "gpuPowerLimit": 0,
+      "gpuVrmTemperatureC": 66.5,
+      "gpuVrmPowerLimitPercent": 0,
+      "gpuVrmCoolingEfficiencyPercent": 100,
+      "gpuMemoryTemperatureC": 132,
+      "gpuMemoryRetryPercent": 64.7,
+      "gpuMemoryStallPercent": 45.3,
+      "gpuMemoryCoolingEfficiencyPercent": 15,
+      "systemPowerW": 414.7,
+      "powerHeadroomW": 235.3,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "displayRefreshHz": 144
+    },
+    "repairedMetrics": {
+      "fps": 118.2,
+      "gpuRenderFps": 118.2,
+      "cpuUtilization": 46.2,
+      "cpuTemperature": 49,
+      "cpuThrottle": 0,
+      "gpuUtilization": 82.1,
+      "vramUtilization": 95.8,
+      "gpuMemoryOverflowGb": 0,
+      "memoryUtilization": 18.8,
+      "storageActivity": 34.6,
+      "gpuPowerLimit": 0,
+      "gpuVrmTemperatureC": 66.5,
+      "gpuVrmPowerLimitPercent": 0,
+      "gpuVrmCoolingEfficiencyPercent": 100,
+      "gpuMemoryTemperatureC": 77.6,
+      "gpuMemoryRetryPercent": 0,
+      "gpuMemoryStallPercent": 0,
+      "gpuMemoryCoolingEfficiencyPercent": 100,
+      "systemPowerW": 378,
+      "powerHeadroomW": 272,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "displayRefreshHz": 144
+    },
+    "partReadings": {
+      "gpuMemory": {
+        "role": "独立显卡上的显存芯片及其局部散热垫/散热片；容量和热稳定是不同检查项。",
+        "initial": "GPU 显存 132°C · 重试估计 64.7% · 帧等待 45.3% · 容量占用 95.8%",
+        "pending": "训练显卡已断电，等待按本型号维护资料检查显存散热垫覆盖与压痕。",
+        "repaired": "GPU 显存 77.6°C · 重试估计 0% · 帧等待 0% · 容量占用 95.8%",
+        "status": {
+          "initial": "病根 · 显存热路径失效",
+          "pending": "散热组件已拆检 · 等待复装",
+          "repaired": "热接触恢复 · 同负载复测通过"
+        },
+        "currentConfiguration": "训练卡显存容量 12 GB；11.5 GB 纹理工作集仍在容量内，局部散热垫接触效率为 15%。",
+        "normalReference": "显存容量、温度、重试和帧等待需分别观察；真实消费卡不一定提供显存温度或错误重试传感器。",
+        "causeExplanation": "模型容量未溢出，但显存热路径导致重试估计和帧等待升高；核心、板载 VRM 与系统内存保持健康对照。",
+        "treatmentAdvice": "只在虚拟训练卡上按型号资料核对显存导热垫规格、保护膜和接触压痕；不拆焊封装，也不把模型阈值用于真实显卡。"
+      },
+      "gpu": {
+        "role": "GPU 核心执行图形计算，本案核心自检通过并保持不变。",
+        "initial": "核心自检正常 · GPU 100% · 78.8 FPS",
+        "pending": "保留原 GPU 核心，不换整卡。",
+        "repaired": "核心保持不变 · 118.2 FPS",
+        "status": {
+          "initial": "健康对照",
+          "pending": "原件保留",
+          "repaired": "状态未变"
+        },
+        "currentConfiguration": "GPU 核心与驱动自检正常；纹理工作集未超出 12 GB 显存容量。",
+        "normalReference": "核心计算能力、显存容量与显存热稳定不是同一个故障位置。",
+        "causeExplanation": "维修前后核心和驱动不变，帧等待随显存热路径恢复而消失。",
+        "treatmentAdvice": "核心错误、自检失败或设备重置存在时再转向 GPU 核心诊断；本案不支持更换整卡。"
+      },
+      "gpuVrm": {
+        "role": "显卡板载 VRM 为 GPU 核心供电，是显存芯片之外的独立热区。",
+        "initial": "VRM 66.5°C · 供电限幅 0%",
+        "pending": "不拆 VRM 供电模块，保留作健康对照。",
+        "repaired": "VRM 66.5°C · 供电限幅 0%",
+        "status": {
+          "initial": "供电正常对照",
+          "pending": "状态未变",
+          "repaired": "状态未变"
+        },
+        "currentConfiguration": "VRM 66.5°C、供电限幅 0%；显存芯片局部热路径单独建模。",
+        "normalReference": "板载 VRM 过热会触发供电限幅；本案异常计数来自独立显存热路径。",
+        "causeExplanation": "VRM 温度和供电限幅均正常，未随本次维修变化。",
+        "treatmentAdvice": "比较显存温度/重试与 VRM 温度/限幅，不要把整张显卡上的多个热区混为一谈。"
+      },
+      "memory": {
+        "role": "系统内存承载 CPU 与应用工作集，不能直接替代显卡独立显存。",
+        "initial": "64 GB 系统内存 · 工作集 12 GB · 占用 18.8%",
+        "pending": "保持容量和工作集不变，复测显存热路径。",
+        "repaired": "系统内存占用 18.8% · 状态未变",
+        "status": {
+          "initial": "健康对照",
+          "pending": "状态未变",
+          "repaired": "状态未变"
+        },
+        "currentConfiguration": "64 GB 系统内存、12 GB 应用工作集、占用 18.8%；独立显存另按 11.5/12 GB 记录。",
+        "normalReference": "系统内存占用正常不能证明 GPU 显存容量或温度正常。",
+        "causeExplanation": "同一工作集、系统内存与页面文件读数不变；显存 11.5/12 GB 未溢出。",
+        "treatmentAdvice": "把系统内存压力与显存占用/温度分别记录。"
+      },
+      "cpu": {
+        "role": "CPU 向显卡提交游戏工作；本案留有充足处理余量。",
+        "initial": "CPU 46.2% · 49°C · 降频 0%",
+        "pending": "保持 CPU、冷却与游戏负载不变。",
+        "repaired": "CPU 46.2% · 49°C · 降频 0%",
+        "status": {
+          "initial": "健康对照",
+          "pending": "状态未变",
+          "repaired": "状态未变"
+        },
+        "currentConfiguration": "CPU 46.2% · 49°C · 降频 0%。",
+        "normalReference": "CPU 温度和降频正常，帧等待不能归因于处理器。",
+        "causeExplanation": "固定训练负载中 CPU 遥测在维修前后保持正常。",
+        "treatmentAdvice": "先看队列与温度证据，再决定是否更换处理器。"
+      },
+      "cooling": {
+        "role": "整机散热系统与显存芯片的局部散热路径不同。",
+        "initial": "机箱风道健康 · CPU 散热正常",
+        "pending": "保持整机风道与 CPU 散热器不变。",
+        "repaired": "整机风道状态不变",
+        "status": {
+          "initial": "整机散热正常",
+          "pending": "状态未变",
+          "repaired": "状态未变"
+        },
+        "currentConfiguration": "CPU 冷却与机箱进风/排风正常；本案只调整显存芯片局部导热垫。",
+        "normalReference": "整机风道正常不能证明显存芯片的局部导热垫接触充分。",
+        "causeExplanation": "CPU 温度、机箱进风与风扇读数均不支持整机散热故障。",
+        "treatmentAdvice": "区分机箱进排风、GPU 核心散热、VRM 和显存局部热路径。"
+      },
+      "psu": {
+        "role": "整机电源向 GPU 提供输入功率。",
+        "initial": "414.7 W / 650 W · 余量 235.3 W",
+        "pending": "保留原 PSU 与显卡供电线。",
+        "repaired": "378 W / 650 W · 电源余量充足",
+        "status": {
+          "initial": "正常对照",
+          "pending": "状态未变",
+          "repaired": "状态未变"
+        },
+        "currentConfiguration": "414.7 W / 650 W · 余量 235.3 W。",
+        "normalReference": "整机电源余量与 GPU 显存热稳定是两条独立证据。",
+        "causeExplanation": "电源余量充足且没有全局功率限制。",
+        "treatmentAdvice": "不要因间歇卡顿直接升级 PSU；先核对热路径和功率限幅。"
+      }
+    },
+    "choices": [
+      {
+        "id": "gpuMemory",
+        "label": "GPU 显存芯片局部散热垫接触不良",
+        "clue": "容量未溢出时，对照显存热读数、重试估计和帧等待"
+      },
+      {
+        "id": "gpu",
+        "label": "GPU 核心或显存封装已经损坏",
+        "clue": "查看核心/显存自检、设备重置和硬件错误记录"
+      },
+      {
+        "id": "gpuVrm",
+        "label": "显卡板载 VRM 过热限幅",
+        "clue": "检查 VRM 温度与供电保护限幅是否同步异常"
+      },
+      {
+        "id": "memory",
+        "label": "系统内存不足或换页",
+        "clue": "比较工作集、物理容量、分页和存储队列"
+      },
+      {
+        "id": "cooling",
+        "label": "CPU 或机箱整体散热失效",
+        "clue": "检查 CPU 温度、热降频、风扇和机箱风道"
+      },
+      {
+        "id": "psu",
+        "label": "整机电源功率不足",
+        "clue": "核对整机功耗、PSU 余量与 GPU 功率限制"
+      }
+    ],
+    "wrongFeedback": {
+      "gpu": "核心自检和驱动正常，未出现设备重置。更换整卡不是本案的最小维修；先检查显存局部温度与帧等待证据。",
+      "gpuVrm": "VRM 66.5°C、供电限幅 0%；异常在显存温度/重试，不是 VRM 供电级。",
+      "memory": "系统内存占用仅 18.8%，页面文件没有持续排队；系统内存不能充当显卡独立显存。",
+      "cooling": "CPU 温度、降频和机箱风道均正常；本案应检查显卡上的显存芯片局部热路径。",
+      "psu": "电源余量 235.3 W，GPU 全局供电限制为 0%；没有证据支持更换 PSU。"
+    },
+    "causeChain": {
+      "initial": [
+        "固定 1080p 游戏负载；11.5 GB 纹理工作集位于 12 GB 显存容量内，系统内存为 64 GB。",
+        "显存局部散热效率为 15%，教学模型读数升至 132°C，重试估计 64.7%。",
+        "模型将重试表现映射为 45.3% 帧等待；GPU 核心与系统内存自检正常。",
+        "同一负载帧率为 78.8 FPS；显存容量未溢出，GPU VRM 与 PSU 供电对照正常。"
+      ],
+      "repaired": [
+        "关闭虚拟训练机并断开供电，在防静电台面记录训练卡型号和显存散热组件位置。",
+        "按本型号训练卡维护资料检查显存导热垫覆盖、厚度、保护膜和接触印迹。",
+        "复装散热组件，GPU 核心、VRM、系统内存、容量、驱动和负载保持不变。",
+        "同一 seed/纹理负载复测：显存温度 77.6°C、重试估计 0%、帧等待 0%，帧率 118.2 FPS。所有温度/重试数值都是训练模型输出。"
+      ]
+    },
+    "repair": {
+      "title": "检查显存导热垫接触并复装训练卡散热组件",
+      "detail": "关闭并断开虚拟训练机电源，执行防静电流程；按该训练卡维护资料核对显存导热垫覆盖、厚度、保护膜和压痕，均匀复装。不得拆焊显存封装，不把模拟温度用于真实显卡维修。",
+      "time": "约 15 分钟（虚拟训练台）",
+      "confirmation": "训练卡型号与维修资料已核对；显存芯片被完整覆盖，导热垫厚度匹配、保护膜已移除，散热片固定均匀且 PCB 未弯曲？",
+      "pendingStatus": "训练显卡已断电 · 显存散热组件拆检中",
+      "repairedStatus": "显存热路径恢复 · 核心/VRM/容量保持不变 · 同负载复测通过",
+      "workflow": "hardware-bench",
+      "domain": "hardware"
+    },
+    "completionMessage": "显存容量不够与显存温度异常是两种不同问题。系统内存不能直接变成显存；当容量足够但重试/帧等待与温度同步异常时，再按具体卡型检查显存局部热路径。温度和错误率均为合成教学数据，不代表真实硬件传感器或通用阈值。",
+    "hint": "先确认 11.5 GB 纹理是否超过 12 GB 容量，再把显存温度/重试与 GPU VRM 温度/限幅、系统内存分页和 PSU 余量分开比较。",
+    "rootCauseExplanations": {
+      "gpuMemory": "合成训练模型中显存散热接触效率为 15%，温度 132°C、重试估计 64.7%、帧等待 45.3%；复装后同负载恢复至 118.2 FPS。真实显卡传感器和维修方式因型号而异。"
+    }
+  }
+}

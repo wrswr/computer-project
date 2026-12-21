@@ -1,0 +1,165 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-107",
+  "gameCase": {
+    "id": "PC-107",
+    "name": "硬盘还在，系统为什么启动不了？",
+    "headline": [
+      "启动链中断",
+      "修复系统引导文件"
+    ],
+    "description": "固件自检已通过，系统盘也能识别，但更新重启后电脑停在启动修复界面。先根据虚拟日志判断故障发生在硬盘、固件还是操作系统。",
+    "symptom": "更新重启后进入自动修复，无法进入桌面",
+    "targetFps": 1,
+    "deviceFormFactor": "desktop",
+    "seed": 107041,
+    "rootCause": "operatingSystem",
+    "componentConditions": {
+      "operatingSystem": "root",
+      "storage": "normal",
+      "firmware": "normal"
+    },
+    "initialMetrics": {
+      "fps": 0,
+      "cpuUtilization": 2,
+      "cpuTemperature": 39,
+      "cpuThrottle": 0,
+      "gpuUtilization": 0,
+      "bootStatus": "未找到启动设备"
+    },
+    "repairedMetrics": {
+      "fps": 1,
+      "cpuUtilization": 4,
+      "cpuTemperature": 38,
+      "cpuThrottle": 0,
+      "gpuUtilization": 1,
+      "bootStatus": "就绪"
+    },
+    "partReadings": {
+      "operatingSystem": {
+        "role": "在固件找到系统盘后加载系统引导管理器与内核",
+        "initial": "系统盘可见 · 启动配置损坏 · 无法进入系统",
+        "pending": "引导文件已修复，等待重新启动自检",
+        "repaired": "系统引导管理器加载成功 · 启动就绪",
+        "status": {
+          "initial": "系统引导损坏",
+          "pending": "等待启动复测",
+          "repaired": "引导正常"
+        },
+        "currentConfiguration": "系统更新中断后，启动配置数据库存在无效系统分区引用",
+        "normalReference": "固件自检通过、启动盘健康且引导配置有效时，系统应继续加载内核",
+        "causeExplanation": "启动修复日志显示引导配置引用的系统卷标不存在；设备盘符和硬盘健康读数正常",
+        "treatmentAdvice": "在虚拟恢复环境核验系统卷后重建启动配置；不要因系统文件损坏直接更换硬盘"
+      },
+      "storage": {
+        "role": "保存操作系统、启动管理器和用户数据",
+        "initial": "固件已枚举 NVMe 系统盘 · 健康度 98% · 无介质错误",
+        "pending": "硬盘保持原状，作为启动链对照",
+        "repaired": "同一系统盘仍在线 · 启动复测通过",
+        "status": {
+          "initial": "设备正常",
+          "pending": "对照项正常",
+          "repaired": "设备正常"
+        },
+        "currentConfiguration": "1 TB NVMe 系统盘 · 自检可见 · 教学模型",
+        "normalReference": "固件自检能够枚举系统盘且 SMART 教学读数正常",
+        "causeExplanation": "硬盘设备在线且健康度正常；错误发生在盘内的系统引导配置，不支持更换硬盘",
+        "treatmentAdvice": "保留系统盘，先读取虚拟恢复日志并修复引导配置"
+      },
+      "firmware": {
+        "role": "完成硬件自检并把控制权交给启动设备",
+        "initial": "POST 通过 · 启动顺序指向正确的 NVMe 系统盘",
+        "pending": "固件设置保持不变",
+        "repaired": "POST 通过 · 已把启动权交给系统引导管理器",
+        "status": {
+          "initial": "固件正常",
+          "pending": "对照项正常",
+          "repaired": "固件正常"
+        },
+        "currentConfiguration": "UEFI 模式 · 系统盘为首选启动项",
+        "normalReference": "POST 通过且固件选中可见的系统盘后，故障应继续沿系统引导阶段排查",
+        "causeExplanation": "固件日志已显示 POST 通过并向正确磁盘移交控制权；系统卷配置在后续阶段失败",
+        "treatmentAdvice": "不需要重刷 BIOS 或重置固件设置；以操作系统恢复日志为准"
+      }
+    },
+    "choices": [
+      {
+        "id": "operatingSystem",
+        "label": "操作系统引导配置损坏",
+        "clue": "系统盘已识别、POST 已通过；启动修复日志报了什么？"
+      },
+      {
+        "id": "storage",
+        "label": "NVMe 系统盘硬件损坏",
+        "clue": "检查固件是否识别系统盘，以及设备健康读数"
+      },
+      {
+        "id": "firmware",
+        "label": "BIOS/UEFI 启动设置错误",
+        "clue": "确认 POST 结果与实际启动顺序是否指向系统盘"
+      }
+    ],
+    "wrongFeedback": {
+      "storage": "系统盘在线、健康读数正常，固件也能读到设备；失败发生在系统卷引导配置阶段。",
+      "firmware": "POST 已通过，启动顺序也指向可见的 NVMe。继续沿系统启动修复日志排查。"
+    },
+    "causeChain": {
+      "initial": [
+        "UEFI 完成自检并识别 NVMe 系统盘",
+        "中断的系统更新留下无效启动卷引用",
+        "系统引导管理器找不到有效系统卷",
+        "自动修复无法进入桌面，启动链检查失败"
+      ],
+      "repaired": [
+        "在虚拟恢复环境核对系统卷与分区标识",
+        "重建操作系统启动配置",
+        "固件再次把控制权交给系统引导管理器",
+        "同一启动链复测通过并进入系统"
+      ]
+    },
+    "maintenanceConsole": {
+      "station": "虚拟恢复环境 · 系统启动维护台",
+      "evidence": [
+        "POST 日志 · CPU、内存与 UEFI 自检通过。",
+        "存储枚举 · NVMe 系统盘在线，健康度 98%，未报告介质错误。",
+        "启动修复 · 更新中断后，BCD 项引用的系统卷标不存在。",
+        "启动顺序 · UEFI 已选择正确的 NVMe；故障出现在系统接管之后。"
+      ],
+      "actions": [
+        {
+          "id": "rebuild-system-boot-entry",
+          "label": "核验系统卷并重建启动配置",
+          "detail": "在虚拟恢复环境中确认卷标后重建 BCD 启动项。",
+          "correct": true,
+          "feedback": "系统启动配置已重建。保留原盘和固件设置，重新运行启动链复测。"
+        },
+        {
+          "id": "replace-system-drive",
+          "label": "直接更换 NVMe 系统盘",
+          "detail": "更换健康读数正常、固件能识别的系统盘。",
+          "correct": false,
+          "feedback": "换盘没有修复启动配置证据，启动链仍无法进入系统；先核对系统卷引用。"
+        },
+        {
+          "id": "reset-firmware-settings",
+          "label": "重置 BIOS/UEFI 并重刷固件",
+          "detail": "改动已经通过自检的固件和启动顺序。",
+          "correct": false,
+          "feedback": "固件复测仍能识别系统盘，问题发生在 UEFI 移交控制权之后。恢复原设置并修复系统启动文件。"
+        }
+      ]
+    },
+    "repair": {
+      "title": "从虚拟恢复环境重建系统启动配置",
+      "detail": "先确认磁盘和固件无故障，再按恢复日志修复系统引导文件；所有操作都在游戏模拟环境内进行",
+      "time": "约 3 分钟",
+      "confirmation": "系统引导配置已修复。使用原启动顺序重新运行固定启动链复测。",
+      "pendingStatus": "等待系统重新启动",
+      "repairedStatus": "系统引导与启动自检通过",
+      "workflow": "system-console",
+      "domain": "software"
+    },
+    "completionMessage": "启动失败不等于硬盘损坏。先沿 POST、磁盘枚举、固件移交和系统引导日志定位故障阶段，再选择对应维修。",
+    "hint": "POST 通过且系统盘健康在线时，继续查看系统恢复日志中的卷标、引导项和更新记录。"
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-105",
+  "gameCase": {
+    "id": "PC-105",
+    "name": "插着电仍没性能：适配器功率不够",
+    "headline": [
+      "移动电源链",
+      "适配器功率不足"
+    ],
+    "description": "笔记本接上电源后仍像低功耗模式运行。确认适配器能否满足当前负载，再执行更换与复测。",
+    "symptom": "接电游戏仍然卡顿，性能被压低",
+    "targetFps": 80,
+    "deviceFormFactor": "laptop",
+    "seed": 105031,
+    "rootCause": "adapter",
+    "componentConditions": {
+      "adapter": "root",
+      "battery": "normal"
+    },
+    "replacementPlan": {
+      "category": "adapter",
+      "optionPartIds": [
+        "adapter-usbc-100",
+        "adapter-gaming-120",
+        "adapter-gaming-180",
+        "adapter-office-90"
+      ],
+      "compatiblePartIds": [
+        "adapter-gaming-180"
+      ],
+      "rejectionReasons": {
+        "adapter-usbc-100": "USB-C PD 接口/协议与本机 Barrel-20V 输入不匹配，100 W 额定功率也低于本案负载。",
+        "adapter-gaming-120": "接口虽匹配，但 120 W 低于 160 W 教学负载需求，仍会触发功率限制。",
+        "adapter-office-90": "该适配器为低功耗轻薄本规格，接口与额定功率均不适用于当前机型。"
+      }
+    },
+    "initialMetrics": {
+      "fps": 48,
+      "cpuUtilization": 100,
+      "cpuTemperature": 70,
+      "cpuThrottle": 0,
+      "gpuUtilization": 100
+    },
+    "repairedMetrics": {
+      "fps": 118,
+      "cpuUtilization": 77,
+      "cpuTemperature": 64,
+      "cpuThrottle": 0,
+      "gpuUtilization": 84
+    },
+    "partReadings": {
+      "adapter": {
+        "role": "提供足够的外部直流输入，满足整机持续负载所需功率",
+        "initial": "输入 65 W / 需求 160 W · 平台功率比例 41%",
+        "pending": "更换适配器后等待同一插电负载复测",
+        "repaired": "输入 180 W / 需求 160 W · 功率余量充足",
+        "status": {
+          "initial": "持续功率不足",
+          "pending": "等待复测",
+          "repaired": "输入功率达标"
+        },
+        "currentConfiguration": "65 W USB-C 教学适配器 · 低于本机持续负载要求",
+        "normalReference": "适配器可用功率应覆盖本案 160 W 教学负载，并保留一定余量",
+        "causeExplanation": "适配器最多提供 65 W，而平台负载需要 160 W → 固件限制 CPU/GPU 功率 → 帧率下降",
+        "treatmentAdvice": "按笔记本支持的电压、接口/USB-C PD 档位和额定功率更换适配器"
+      },
+      "battery": {
+        "role": "在移动时供电，并在适配器输入不足时短暂缓冲功率缺口",
+        "initial": "健康度 100% · 电量 0% · 本次供电由适配器承担",
+        "pending": "对照项保持不变",
+        "repaired": "健康度 100% · 状态正常",
+        "status": {
+          "initial": "正常对照",
+          "pending": "正常对照",
+          "repaired": "状态正常"
+        },
+        "currentConfiguration": "60 Wh 笔记本电池组 · 健康度正常",
+        "normalReference": "电池健康度与电量正常时，不应把适配器额定功率错误归因于电池老化",
+        "causeExplanation": "电池健康度正常但当前电量为 0%；低功率输入来自交流适配器规格不足",
+        "treatmentAdvice": "检查充电器铭牌或 PD 协商档位，不要仅凭插入电源线就认定供电足够"
+      }
+    },
+    "choices": [
+      {
+        "id": "adapter",
+        "label": "适配器额定功率不足",
+        "clue": "比较适配器可用输入与整机持续负载需求"
+      },
+      {
+        "id": "battery",
+        "label": "电池放电能力衰减",
+        "clue": "读取电池健康度与当前电量，确认它是否承担功率缓冲"
+      }
+    ],
+    "wrongFeedback": {
+      "battery": "电池健康度正常，且当前电量为 0%，无法解释插电时持续限功率；对照输入功率与整机需求。"
+    },
+    "causeChain": {
+      "initial": [
+        "连接 65 W 适配器并运行相同游戏负载",
+        "平台需求为 160 W，电池当前无电量可缓冲",
+        "固件/电源管理限制 CPU 与 GPU 可用功率",
+        "帧率低于目标，电池健康度读数正常"
+      ],
+      "repaired": [
+        "换用接口与电压档位兼容的 180 W 适配器",
+        "外部输入满足 160 W 持续需求并留有余量",
+        "CPU/GPU 功率限制解除",
+        "相同游戏负载复测达到帧率目标"
+      ]
+    },
+    "repair": {
+      "title": "更换匹配规格的笔记本适配器",
+      "detail": "按设备支持的输入电压、接口和 PD/额定功率选择适配器；只用游戏中的教学规格作判断",
+      "time": "约 3 分钟",
+      "confirmation": "适配器已更换。保持插电、电池电量与游戏负载不变进行复测。",
+      "pendingStatus": "适配器已更换，等待功率与帧率复测",
+      "repairedStatus": "外部输入功率达标",
+      "workflow": "hardware-bench",
+      "domain": "hardware"
+    },
+    "completionMessage": "插着电源不代表输入功率足够。比较适配器能力与负载需求，并在相同插电状态、电池电量与游戏负载下复测。本案帧率、额定功率、输入功率与平台需求均为游戏内确定性教学模型，不代表真实设备检测结果。",
+    "hint": "电池健康且电量为 0% 时，无法替低功率适配器补足缺口；核对适配器额定功率与平台需求。"
+  }
+}

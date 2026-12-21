@@ -1,0 +1,246 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-160",
+  "gameCase": {
+    "id": "PC-160",
+    "name": "单游戏帧率上限误锁",
+    "headline": [
+      "1080p 同负载稳定 30 FPS",
+      "GPU 能渲染 118.2 FPS"
+    ],
+    "description": "星域战线更新后一直稳定在 30 FPS。CPU、GPU、内存、驱动和 144 Hz 显示器均通过正常对照；虚拟遥测显示 GPU 可渲染约 118.2 FPS，但该游戏配置文件把实际输出封顶在 30 FPS。本关为隔离配置维修训练，不代表所有游戏或显示器的通用性能预测。",
+    "symptom": "保持 1080p 高画质团战负载时，帧率始终被压在 30 FPS；切回桌面后其它应用正常。",
+    "targetFps": 60,
+    "seed": 160160,
+    "rootCause": "operatingSystem",
+    "componentConditions": {
+      "operatingSystem": "root",
+      "gpu": "normal",
+      "driver": "normal",
+      "display": "normal",
+      "cpu": "normal",
+      "cooling": "normal",
+      "memory": "normal"
+    },
+    "initialMetrics": {
+      "fps": 30,
+      "gpuRenderFps": 118.2,
+      "cpuUtilization": 76.9,
+      "cpuTemperature": 63.1,
+      "cpuThrottle": 0,
+      "gpuUtilization": 84.8,
+      "memoryUtilization": 75,
+      "vramUtilization": 75,
+      "gpuMemoryOverflowGb": 0,
+      "storageActivity": 34.6,
+      "storageFreeSpaceGb": 100,
+      "gpuPowerLimit": 0,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "systemPowerW": 418,
+      "powerHeadroomW": 232,
+      "stabilityScore": 100,
+      "bootStatus": "就绪",
+      "displayRefreshHz": 144
+    },
+    "repairedMetrics": {
+      "fps": 118.2,
+      "gpuRenderFps": 118.2,
+      "cpuUtilization": 76.9,
+      "cpuTemperature": 63.1,
+      "cpuThrottle": 0,
+      "gpuUtilization": 84.8,
+      "memoryUtilization": 75,
+      "vramUtilization": 75,
+      "gpuMemoryOverflowGb": 0,
+      "storageActivity": 34.6,
+      "storageFreeSpaceGb": 100,
+      "gpuPowerLimit": 0,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "systemPowerW": 418,
+      "powerHeadroomW": 232,
+      "stabilityScore": 100,
+      "bootStatus": "就绪",
+      "displayRefreshHz": 144
+    },
+    "partReadings": {
+      "operatingSystem": {
+        "role": "保存并应用当前游戏的独立运行配置。",
+        "initial": "星域战线配置上限 30 FPS · 实际 30 FPS · GPU 渲染 118.2 FPS",
+        "pending": "只清除星域战线的帧率上限 · 等待同负载复测",
+        "repaired": "星域战线配置无限制 · 实际 118.2 FPS · GPU 渲染 118.2 FPS",
+        "status": {
+          "initial": "配置限帧 · 病根",
+          "pending": "等待复测",
+          "repaired": "单游戏配置已恢复"
+        },
+        "currentConfiguration": "本游戏独立配置文件把帧率上限设置为 30 FPS；其它应用配置未受影响。",
+        "normalReference": "排查应用侧或游戏配置限帧时，对比实际输出 FPS、GPU 可渲染帧率、刷新率和硬件占用；配置文件只应影响目标游戏。",
+        "causeExplanation": "GPU 渲染约 118.2 FPS，而游戏实际输出被精确限制在 30 FPS；硬件利用率、温度、显卡驱动与显示链路均正常。",
+        "treatmentAdvice": "只恢复星域战线配置文件中的帧率上限，不改全局驱动设置，不把不相关应用纳入此次维修。"
+      },
+      "gpu": {
+        "role": "渲染游戏帧并提供显存容量。",
+        "initial": "GPU 利用率 84.8% · 可渲染 118.2 FPS · 显存占用 75% · 未溢出",
+        "pending": "保留原 GPU · 等待帧率配置维修后的复测",
+        "repaired": "原 GPU 保持不变 · 可渲染 118.2 FPS",
+        "status": {
+          "initial": "正常对照",
+          "pending": "不更换显卡",
+          "repaired": "状态不变"
+        },
+        "currentConfiguration": "GPU 有剩余能力，显存未溢出，渲染端帧率高于游戏实际帧率。",
+        "causeExplanation": "渲染能力约 118.2 FPS，不支持显卡性能不足的假设；30 FPS 与本游戏配置上限吻合。",
+        "treatmentAdvice": "保留健康显卡，避免将应用配置问题误修为硬件更换。",
+        "normalReference": "渲染帧率与游戏输出帧率可能因 CPU、显示器、同步或帧率限制而不同。"
+      },
+      "driver": {
+        "role": "向游戏提供经过系统验证的显卡驱动路径。",
+        "initial": "驱动状态健康 · GPU 渲染 118.2 FPS · 无设备错误",
+        "pending": "保留当前显卡驱动",
+        "repaired": "驱动版本与状态不变",
+        "status": {
+          "initial": "正常对照",
+          "pending": "不重装驱动",
+          "repaired": "状态不变"
+        },
+        "currentConfiguration": "驱动已正常加载，未见设备错误或渲染能力骤降。",
+        "causeExplanation": "正常渲染能力与故障帧率上限的精确对应，更符合游戏独立配置问题。",
+        "treatmentAdvice": "不要用驱动重装替代配置文件核查；维修后保持驱动不变以便同负载对照。",
+        "normalReference": "回滚或重装驱动应有版本回归、错误或兼容性证据支持。"
+      },
+      "display": {
+        "role": "以支持的刷新率显示游戏输出。",
+        "initial": "显示器 144 Hz · 面板健康 100% · 30 FPS 输出来自游戏配置",
+        "pending": "保持 144 Hz 显示模式",
+        "repaired": "显示模式保持 144 Hz · 游戏输出恢复",
+        "status": {
+          "initial": "正常对照",
+          "pending": "不改刷新率",
+          "repaired": "状态不变"
+        },
+        "currentConfiguration": "本关虚拟显示器可运行 144 Hz，高于 30 FPS 故障上限。",
+        "causeExplanation": "显示器的刷新上限为 144 Hz，无法解释游戏恰好固定在 30 FPS。",
+        "treatmentAdvice": "保留显示模式；不要将 240 FPS 目标写入 144 Hz 显示路径。",
+        "normalReference": "显示刷新率是显示路径能力，不等于游戏自身的帧率上限。"
+      },
+      "cpu": {
+        "role": "准备游戏逻辑与绘制指令。",
+        "initial": "CPU 占用 76.9% · 63.1°C · 降频 0%",
+        "pending": "维持原 CPU 与负载",
+        "repaired": "CPU 状态与负载保持不变",
+        "status": {
+          "initial": "正常对照",
+          "pending": "不更换处理器",
+          "repaired": "状态不变"
+        },
+        "currentConfiguration": "处理器没有满载或热降频，GPU 也能持续渲染超过 30 FPS。",
+        "causeExplanation": "CPU/GPU 负载与温度不显示性能瓶颈。",
+        "treatmentAdvice": "使用相同团战负载复测，保持 CPU、显卡和画质设置不变。",
+        "normalReference": "低 FPS 应结合 CPU 与 GPU 利用率、温度、降频及应用限帧配置判断。"
+      }
+    },
+    "choices": [
+      {
+        "id": "operatingSystem",
+        "label": "星域战线的单游戏帧率上限被设为 30 FPS",
+        "clue": "对比该游戏配置、GPU 渲染帧率与 144 Hz 显示能力"
+      },
+      {
+        "id": "gpu",
+        "label": "显卡渲染能力不足",
+        "clue": "检查 GPU 利用率、显存溢出和渲染帧率"
+      },
+      {
+        "id": "driver",
+        "label": "显卡驱动异常",
+        "clue": "核对驱动设备状态和渲染能力"
+      },
+      {
+        "id": "display",
+        "label": "显示器或刷新率只能输出 30 FPS",
+        "clue": "检查显示器刷新率是否达到 144 Hz"
+      },
+      {
+        "id": "cpu",
+        "label": "CPU 过热或性能不足",
+        "clue": "检查处理器占用、温度和降频"
+      }
+    ],
+    "wrongFeedback": {
+      "gpu": "显卡能渲染约 118.2 FPS，GPU 利用率 84.8%、显存未溢出；没有证据支持更换显卡。",
+      "driver": "驱动状态正常，渲染端仍达到约 118.2 FPS。重装驱动不会修正只作用于星域战线的 30 FPS 配置。",
+      "display": "显示器路径支持 144 Hz，明显高于 30 FPS；不要把游戏配置限帧误诊为面板故障。",
+      "cpu": "CPU 只有 76.9% 占用，63.1°C 且没有降频。硬件和温度对照正常。"
+    },
+    "causeChain": {
+      "initial": [
+        "1080p 同一团战负载稳定在 30 FPS；同一个游戏配置文件记录的上限也是 30 FPS。",
+        "GPU 渲染端达到 118.2 FPS，CPU/GPU 未满载、无热降频、显存未溢出。",
+        "显示器支持 144 Hz，显卡驱动状态健康；硬件性能和显示能力都高于故障帧率。",
+        "病根是星域战线单游戏配置误锁，不是 GPU、驱动、CPU 或显示器故障。"
+      ],
+      "repaired": [
+        "先确认配置项属于星域战线自身，不修改其他游戏和全局驱动配置。",
+        "将该游戏的帧率上限恢复为无限制；保持分辨率、画质、驱动和显示刷新率不变。",
+        "重复相同 1080p 团战负载，确认游戏帧率不再停在 30 FPS。",
+        "游戏帧率恢复到本关目标以上，GPU 渲染、CPU 温度和正常硬件对照保持不变。"
+      ]
+    },
+    "maintenanceConsole": {
+      "station": "游戏配置隔离维护台 · 只读配置快照",
+      "evidence": [
+        "星域战线 profile.ini：max_fps=30；影响范围仅为本游戏。",
+        "GPU 渲染能力 118.2 FPS、利用率 84.8%；CPU 温度 63.1°C、降频 0%。",
+        "显卡驱动状态健康；显示器刷新率 144 Hz。",
+        "配置变更预览将逐项展示目标文件和作用范围，不需要管理员权限或关闭安全软件。"
+      ],
+      "actions": [
+        {
+          "id": "reset-game-fps-cap",
+          "label": "只将星域战线帧率上限恢复为无限制",
+          "detail": "仅修改已确认的该游戏配置项；保留画质、刷新率、驱动和其它应用配置。",
+          "correct": true,
+          "feedback": "作用范围校验通过：只更新星域战线 profile.ini 的帧率上限。"
+        },
+        {
+          "id": "write-global-240-cap",
+          "label": "将全局配置设为 240 FPS 并覆盖所有游戏",
+          "detail": "对所有应用写入同一帧率值，超过本关 144 Hz 显示能力。",
+          "correct": false,
+          "feedback": "拦截：目标配置范围过宽，而且 240 FPS 超过本关 144 Hz 显示路径；不得覆盖其它应用配置。"
+        },
+        {
+          "id": "reinstall-gpu-driver",
+          "label": "卸载并重装显卡驱动",
+          "detail": "驱动设备状态正常，且 GPU 渲染能力高于实际输出。",
+          "correct": false,
+          "feedback": "拦截：缺少驱动故障证据；重装驱动会扩大改动范围，也无法针对该游戏的 30 FPS 配置。"
+        },
+        {
+          "id": "apply-global-unlimited",
+          "label": "清除驱动全局帧率限制",
+          "detail": "本案证据指向游戏自己的配置文件，并未发现全局驱动限制。",
+          "correct": false,
+          "feedback": "拦截：当前故障只发生在星域战线；全局设置会改变其它游戏，证据不支持此操作。"
+        }
+      ]
+    },
+    "repair": {
+      "title": "恢复单游戏帧率配置",
+      "detail": "在隔离维护台确认目标文件是星域战线专属配置，只把 max_fps 从 30 恢复为无限制。保留游戏画质、显示器刷新率、显卡驱动和其它应用配置，使用同一团战负载复测。",
+      "time": "约 2 分钟",
+      "confirmation": "已核对配置文件所属应用和变更预览，改动只影响星域战线，且没有覆盖其它配置？",
+      "pendingStatus": "已提交单游戏限帧配置修复 · 等待同负载复测",
+      "repairedStatus": "单游戏输出恢复 · CPU/GPU/显示器正常对照保持不变",
+      "workflow": "system-console",
+      "domain": "software"
+    },
+    "completionMessage": "游戏 FPS 上限、显卡驱动全局配置和显示器刷新率属于不同作用层级。先用 GPU 渲染帧率和设备状态排除硬件故障，再按配置文件作用范围做最小修改；同负载复测能验证改动只影响目标游戏。",
+    "hint": "注意 30 FPS 与 GPU 渲染帧率约 118.2 FPS 的差距。扫描单游戏 profile 配置，再核对驱动、CPU 温度和 144 Hz 显示能力。",
+    "rootCauseExplanations": {
+      "operatingSystem": "星域战线自己的 profile.ini 将 max_fps 锁到 30；GPU、驱动、CPU 和显示器均通过正常对照。只清除这一个游戏配置后，同负载 FPS 恢复。"
+    }
+  }
+}

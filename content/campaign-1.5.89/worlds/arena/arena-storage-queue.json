@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "worldId": "arena-storage-queue",
+  "scenario": {
+    "id": "storage-queue",
+    "title": "存储队列被写满",
+    "symptom": "创作任务频繁等待，系统盘空间告急，缓存写入失败。",
+    "rootComponent": "storage",
+    "rootLabel": "存储",
+    "expectedSignals": [
+      "storage-full",
+      "storage-saturation"
+    ],
+    "workload": "creator-4k",
+    "setup": {
+      "profile": {
+        "cpuCapacity": 120,
+        "gpuCapacity": 140,
+        "vramCapacityGb": 12,
+        "memoryCapacityGb": 64,
+        "storageReadMbps": 800
+      },
+      "variables": {
+        "storageFreeSpaceGb": 2
+      }
+    },
+    "goal": "fps",
+    "debrief": "磁盘空间不足会让缓存写入失败，还会把额外写入压进存储队列。腾出空间后，队列和帧时间会一起回落。",
+    "practiceSeed": 34088
+  }
+}

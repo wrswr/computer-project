@@ -3,7 +3,10 @@ set -eu
 
 cd /workspace
 mkdir -p node_modules
-dependency_key="$(sha256sum package.json pnpm-lock.yaml | sha256sum | cut -d ' ' -f 1)"
+if ! dependency_key="$(sh docker-deps-key.sh)"; then
+  echo 'Could not calculate the installed dependency key.' >&2
+  exit 1
+fi
 marker="node_modules/.pc-world-deps-key"
 installed_key=""
 
@@ -19,7 +22,7 @@ if [ -f "$marker" ]; then
 fi
 
 if [ "$dependency_key" != "$installed_key" ]; then
-  CI=true pnpm install --frozen-lockfile
+  CI=true pnpm install --frozen-lockfile --config.confirmModulesPurge=false --store-dir /pnpm/store --child-concurrency 1 --network-concurrency 4 --package-import-method copy
   printf '%s' "$dependency_key" > "$marker"
 fi
 

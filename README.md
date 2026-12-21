@@ -17,7 +17,9 @@ docker compose ps
 docker compose logs -f web api realtime db
 ```
 
-也可以在 PowerShell 中运行 `./dev.ps1 up`；需要启动稳定试玩版时运行 `./dev.ps1 preview`，源文件热更新使用 `./dev.ps1 host-dev`（按 Ctrl+C 停止前端）。管理脚本还支持 `status`、`logs`、`restart`、`rebuild` 和 `down`。
+首次试玩可以直接运行 `./dev.ps1 preview`。命令从当前源码构建试玩版并等到页面可用，成功返回后打开 [http://localhost:5175](http://localhost:5175)。若启动失败，可运行 `docker compose --profile preview logs preview` 查看构建和启动日志。源文件热更新使用 `./dev.ps1 host-dev`（按 Ctrl+C 停止前端）。管理脚本还支持 `status`、`logs`、`restart`、`rebuild` 和 `down`。
+
+Docker 镜像按服务保留最新构建：up/rebuild 和正式部署清理已被替代且未被容器引用的 PC WORLD 镜像；隔离验收在退出时只清理自己的临时镜像，不执行全局清理，也不删除共享基础镜像。
 
 本机首次需要进入内容/运营后台时，运行 ./dev.ps1 admin-init。它只在 git 忽略的 .env 中生成或复用随机 owner 凭证，重建 API 并检查权限接口；不会把令牌打印到控制台。随后打开 http://localhost:5174/admin/operations 或 /admin/content，从 .env 复制 ADMIN_API_TOKEN 粘贴登录。
 
@@ -29,11 +31,13 @@ docker compose logs -f web api realtime db
 pnpm verify:dev-compose
 ```
 
-运行服务端多人验收（会创建并自动清理临时账号与对局）：
+运行隔离数据库上的服务端多人验收（创建独立 Compose 项目和临时数据库，不停止或共享当前 Realtime 权威锁；临时账号、容器、网络及数据库卷会自动清理）：
 
 ```powershell
-docker compose exec api pnpm e2e:multiplayer
+pnpm e2e:multiplayer-isolated
 ```
+
+`pnpm e2e:multiplayer` 适用于当前没有其他 Realtime 实例持有同一 PostgreSQL 权威锁的隔离环境；开发 Compose 已启动 Realtime 时请使用上述隔离入口。
 
 运行账号邮件、验证/重发、密码找回与账号恢复验收（会短暂重建本地 API，并在 Mailpit 里读取测试邮件）：
 
@@ -83,6 +87,8 @@ docker compose down
 所有硬件读数都是教学模拟。游戏不访问真实电脑部件、文件、操作系统或网络。产品范围不包含配件价格、货币、交易、预算或商业经营玩法。
 
 ## 文档
+
+- [项目交接指南](docs/项目交接指南.md) · 启动、代码导航与验收
 
 - [游戏定位与玩法方向](docs/游戏定位与玩法方向.md)
 - [完整产品开发计划](docs/开发计划.md)

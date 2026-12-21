@@ -23,6 +23,7 @@ type RoomState = {
   roomCode: string;
   matchId: string;
   status: 'waiting' | 'running' | 'completed' | 'void' | 'abandoned';
+  quickMatch: boolean;
   role: 'player' | 'spectator';
   side: number | null;
   host: boolean;
@@ -155,7 +156,7 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
             const role = payload.role === 'spectator' ? 'spectator' : 'player';
             localStorage.setItem('pc-world-multiplayer-room', JSON.stringify({ roomCode: payload.roomCode, role }));
             setRoomCode(payload.roomCode);
-            setNotice(role === 'spectator' ? '已进入观众席。投票不会改变正式结算分数。' : '已进入比赛房间。');
+            setNotice(role === 'spectator' ? '已进入观众席。投票不会改变正式结算分数。' : payload.quickMatch === true ? '已进入快速匹配队列，找到对手后自动开局。' : '已进入比赛房间。');
             return;
           }
           if (payload.type === 'room_state' && payload.room && typeof payload.room === 'object') {
@@ -184,8 +185,14 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
           }
           if (payload.type === 'room_left') {
             localStorage.removeItem('pc-world-multiplayer-room');
-            setRoom(null);
+            activeRoomIdRef.current = '';
+            replayRequestIdRef.current = '';
+            setSelectedComponent('');
+            setSelectedActionId('');
             setReplayData(null);
+            setReplayError('');
+            setReplayLoading(false);
+            setRoom(null);
             setNotice('已离开房间。');
             return;
           }
@@ -286,9 +293,15 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
 
       {!room ? (
         <section className="multiplayer-lobby">
+          <div className="multiplayer-card multiplayer-create-card multiplayer-quick-match-card">
+            <span className="card-kicker">QUICK MATCH</span>
+            <h2>立即寻找对手</h2>
+            <p>系统按排队先后匹配在线玩家。找到对手后自动开局，双方轮换维修与审核。</p>
+            <button className="primary-button" onClick={() => sendMessage({ type: 'quick_match' })} disabled={connection !== 'connected'}>快速匹配 <span>⚡</span></button>
+          </div>
           <div className="multiplayer-card multiplayer-create-card">
             <span className="card-kicker">PLAYER ROOM</span>
-            <h2>创建比赛房间</h2>
+            <h2>创建私人房间</h2>
             <p>创建后会得到一个六位房间号。把房间号分享给另一位已登录玩家。</p>
             <button className="primary-button" onClick={() => sendMessage({ type: 'create_room' })} disabled={connection !== 'connected'}>创建房间 <span>→</span></button>
           </div>
@@ -320,7 +333,7 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
             <section className="multiplayer-card multiplayer-room-card">
               <div className="multiplayer-room-top">
                 <div><span className="card-kicker">ROOM CODE</span><strong className="multiplayer-room-code">{room.roomCode}</strong></div>
-                <button className="text-button" onClick={() => sendMessage({ type: 'leave_room' })}>离开房间</button>
+                <button className="text-button" onClick={() => sendMessage({ type: 'leave_room' })}>{room.quickMatch && room.status === 'waiting' ? '取消匹配' : '离开房间'}</button>
               </div>
               <div className="multiplayer-players">
                 {[1, 2].map((side) => {
@@ -329,10 +342,11 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
                 })}
               </div>
               <div className="multiplayer-match-meta"><span>{room.spectatorCount} 名观众</span><span>规则 {room.rulesVersion}</span><span>本局 {room.history.length} / {room.totalRounds} 轮</span></div>
-              {room.status === 'waiting' && room.host && (
+              {room.status === 'waiting' && room.quickMatch && <p className="multiplayer-waiting multiplayer-queue-status" role="status">{room.players.length < 2 ? '正在寻找在线对手，匹配成功后自动开始。' : '已找到对手，正在建立战局。'}</p>}
+              {room.status === 'waiting' && room.host && (!room.quickMatch || room.players.length === 2) && (
                 <button className="primary-button multiplayer-start" onClick={() => sendMessage({ type: 'start_match' })} disabled={room.players.length < 2 || room.players.some((player) => !player.connected)}>开始比赛 <span>→</span></button>
               )}
-              {room.status === 'waiting' && !room.host && <p className="multiplayer-waiting">房主开始后进入首轮。请保持当前页面连接。</p>}
+              {room.status === 'waiting' && !room.host && !room.quickMatch && <p className="multiplayer-waiting">房主开始后进入首轮。请保持当前页面连接。</p>}
               {room.status === 'abandoned' && <p className="multiplayer-waiting">房间已过期或被房主关闭。</p>}
               {room.status === 'void' && <p className="multiplayer-waiting">本局作废：{reasonLabel(room.result?.reason ?? '比赛中断')}。</p>}
             </section>

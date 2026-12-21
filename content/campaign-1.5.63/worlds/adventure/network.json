@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "worldId": "network",
+  "workload": "network-lab",
+  "component": "network",
+  "faultAmount": 45,
+  "patchWear": 5,
+  "expected": "网络",
+  "scanRoute": [
+    "network",
+    "driver"
+  ]
+}

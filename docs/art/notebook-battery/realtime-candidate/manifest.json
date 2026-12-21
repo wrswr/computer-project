@@ -1,0 +1,48 @@
+{
+  "units": "meters",
+  "up": "+Y",
+  "nodes": [
+    {
+      "name": "notebook_battery",
+      "triangles": 2468
+    },
+    {
+      "name": "notebook_screw_1",
+      "triangles": 608
+    },
+    {
+      "name": "notebook_screw_2",
+      "triangles": 608
+    },
+    {
+      "name": "notebook_screw_3",
+      "triangles": 608
+    },
+    {
+      "name": "notebook_screw_4",
+      "triangles": 608
+    },
+    {
+      "name": "notebook_screw_5",
+      "triangles": 608
+    },
+    {
+      "name": "notebook_board_socket",
+      "triangles": 852
+    },
+    {
+      "name": "notebook_battery_plug",
+      "triangles": 2376
+    },
+    {
+      "name": "notebook_plug_latch",
+      "triangles": 216
+    },
+    {
+      "name": "notebook_harness",
+      "triangles": 224
+    }
+  ],
+  "triangles": 9176,
+  "bytes": 436256
+}

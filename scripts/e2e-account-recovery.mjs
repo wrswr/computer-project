@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
+import { createServer } from 'vite';
 
 const apiUrl = 'http://127.0.0.1:3000';
 const mailpitUrl = process.env.PCW_E2E_MAILPIT_URL ?? `http://127.0.0.1:${process.env.PCWORLD_MAILPIT_UI_HOST_PORT ?? 8025}`;
@@ -15,6 +16,9 @@ let password = 'initial-test-password-1';
 let userCreated = false;
 let mailpitWasRunning = false;
 let mailpitStartedForTest = false;
+let vite;
+let clinicCheckpoint;
+let adventureCheckpoint;
 
 function compose(args, environment = process.env) {
   return execFileSync('docker', ['compose', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: environment });
@@ -74,6 +78,32 @@ function expireToken(token) {
 }
 
 try {
+  vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', optimizeDeps: { noDiscovery: true, include: [] } });
+  const [campaign, checkpointRules, adventureModule, engine, adventureRules, adventureCheckpointRules] = await Promise.all([
+    vite.ssrLoadModule('/src/content/campaign.ts'),
+    vite.ssrLoadModule('/src/game/clinic-checkpoint.ts'),
+    vite.ssrLoadModule('/src/game/adventure-mission.ts'),
+    vite.ssrLoadModule('/src/simulation/engine.ts'),
+    vite.ssrLoadModule('/src/game/adventure-rules.ts'),
+    vite.ssrLoadModule('/src/game/adventure-checkpoint.ts'),
+  ]);
+  clinicCheckpoint = checkpointRules.createClinicCheckpoint({
+    schemaVersion: 1,
+    gameCase: campaign.campaignCases.find(({ id }) => id === 'PC-014'),
+    phase: 'repair', selected: 'cooling', repaired: false, partRemoved: true, replacementPartId: '',
+    wrongGuesses: 1, diagnosisSelection: [], notice: 'E2E 云档恢复断点',
+  });
+  if (!clinicCheckpoint) throw new Error('Could not prepare a valid clinic checkpoint for cloud round-trip verification.');
+  const mission = adventureModule.adventureMissions.find(({ world }) => world === 'cpu');
+  const missionBase = engine.createComputerState(77901, 'game-1080p');
+  const adventureComputer = adventureRules.startAdventureMission(missionBase, mission);
+  adventureCheckpoint = adventureCheckpointRules.createAdventureCheckpoint({
+    missionId: 'cpu', contentVersion: 'campaign-1.5.2', missionSnapshot: mission, missionBase, computer: adventureComputer,
+    commands: [], actions: [], prediction: '', predictionLocked: false, predictionResult: null,
+    repairApproach: 'full', scanTarget: 'cpu', scanReceipts: [], dronePosition: [0, 0], observationCount: 0,
+    wrongPredictionCount: 0, missionFailed: false, failureIntel: null, repairAttempted: false,
+  });
+  if (!adventureCheckpoint) throw new Error('Could not prepare a valid adventure checkpoint for cloud round-trip verification.');
   const verifiedEnvironment = {
     ...process.env,
     REQUIRE_VERIFIED_EMAIL: 'true',
@@ -93,13 +123,16 @@ try {
   compose(['up', '-d', '--force-recreate', 'api'], verifiedEnvironment);
   let apiReady = false;
   for (let attempt = 0; attempt < 120; attempt += 1) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 1200);
     try {
-      const health = await fetch(apiUrl + '/api/health', { signal: AbortSignal.timeout(1200) });
+      const health = await fetch(apiUrl + '/api/health', { signal: controller.signal });
       if (health.ok) {
         apiReady = true;
         break;
       }
     } catch { /* Wait for the recreated container to start listening. */ }
+    finally { clearTimeout(timeout); }
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
   if (!apiReady) throw new Error('recreated API did not become healthy within 120 attempts');
@@ -110,10 +143,10 @@ try {
   });
   await assertStatus(registration, 202, 'production-mode registration requires email verification');
   userCreated = true;
-  const initialProgressSql = "SELECT schema_version::text || ':' || (progress_json->>'schemaVersion') || ':' || (progress_json ? 'bootEscapeRuns') || ':' || (progress_json ? 'clinicCaseRecords') FROM player_progress WHERE user_id = (SELECT id FROM users WHERE email = '" + email + "')";
+  const initialProgressSql = "SELECT schema_version::text || ':' || (progress_json->>'schemaVersion') || ':' || (progress_json ? 'bootEscapeRuns') || ':' || (progress_json ? 'clinicCaseRecords') || ':' || (progress_json ? 'towerDefenseCheckpoint') || ':' || (progress_json ? 'bootEscapeCheckpoint') || ':' || (progress_json ? 'freeLabCheckpoint') || ':' || (progress_json ? 'precisionArenaCheckpoint') || ':' || (progress_json ? 'clinicCheckpoint') || ':' || (progress_json ? 'adventureCheckpoint') FROM player_progress WHERE user_id = (SELECT id FROM users WHERE email = '" + email + "')";
   const initialProgress = compose(['exec', '-T', 'db', 'psql', '-U', 'pcworld', '-d', 'pcworld', '-At', '-c', initialProgressSql]).trim();
-  if (initialProgress !== '19:19:true:true') throw new Error('new account must begin with schema v19 and empty replay/report lists; received ' + initialProgress);
-  results.push({ step: 'new cloud profile initializes at schema v19 with replay, report, build, adventure, and hardware catalog snapshots', status: 'verified' });
+  if (initialProgress !== '26:26:true:true:true:true:true:true:true:true') throw new Error('new account must begin with schema v26 and empty replay/report/checkpoint fields; received ' + initialProgress);
+  results.push({ step: 'new cloud profile initializes at schema v26 with replay, report, build, adventure, hardware catalog, defense, boot, lab, arena, clinic, and adventure checkpoints', status: 'verified' });
 
   const blockedLogin = await request('/api/auth/login', { method: 'POST', body: { email, password } });
   await assertStatus(blockedLogin, 403, 'unverified account cannot log in');
@@ -141,10 +174,10 @@ try {
   const missingContextRead = await request('/api/cloud-save', { cookie: sessionCookie });
   await assertStatus(missingContextRead, 409, 'cloud reads require the expected account context');
   const localProgressResponse = await request('/api/progress', { cookie: sessionCookie });
-  await assertStatus(localProgressResponse, 200, 'authenticated v19 profile progress is readable');
+  await assertStatus(localProgressResponse, 200, 'authenticated v26 profile progress is readable');
   const localProgressResult = await localProgressResponse.json();
   const bootstrappedProgress = localProgressResult.progress?.progress_json ?? localProgressResult.progress?.progressJson;
-  if (!bootstrappedProgress || bootstrappedProgress.schemaVersion !== 19) throw new Error('authenticated profile must expose a v19 progress payload');
+  if (!bootstrappedProgress || bootstrappedProgress.schemaVersion !== 26 || bootstrappedProgress.bootEscapeCheckpoint !== null || bootstrappedProgress.freeLabCheckpoint !== null || bootstrappedProgress.precisionArenaCheckpoint !== null || bootstrappedProgress.clinicCheckpoint !== null || bootstrappedProgress.adventureCheckpoint !== null) throw new Error('authenticated profile must expose a v26 progress payload with empty startup, lab, arena, clinic, and adventure checkpoints');
 
   const clinicRecord = {
     version: 1,
@@ -191,6 +224,8 @@ try {
   };
   const cloudProgress = {
     ...bootstrappedProgress,
+    clinicCheckpoint,
+    adventureCheckpoint,
     clinicCaseRecords: [clinicRecord],
     worldMissionReplays: { cpu: adventureReplay },
     builderCompletedChallengeIds: ['BUILD-CREATOR-002'],
@@ -199,35 +234,38 @@ try {
   const firstCloudWrite = await request('/api/cloud-save', {
     method: 'PUT', cookie: sessionCookie,
     headers: cloudContext,
-    body: { schemaVersion: 19, contentVersion: 'pc-world-content-v1', simulationVersion: 'pc-world-simulation-v1', revision: 0, payload: cloudProgress },
+    body: { schemaVersion: 26, contentVersion: 'pc-world-content-v1', simulationVersion: 'pc-world-simulation-v2', revision: 0, payload: cloudProgress },
   });
-  await assertStatus(firstCloudWrite, 200, 'v19 clinic history and adventure snapshot can be uploaded as the initial cloud save');
+  await assertStatus(firstCloudWrite, 200, 'v26 clinic history, adventure and resume checkpoints can be uploaded as the initial cloud save');
   const firstCloudWriteBody = await firstCloudWrite.json();
   if (firstCloudWriteBody.revision !== 1) throw new Error('initial cloud save must create revision 1');
   const cloudReadResponse = await request('/api/cloud-save', { cookie: sessionCookie, headers: cloudContext });
   await assertStatus(cloudReadResponse, 200, 'uploaded clinic history can be read back from cloud storage');
   const cloudRead = await cloudReadResponse.json();
   const readPayload = cloudRead.save?.payload_json ?? cloudRead.save?.payloadJson;
-  if (cloudRead.save?.revision !== 1 || readPayload?.schemaVersion !== 19 || readPayload?.clinicCaseRecords?.[0]?.id !== clinicRecord.id ||
+  if (cloudRead.save?.revision !== 1 || readPayload?.schemaVersion !== 26 || readPayload?.clinicCaseRecords?.[0]?.id !== clinicRecord.id ||
+      readPayload?.clinicCheckpoint?.schemaVersion !== 1 || readPayload?.clinicCheckpoint?.phase !== 'repair' || readPayload?.clinicCheckpoint?.gameCase?.id !== 'PC-014' ||
       readPayload?.worldMissionReplays?.cpu?.missionSnapshot?.name !== adventureReplay.missionSnapshot.name ||
       readPayload?.worldMissionReplays?.cpu?.contentVersion !== adventureReplay.contentVersion ||
+      readPayload?.adventureCheckpoint?.missionSnapshot?.world !== 'cpu' || readPayload?.adventureCheckpoint?.contentVersion !== 'campaign-1.5.2' ||
+      readPayload?.adventureCheckpoint?.computerFingerprint !== adventureCheckpoint.computerFingerprint ||
       readPayload?.builderResults?.['BUILD-CREATOR-002']?.challengeSnapshot?.scoreModelVersion !== 2 ||
       readPayload?.builderResults?.['BUILD-CREATOR-002']?.contentVersion !== 'campaign-1.4.0') {
-    throw new Error('cloud read must preserve the v19 case report, adventure replay, V2 builder rules, and initial revision');
+    throw new Error('cloud read must preserve the v21 case report, adventure replay, V2 builder rules, and initial revision');
   }
-  results.push({ step: 'cloud round-trip preserves clinic report, versioned adventure replay, and campaign-1.4.0 builder score rules', status: 'verified' });
+  results.push({ step: 'cloud round-trip preserves active clinic and adventure checkpoints, clinic report, versioned adventure replay, and campaign-1.4.0 builder score rules', status: 'verified' });
 
   const staleCloudWrite = await request('/api/cloud-save', {
     method: 'PUT', cookie: sessionCookie,
     headers: cloudContext,
-    body: { schemaVersion: 19, contentVersion: 'pc-world-content-v1', simulationVersion: 'pc-world-simulation-v1', revision: 0, payload: cloudProgress },
+    body: { schemaVersion: 26, contentVersion: 'pc-world-content-v1', simulationVersion: 'pc-world-simulation-v2', revision: 0, payload: cloudProgress },
   });
   await assertStatus(staleCloudWrite, 409, 'stale cloud revision cannot overwrite a case report');
   const updatedClinicRecord = { ...clinicRecord, score: 96, wrongGuesses: 0 };
   const updatedCloudWrite = await request('/api/cloud-save', {
     method: 'PUT', cookie: sessionCookie,
     headers: cloudContext,
-    body: { schemaVersion: 19, contentVersion: 'pc-world-content-v1', simulationVersion: 'pc-world-simulation-v1', revision: 1, payload: { ...cloudProgress, clinicCaseRecords: [updatedClinicRecord] } },
+    body: { schemaVersion: 26, contentVersion: 'pc-world-content-v1', simulationVersion: 'pc-world-simulation-v2', revision: 1, payload: { ...cloudProgress, clinicCaseRecords: [updatedClinicRecord] } },
   });
   await assertStatus(updatedCloudWrite, 200, 'current cloud revision can update the clinic result');
   const wrongAccountContext = { 'x-pcw-account-context': randomUUID() };
@@ -236,7 +274,7 @@ try {
   if ((await crossAccountRead.json()).error !== 'cloud_account_context_changed') throw new Error('stale cloud read returned an unexpected error');
   const crossAccountWrite = await request('/api/cloud-save', {
     method: 'PUT', cookie: sessionCookie, headers: wrongAccountContext,
-    body: { schemaVersion: 19, contentVersion: 'pc-world-content-v1', simulationVersion: 'pc-world-simulation-v1', revision: 2, payload: cloudProgress },
+    body: { schemaVersion: 26, contentVersion: 'pc-world-content-v1', simulationVersion: 'pc-world-simulation-v2', revision: 2, payload: cloudProgress },
   });
   await assertStatus(crossAccountWrite, 409, 'cloud write rejects a stale browser account context');
   if ((await crossAccountWrite.json()).error !== 'cloud_account_context_changed') throw new Error('stale cloud write returned an unexpected error');
@@ -278,6 +316,7 @@ try {
   await assertStatus(deleted, 204, 'temporary test account cleanup');
   userCreated = false;
 } finally {
+  if (vite) await vite.close();
   if (userCreated) {
     try {
       execFileSync('docker', ['compose', 'exec', '-T', 'db', 'psql', '-U', 'pcworld', '-d', 'pcworld', '-c', `DELETE FROM users WHERE email = '${email}'`], { stdio: 'ignore' });

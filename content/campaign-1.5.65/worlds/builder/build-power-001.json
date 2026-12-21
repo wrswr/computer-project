@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "worldId": "build-power-001",
+  "challenge": {
+    "id": "BUILD-POWER-001",
+    "title": "断电警报：接好整机供电线束",
+    "brief": "维修舱上电失败。为游戏电脑接好主板 24-pin、CPU/EPS 和显卡 PCIe 专用线，确认模块化电源线束属于正确型号，并检查接点状态。",
+    "scenario": "高负载整机供电与线束安全",
+    "minCpuTier": 3,
+    "minGpuTier": 3,
+    "minMemoryGb": 16,
+    "minVramGb": 8,
+    "textureWorkingSetGb": 8,
+    "minStorageGb": 1000,
+    "minStorageReadMb": 3000,
+    "efficiencyReferencePowerW": 500,
+    "minimumPowerHeadroomRatio": 1.2,
+    "minimumCoolingHeadroomRatio": 1.2,
+    "workloadWeights": {
+      "cpu": 0.2,
+      "gpu": 0.5,
+      "memory": 0.15,
+      "storage": 0.15
+    },
+    "scoreModelVersion": 2,
+    "requiredComponentCategories": [
+      "powerCabling"
+    ],
+    "minimumPowerCableIntegrityPercent": 90,
+    "minimumDedicatedGpuCables": 1
+  }
+}

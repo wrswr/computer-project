@@ -1,0 +1,215 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-147",
+  "gameCase": {
+    "id": "PC-147",
+    "name": "训练后反复重启？恢复稳定的 XMP/EXPO 内存档案",
+    "headline": [
+      "内存硬件检测正常，POST 卡在训练阶段",
+      "降回稳定基线，再验证性能档案"
+    ],
+    "description": "训练机开启了高于平台默认值的 XMP/EXPO 档案，固件日志显示内存训练失败并反复重试；DIMM、插槽、供电和主板均作为健康对照。先恢复 JEDEC 默认档案完成启动，再按主板、CPU 与内存套装的兼容信息逐步验证更高频率。这里是虚拟教学模型，不代表所有平台都以相同方式重启。",
+    "symptom": "开机训练数次后重启，主板停在内存自检灯；内存模块检测通过，故障只在启用 XMP/EXPO 后出现。",
+    "targetFps": 30,
+    "deviceFormFactor": "desktop",
+    "seed": 68146,
+    "rootCause": "firmware",
+    "componentConditions": {
+      "firmware": "root",
+      "memory": "normal",
+      "motherboard": "normal",
+      "cpu": "normal",
+      "psu": "normal",
+      "storage": "normal",
+      "operatingSystem": "normal",
+      "driver": "normal"
+    },
+    "initialMetrics": {
+      "fps": 0,
+      "gpuRenderFps": 0,
+      "cpuUtilization": 10.3,
+      "cpuTemperature": 36.8,
+      "cpuThrottle": 0,
+      "gpuUtilization": 5.4,
+      "memoryUtilization": 12.5,
+      "vramUtilization": 75,
+      "gpuMemoryOverflowGb": 0,
+      "storageActivity": 15.4,
+      "gpuPowerLimit": 0,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "systemPowerW": 180.6,
+      "powerHeadroomW": 469.4,
+      "bootStatus": "主板自检失败",
+      "displayRefreshHz": 144
+    },
+    "repairedMetrics": {
+      "fps": 29.6,
+      "gpuRenderFps": 29.6,
+      "cpuUtilization": 10.3,
+      "cpuTemperature": 36.8,
+      "cpuThrottle": 0,
+      "gpuUtilization": 5.4,
+      "memoryUtilization": 12.5,
+      "vramUtilization": 75,
+      "gpuMemoryOverflowGb": 0,
+      "storageActivity": 15.4,
+      "gpuPowerLimit": 0,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "systemPowerW": 180.6,
+      "powerHeadroomW": 469.4,
+      "bootStatus": "就绪",
+      "displayRefreshHz": 144
+    },
+    "partReadings": {
+      "firmware": {
+        "role": "初始化硬件、训练内存并保存平台设置的 UEFI 固件。",
+        "initial": "训练台载入 XMP/EXPO 性能档案后，内存训练连续重试并未通过 POST",
+        "pending": "固件已恢复稳定默认档案 · 记录原性能档案参数",
+        "repaired": "JEDEC 默认训练通过 · 系统进入启动设备检查",
+        "currentConfiguration": "训练日志标记内存频率/时序档案训练失败；同一组 DIMM 在默认档案下可通过自检。",
+        "normalReference": "先确认主板 BIOS、CPU 内存控制器和 DIMM 套装支持信息；更高频率档案属于超频配置，不保证每套硬件都稳定。",
+        "causeExplanation": "本虚拟病例把不稳定的 XMP/EXPO 配置建模为训练失败；不意味着固件映像损坏，也不意味着内存条损坏。",
+        "treatmentAdvice": "先加载 JEDEC 默认值并验证启动/稳定性，再按厂商兼容列表逐级调整频率、时序与电压；不要盲目加压。",
+        "status": {
+          "initial": "性能档案训练失败",
+          "pending": "稳定默认档案已载入",
+          "repaired": "POST 已通过"
+        }
+      },
+      "memory": {
+        "role": "保存运行数据的 DIMM 模块；上电时由固件与内存控制器完成训练。",
+        "initial": "两条 DIMM 健康 · 模块检测正常 · 失败集中在性能档案训练",
+        "pending": "保留原 DIMM · 用默认档案执行 POST",
+        "repaired": "原 DIMM 在 JEDEC 默认设置下完成训练",
+        "currentConfiguration": "容量、模块健康和插槽连接均正常；改变训练档案后启动结果随之恢复。",
+        "normalReference": "启用性能档案仍需满足 CPU 内存控制器、主板 BIOS、DIMM 套装及插槽布置的兼容与稳定性要求。",
+        "causeExplanation": "更换健康内存条不是本案的首选修复；应先用默认设置建立对照。",
+        "treatmentAdvice": "若默认设置下仍无法训练，再关机断电并按主板手册检查 DIMM 插槽、安装方式及兼容列表。",
+        "status": {
+          "initial": "硬件健康对照",
+          "pending": "原件保留",
+          "repaired": "训练通过"
+        }
+      },
+      "motherboard": {
+        "role": "连接处理器、内存与扩展设备，并提供内存插槽和供电。",
+        "initial": "训练日志中的主板自检和 DIMM 插槽识别通过",
+        "pending": "保留主板 · 恢复默认内存训练档案",
+        "repaired": "原主板与插槽完成 POST",
+        "currentConfiguration": "插槽连接和板载供电均正常；失败跟随 UEFI 性能档案，而不是插槽位置变化。",
+        "normalReference": "按主板手册检查 DIMM 优先插槽、BIOS 版本及内存兼容列表。",
+        "causeExplanation": "本案日志未指向主板损坏；默认配置提供了同板对照。",
+        "treatmentAdvice": "先载入默认值并逐条验证设置；只有默认训练仍失败且证据支持时才继续检查主板。",
+        "status": {
+          "initial": "健康对照",
+          "pending": "保留原件",
+          "repaired": "状态未变"
+        }
+      },
+      "cpu": {
+        "role": "执行系统指令并包含连接系统内存的控制器。",
+        "initial": "处理器可识别，供电和基础自检正常",
+        "pending": "保留 CPU · 用平台默认内存设置复测",
+        "repaired": "原 CPU 内存控制器完成默认档案训练",
+        "currentConfiguration": "默认 JEDEC 档案可以启动；高频档案稳定性受到 CPU、主板与 DIMM 组合影响。",
+        "normalReference": "内存超频能力并非单由 CPU 型号保证；查阅处理器规格和整个平台兼容资料。",
+        "causeExplanation": "训练失败本身不足以证明 CPU 内存控制器故障。",
+        "treatmentAdvice": "先回到默认值建立基线；若默认训练仍失败，再按手册做最小配置诊断。",
+        "status": {
+          "initial": "健康对照",
+          "pending": "保留原件",
+          "repaired": "状态未变"
+        }
+      }
+    },
+    "choices": [
+      {
+        "id": "firmware",
+        "label": "UEFI 中 XMP/EXPO 档案训练不稳定",
+        "clue": "内存模块与插槽检测正常；日志只在载入高频档案后反复训练。"
+      },
+      {
+        "id": "memory",
+        "label": "DIMM 模块本体故障",
+        "clue": "当前记录显示模块检测通过，默认档案可建立健康基线。"
+      },
+      {
+        "id": "motherboard",
+        "label": "主板插槽或供电损坏",
+        "clue": "主板其他自检与插槽连接正常，故障随固件内存档案切换。"
+      },
+      {
+        "id": "cpu",
+        "label": "CPU 内存控制器损坏",
+        "clue": "平台默认档案可启动；需先按兼容性验证性能档案，不能仅凭一次训练失败判定 CPU 损坏。"
+      }
+    ],
+    "wrongFeedback": {
+      "memory": "先不要换健康 DIMM。启动日志和默认档案对照表明故障与超频内存配置相关。",
+      "motherboard": "主板供电与其他自检正常；先恢复固件的稳定内存基线并复测。",
+      "cpu": "没有证据指向 CPU 损坏。先核对内存套装、主板 BIOS 与 CPU 内存控制器的档案支持范围。"
+    },
+    "causeChain": {
+      "initial": [
+        "固定同一台虚拟电脑、健康 DIMM 和主板，训练日志显示故障只在载入 XMP/EXPO 后出现。",
+        "内存超频档案高于 JEDEC 默认基线；当前 CPU、主板 BIOS 与 DIMM 组合未能稳定完成该档案训练。",
+        "训练失败触发多次启动重试，主板无法完成 POST；这不等同于内存条或固件映像损坏。",
+        "根因在 UEFI 内存配置档案。兼容性和稳定性取决于具体平台，训练模型不模拟现实硬件的统一阈值。"
+      ],
+      "repaired": [
+        "在虚拟 UEFI 控制台记录原 XMP/EXPO 参数，再恢复 JEDEC 默认内存设置。",
+        "用相同 DIMM、插槽与平台重新执行 POST，确认系统能稳定启动。",
+        "如需启用性能档案，核对主板 BIOS、CPU 内存控制器和 DIMM 套装支持信息。",
+        "每次只调整一个频率/时序档位，并做稳定性验证；保留能够通过验证的设置。"
+      ]
+    },
+    "maintenanceConsole": {
+      "station": "虚拟 UEFI · 内存训练与性能档案控制台",
+      "evidence": [
+        "POST 日志：载入 XMP/EXPO 后训练失败；默认内存参数未见训练错误。",
+        "DIMM 快速自检与插槽识别通过；容量和模块健康作为正常对照。",
+        "主板 BIOS、供电、CPU、启动盘未报告其他故障；本台训练结果仅用于教学模拟。"
+      ],
+      "actions": [
+        {
+          "id": "restore-jedec-memory-profile",
+          "label": "恢复 JEDEC 默认值并先验证稳定启动",
+          "detail": "记录当前档案后加载默认内存频率与时序，保持电压自动/厂商默认；以相同硬件完成 POST 和稳定性复测。",
+          "correct": true,
+          "feedback": "默认档案下训练通过。先建立稳定基线，再依据平台兼容性逐步验证更高频率。"
+        },
+        {
+          "id": "replace-healthy-dimms",
+          "label": "直接更换全部内存条",
+          "detail": "不分析日志，直接订购新 DIMM 并替换当前套装。",
+          "correct": false,
+          "feedback": "证据显示当前 DIMM 健康，默认档案可以训练；更换内存没有解决配置原因。"
+        },
+        {
+          "id": "raise-memory-voltage",
+          "label": "手动大幅提高内存电压强行启动",
+          "detail": "跳过平台规格与稳定性验证，直接提高电压。",
+          "correct": false,
+          "feedback": "盲目加压可能造成不稳定或损伤。先恢复默认基线，按厂商规格逐级验证。"
+        }
+      ]
+    },
+    "repair": {
+      "title": "在 UEFI 恢复稳定的内存训练基线",
+      "detail": "本病例在虚拟 UEFI 控制台操作：记录当前设置，加载 JEDEC 默认内存频率/时序并保持自动或厂商默认电压；先通过 POST 与稳定性复测。只有确认 CPU、主板 BIOS、DIMM 套装和插槽配置均支持后，才逐级恢复 XMP/EXPO 性能档案。不得盲目加压。",
+      "time": "约 3 分钟（虚拟训练台）",
+      "confirmation": "已选择恢复 JEDEC 默认档案，未更换健康 DIMM、未盲目提高电压；进入同平台 POST 与稳定性复测。",
+      "pendingStatus": "UEFI 已载入稳定基线 · 等待内存重新训练",
+      "repairedStatus": "内存训练通过 · 原平台完成 POST",
+      "workflow": "system-console",
+      "domain": "configuration"
+    },
+    "completionMessage": "高频内存档案属于超出默认 JEDEC 规格的性能配置，是否稳定取决于 CPU 内存控制器、主板 BIOS、DIMM 套装与插槽布置。先回到稳定基线并做复测；若恢复性能档案，应逐级验证并查阅厂商兼容资料。所有案例数值为游戏训练模型。",
+    "hint": "对照启动日志中的训练阶段、DIMM 健康与默认配置启动结果；先载入 JEDEC 默认值，不要换健康内存或盲目加压。",
+    "rootCauseExplanations": {
+      "firmware": "训练台的 XMP/EXPO 档案无法稳定训练；本虚拟模拟器通过恢复 JEDEC 默认配置演示如何建立稳定基线。"
+    }
+  }
+}

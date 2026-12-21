@@ -1,0 +1,183 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-131",
+  "gameCase": {
+    "id": "PC-131",
+    "name": "风扇在转却还过热：水冷泵停止循环",
+    "headline": [
+      "持续散热链",
+      "水冷循环故障"
+    ],
+    "description": "桌面训练机的冷排风扇与机箱风道正常，但水冷泵只以额定转速的 18% 运转。固定游戏负载开始后，冷却液流量不足，热量无法及时从 CPU 水冷头传到冷排，温度持续爬升并触发降频。检查泵转速、流量、风扇和接触状态，避免误换 CPU、风扇或整套散热器；在维修台更换匹配的训练水冷泵并排气，再以相同持续负载复测。读数均为游戏教学模型。",
+    "symptom": "冷排风扇转速正常，但持续游戏十几秒后 CPU 温度升高、帧率骤降",
+    "targetFps": 90,
+    "seed": 131041,
+    "rootCause": "waterPump",
+    "componentConditions": {
+      "waterPump": "root",
+      "fan": "normal",
+      "cooling": "normal",
+      "case": "normal",
+      "cpu": "complication",
+      "gpu": "complication"
+    },
+    "initialMetrics": {
+      "fps": 83,
+      "cpuUtilization": 50.8,
+      "cpuTemperature": 98.3,
+      "cpuThrottle": 30.6,
+      "gpuUtilization": 41,
+      "fanRpm": 2000,
+      "waterPumpRpm": 540,
+      "coolantFlowPercent": 18
+    },
+    "repairedMetrics": {
+      "fps": 119.7,
+      "cpuUtilization": 50.8,
+      "cpuTemperature": 50.6,
+      "cpuThrottle": 0,
+      "gpuUtilization": 59.1,
+      "fanRpm": 2000,
+      "waterPumpRpm": 3000,
+      "coolantFlowPercent": 100
+    },
+    "partReadings": {
+      "waterPump": {
+        "role": "推动冷却液在 CPU 水冷头与冷排之间循环；泵流量和风扇气流是两条不同的散热路径。",
+        "initial": "水泵 540 RPM · 流量 18% · 风扇 2000 RPM · CPU 98.3°C 并持续上升",
+        "pending": "冷却回路已断电检查，等待更换匹配水泵并排气",
+        "repaired": "水泵 3000 RPM · 流量 100% · CPU 50.6°C · 同负载温度与帧率复测通过",
+        "currentConfiguration": "240 mm 一体式水冷训练组件 · 独立泵头与冷排风扇",
+        "normalReference": "水泵稳定达到训练额定转速，冷却液流量正常；持续负载温度趋于稳定，不因风扇转动就假定循环正常。",
+        "causeExplanation": "冷排风扇转速正常，但泵流量只有 18%；热量滞留在水冷头，CPU 保护性降频并拖慢 GPU。",
+        "treatmentAdvice": "断电并检查泵线、供电和漏液状态；更换匹配的可维修训练泵、按规范排气后再持续负载复测。",
+        "status": {
+          "initial": "根因 · 循环不足",
+          "pending": "维修中 · 回路已断电",
+          "repaired": "已恢复 · 流量与温度通过"
+        }
+      },
+      "fan": {
+        "role": "让空气穿过冷排带走热量；风扇转速正常不代表水冷液体正在循环。",
+        "initial": "冷排风扇 2000 RPM · 转速稳定 · 冷排气流正常",
+        "pending": "保留原风扇，只维修水泵回路",
+        "repaired": "原冷排风扇保持 2000 RPM · 同负载散热稳定",
+        "currentConfiguration": "冷排风扇健康度 100% · 风扇曲线 68%",
+        "normalReference": "风扇转速与风道应能持续换气；需和水泵转速、冷却液流量分开检查。",
+        "causeExplanation": "风扇和机箱气流正常，不能解释水冷头与冷排之间的低循环流量。",
+        "treatmentAdvice": "保留健康风扇；检查泵头供电与流量，不需要更换冷排风扇。",
+        "status": {
+          "initial": "正常对照 · 气流正常",
+          "pending": "正常 · 原风扇保留",
+          "repaired": "正常 · 原风扇保留"
+        }
+      },
+      "cooling": {
+        "role": "描述散热器与主板风道总体能力；本案散热器、冷排和导热界面正常。",
+        "initial": "冷排与导热界面健康 · 冷排出口温差提示热量未被泵送",
+        "pending": "保留冷排与导热界面，只更换水泵",
+        "repaired": "原冷排和导热界面保留 · 冷却液恢复循环",
+        "currentConfiguration": "240 mm 冷排效率 100% · 导热界面效率 100%",
+        "normalReference": "冷排、导热界面和机箱风道能正常工作；系统级标签不能代替对泵和风扇的分别诊断。",
+        "causeExplanation": "冷排和导热界面正常；水泵无法输送吸收 CPU 热量的冷却液。",
+        "treatmentAdvice": "不要整套更换健康冷排；定位独立水泵并按维修流程处理。",
+        "status": {
+          "initial": "正常对照 · 冷排健康",
+          "pending": "正常 · 冷排保留",
+          "repaired": "正常 · 冷排保留"
+        }
+      },
+      "cpu": {
+        "role": "按负载产生热量并在高温时主动降频保护；本案 CPU 本体健康。",
+        "initial": "CPU 约 98.3°C · 保护性降频约 30.6% · 芯片自检正常",
+        "pending": "CPU 保持不动，处理外部水冷循环故障",
+        "repaired": "CPU 约 50.6°C · 降频解除 · 同一负载帧率恢复",
+        "currentConfiguration": "训练级桌面 CPU · 负载与电压配置不变",
+        "normalReference": "CPU 负载时温度应趋稳；出现高温要沿导热、流量和气流排查，不凭温度直接换芯片。",
+        "causeExplanation": "CPU 的高温和降频是水泵循环不足的下游症状，不是 CPU 损坏。",
+        "treatmentAdvice": "保留健康 CPU，通过同一负载的温度曲线验证散热路径修复。",
+        "status": {
+          "initial": "并发症 · 热降频",
+          "pending": "正常 · 芯片未更换",
+          "repaired": "恢复 · 热降频解除"
+        }
+      }
+    },
+    "choices": [
+      {
+        "id": "waterPump",
+        "label": "水冷泵循环不足",
+        "clue": "比较泵转速、冷却液流量、CPU 温升曲线与冷排风扇 RPM"
+      },
+      {
+        "id": "fan",
+        "label": "冷排风扇转速不足",
+        "clue": "检查风扇 RPM、风道和冷排气流是否低于目标"
+      },
+      {
+        "id": "cooling",
+        "label": "冷排或导热界面失效",
+        "clue": "确认冷排、冷板接触面和导热界面热传递效率"
+      },
+      {
+        "id": "cpu",
+        "label": "CPU 芯片本体异常",
+        "clue": "检查芯片健康、负载请求与故障是否在维修冷却回路后仍存在"
+      }
+    ],
+    "wrongFeedback": {
+      "fan": "冷排风扇实测 2000 RPM，风道畅通；水泵只有 540 RPM、流量 18%，热量无法送到冷排。",
+      "cooling": "冷排和导热界面效率均为 100%。当前证据指出水泵循环不足，整套换冷排会更换健康部件。",
+      "cpu": "CPU 自检和负载请求正常；温度升高跟随水泵流量下降，先修复冷却循环再判断芯片。"
+    },
+    "causeChain": {
+      "initial": [
+        "冷排风扇保持 2000 RPM，气流与机箱风道正常",
+        "水冷泵只有 540 RPM，冷却液流量约为额定值的 18%",
+        "CPU 热量无法及时传到冷排，温度爬升至 98.3°C 并触发约 30.6% 保护性降频",
+        "固定游戏负载的帧率跌破 90 FPS 任务目标"
+      ],
+      "repaired": [
+        "断电检查泵线、供电接头和回路状态，确认冷排与风扇健康",
+        "更换匹配的可维修训练泵并按规范排气",
+        "水泵恢复 3000 RPM、冷却液流量恢复到 100%",
+        "运行同一持续游戏负载，确认 CPU 约 50.6°C、降频解除且帧率达标"
+      ]
+    },
+    "repair": {
+      "workflow": "hardware-bench",
+      "domain": "hardware",
+      "title": "更换并排气校验水冷泵",
+      "detail": "关闭整机并检查训练水冷组件供电、管路和液体状态；更换兼容泵头、排气后确认循环流量。保留健康冷排、风扇和 CPU。",
+      "time": "03:10",
+      "confirmation": "确认整机断电、回路冷却且无残压/渗漏后，安装匹配泵头、排气并运行同负载复测？",
+      "pendingStatus": "正在隔离水泵供电并检查循环回路",
+      "repairedStatus": "水泵流量恢复 · 同一持续负载温度与帧率复测通过",
+      "preRepairChecks": [
+        {
+          "id": "pump-power-isolation",
+          "label": "已关闭训练机并拔除交流电源，确认泵头 12 V/PWM 线束已断电隔离。"
+        },
+        {
+          "id": "coolant-loop-safe",
+          "label": "确认训练回路已冷却、无残压和渗漏，并使用维修台回收盘隔离液路；不打开温热或带压回路。"
+        }
+      ]
+    },
+    "replacementPlan": {
+      "category": "waterPump",
+      "optionPartIds": [
+        "aio-240-pump-12v-pwm",
+        "custom-loop-ddc-pump-24v"
+      ],
+      "compatiblePartIds": [
+        "aio-240-pump-12v-pwm"
+      ],
+      "rejectionReasons": {
+        "custom-loop-ddc-pump-24v": "该 24 V DDC 泵用于带水箱的分体回路；本机是 12 V 4-pin PWM 的 240 mm 一体式组件，电压、接口和安装形式均不兼容。"
+      }
+    },
+    "completionMessage": "风扇在转，只证明冷排有气流。检查泵转速和冷却液流量，才能确认热量是否真的从 CPU 水冷头送到了冷排。",
+    "hint": "持续负载时观察冷排风扇、泵 RPM、冷却液流量和 CPU 温升；把气流、液体循环和导热接触分开判断。"
+  }
+}

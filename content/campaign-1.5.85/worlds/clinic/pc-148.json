@@ -1,0 +1,194 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-148",
+  "gameCase": {
+    "id": "PC-148",
+    "name": "游戏帧率偏低？检查笔记本的独显分配",
+    "headline": [
+      "独显和驱动健康，游戏却走节能图形路径",
+      "切换游戏偏好并用同一负载复测"
+    ],
+    "description": "训练用游戏本的独立显卡、显卡驱动、散热、电源和显示屏均通过健康检查，但系统把当前游戏进程分配给节能集成显卡。请查看该游戏的图形首选项和进程遥测，区分独显硬件故障与应用级路由配置。路由能力比例是固定虚拟训练规则，不是对现实笔记本的通用 FPS 预测。",
+    "symptom": "游戏开启后帧率明显偏低，独立显卡利用率很低；同一笔记本的独显压力测试通过。",
+    "targetFps": 120,
+    "deviceFormFactor": "laptop",
+    "seed": 68149,
+    "rootCause": "operatingSystem",
+    "componentConditions": {
+      "operatingSystem": "root",
+      "gpu": "normal",
+      "driver": "normal",
+      "cpu": "normal",
+      "memory": "normal",
+      "cooling": "normal",
+      "motherboard": "normal",
+      "display": "normal"
+    },
+    "initialMetrics": {
+      "fps": 81.9,
+      "gpuRenderFps": 81.9,
+      "cpuUtilization": 41.4,
+      "cpuTemperature": 47.3,
+      "cpuThrottle": 0,
+      "gpuUtilization": 100,
+      "memoryUtilization": 37.5,
+      "vramUtilization": 50,
+      "gpuMemoryOverflowGb": 0,
+      "storageActivity": 34.6,
+      "gpuPowerLimit": 0,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "systemPowerW": 409.3,
+      "powerHeadroomW": 440.7,
+      "bootStatus": "就绪",
+      "displayRefreshHz": 144
+    },
+    "repairedMetrics": {
+      "fps": 120.9,
+      "gpuRenderFps": 120.9,
+      "cpuUtilization": 41.4,
+      "cpuTemperature": 47.3,
+      "cpuThrottle": 0,
+      "gpuUtilization": 47.3,
+      "memoryUtilization": 37.5,
+      "vramUtilization": 50,
+      "gpuMemoryOverflowGb": 0,
+      "storageActivity": 34.6,
+      "gpuPowerLimit": 0,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "systemPowerW": 301.3,
+      "powerHeadroomW": 548.7,
+      "bootStatus": "就绪",
+      "displayRefreshHz": 144
+    },
+    "partReadings": {
+      "operatingSystem": {
+        "role": "按应用保存显卡使用偏好，并将游戏请求交给对应图形设备。",
+        "initial": "本游戏进程使用节能图形首选项 · 独显保持空闲待命",
+        "pending": "虚拟系统图形偏好已改为高性能独显 · 等待同负载复测",
+        "repaired": "游戏已分配到高性能独显 · 固定 1080p 场景通过目标帧率",
+        "currentConfiguration": "仅本游戏配置为节能集成显卡；其它应用路由不变。",
+        "normalReference": "设备管理器与独显压力测试均通过；检查 Windows 每应用图形偏好和游戏实际进程。",
+        "causeExplanation": "虚拟训练台用应用级路由限制了本案例游戏的可用图形容量；更换显卡或重装驱动都不是本案的修复。",
+        "treatmentAdvice": "在系统图形设置中为指定游戏选择高性能独显，重新启动该进程并保持同一场景复测。",
+        "status": {
+          "initial": "游戏路由配置异常",
+          "pending": "正在更新进程偏好",
+          "repaired": "高性能路由生效"
+        }
+      },
+      "gpu": {
+        "role": "处理游戏中的并行图形计算和画面渲染。",
+        "initial": "独显本体健康度 100% · 压力检查通过 · 游戏当前未使用独显",
+        "pending": "保留独显 · 等待游戏进程应用新路由",
+        "repaired": "独显处理固定游戏负载 · 利用率回到与场景相符的范围",
+        "currentConfiguration": "独显性能容量、显存容量、供电与温度都正常。",
+        "normalReference": "独显单独压力检查正常；游戏进程没有进入该设备的渲染队列。",
+        "causeExplanation": "独显使用率低是应用路由设置的结果，不是独显硬件算力不足。",
+        "treatmentAdvice": "先确认游戏实际进程和系统图形首选项，不要因为低利用率直接换卡。",
+        "status": {
+          "initial": "健康对照",
+          "pending": "保留原件",
+          "repaired": "状态未变"
+        }
+      },
+      "driver": {
+        "role": "为集成显卡和独立显卡加载设备专用接口并调度应用图形请求。",
+        "initial": "两类图形设备驱动均已签名并通过设备检查",
+        "pending": "保持驱动版本 · 只修改指定游戏的图形偏好",
+        "repaired": "原签名驱动正常 · 游戏已提交给高性能图形设备",
+        "currentConfiguration": "驱动设备在线、无重置和错误代码；应用级偏好仍为节能模式。",
+        "normalReference": "若驱动故障，设备状态或事件日志通常会提供对应证据；本案日志没有该类错误。",
+        "causeExplanation": "驱动是正常对照，真正改变渲染路径的是操作系统保存的游戏图形偏好。",
+        "treatmentAdvice": "保留已验证的签名驱动；先按应用调整路由，再重启游戏进程复测。",
+        "status": {
+          "initial": "健康对照",
+          "pending": "保持原版本",
+          "repaired": "状态未变"
+        }
+      }
+    },
+    "choices": [
+      {
+        "id": "operatingSystem",
+        "label": "游戏的图形首选项被设为节能集显",
+        "clue": "独显压力检查正常；需要对照具体游戏进程与系统图形偏好。"
+      },
+      {
+        "id": "gpu",
+        "label": "独立显卡核心性能故障",
+        "clue": "独显自身压力测试通过；当前游戏进程没有使用它。"
+      },
+      {
+        "id": "driver",
+        "label": "独显驱动损坏或设备未就绪",
+        "clue": "签名状态和设备事件均正常；没有驱动重置或错误码。"
+      }
+    ],
+    "wrongFeedback": {
+      "gpu": "独显本体和压力测试正常。先检查当前游戏进程的图形首选项，而不是更换显卡。",
+      "driver": "驱动签名、设备状态与事件日志正常；把该游戏改为高性能图形路径后再评估。"
+    },
+    "causeChain": {
+      "initial": [
+        "固定同一台虚拟游戏本、1080p 训练负载和游戏进程，帧率明显低于 120 FPS 目标。",
+        "CPU、独显核心、驱动、内存、散热、电源与显示链路通过健康对照。",
+        "进程遥测显示游戏被系统设为节能集成显卡；独立显卡没有收到该游戏的渲染请求。",
+        "本案的路由系数是合成教学规则；现实路由和性能由操作系统、驱动、设备设计与具体游戏决定。"
+      ],
+      "repaired": [
+        "核对系统图形设置中对应游戏的可执行进程，而非只看启动器名称。",
+        "将该游戏的图形首选项改为高性能独立显卡，保留其它应用的节能偏好。",
+        "完全退出并重启游戏进程，让新偏好在进程创建时生效。",
+        "使用同一分辨率、同一负载与同一 seed 复测；系统配置改变后确认独显路由已生效。"
+      ]
+    },
+    "maintenanceConsole": {
+      "station": "隔离系统 · 每应用图形首选项",
+      "evidence": [
+        "设备事件：集成与独立图形设备均在线，驱动签名正常，无重置错误。",
+        "独显自检：性能与显存检查通过；问题只在本游戏进程运行时出现。",
+        "进程配置：该游戏被保存为节能图形，独显渲染队列没有收到本次工作负载。"
+      ],
+      "actions": [
+        {
+          "id": "set-game-high-performance-gpu",
+          "label": "只把本游戏设为高性能独立显卡",
+          "detail": "确认游戏实际执行文件后，将该应用偏好改为高性能图形；保留其它应用策略并重新启动游戏进程复测。",
+          "correct": true,
+          "feedback": "游戏进程已进入独显渲染队列；固定场景达到目标帧率，正常的节能应用偏好也保留了。"
+        },
+        {
+          "id": "replace-healthy-discrete-gpu",
+          "label": "拆换健康的独立显卡",
+          "detail": "不读取应用偏好，直接更换本体自检通过的 GPU。",
+          "correct": false,
+          "feedback": "独显硬件自检正常，而且游戏没有调用它。更换 GPU 不会改变每应用图形路由。"
+        },
+        {
+          "id": "reinstall-healthy-gpu-driver",
+          "label": "卸载并重装所有显卡驱动",
+          "detail": "忽略设备事件与签名状态，删除当前全部图形驱动。",
+          "correct": false,
+          "feedback": "两类驱动均健康且签名正常。先修复本游戏的图形首选项，避免破坏稳定驱动。"
+        }
+      ]
+    },
+    "repair": {
+      "title": "把本游戏分配给高性能独立显卡",
+      "detail": "在虚拟系统图形偏好中确认游戏真实执行进程，将该游戏设为高性能独立显卡；保留其他应用的节能设置，完全重启游戏进程后使用相同场景复测。独显、驱动和系统保持原状。",
+      "time": "约 2 分钟（虚拟系统维护台）",
+      "confirmation": "仅修改目标游戏的图形首选项，未更换健康 GPU 或重装驱动；已重启游戏进程并进入同负载复测。",
+      "pendingStatus": "目标进程已设为高性能图形 · 等待重新启动游戏",
+      "repairedStatus": "游戏使用独显 · 同负载复测通过",
+      "workflow": "system-console",
+      "domain": "configuration"
+    },
+    "completionMessage": "笔记本可能同时具备集成显卡和独立显卡；系统可按应用在省电与性能之间切换。独显低利用率不一定意味着硬件损坏。先核对正在运行的游戏进程、设备状态和每应用首选项，再以相同工况复测。本案例路由系数仅用于游戏模拟，不是现实帧率保证。",
+    "hint": "先看游戏进程到底提交给哪块 GPU，再对照独显压力检查与驱动事件；本案修的是单个应用偏好。",
+    "rootCauseExplanations": {
+      "operatingSystem": "训练台将该游戏的进程图形偏好设为节能集显；切换到高性能独显后，在同一虚拟负载下恢复目标性能。"
+    }
+  }
+}

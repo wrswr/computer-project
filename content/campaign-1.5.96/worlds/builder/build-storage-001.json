@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "worldId": "build-storage-001",
+  "challenge": {
+    "id": "BUILD-STORAGE-001",
+    "title": "双盘补给线：装 NVMe 别断 SATA 系统盘",
+    "brief": "保留战区系统 SATA 盘的同时，为素材库增加一块高速 NVMe。检查主板的 M.2_2 与 SATA_2 拓扑：加装能插上，也要确认原盘仍在线。",
+    "scenario": "双盘扩容 · M.2 与 SATA 资源共享",
+    "minCpuTier": 3,
+    "minGpuTier": 3,
+    "minMemoryGb": 16,
+    "minVramGb": 8,
+    "textureWorkingSetGb": 8,
+    "minStorageGb": 1000,
+    "minStorageReadMb": 550,
+    "efficiencyReferencePowerW": 420,
+    "minimumPowerHeadroomRatio": 1.2,
+    "minimumCoolingHeadroomRatio": 1.1,
+    "workloadWeights": {
+      "cpu": 0.2,
+      "gpu": 0.25,
+      "memory": 0.15,
+      "storage": 0.4
+    },
+    "scoreModelVersion": 2,
+    "requiredComponentCategories": [
+      "secondaryStorage"
+    ],
+    "minimumSecondaryStorageReadMb": 4000,
+    "primarySataPort": 2
+  }
+}

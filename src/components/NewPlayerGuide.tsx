@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useDialogFocus } from './useDialogFocus';
 
 type NewPlayerGuideProps = {
   open: boolean;
@@ -14,6 +15,7 @@ const guideSteps = [
 
 export function NewPlayerGuide({ open, onFinish }: NewPlayerGuideProps) {
   const [step, setStep] = useState(0);
+  const dialogRef = useDialogFocus(open, onFinish);
 
   if (!open) return null;
 
@@ -23,6 +25,8 @@ export function NewPlayerGuide({ open, onFinish }: NewPlayerGuideProps) {
   return (
     <div className="guide-backdrop">
       <section
+        ref={dialogRef}
+        tabIndex={-1}
         className="guide-dialog"
         role="dialog"
         aria-modal="true"

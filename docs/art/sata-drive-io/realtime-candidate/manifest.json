@@ -1,0 +1,40 @@
+{
+  "units": "meters",
+  "up": "+Y",
+  "nodes": [
+    {
+      "name": "sata_drive",
+      "triangles": 968
+    },
+    {
+      "name": "sata_connector_blades",
+      "triangles": 544
+    },
+    {
+      "name": "sata_contacts",
+      "triangles": 264
+    },
+    {
+      "name": "sata_data_plug",
+      "triangles": 820
+    },
+    {
+      "name": "sata_data_cable",
+      "triangles": 160
+    },
+    {
+      "name": "sata_data_latch",
+      "triangles": 216
+    },
+    {
+      "name": "sata_power_plug",
+      "triangles": 1240
+    },
+    {
+      "name": "sata_power_cable",
+      "triangles": 368
+    }
+  ],
+  "triangles": 4580,
+  "bytes": 249980
+}

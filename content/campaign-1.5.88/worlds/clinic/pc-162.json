@@ -1,0 +1,169 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-162",
+  "gameCase": {
+    "id": "PC-162",
+    "name": "接上采集卡后游戏间歇卡顿？先查外设驱动队列",
+    "headline": [
+      "键鼠输入与画面间歇卡顿",
+      "外设驱动还是线缆故障？"
+    ],
+    "description": "安装 USB 采集卡更新后，游戏每隔几秒就顿一下，键鼠输入也像排队。检查虚拟设备日志和固定负载读数，分清驱动中断延迟、线缆掉线与显卡故障。",
+    "symptom": "USB 采集设备接入后出现周期性帧时抖动和输入延迟；设备未掉线，显卡温度正常。",
+    "targetFps": 110,
+    "deviceFormFactor": "desktop",
+    "seed": 162062,
+    "rootCause": "driver",
+    "componentConditions": {
+      "driver": "root",
+      "cpu": "complication",
+      "usbCable": "normal"
+    },
+    "initialMetrics": {
+      "fps": 48,
+      "cpuUtilization": 64,
+      "cpuTemperature": 67,
+      "cpuThrottle": 0,
+      "gpuUtilization": 76,
+      "gpuMemoryOverflowGb": 0,
+      "processSchedulerQueueDelayMs": 72,
+      "blockedProcessCount": 0
+    },
+    "repairedMetrics": {
+      "fps": 119,
+      "cpuUtilization": 55,
+      "cpuTemperature": 65,
+      "cpuThrottle": 0,
+      "gpuUtilization": 84,
+      "gpuMemoryOverflowGb": 0,
+      "processSchedulerQueueDelayMs": 9,
+      "blockedProcessCount": 0
+    },
+    "partReadings": {
+      "driver": {
+        "role": "让操作系统以稳定时延处理 USB 外设中断，并向采集设备提交数据",
+        "initial": "采集卡驱动 4.2.0 · DPC 队列 72 ms · 更新后出现周期性长延迟",
+        "pending": "回退签名驱动并重建设备过滤器，等待相同外设负载复测",
+        "repaired": "稳定驱动 3.8.4 · DPC 队列 9 ms · 键鼠与采集数据按时提交",
+        "status": {
+          "initial": "驱动延迟异常",
+          "pending": "等待复测",
+          "repaired": "外设驱动正常"
+        },
+        "currentConfiguration": "USB 采集设备已稳定枚举；最近更新到 4.2.0 教学驱动",
+        "normalReference": "设备持续在线、签名驱动无重置，合成中断处理队列维持低延迟",
+        "causeExplanation": "采集卡驱动更新后延长了设备中断处理 → 键鼠与游戏任务排队 → 固定负载出现周期性卡顿",
+        "treatmentAdvice": "在虚拟系统维护台回退到已知稳定的签名版本，再用同一采集设备与游戏负载复测"
+      },
+      "cpu": {
+        "role": "处理游戏与设备服务提交的任务",
+        "initial": "CPU 64% · 67°C · 降频 0% · 队列延迟升高",
+        "pending": "CPU 与温度保持原状，作为任务排队的下游表现",
+        "repaired": "CPU 55% · 65°C · 降频 0% · 队列恢复",
+        "status": {
+          "initial": "受到驱动队列影响",
+          "pending": "连带影响",
+          "repaired": "CPU 正常"
+        },
+        "currentConfiguration": "桌面 8 核 CPU · 负载未满 · 散热正常",
+        "normalReference": "温度和占用未达限制时，优先核对设备服务与调度队列",
+        "causeExplanation": "CPU 温度和利用率均未饱和；驱动延迟消除后队列与帧时抖动同步恢复",
+        "treatmentAdvice": "不要因画面卡顿就更换 CPU；先检查设备驱动事件与排队延迟"
+      },
+      "usbCable": {
+        "role": "在主机与外置采集设备之间传输 USB 数据",
+        "initial": "USB 3.2 链路稳定 · 无重枚举 · 数据重试 0.1%",
+        "pending": "接口与线缆保持连接，作为排除物理断链的对照",
+        "repaired": "原线缆保留 · 链路稳定 · 数据重试 0.1%",
+        "status": {
+          "initial": "物理链路正常",
+          "pending": "正常对照",
+          "repaired": "正常"
+        },
+        "currentConfiguration": "合格 USB 3.2 屏蔽线 · 两端接口锁定 · 无掉线事件",
+        "normalReference": "线缆或接口故障通常伴随反复枚举、CRC 重试或设备掉线",
+        "causeExplanation": "物理链路没有重枚举或重试异常；仅回退驱动便恢复，因此不应误换线",
+        "treatmentAdvice": "保留已验证的线缆；用事件日志和链路重试率区分驱动延迟与物理断连"
+      }
+    },
+    "choices": [
+      {
+        "id": "driver",
+        "label": "USB 采集设备驱动中断延迟",
+        "clue": "更新后驱动版本、DPC 队列和卡顿时间是否一致？"
+      },
+      {
+        "id": "usbCable",
+        "label": "USB 线缆或接口接触不良",
+        "clue": "设备有无重枚举、掉线、重试或链路速率变化？"
+      },
+      {
+        "id": "cpu",
+        "label": "处理器算力不足或过热",
+        "clue": "温度、降频和利用率是否能证明 CPU 已经成为瓶颈？"
+      }
+    ],
+    "wrongFeedback": {
+      "usbCable": "链路保持 USB 3.2，设备没有掉线，重试率也正常。换线无法消除驱动处理队列的长延迟。",
+      "cpu": "CPU 温度 67°C、降频 0%、利用率 64%，没有算力饱和证据。卡顿时间与外设驱动更新吻合。"
+    },
+    "causeChain": {
+      "initial": [
+        "更新 USB 采集卡驱动后首次出现周期性长延迟",
+        "驱动中断处理队列升至 72 ms",
+        "键鼠输入和游戏任务被设备服务挤到队列后方",
+        "帧时抖动使固定负载帧率降至 48 FPS"
+      ],
+      "repaired": [
+        "在虚拟维护台回退签名驱动并重建设备过滤器",
+        "驱动队列恢复到 9 ms，设备仍保持稳定连接",
+        "键鼠与游戏提交不再等待外设长处理任务",
+        "同一外设和游戏负载复测达到 119 FPS"
+      ]
+    },
+    "maintenanceConsole": {
+      "station": "虚拟系统维护台 · USB 外设驱动与输入队列",
+      "evidence": [
+        "更新历史 · 昨日将 USB 采集设备驱动从签名版 3.8.4 更新到 4.2.0。",
+        "设备日志 · 设备持续在线，无重枚举、掉线或控制器复位事件。",
+        "调度追踪 · 采集服务 DPC 队列 72 ms；键鼠与游戏线程在同一时段出现延迟。",
+        "固定负载 · CPU 67°C、降频 0%，USB 链路重试 0.1%，显卡没有过热或显存溢出。"
+      ],
+      "actions": [
+        {
+          "id": "rollback-capture-driver",
+          "label": "回退至签名稳定版 3.8.4 并重建过滤器",
+          "detail": "保留设备与线缆，恢复已知正常的驱动路径。",
+          "correct": true,
+          "feedback": "稳定版驱动已恢复，设备处理队列降到 9 ms；进入同一外设负载复测。"
+        },
+        {
+          "id": "reinstall-capture-driver",
+          "label": "重新安装导致问题的 4.2.0 更新版",
+          "detail": "安装包版本不变，未处理已观测到的长延迟。",
+          "correct": false,
+          "feedback": "设备仍在线，但 4.2.0 再次产生长 DPC 队列；查看更新时间和调度追踪后再选。"
+        },
+        {
+          "id": "replace-usb-cable",
+          "label": "拆机更换 USB 线缆",
+          "detail": "链路和重试读数正常，拆换线缆属于无证据操作。",
+          "correct": false,
+          "feedback": "更换后链路指标没有变化；驱动队列仍高，维修路径也不匹配软件故障。"
+        }
+      ]
+    },
+    "repair": {
+      "title": "回退 USB 外设驱动并重建过滤器",
+      "detail": "依据更新历史和调度追踪，在虚拟维护台恢复已知稳定的签名驱动；不拆换正常线缆，也不触碰真实系统。",
+      "time": "约 2 分钟",
+      "confirmation": "USB 外设稳定驱动已恢复。使用同一设备、键鼠操作和游戏负载复测。",
+      "pendingStatus": "驱动已回退，等待固定负载复测",
+      "repairedStatus": "USB 驱动队列与输入时延已恢复",
+      "workflow": "system-console",
+      "domain": "software"
+    },
+    "completionMessage": "外设在线不等于驱动时序正常。对照更新事件、物理链路与队列读数，先修复虚拟驱动，再以同一负载复测。",
+    "hint": "先按时间线对照驱动更新、设备重置事件、USB 重试率和 DPC 队列；不要看到游戏卡顿就立即换 CPU 或线缆。"
+  }
+}

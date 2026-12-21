@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "worldId": "arena-power-limit",
+  "scenario": {
+    "id": "power-limit",
+    "title": "供电余量被吃光",
+    "symptom": "高负载下图形频率上不去，电源限制同时亮起。",
+    "rootComponent": "psu",
+    "rootLabel": "供电",
+    "expectedSignals": [
+      "psu-power-limit"
+    ],
+    "workload": "game-1080p",
+    "setup": {
+      "componentHealth": {
+        "psu": 42
+      }
+    },
+    "goal": "fps",
+    "debrief": "电源可用容量不足会压低整机功率比例，GPU 即使没有过热也会被限功率。恢复供电余量后性能上限回升。",
+    "practiceSeed": 36066
+  }
+}

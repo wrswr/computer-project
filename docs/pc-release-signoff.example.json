@@ -1,0 +1,11 @@
+{
+  "sourceFingerprint": "",
+  "checks": {
+    "pc-e2e-and-online-regression": { "approved": false, "owner": "", "approvedAt": "", "evidence": "", "evidenceSha256": "" },
+    "physical-low-end-pc": { "approved": false, "owner": "", "approvedAt": "", "evidence": "", "evidenceSha256": "" },
+    "human-playtest-and-transfer": { "approved": false, "owner": "", "approvedAt": "", "evidence": "", "evidenceSha256": "" },
+    "assistive-technology": { "approved": false, "owner": "", "approvedAt": "", "evidence": "", "evidenceSha256": "" },
+    "production-domain-email-alerts-recovery": { "approved": false, "owner": "", "approvedAt": "", "evidence": "", "evidenceSha256": "" },
+    "release-and-rollback-ownership": { "approved": false, "owner": "", "approvedAt": "", "evidence": "", "evidenceSha256": "" }
+  }
+}

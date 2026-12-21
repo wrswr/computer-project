@@ -10,15 +10,20 @@ import { promisify } from 'node:util';
 import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { verifyMatchReplay } from './realtime.mjs';
+import { createReplayApiResponse } from './replay-envelope.mjs';
+import { CLOUD_SAVE_MAX_BYTES, CLOUD_SAVE_BODY_LIMIT } from './cloud-save-limits.mjs';
 import { createServiceMetrics, registerHttpMetrics } from './prometheus-metrics.mjs';
 import { contentManifestSchema } from './content-manifest.mjs';
+import { inspectGlbAsset } from './glb-qa.mjs';
 import { ADMIN_PERMISSION, authorizeAdminRequest, permissionsForAdminRole } from './admin-auth.mjs';
+import { validStudioDraft } from './content-studio-drafts.mjs';
 import { rolloutBucket, selectContentRelease } from './content-rollout.mjs';
 import { parseWorldDocument } from './adventure-content.mjs';
 import { buildChallengeWorldDocumentSchema } from './builder-content.mjs';
-import { buildChallenges, getHardwarePart, hardwareCategories, CURRENT_HARDWARE_CATALOG_VERSION } from '../../src/content/hardware.ts';
+import { buildChallenges, getBuildCategories, getBuildHardwarePart, selectBuildParts, CURRENT_HARDWARE_CATALOG_VERSION } from '../../src/content/hardware.ts';
 import { evaluateBuild } from '../../src/simulation/build-compatibility.ts';
-import { SIMULATION_RULES_VERSION } from '../../src/simulation/engine.ts';
+import { createComputerState, LEGACY_SIMULATION_RULES_VERSION, SIMULATION_RULES_VERSION } from '../../src/simulation/engine.ts';
+import { createComputerState as createLegacyComputerState } from '../../src/simulation/engine-v1.ts';
 import { createAdventureChallenge, verifyAdventureActionLog } from './adventure-run-verifier.mjs';
 import { adventureMissions } from '../../src/game/adventure-mission.ts';
 import {
@@ -94,7 +99,7 @@ const publishContentSchema = z.object({
   worldDocuments: z.array(z.object({
     id: z.string().regex(/^[a-z0-9][a-z0-9._-]{1,63}$/),
     contentBase64: z.string().min(4).max(700_000),
-  }).strict()).min(1).max(80),
+  }).strict()).min(1).max(500),
   assets: z.array(z.object({
     id: z.string().regex(/^[a-z0-9][a-z0-9._-]{1,63}$/),
     contentBase64: z.string().min(4).max(22_369_624),
@@ -116,6 +121,10 @@ const leaderboardQuerySchema = z.object({
   season: z.string().trim().min(1).max(80).optional(),
   challengeId: z.string().regex(/^BUILD-[A-Z0-9]+-[0-9]{3}$/).optional(),
 }).strict();
+const personalLeaderboardQuerySchema = z.object({
+  mode: z.enum(['precision', 'build', 'tower-defense', 'multiplayer', 'adventure']).default('precision'),
+  challengeId: z.string().regex(/^BUILD-[A-Z0-9]+-[0-9]{3}$/).optional(),
+}).strict().refine((query) => !query.challengeId || query.mode === 'build', 'challengeId requires build mode');
 const createSeasonSchema = z.object({
   slug: z.string().trim().min(3).max(48).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
   startsAt: z.string().datetime({ offset: true }),
@@ -149,6 +158,19 @@ const buildSubmissionSchema = z.object({
     psu: z.string().min(2).max(64),
     case: z.string().min(2).max(64),
     operatingSystem: z.string().min(2).max(64),
+    caseCooling: z.string().min(2).max(64).optional(),
+    powerCabling: z.string().min(2).max(64).optional(),
+    ssdCooling: z.string().min(2).max(64).optional(),
+    monitor: z.string().min(2).max(64).optional(),
+    videoCable: z.string().min(2).max(64).optional(),
+    captureCard: z.string().min(2).max(64).optional(),
+    secondaryStorage: z.string().min(2).max(64).optional(),
+    networkAdapter: z.string().min(2).max(64).optional(),
+    networkAntenna: z.string().min(2).max(64).optional(),
+    laptopPlatform: z.string().min(2).max(64).optional(),
+    laptopMemory: z.string().min(2).max(64).optional(),
+    battery: z.string().min(2).max(64).optional(),
+    adapter: z.string().min(2).max(64).optional(),
   }).strict(),
 }).strict();
 
@@ -170,19 +192,6 @@ function contentAssetType(assetPath) {
     wav: 'audio/wav',
     json: 'application/json; charset=utf-8',
   })[extension] ?? 'application/octet-stream';
-}
-
-function validGlbAsset(bytes) {
-  if (bytes.length < 20 || bytes.toString('ascii', 0, 4) !== 'glTF' || bytes.readUInt32LE(4) !== 2 || bytes.readUInt32LE(8) !== bytes.length) return false;
-  const jsonChunkLength = bytes.readUInt32LE(12);
-  if (bytes.toString('ascii', 16, 20) !== 'JSON' || jsonChunkLength > bytes.length - 20) return false;
-  try {
-    const scene = JSON.parse(bytes.toString('utf8', 20, 20 + jsonChunkLength));
-    const nodes = scene.nodes ?? [];
-    return Array.isArray(nodes) && nodes.every((node) => node.mesh === undefined || /^[a-z0-9][a-z0-9._-]{1,63}$/.test(node.name ?? ''));
-  } catch {
-    return false;
-  }
 }
 
 function normalizeJson(value) {
@@ -526,8 +535,8 @@ app.post('/api/auth/register', {
     await client.query('INSERT INTO player_profiles (user_id, nickname) VALUES ($1, $2)', [user.id, input.data.nickname]);
     await client.query(
       `INSERT INTO player_progress (user_id, schema_version, content_version, progress_json)
-       VALUES ($1, 19, 'local-bootstrap', $2::jsonb)`,
-      [user.id, JSON.stringify({ schemaVersion: 19, lastCaseId: 'PC-014', completedCaseIds: [], completedLessonIds: [], completedChapterIds: [], bestScores: {}, completionCounts: {}, builderCompletedChallengeIds: [], builderResults: {}, completedWorldMissionIds: [], towerDefenseBestScore: 0, towerDefenseWins: 0, towerDefenseBestReplay: null, bootEscapeBestScore: 0, bootEscapeCompletions: 0, bootEscapeRuns: [], worldMissionReplays: {}, clinicCaseRecords: [] })],
+       VALUES ($1, 26, 'local-bootstrap', $2::jsonb)`,
+      [user.id, JSON.stringify({ schemaVersion: 26, lastCaseId: 'PC-014', completedCaseIds: [], completedLessonIds: [], completedChapterIds: [], bestScores: {}, completionCounts: {}, builderCompletedChallengeIds: [], builderResults: {}, completedWorldMissionIds: [], towerDefenseBestScore: 0, towerDefenseWins: 0, towerDefenseBestReplay: null, towerDefenseCheckpoint: null, bootEscapeBestScore: 0, bootEscapeCompletions: 0, bootEscapeRuns: [], bootEscapeCheckpoint: null, freeLabCheckpoint: null, precisionArenaCheckpoint: null, clinicCheckpoint: null, adventureCheckpoint: null, worldMissionReplays: {}, replayLibrary: { adventure: null, 'tower-defense': null, 'precision-arena': null, 'free-lab': null }, clinicCaseRecords: [] })],
     );
     const session = REQUIRE_VERIFIED_EMAIL ? null : await issueSession(client, user.id);
     await client.query('COMMIT');
@@ -712,9 +721,9 @@ app.delete('/api/account', {
     const matchIds = matches.rows.map((match) => match.id);
     const activeMatchIds = matches.rows.filter((match) => ['waiting', 'running'].includes(match.status)).map((match) => match.id);
     if (matchIds.length) {
-      // Erase stored player names/IDs from room snapshots while retaining anonymous completed replay results.
+      // Room snapshots contain identities; deterministic initial states and anonymized command logs do not.
       await client.query(
-        "UPDATE matches SET room_code = NULL, room_state_json = NULL, initial_state_json = '{}'::jsonb WHERE id = ANY($1::uuid[])",
+        'UPDATE matches SET room_code = NULL, room_state_json = NULL WHERE id = ANY($1::uuid[])',
         [matchIds],
       );
     }
@@ -731,8 +740,8 @@ app.delete('/api/account', {
       await client.query('DELETE FROM audience_votes WHERE match_id = ANY($1::uuid[])', [activeMatchIds]);
     }
     await client.query("SELECT pg_notify('pcworld_session_revoked', $1)", ['user:' + request.authUser.id]);
-    // Foreign-key cascades remove profiles, cloud/local server progress, sessions,
-    // leaderboard entries, audience votes, and the deleted player's match rows.
+    // Cascades remove profiles, cloud/local server progress, sessions, leaderboard entries,
+    // and the deleted player's match rows. Command and vote logs retain their anonymous payloads.
     await client.query('DELETE FROM users WHERE id = $1', [request.authUser.id]);
     await client.query('COMMIT');
     clearSessionCookie(reply);
@@ -787,13 +796,20 @@ app.get('/api/cloud-save', { preHandler: [requireSession, requireCloudAccountCon
   return { save: result.rows[0] };
 });
 
-app.put('/api/cloud-save', { preHandler: [requireSession, requireCloudAccountContext] }, async (request, reply) => {
+app.put('/api/cloud-save', {
+  bodyLimit: CLOUD_SAVE_BODY_LIMIT,
+  config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
+  preHandler: [requireSession, requireCloudAccountContext],
+}, async (request, reply) => {
   const input = cloudSaveSchema.safeParse(request.body);
   if (!input.success) return sendValidationError(reply, input);
-  if (Buffer.byteLength(JSON.stringify(input.data.payload), 'utf8') > 500_000) {
+  if (Buffer.byteLength(JSON.stringify(input.data.payload), 'utf8') > CLOUD_SAVE_MAX_BYTES) {
     return reply.code(413).send({ error: 'cloud_save_too_large' });
   }
   const data = input.data;
+  if (data.payload.schemaVersion !== undefined && data.payload.schemaVersion !== data.schemaVersion) {
+    return reply.code(400).send({ error: 'cloud_save_schema_mismatch' });
+  }
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -810,15 +826,19 @@ app.put('/api/cloud-save', { preHandler: [requireSession, requireCloudAccountCon
       result = await client.query(
         `UPDATE cloud_saves SET schema_version = $3, content_version = $4, simulation_version = $5,
            payload_json = $6::jsonb, revision = revision + 1, updated_at = now()
-         WHERE user_id = $1 AND revision = $2
+         WHERE user_id = $1 AND revision = $2 AND schema_version <= $3
          RETURNING revision, updated_at`,
         [request.authUser.id, data.revision, data.schemaVersion, data.contentVersion, data.simulationVersion, JSON.stringify(data.payload)],
       );
     }
     if (!result.rowCount) {
-      const current = await client.query('SELECT revision, updated_at FROM cloud_saves WHERE user_id = $1', [request.authUser.id]);
+      const current = await client.query('SELECT revision, schema_version, updated_at FROM cloud_saves WHERE user_id = $1', [request.authUser.id]);
       await client.query('ROLLBACK');
-      return reply.code(409).send({ error: 'cloud_save_conflict', current: current.rows[0] ?? { revision: 0 } });
+      const saved = current.rows[0];
+      if (saved && saved.revision === data.revision && saved.schema_version > data.schemaVersion) {
+        return reply.code(412).send({ error: 'cloud_save_newer_version', current: { revision: saved.revision, schemaVersion: saved.schema_version } });
+      }
+      return reply.code(409).send({ error: 'cloud_save_conflict', current: saved ?? { revision: 0 } });
     }
     await client.query('COMMIT');
     return { revision: result.rows[0].revision, updatedAt: result.rows[0].updated_at };
@@ -866,17 +886,66 @@ async function currentRankedPrecisionCatalog() {
     const entry = entries.find((item) => item.id === worldId);
     const row = result.rows.find((item) => item.world_id === worldId);
     if (!entry || !row || entry.sha256 !== row.content_sha256) return null;
-    const scenario = parsePrecisionScenarioDocument(row.document_json, worldId);
+    const scenario = parsePrecisionScenarioDocument(row.document_json, worldId, manifest.simulationVersion);
     if (!scenario) return null;
     scenarios.push(scenario);
   }
   return { version, scenarios };
 }
 
+async function archivedPrecisionScenario(contentVersion, scenarioId, simulationVersion) {
+  if (!contentVersion || contentVersion === BUILTIN_PRECISION_CONTENT_VERSION) return null;
+  const worldId = 'arena-' + scenarioId;
+  const result = await pool.query(
+    `SELECT r.manifest_json, d.content_sha256, d.document_json
+     FROM content_releases r
+     JOIN content_world_documents d ON d.content_version = r.content_version
+     WHERE r.content_version = $1 AND r.status IN ('published', 'retired') AND d.world_id = $2`,
+    [contentVersion, worldId],
+  );
+  const row = result.rows[0];
+  const manifest = row?.manifest_json;
+  if (!row || manifest?.contentVersion !== contentVersion || manifest.simulationVersion !== simulationVersion || !Array.isArray(manifest.worlds)) return null;
+  const entry = manifest.worlds.find((candidate) => candidate.id === worldId && candidate.type === 'arena');
+  if (!entry || typeof entry.sha256 !== 'string' || entry.sha256.toLowerCase() !== row.content_sha256) return null;
+  return parsePrecisionScenarioDocument(row.document_json, worldId, simulationVersion);
+}
+
 const BUILTIN_ADVENTURE_CONTENT_VERSION = 'builtin-campaign-1';
 
 function adventureContentWorldId(worldId) {
   return worldId === 'operatingSystem' ? 'operating-system' : worldId;
+}
+
+function createAdventureReplayBaseState(seed, simulationVersion) {
+  if (simulationVersion === SIMULATION_RULES_VERSION) return createComputerState(seed, 'game-1080p');
+  if (simulationVersion === LEGACY_SIMULATION_RULES_VERSION) return createLegacyComputerState(seed, 'game-1080p');
+  return null;
+}
+
+async function archivedAdventureMission(contentVersion, worldId, simulationVersion) {
+  if (!contentVersion || contentVersion === BUILTIN_ADVENTURE_CONTENT_VERSION) return null;
+  const documentWorldId = adventureContentWorldId(worldId);
+  const result = await pool.query(
+    `SELECT r.manifest_json, d.content_sha256, d.document_json
+     FROM content_releases r
+     JOIN content_world_documents d ON d.content_version = r.content_version
+     WHERE r.content_version = $1 AND r.status IN ('published', 'retired') AND d.world_id = $2`,
+    [contentVersion, documentWorldId],
+  );
+  const row = result.rows[0];
+  const manifest = row?.manifest_json;
+  if (!row || manifest?.contentVersion !== contentVersion || manifest.simulationVersion !== simulationVersion || !Array.isArray(manifest.worlds)) return null;
+  const entry = manifest.worlds.find((candidate) => candidate.id === documentWorldId && candidate.type === 'adventure');
+  const baseMission = adventureMissions.find((candidate) => candidate.world === worldId);
+  if (!entry || !baseMission || typeof entry.title !== 'string' || typeof entry.objective !== 'string' ||
+      typeof entry.sha256 !== 'string' || entry.sha256.toLowerCase() !== row.content_sha256) return null;
+  const parsed = parseWorldDocument('adventure', documentWorldId, row.document_json);
+  if (!parsed.success) return null;
+  const { schemaVersion: _schemaVersion, worldId: _worldId, ...rules } = parsed.data;
+  const { patchWear: _patchWear, variable: _variable, scanRoute: _scanRoute, cpuCache: _cpuCache, virtualMemory: _virtualMemory, ...requiredBase } = baseMission;
+  const mission = { ...requiredBase, name: entry.title.trim(), focus: entry.objective.trim(), ...rules };
+  return mission.name && mission.focus ? mission : null;
 }
 
 async function currentRankedAdventureCatalog() {
@@ -917,9 +986,12 @@ async function currentRankedAdventureCatalog() {
   return { version, missions };
 }
 
-function restoreRankedPrecisionChallenge(match, meta) {
+async function restoreRankedPrecisionChallenge(match, meta) {
   if (!meta || match.rules_version !== PRECISION_RULES_VERSION || typeof meta.seasonSlug !== 'string' ||
       typeof meta.dateKey !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(meta.dateKey)) return null;
+  const simulationVersion = match.initial_state_json?.rulesVersion;
+  if (simulationVersion !== SIMULATION_RULES_VERSION && simulationVersion !== LEGACY_SIMULATION_RULES_VERSION) return null;
+  if (meta.simulationRulesVersion !== undefined && meta.simulationRulesVersion !== simulationVersion) return null;
   const daily = dailyPrecisionParameters(meta.seasonSlug, meta.dateKey);
   if (daily.scenarioId !== meta.scenarioId || daily.targetPercent !== meta.targetPercent || daily.seed !== Number(match.seed)) return null;
   let snapshot;
@@ -928,11 +1000,12 @@ function restoreRankedPrecisionChallenge(match, meta) {
   } else {
     snapshot = parsePrecisionScenarioDocument({
       schemaVersion: 1, worldId: 'arena-' + daily.scenarioId, scenario: meta.scenarioSnapshot,
-    }, 'arena-' + daily.scenarioId);
-    if (!snapshot) return null;
+    }, 'arena-' + daily.scenarioId, simulationVersion);
+    const archived = await archivedPrecisionScenario(match.content_version, daily.scenarioId, simulationVersion);
+    if (!snapshot || !archived || !sameJson(snapshot, archived)) return null;
   }
   try {
-    const challenge = createPrecisionChallenge(daily.scenarioId, daily.targetPercent, daily.seed, snapshot);
+    const challenge = createPrecisionChallenge(daily.scenarioId, daily.targetPercent, daily.seed, snapshot, simulationVersion);
     return sameJson(match.initial_state_json, challenge.initialState) ? challenge : null;
   } catch {
     return null;
@@ -973,7 +1046,14 @@ app.post('/api/precision-runs', {
         contentVersion,
         challenge.seed,
         JSON.stringify(challenge.initialState),
-        JSON.stringify({ challenge: { seasonSlug: season.slug, dateKey, scenarioId: challenge.scenarioId, targetPercent: challenge.targetPercent, ...snapshotFields } }),
+        JSON.stringify({ challenge: {
+          seasonSlug: season.slug,
+          dateKey,
+          scenarioId: challenge.scenarioId,
+          targetPercent: challenge.targetPercent,
+          simulationRulesVersion: challenge.initialState.rulesVersion,
+          ...snapshotFields,
+        } }),
         expiresAt,
       ],
     );
@@ -1046,7 +1126,7 @@ app.post('/api/precision-runs/:runId/complete', {
       return reply.code(410).send({ error: 'precision_run_expired' });
     }
     const storedChallenge = run.result_json?.challenge;
-    const challenge = restoreRankedPrecisionChallenge(run, storedChallenge);
+    const challenge = await restoreRankedPrecisionChallenge(run, storedChallenge);
     if (!challenge) {
       await client.query('ROLLBACK');
       return reply.code(409).send({ error: 'precision_rules_unavailable' });
@@ -1151,13 +1231,124 @@ async function currentRankedDefenseRelease() {
   }) ?? undefined : undefined;
 }
 
-function storedRankedDefenseRelease(match) {
+async function archivedRankedDefenseRelease(contentVersion) {
+  if (!contentVersion || contentVersion === BUILTIN_DEFENSE_CONTENT_VERSION) return undefined;
+  const result = await pool.query(
+    `SELECT r.manifest_json, d.content_sha256, d.document_json
+     FROM content_releases r
+     JOIN content_world_documents d ON d.content_version = r.content_version
+     WHERE r.content_version = $1 AND r.status IN ('published', 'retired') AND d.world_id = 'hardware-defense'`,
+    [contentVersion],
+  );
+  const row = result.rows[0];
+  const manifest = row?.manifest_json;
+  const entry = manifest?.worlds?.find((item) => item.id === 'hardware-defense' && item.type === 'tower-defense');
+  if (!row || manifest?.contentVersion !== contentVersion || !entry ||
+      typeof entry.sha256 !== 'string' || entry.sha256.toLowerCase() !== row.content_sha256) return null;
+  const release = normalizeDefenseRelease({ contentVersion, challenge: row.document_json?.challenge });
+  return release ?? null;
+}
+
+async function storedRankedDefenseRelease(match) {
   const initialState = match.initial_state_json;
   const release = initialState?.release === undefined ? undefined : normalizeDefenseRelease(initialState.release);
   if (release === null || match.rules_version !== TOWER_DEFENSE_RULES_VERSION ||
       match.content_version !== (release?.contentVersion ?? BUILTIN_DEFENSE_CONTENT_VERSION) ||
       !sameJson(initialState, createTowerDefenseState(release))) return null;
+  if (release) {
+    const archived = await archivedRankedDefenseRelease(match.content_version);
+    if (!archived || !sameJson(release, archived)) return null;
+    return archived;
+  }
   return release;
+}
+
+async function verifyPersistedMultiplayerReplay(match) {
+  const multiplayerComponentIds = new Set(['cpu', 'gpu', 'memory', 'storage', 'cooling', 'psu']);
+  const reject = (reason) => {
+    app.log.warn({ matchId: match.id, reason }, 'multiplayer replay rejected by persisted-state verification');
+    return false;
+  };
+  const data = match.result_json;
+  if (!data || match.rules_version !== data.rulesVersion || match.content_version !== data.contentVersion ||
+      Number(match.seed) !== data.seed || !sameJson(match.initial_state_json, { seed: Number(match.seed), rulesVersion: match.rules_version }) ||
+      !verifyMatchReplay(data)) return reject('match_metadata_or_result_mismatch');
+  const [commandResult, voteResult] = await Promise.all([
+    pool.query(
+      'SELECT sequence, user_id, tick, command_json, accepted FROM match_commands WHERE match_id = $1 ORDER BY sequence',
+      [match.id],
+    ),
+    pool.query('SELECT round_index, side FROM audience_votes WHERE match_id = $1 ORDER BY round_index, side', [match.id]),
+  ]);
+  const commands = commandResult.rows;
+  const votes = voteResult.rows;
+  if (!commands.length && data.rounds.length > 0) return reject('missing_commands');
+  if (commands.some((row, index) => row.sequence !== index || !row.accepted || !row.command_json || typeof row.command_json !== 'object' || Array.isArray(row.command_json))) return reject('invalid_command_rows');
+
+  const actionByRound = new Map();
+  const commandVoteCounts = new Map();
+  for (const row of commands) {
+    const command = row.command_json;
+    if (!Number.isSafeInteger(row.tick) || row.tick < 0 || row.tick >= data.scenarioIds.length) return reject('invalid_command_tick');
+    if (command.type === 'submit_action') {
+      const allowedKeys = new Set(['type', 'side', 'role', 'roundIndex', 'component', 'repairActionId']);
+      if (Object.keys(command).some((key) => !allowedKeys.has(key)) || !multiplayerComponentIds.has(command.component) ||
+          (command.roundIndex !== undefined && command.roundIndex !== row.tick)) return reject('invalid_action_payload');
+      const expectedEngineerSide = row.tick % 2 === 0 ? 1 : 2;
+      const expectedRole = command.side === expectedEngineerSide ? 'engineer' : 'auditor';
+      if (![1, 2].includes(command.side) || command.role !== expectedRole ||
+          (command.repairActionId !== undefined && (typeof command.repairActionId !== 'string' || command.repairActionId.length > 64))) return reject('invalid_action_role');
+      const entries = actionByRound.get(row.tick) ?? [];
+      if (entries.some((entry) => entry.command.role === command.role)) return reject('duplicate_action_role');
+      entries.push({ command });
+      actionByRound.set(row.tick, entries);
+    } else if (command.type === 'audience_vote') {
+      if (Object.keys(command).length !== 3 || ![1, 2].includes(command.side) ||
+          command.roundIndex !== row.tick || command.roundIndex < 0 || command.roundIndex >= data.scenarioIds.length) return reject('invalid_vote_payload');
+      const counts = commandVoteCounts.get(command.roundIndex) ?? { 1: 0, 2: 0 };
+      counts[command.side] += 1;
+      commandVoteCounts.set(command.roundIndex, counts);
+    } else return reject('unknown_command_type');
+  }
+
+  for (let index = 0; index < data.rounds.length; index += 1) {
+    const entries = actionByRound.get(index) ?? [];
+    const engineer = entries.find(({ command }) => command.role === 'engineer')?.command;
+    const auditor = entries.find(({ command }) => command.role === 'auditor')?.command;
+    const round = data.rounds[index];
+    if (entries.length !== 2 || !engineer || !auditor ||
+        engineer.side !== round.engineerSide || engineer.component !== round.engineer.component ||
+        (engineer.repairActionId ?? null) !== (round.engineer.repairActionId ?? null) ||
+        auditor.side !== round.auditorSide || auditor.component !== round.auditor.component) return reject('action_log_disagrees_with_round');
+  }
+  if (data.reason === 'forfeit') {
+    const pending = actionByRound.get(data.rounds.length) ?? [];
+    if (pending.length > 1 || data.rounds.length >= data.scenarioIds.length) return reject('invalid_forfeit_tail');
+  }
+  for (const [roundIndex, entries] of actionByRound) {
+    if (roundIndex >= data.rounds.length && !(data.reason === 'forfeit' && roundIndex === data.rounds.length && entries.length <= 1)) return reject('unexpected_action_tail');
+  }
+
+  const persistedVoteCounts = new Map();
+  for (const vote of votes) {
+    const counts = persistedVoteCounts.get(vote.round_index) ?? { 1: 0, 2: 0 };
+    counts[vote.side] += 1;
+    persistedVoteCounts.set(vote.round_index, counts);
+  }
+  const persistedVoteAggregate = Object.fromEntries([...persistedVoteCounts.entries()]
+    .sort(([left], [right]) => left - right)
+    .map(([roundIndex, counts]) => [String(roundIndex), counts]));
+  const aggregateVotes = Object.fromEntries([...commandVoteCounts.entries()]
+    .sort(([left], [right]) => left - right)
+    .map(([roundIndex, counts]) => [String(roundIndex), counts]));
+  if (!sameJson(aggregateVotes, persistedVoteAggregate)) return reject('vote_log_disagrees_with_vote_rows');
+  if (!sameJson(data.audienceVotes ?? {}, aggregateVotes)) return reject('aggregate_vote_count_mismatch');
+  for (let index = 0; index < data.rounds.length; index += 1) {
+    const expected = commandVoteCounts.get(index) ?? { 1: 0, 2: 0 };
+    const actual = data.rounds[index].audienceVotes ?? { 1: 0, 2: 0 };
+    if (!sameJson(actual, expected)) return reject('round_vote_count_mismatch');
+  }
+  return true;
 }
 
 app.post('/api/tower-defense-runs', {
@@ -1242,7 +1433,7 @@ app.post('/api/tower-defense-runs/:runId/complete', {
       return reply.code(410).send({ error: 'tower_defense_run_expired' });
     }
     const storedChallenge = run.result_json?.challenge;
-    const storedRelease = storedRankedDefenseRelease(run);
+    const storedRelease = await storedRankedDefenseRelease(run);
     if (!storedChallenge || typeof storedChallenge.seasonSlug !== 'string' ||
         typeof storedChallenge.dateKey !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(storedChallenge.dateKey) ||
         storedRelease === null) {
@@ -1493,8 +1684,8 @@ app.post('/api/adventure-runs/:runId/complete', {
   }
 });
 
-const BUILTIN_BUILD_CONTENT_VERSION = 'builtin-build-v2';
-const BUILD_RULES_VERSION = 'pcw-build-v2';
+const BUILTIN_BUILD_CONTENT_VERSION = 'builtin-build-v12';
+const BUILD_RULES_VERSION = 'pcw-build-v12';
 
 async function rankedBuildChallenge(challengeId) {
   const builtin = buildChallenges.find((challenge) => challenge.id === challengeId);
@@ -1535,8 +1726,8 @@ app.post('/api/build-submissions', {
   if (!ranked) return reply.code(503).send({ error: 'build_challenge_unavailable' });
   if (input.data.contentVersion !== ranked.contentVersion) return reply.code(409).send({ error: 'build_content_not_ranked' });
 
-  for (const { id } of hardwareCategories) {
-    if (!getHardwarePart(id, input.data.selection[id])) {
+  for (const { id } of getBuildCategories(ranked.challenge)) {
+    if (!getBuildHardwarePart(id, input.data.selection[id] ?? '')) {
       return reply.code(422).send({ error: 'invalid_build_selection' });
     }
   }
@@ -1549,18 +1740,13 @@ app.post('/api/build-submissions', {
   try {
     await client.query('BEGIN');
     const seasonId = activeSeason.rows[0].id;
-    const existing = await client.query(
-      'SELECT best_score FROM build_leaderboard_entries WHERE season_id = $1 AND user_id = $2 AND challenge_id = $3 AND content_version = $4 FOR UPDATE',
-      [seasonId, request.authUser.id, input.data.challengeId, ranked.contentVersion],
-    );
-    const personalBest = !existing.rowCount || evaluation.score > Number(existing.rows[0].best_score);
     const replay = {
       mode: 'build',
       verified: true,
       challengeId: input.data.challengeId,
       contentVersion: ranked.contentVersion,
       hardwareCatalogVersion: CURRENT_HARDWARE_CATALOG_VERSION,
-      selection: input.data.selection,
+      selection: selectBuildParts(ranked.challenge, input.data.selection),
       evaluation,
     };
     const replayHash = sha256(JSON.stringify(replay));
@@ -1579,17 +1765,17 @@ app.post('/api/build-submissions', {
       'INSERT INTO match_commands (match_id, sequence, user_id, tick, command_json, accepted) VALUES ($1, 0, $2, 0, $3::jsonb, true)',
       [matchId, request.authUser.id, JSON.stringify({ type: 'submit-build', ...replay, replayHash })],
     );
-    await client.query(
+    const best = await client.query(
       `INSERT INTO build_leaderboard_entries (season_id, user_id, challenge_id, content_version, best_score, verified_match_id)
        VALUES ($1, $2, $3, $4, $5, $6)
        ON CONFLICT (season_id, user_id, challenge_id, content_version) DO UPDATE
-       SET best_score = GREATEST(build_leaderboard_entries.best_score, EXCLUDED.best_score),
-           verified_match_id = CASE WHEN EXCLUDED.best_score > build_leaderboard_entries.best_score THEN EXCLUDED.verified_match_id ELSE build_leaderboard_entries.verified_match_id END,
-           achieved_at = CASE WHEN EXCLUDED.best_score > build_leaderboard_entries.best_score THEN now() ELSE build_leaderboard_entries.achieved_at END`,
+       SET best_score = EXCLUDED.best_score, verified_match_id = EXCLUDED.verified_match_id, achieved_at = now()
+       WHERE EXCLUDED.best_score > build_leaderboard_entries.best_score
+       RETURNING verified_match_id`,
       [seasonId, request.authUser.id, input.data.challengeId, ranked.contentVersion, evaluation.score, matchId],
     );
     await client.query('COMMIT');
-    return { verified: true, challengeId: input.data.challengeId, score: evaluation.score, personalBest, replayId: matchId };
+    return { verified: true, challengeId: input.data.challengeId, score: evaluation.score, personalBest: best.rowCount === 1, replayId: matchId };
   } catch (error) {
     await client.query('ROLLBACK').catch(() => undefined);
     throw error;
@@ -1597,6 +1783,13 @@ app.post('/api/build-submissions', {
     client.release();
   }
 });
+
+async function leaderboardContentVersion(mode) {
+  if (mode === 'tower-defense') return (await currentRankedDefenseRelease())?.contentVersion ?? BUILTIN_DEFENSE_CONTENT_VERSION;
+  if (mode === 'precision') return (await currentRankedPrecisionCatalog())?.version ?? BUILTIN_PRECISION_CONTENT_VERSION;
+  if (mode === 'adventure') return (await currentRankedAdventureCatalog())?.version ?? BUILTIN_ADVENTURE_CONTENT_VERSION;
+  return '';
+}
 
 app.get('/api/leaderboards', async (request, reply) => {
   const query = leaderboardQuerySchema.safeParse(request.query);
@@ -1616,7 +1809,7 @@ app.get('/api/leaderboards', async (request, reply) => {
     if (!ranked) return reply.code(503).send({ error: 'build_challenge_unavailable' });
     const entries = await pool.query(
       `SELECT row_number() OVER (ORDER BY le.best_score DESC, le.achieved_at ASC, le.user_id ASC) AS rank,
-         p.nickname, 'build' AS mode, le.best_score, le.achieved_at
+         p.nickname, 'build' AS mode, le.best_score, le.achieved_at, le.verified_match_id AS replay_id
        FROM build_leaderboard_entries le
        JOIN player_profiles p ON p.user_id = le.user_id AND p.leaderboard_public = true
        JOIN users u ON u.id = le.user_id AND u.status = 'active'
@@ -1628,16 +1821,10 @@ app.get('/api/leaderboards', async (request, reply) => {
     );
     return { mode: 'build', challengeId, season: query.data.season ?? null, entries: entries.rows };
   }
-  const contentVersion = query.data.mode === 'tower-defense'
-    ? (await currentRankedDefenseRelease())?.contentVersion ?? BUILTIN_DEFENSE_CONTENT_VERSION
-    : query.data.mode === 'precision'
-      ? (await currentRankedPrecisionCatalog())?.version ?? BUILTIN_PRECISION_CONTENT_VERSION
-      : query.data.mode === 'adventure'
-        ? (await currentRankedAdventureCatalog())?.version ?? BUILTIN_ADVENTURE_CONTENT_VERSION
-      : '';
+  const contentVersion = await leaderboardContentVersion(query.data.mode);
   const entries = await pool.query(
     `SELECT row_number() OVER (ORDER BY le.best_score DESC, le.achieved_at ASC, le.user_id ASC) AS rank,
-       p.nickname, le.mode, le.best_score, le.achieved_at
+       p.nickname, le.mode, le.best_score, le.achieved_at, le.verified_match_id AS replay_id
      FROM leaderboard_entries le
      JOIN player_profiles p ON p.user_id = le.user_id AND p.leaderboard_public = true
      JOIN users u ON u.id = le.user_id AND u.status = 'active'
@@ -1650,13 +1837,67 @@ app.get('/api/leaderboards', async (request, reply) => {
   return { mode: query.data.mode, season: query.data.season ?? null, entries: entries.rows };
 });
 
+app.get('/api/leaderboards/me', { preHandler: requireSession }, async (request, reply) => {
+  const query = personalLeaderboardQuerySchema.safeParse(request.query);
+  if (!query.success) return sendValidationError(reply, query);
+  reply.header('Cache-Control', 'private, no-store').header('Vary', 'Cookie');
+  const profile = await pool.query('SELECT leaderboard_public FROM player_profiles WHERE user_id = $1', [request.authUser.id]);
+  if (!profile.rowCount || profile.rows[0].leaderboard_public !== true) {
+    return { mode: query.data.mode, season: null, public: false, rank: null, bestScore: null, totalPlayers: 0 };
+  }
+  const activeSeason = await pool.query("SELECT id, slug FROM seasons WHERE status = 'active' ORDER BY starts_at DESC LIMIT 1");
+  if (!activeSeason.rowCount) {
+    return { mode: query.data.mode, season: null, public: true, rank: null, bestScore: null, totalPlayers: 0 };
+  }
+  const challengeId = query.data.mode === 'build' ? query.data.challengeId ?? 'BUILD-1080P-001' : null;
+  const buildRelease = challengeId ? await rankedBuildChallenge(challengeId) : null;
+  if (challengeId && !buildRelease) return reply.code(503).send({ error: 'build_challenge_unavailable' });
+  const contentVersion = buildRelease?.contentVersion ?? await leaderboardContentVersion(query.data.mode);
+  const standing = challengeId ? await pool.query(
+    `WITH ranked AS (
+       SELECT row_number() OVER (ORDER BY le.best_score DESC, le.achieved_at ASC, le.user_id ASC)::int AS rank,
+         count(*) OVER ()::int AS total_players, le.user_id, le.best_score
+       FROM build_leaderboard_entries le
+       JOIN player_profiles p ON p.user_id = le.user_id AND p.leaderboard_public = true
+       JOIN users u ON u.id = le.user_id AND u.status = 'active'
+       WHERE le.season_id = $1 AND le.content_version = $2 AND le.challenge_id = $3
+         AND le.verified_match_id IS NOT NULL
+     )
+     SELECT rank, total_players, best_score FROM ranked WHERE user_id = $4`,
+    [activeSeason.rows[0].id, contentVersion, challengeId, request.authUser.id],
+  ) : await pool.query(
+    `WITH ranked AS (
+       SELECT row_number() OVER (ORDER BY le.best_score DESC, le.achieved_at ASC, le.user_id ASC)::int AS rank,
+         count(*) OVER ()::int AS total_players, le.user_id, le.best_score
+       FROM leaderboard_entries le
+       JOIN player_profiles p ON p.user_id = le.user_id AND p.leaderboard_public = true
+       JOIN users u ON u.id = le.user_id AND u.status = 'active'
+       WHERE le.mode = $4 AND le.season_id = $1
+         AND le.verified_match_id IS NOT NULL AND le.content_version = $2
+     )
+     SELECT rank, total_players, best_score FROM ranked WHERE user_id = $3`,
+    [activeSeason.rows[0].id, contentVersion, request.authUser.id, query.data.mode],
+  );
+  const row = standing.rows[0];
+  return {
+    mode: query.data.mode,
+    season: activeSeason.rows[0].slug,
+    public: true,
+    rank: row ? Number(row.rank) : null,
+    bestScore: row ? Number(row.best_score) : null,
+    totalPlayers: row ? Number(row.total_players) : 0,
+  };
+});
+
 app.get('/api/content/latest', async (request, reply) => {
   await attachOptionalSession(request);
   reply.header('Cache-Control', 'private, no-store').header('Vary', 'Cookie');
   return { release: await currentContentRelease(request.authUser?.id ?? null) };
 });
 
-app.get('/api/content/:version/worlds/:worldId', async (request, reply) => {
+app.get('/api/content/:version/worlds/:worldId', {
+  config: { rateLimit: { max: 1200, timeWindow: '1 minute', keyGenerator: request => 'content-read:' + request.ip } },
+}, async (request, reply) => {
   await attachOptionalSession(request);
   const params = z.object({
     version: z.string().min(3).max(100).regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/),
@@ -1680,7 +1921,9 @@ app.get('/api/content/:version/worlds/:worldId', async (request, reply) => {
   return { contentVersion: row.content_version, worldId: row.world_id, contentHash: row.content_sha256, document: row.document_json };
 });
 
-app.get('/api/content/:version/assets/:assetId', async (request, reply) => {
+app.get('/api/content/:version/assets/:assetId', {
+  config: { rateLimit: { max: 120, timeWindow: '1 minute', keyGenerator: request => 'content-asset:' + request.ip } },
+}, async (request, reply) => {
   await attachOptionalSession(request);
   const params = z.object({
     version: z.string().min(3).max(100).regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/),
@@ -2047,6 +2290,30 @@ app.get('/api/admin/ops/audit', {
   };
 });
 
+app.get('/api/admin/content/draft', {
+  onRequest: requireAdminPermission(ADMIN_PERMISSION.PUBLISH),
+}, async (request, reply) => {
+  reply.header('Cache-Control', 'no-store');
+  const result = await pool.query('SELECT revision, payload, updated_at FROM content_studio_drafts WHERE owner_key_id = $1', [request.adminPrincipal.keyId]);
+  return { draft: result.rows[0] ?? null };
+});
+
+app.put('/api/admin/content/draft', {
+  bodyLimit: 100_000_000,
+  onRequest: requireAdminPermission(ADMIN_PERMISSION.PUBLISH),
+  config: { rateLimit: { max: 60, timeWindow: '1 hour' } },
+}, async (request, reply) => {
+  const { revision, payload } = request.body ?? {};
+  if (!Number.isSafeInteger(revision) || revision < 0 || revision >= 2147483647 || !validStudioDraft(payload))
+    return reply.code(400).send({ error: 'invalid_studio_draft' });
+  const key = request.adminPrincipal.keyId;
+  const result = revision === 0
+    ? await pool.query('INSERT INTO content_studio_drafts (owner_key_id, revision, payload) VALUES ($1, 1, $2::jsonb) ON CONFLICT DO NOTHING RETURNING revision, updated_at', [key, JSON.stringify(payload)])
+    : await pool.query('UPDATE content_studio_drafts SET revision = revision + 1, payload = $2::jsonb, updated_at = now() WHERE owner_key_id = $1 AND revision = $3 RETURNING revision, updated_at', [key, JSON.stringify(payload), revision]);
+  if (!result.rowCount) return reply.code(409).send({ error: 'studio_draft_conflict' });
+  return { draft: result.rows[0] };
+});
+
 app.get('/api/admin/content/releases', {
   config: { rateLimit: { max: 120, timeWindow: '1 hour' } },
 }, async (request, reply) => {
@@ -2348,8 +2615,9 @@ app.post('/api/admin/content/publish', {
     if (totalAssetBytes > 67_108_864) return reply.code(413).send({ error: 'content_assets_too_large' });
     const contentHash = sha256(bytes);
     if (contentHash !== asset.sha256.toLowerCase()) return reply.code(400).send({ error: 'content_asset_hash_mismatch' });
-    if (asset.kind === 'model' && asset.path.toLowerCase().endsWith('.glb') && !validGlbAsset(bytes)) {
-      return reply.code(400).send({ error: 'invalid_glb_content_asset' });
+    if (asset.kind === 'model' && asset.path.toLowerCase().endsWith('.glb')) {
+      const inspection = inspectGlbAsset(bytes);
+      if (!inspection.valid) return reply.code(400).send({ error: 'invalid_glb_content_asset', details: inspection.errors.slice(0, 8) });
     }
     parsedAssets.push({ id: asset.id, path: asset.path, contentHash, contentType: contentAssetType(asset.path), bytes });
   }
@@ -2454,25 +2722,33 @@ app.get('/api/matches/:matchId/replay', async (request, reply) => {
   if (!result.rowCount || !result.rows[0].result_json) return reply.code(404).send({ error: 'replay_not_found' });
   const match = result.rows[0];
   if (match.mode === 'multiplayer') {
-    if (!verifyMatchReplay(match.result_json)) return reply.code(409).send({ error: 'replay_verification_failed' });
-    return {
-      replay: {
-        id: match.id,
-        rules_version: match.rules_version,
-        content_version: match.content_version,
-        seed: match.seed,
-        result_json: match.result_json,
-        created_at: match.created_at,
-        finished_at: match.finished_at,
-      },
-      verification: { valid: true },
-    };
+    if (!(await verifyPersistedMultiplayerReplay(match))) return reply.code(409).send({ error: 'replay_verification_failed' });
+    return createReplayApiResponse(match, {
+      id: match.id,
+      mode: match.mode,
+      rulesVersion: match.rules_version,
+      contentVersion: match.content_version,
+      seed: match.seed,
+      result_json: match.result_json,
+      createdAt: match.created_at,
+      finishedAt: match.finished_at,
+    }, { valid: true });
   }
   if (match.mode === 'build') {
     const data = match.result_json;
     const challengeId = data?.challengeId;
     const rulesCatalogVersion = match.rules_version === 'pcw-build-v1' ? 1
-      : match.rules_version === 'pcw-build-v2' ? CURRENT_HARDWARE_CATALOG_VERSION : null;
+      : match.rules_version === 'pcw-build-v2' ? 2
+        : match.rules_version === 'pcw-build-v3' ? 3
+          : match.rules_version === 'pcw-build-v4' ? 4
+            : match.rules_version === 'pcw-build-v5' ? 5
+            : match.rules_version === 'pcw-build-v6' ? 6
+              : match.rules_version === 'pcw-build-v7' ? 7
+                : match.rules_version === 'pcw-build-v8' ? 8
+                  : match.rules_version === 'pcw-build-v9' ? 9
+                    : match.rules_version === 'pcw-build-v10' ? 10
+                      : match.rules_version === 'pcw-build-v11' ? 11
+                        : match.rules_version === 'pcw-build-v12' ? 12 : null;
     const hardwareCatalogVersion = data?.hardwareCatalogVersion ?? rulesCatalogVersion;
     const rejectBuildReplay = () => reply.code(409).send({ error: 'replay_verification_failed' });
     const storedChallenge = match.initial_state_json?.challenge;
@@ -2487,10 +2763,12 @@ app.get('/api/matches/:matchId/replay', async (request, reply) => {
         !data.selection || !data.evaluation || typeof data.replayHash !== 'string') {
       return rejectBuildReplay();
     }
-    const selection = Object.fromEntries(hardwareCategories.map(({ id }) => [id, data.selection[id]]));
-    if (hardwareCategories.some(({ id }) => typeof selection[id] !== 'string' || !getHardwarePart(id, selection[id], hardwareCatalogVersion))) {
+    const selection = selectBuildParts(parsedChallenge.data.challenge, data.selection);
+    const challengeCategories = getBuildCategories(parsedChallenge.data.challenge);
+    if (challengeCategories.some(({ id }) => typeof selection[id] !== 'string' || !getBuildHardwarePart(id, selection[id], hardwareCatalogVersion))) {
       return rejectBuildReplay();
     }
+    const laptopBuildEvaluation = parsedChallenge.data.challenge.deviceFormFactor === 'laptop';
     const orderedEvaluation = {
       performanceScore: data.evaluation.performanceScore,
       stabilityScore: data.evaluation.stabilityScore,
@@ -2498,6 +2776,22 @@ app.get('/api/matches/:matchId/replay', async (request, reply) => {
       estimatedSystemPowerW: data.evaluation.estimatedSystemPowerW,
       powerHeadroomW: data.evaluation.powerHeadroomW,
       usableMemoryGb: data.evaluation.usableMemoryGb,
+      ...(!laptopBuildEvaluation && data.evaluation.caseAirflowCfm !== undefined ? { caseAirflowCfm: data.evaluation.caseAirflowCfm } : {}),
+      ...(!laptopBuildEvaluation && data.evaluation.powerCableIntegrityPercent !== undefined ? { powerCableIntegrityPercent: data.evaluation.powerCableIntegrityPercent } : {}),
+      ...(!laptopBuildEvaluation && data.evaluation.storageControllerTemperatureC !== undefined ? { storageControllerTemperatureC: data.evaluation.storageControllerTemperatureC } : {}),
+      ...(!laptopBuildEvaluation && data.evaluation.storageThermalThrottlePercent !== undefined ? { storageThermalThrottlePercent: data.evaluation.storageThermalThrottlePercent } : {}),
+      ...(!laptopBuildEvaluation && data.evaluation.storageHeatsinkEfficiencyPercent !== undefined ? { storageHeatsinkEfficiencyPercent: data.evaluation.storageHeatsinkEfficiencyPercent } : {}),
+      ...(!laptopBuildEvaluation && data.evaluation.storageThermallyLimitedReadMbps !== undefined ? { storageThermallyLimitedReadMbps: data.evaluation.storageThermallyLimitedReadMbps } : {}),
+      ...(data.evaluation.displayWidthPx !== undefined ? { displayWidthPx: data.evaluation.displayWidthPx } : {}),
+      ...(data.evaluation.displayHeightPx !== undefined ? { displayHeightPx: data.evaluation.displayHeightPx } : {}),
+      ...(data.evaluation.displayRefreshHz !== undefined ? { displayRefreshHz: data.evaluation.displayRefreshHz } : {}),
+      ...(data.evaluation.motherboardVrmTemperatureC !== undefined ? { motherboardVrmTemperatureC: data.evaluation.motherboardVrmTemperatureC } : {}),
+      ...(data.evaluation.motherboardVrmPowerLimitPercent !== undefined ? { motherboardVrmPowerLimitPercent: data.evaluation.motherboardVrmPowerLimitPercent } : {}),
+      ...(data.evaluation.motherboardVrmCoolingEfficiencyPercent !== undefined ? { motherboardVrmCoolingEfficiencyPercent: data.evaluation.motherboardVrmCoolingEfficiencyPercent } : {}),
+      ...(data.evaluation.effectiveCpuTier !== undefined ? { effectiveCpuTier: data.evaluation.effectiveCpuTier } : {}),
+      ...(data.evaluation.networkThroughputMbps !== undefined ? { networkThroughputMbps: data.evaluation.networkThroughputMbps } : {}),
+      ...(data.evaluation.networkLatencyMs !== undefined ? { networkLatencyMs: data.evaluation.networkLatencyMs } : {}),
+      ...(data.evaluation.networkPacketLossPercent !== undefined ? { networkPacketLossPercent: data.evaluation.networkPacketLossPercent } : {}),
       passed: data.evaluation.passed,
       score: data.evaluation.score,
       issues: data.evaluation.issues,
@@ -2507,6 +2801,10 @@ app.get('/api/matches/:matchId/replay', async (request, reply) => {
       activeMemoryChannels: data.evaluation.activeMemoryChannels,
       memorySlotsUsed: data.evaluation.memorySlotsUsed,
       memorySlotsTotal: data.evaluation.memorySlotsTotal,
+      ...(data.evaluation.batteryRuntimeMinutes !== undefined ? { batteryRuntimeMinutes: data.evaluation.batteryRuntimeMinutes } : {}),
+      ...(data.evaluation.adapterHeadroomW !== undefined ? { adapterHeadroomW: data.evaluation.adapterHeadroomW } : {}),
+      ...(laptopBuildEvaluation && data.evaluation.caseAirflowCfm !== undefined ? { caseAirflowCfm: data.evaluation.caseAirflowCfm } : {}),
+      ...(laptopBuildEvaluation && data.evaluation.powerCableIntegrityPercent !== undefined ? { powerCableIntegrityPercent: data.evaluation.powerCableIntegrityPercent } : {}),
     };
     const canonicalReplay = {
       mode: 'build',
@@ -2534,8 +2832,7 @@ app.get('/api/matches/:matchId/replay', async (request, reply) => {
         !commands.rows[0].accepted || !sameJson(commands.rows[0].command_json, expectedCommand)) {
       return rejectBuildReplay();
     }
-    return {
-      replay: {
+    const replay = {
         id: match.id,
         mode: 'build',
         rulesVersion: match.rules_version,
@@ -2548,9 +2845,8 @@ app.get('/api/matches/:matchId/replay', async (request, reply) => {
         score: replayEvaluation.score,
         createdAt: match.created_at,
         finishedAt: match.finished_at,
-      },
-      verification: { valid: true, score: replayEvaluation.score, hardwareCatalogVersion },
-    };
+      };
+    return createReplayApiResponse(match, replay, { valid: true, score: replayEvaluation.score, hardwareCatalogVersion });
   }
   if (match.mode === 'precision') {
     const data = match.result_json;
@@ -2562,7 +2858,7 @@ app.get('/api/matches/:matchId/replay', async (request, reply) => {
         !Number.isSafeInteger(data.finalTick)) {
       return reply.code(409).send({ error: 'replay_verification_failed' });
     }
-    const challenge = restoreRankedPrecisionChallenge(match, meta);
+    const challenge = await restoreRankedPrecisionChallenge(match, meta);
     if (!challenge || challenge.scenarioId !== data.scenarioId || challenge.targetPercent !== data.targetPercent ||
         data.actionHash !== sha256(stableJson({ actions: data.actions, prediction: data.prediction, finalTick: data.finalTick }))) {
       return reply.code(409).send({ error: 'replay_verification_failed' });
@@ -2581,8 +2877,7 @@ app.get('/api/matches/:matchId/replay', async (request, reply) => {
         !sameSimulationFingerprint(verification.finalFingerprint, data.finalFingerprint)) {
       return reply.code(409).send({ error: 'replay_verification_failed' });
     }
-    return {
-      replay: {
+    const replay = {
         id: match.id,
         mode: match.mode,
         rulesVersion: match.rules_version,
@@ -2600,27 +2895,26 @@ app.get('/api/matches/:matchId/replay', async (request, reply) => {
         actions: data.actions,
         createdAt: match.created_at,
         finishedAt: match.finished_at,
-      },
-      verification: {
+      };
+    return createReplayApiResponse(match, replay, {
         valid: true,
         passed: verification.passed,
         score: verification.score,
         finalTick: verification.finalTick,
         finalFingerprint: verification.finalFingerprint,
-      },
-    };
+      });
   }
   if (match.mode === 'tower-defense') {
     const data = match.result_json;
-    const replay = data?.replay;
-    const normalizedReplay = normalizeTowerDefenseReplay(replay);
-    const storedRelease = storedRankedDefenseRelease(match);
+    const storedReplay = data?.replay;
+    const normalizedReplay = normalizeTowerDefenseReplay(storedReplay);
+    const storedRelease = await storedRankedDefenseRelease(match);
     if (data?.verified !== true || match.rules_version !== TOWER_DEFENSE_RULES_VERSION ||
         data.rulesVersion !== match.rules_version || data.contentVersion !== match.content_version ||
         storedRelease === null || !data.challenge ||
         typeof data.challenge.seasonSlug !== 'string' || typeof data.challenge.dateKey !== 'string' ||
         !/^\d{4}-\d{2}-\d{2}$/.test(data.challenge.dateKey) || data.seed !== Number(match.seed) ||
-        !normalizedReplay || !sameJson(replay, normalizedReplay) ||
+        !normalizedReplay || !sameJson(storedReplay, normalizedReplay) ||
         data.actionHash !== sha256(stableJson(normalizedReplay)) ||
         !sameJson(normalizedReplay.release ?? null, storedRelease ?? null)) {
       return reply.code(409).send({ error: 'replay_verification_failed' });
@@ -2639,16 +2933,14 @@ app.get('/api/matches/:matchId/replay', async (request, reply) => {
         row.sequence !== index || row.tick !== index || !sameJson(row.command_json, normalizedReplay.commands[index]))) {
       return reply.code(409).send({ error: 'replay_verification_failed' });
     }
-    return {
-      replay: {
+    const replay = {
         id: match.id, mode: match.mode, rulesVersion: match.rules_version, contentVersion: match.content_version,
         seed: Number(match.seed), dateKey: data.challenge.dateKey, won: verification.state.won, score: verification.state.score,
         commands: normalizedReplay.commands, finalFingerprint: towerDefenseStateFingerprint(verification.state),
         ...(storedRelease ? { release: storedRelease } : {}),
         createdAt: match.created_at, finishedAt: match.finished_at,
-      },
-      verification: { valid: true, won: verification.state.won, score: verification.state.score, finalFingerprint: towerDefenseStateFingerprint(verification.state) },
-    };
+      };
+    return createReplayApiResponse(match, replay, { valid: true, won: verification.state.won, score: verification.state.score, finalFingerprint: towerDefenseStateFingerprint(verification.state) });
   }
   if (match.mode !== 'adventure' || match.result_json.verified !== true ||
       match.rules_version !== 'pc-world-adventure-1' ||
@@ -2661,17 +2953,24 @@ app.get('/api/matches/:matchId/replay', async (request, reply) => {
     value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, normalizeJson(value[key])])) : value;
   const sameAdventureJson = (left, right) => JSON.stringify(normalizeJson(left)) === JSON.stringify(normalizeJson(right));
   const storedChallenge = match.result_json.challenge;
+  const worldId = match.result_json.worldId;
+  const pinnedSimulationVersion = match.initial_state_json?.rulesVersion;
+  const missionSnapshot = match.content_version === BUILTIN_ADVENTURE_CONTENT_VERSION
+    ? storedChallenge.mission
+    : await archivedAdventureMission(match.content_version, worldId, pinnedSimulationVersion);
+  if (!missionSnapshot) return reply.code(409).send({ error: 'replay_verification_failed' });
   let canonicalChallenge;
   try {
-    canonicalChallenge = createAdventureChallenge(match.result_json.worldId, Number(match.seed), storedChallenge.mission);
+    canonicalChallenge = createAdventureChallenge(worldId, Number(match.seed), missionSnapshot);
   } catch {
     return reply.code(409).send({ error: 'replay_verification_failed' });
   }
-  if (storedChallenge.worldId !== match.result_json.worldId || storedChallenge.seed !== canonicalChallenge.seed ||
+  const canonicalBaseState = createAdventureReplayBaseState(canonicalChallenge.seed, pinnedSimulationVersion);
+  if (!canonicalBaseState || storedChallenge.worldId !== worldId || storedChallenge.seed !== canonicalChallenge.seed ||
       storedChallenge.mission?.world !== storedChallenge.worldId ||
       !sameAdventureJson(storedChallenge.mission, canonicalChallenge.mission) ||
       (storedChallenge.contentVersion !== undefined && storedChallenge.contentVersion !== match.content_version) ||
-      !sameAdventureJson(match.initial_state_json, canonicalChallenge.baseState)) {
+      !sameAdventureJson(match.initial_state_json, canonicalBaseState)) {
     return reply.code(409).send({ error: 'replay_verification_failed' });
   }
   const persistedCommands = await pool.query(
@@ -2699,8 +2998,7 @@ app.get('/api/matches/:matchId/replay', async (request, reply) => {
       !sameFingerprint(replayCheck.finalFingerprint, match.result_json.finalFingerprint)) {
     return reply.code(409).send({ error: 'replay_verification_failed' });
   }
-  return {
-    replay: {
+  const replay = {
       id: match.id,
       mode: match.mode,
       rulesVersion: match.rules_version,
@@ -2717,9 +3015,8 @@ app.get('/api/matches/:matchId/replay', async (request, reply) => {
       actions: match.result_json.actions,
       createdAt: match.created_at,
       finishedAt: match.finished_at,
-    },
-    verification: { valid: true, score: replayCheck.score, finalTick: replayCheck.finalTick, finalFingerprint: replayCheck.finalFingerprint },
-  };
+    };
+  return createReplayApiResponse(match, replay, { valid: true, score: replayCheck.score, finalTick: replayCheck.finalTick, finalFingerprint: replayCheck.finalFingerprint });
 });
 
 app.setErrorHandler((error, request, reply) => {

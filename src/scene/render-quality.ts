@@ -5,6 +5,7 @@ export type ResolvedRenderQuality = Exclude<RenderQuality, 'auto'>;
 
 export type RenderProfile = {
   resolved: ResolvedRenderQuality;
+  autoAdjusted: boolean;
   pixelRatioCap: number;
   shadows: boolean;
   antialias: boolean;
@@ -14,6 +15,14 @@ export type RenderProfile = {
 const storageKey = 'pc-world.render-quality.v1';
 const listeners = new Set<() => void>();
 const qualities: RenderQuality[] = ['auto', 'performance', 'balanced', 'cinematic'];
+let automaticOverride: ResolvedRenderQuality | null = null;
+let lowFrameWindows = 0;
+let healthyFrameWindows = 0;
+
+function resetAdaptiveWindows(): void {
+  lowFrameWindows = 0;
+  healthyFrameWindows = 0;
+}
 
 function isRenderQuality(value: string | null): value is RenderQuality {
   return value !== null && qualities.includes(value as RenderQuality);
@@ -32,7 +41,10 @@ function readPreference(): RenderQuality {
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   const onStorage = (event: StorageEvent) => {
-    if (event.key === storageKey) listener();
+    if (event.key !== storageKey) return;
+    automaticOverride = null;
+    resetAdaptiveWindows();
+    listener();
   };
   window.addEventListener('storage', onStorage);
   return () => {
@@ -51,6 +63,50 @@ export function setRenderQualityPreference(quality: RenderQuality): void {
   } catch {
     // Keep the setting usable for the current session when storage is unavailable.
   }
+  automaticOverride = null;
+  resetAdaptiveWindows();
+  for (const listener of listeners) listener();
+}
+
+/** Called once per four-second render window by a monitor inside the active R3F canvas. */
+export function recordRenderPerformance(framesPerSecond: number): void {
+  if (readPreference() !== 'auto' || !Number.isFinite(framesPerSecond)) return;
+  const suggested = suggestedRenderQuality();
+  const current = automaticOverride ?? suggested;
+
+  if (framesPerSecond < 40) {
+    if (current === 'performance') {
+      resetAdaptiveWindows();
+      return;
+    }
+    lowFrameWindows += 1;
+    healthyFrameWindows = 0;
+    if (lowFrameWindows < 2) return;
+
+    lowFrameWindows = 0;
+    automaticOverride = current === 'cinematic' ? 'balanced' : 'performance';
+    resetAdaptiveWindows();
+    for (const listener of listeners) listener();
+    return;
+  }
+
+  lowFrameWindows = 0;
+  const recoveryThreshold = current === 'performance' ? 55 : 58;
+  if (framesPerSecond < recoveryThreshold) {
+    healthyFrameWindows = 0;
+    return;
+  }
+
+  healthyFrameWindows += 1;
+  const recoveryWindows = current === 'performance' ? 3 : 4;
+  if (current === 'cinematic') {
+    healthyFrameWindows = 0;
+    return;
+  }
+  if (healthyFrameWindows < recoveryWindows) return;
+
+  automaticOverride = current === 'performance' ? 'balanced' : 'cinematic';
+  resetAdaptiveWindows();
   for (const listener of listeners) listener();
 }
 
@@ -69,28 +125,27 @@ export function renderQualityLabel(quality: RenderQuality): string {
 }
 
 export function suggestedRenderQuality(): ResolvedRenderQuality {
-  if (typeof window === 'undefined') return 'balanced';
-  const device = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
-  const cores = navigator.hardwareConcurrency || 4;
-  const memory = device.deviceMemory ?? 8;
-  const narrowTouch = window.matchMedia('(max-width: 760px) and (pointer: coarse)').matches;
-  if (device.connection?.saveData || memory <= 4 || cores <= 4 || narrowTouch) return 'performance';
-  if (memory >= 16 && cores >= 12 && window.devicePixelRatio >= 1.25 && !narrowTouch) return 'cinematic';
+  // Do not inspect host CPU, RAM, display scale, or network settings. Automatic
+  // mode starts from the same baseline and adapts only to frames measured in
+  // the active game canvas.
   return 'balanced';
 }
 
-export function resolveRenderProfile(preference: RenderQuality): RenderProfile {
-  const resolved = preference === 'auto' ? suggestedRenderQuality() : preference;
+export function resolveRenderProfile(preference: RenderQuality, autoOverride = automaticOverride): RenderProfile {
+  const suggested = suggestedRenderQuality();
+  const resolved = preference === 'auto' ? autoOverride ?? suggested : preference;
+  const autoAdjusted = preference === 'auto' && resolved !== suggested;
   if (resolved === 'performance') {
-    return { resolved, pixelRatioCap: 1, shadows: false, antialias: false, label: '性能' };
+    return { resolved, autoAdjusted, pixelRatioCap: 1, shadows: false, antialias: false, label: '性能' };
   }
   if (resolved === 'cinematic') {
-    return { resolved, pixelRatioCap: 1.5, shadows: true, antialias: true, label: '精细' };
+    return { resolved, autoAdjusted, pixelRatioCap: 1.5, shadows: true, antialias: true, label: '精细' };
   }
-  return { resolved, pixelRatioCap: 1.25, shadows: true, antialias: false, label: '均衡' };
+  return { resolved, autoAdjusted, pixelRatioCap: 1.25, shadows: true, antialias: false, label: '均衡' };
 }
 
 export function useRenderProfile(): RenderProfile {
   const preference = useRenderQualityPreference();
-  return resolveRenderProfile(preference);
+  const autoOverride = useSyncExternalStore(subscribe, () => automaticOverride, () => null);
+  return resolveRenderProfile(preference, autoOverride);
 }

@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-117",
+  "gameCase": {
+    "id": "PC-117",
+    "name": "4K 素材读一半就卡住？",
+    "headline": [
+      "素材流读不动，时间轴不断停顿",
+      "检查 M.2 SSD 链路有没有插到位"
+    ],
+    "description": "工作站中的 M.2 NVMe SSD 健康状态正常，4K 项目持续读取时却出现满队列与掉帧。训练主板和 SSD 均支持四通道，当前插槽只协商到 PCIe x1，模型中的读取上限被压到 300 MB/s。先对照 SMART、链路宽度与固定素材负载，再断电复位 SSD 并在同一项目下复测。吞吐量和帧率均为训练模型，不代表真实商品跑分。",
+    "symptom": "打开同一组 4K 素材时预览反复卡顿、资源加载很慢；SMART 显示 SSD 健康，换素材盘和重装剪辑软件都没有改善",
+    "targetFps": 55,
+    "seed": 117003,
+    "rootCause": "storageLink",
+    "componentConditions": {
+      "storageLink": "root",
+      "storage": "normal",
+      "motherboard": "normal",
+      "operatingSystem": "normal"
+    },
+    "initialMetrics": {
+      "fps": 28.8,
+      "cpuUtilization": 74.5,
+      "cpuTemperature": 61.9,
+      "cpuThrottle": 0,
+      "gpuUtilization": 93.5,
+      "storageActivity": 100,
+      "storageLinkMaxReadMbps": 300
+    },
+    "repairedMetrics": {
+      "fps": 59.6,
+      "cpuUtilization": 74.5,
+      "cpuTemperature": 61.9,
+      "cpuThrottle": 0,
+      "gpuUtilization": 93.5,
+      "storageActivity": 51.7,
+      "storageLinkMaxReadMbps": 1200
+    },
+    "partReadings": {
+      "storageLink": {
+        "role": "M.2 插槽与 SSD 金手指之间的 PCIe 链路，协商通道数决定链路带宽上限",
+        "initial": "PCIe x1 · 模型链路上限 300 MB/s · 4K 素材队列 100%",
+        "pending": "已断电拔下 SSD，检查槽位和金手指，等待插回复测",
+        "repaired": "PCIe x4 · 模型链路上限 1200 MB/s · 同一素材队列回落",
+        "status": {
+          "initial": "链路降为 x1",
+          "pending": "等待复位复测",
+          "repaired": "x4 链路恢复"
+        },
+        "currentConfiguration": "桌面主机 · 同一颗 SMART 健康的 M.2 NVMe SSD · 固定 4K 素材负载",
+        "normalReference": "训练模型按每条 PCIe 通道 300 MB/s 估算；实际设备受代际、控制器、固件、温度、共享通道和负载影响",
+        "causeExplanation": "M.2 SSD 未完全压入插槽，链路降为 x1；健康 SSD 的盘体速度无法弥补通道带宽不足",
+        "treatmentAdvice": "关机断电并释放静电，检查插槽与金手指，再按正确角度将原 SSD 插到底并固定；保持其余变量不变后检查是否协商 x4"
+      },
+      "storage": {
+        "role": "NVMe SSD 本体负责闪存介质、控制器和缓存读写",
+        "initial": "SMART 健康度 100% · 温度正常 · 无介质错误或掉盘",
+        "pending": "SSD 本体与数据保持不变，作为链路维修对照",
+        "repaired": "原 SSD SMART 健康 · 未新增介质错误",
+        "status": {
+          "initial": "盘体自检正常",
+          "pending": "盘体不更换",
+          "repaired": "原 SSD 保持健康"
+        },
+        "currentConfiguration": "桌面主机 · 同一颗 SMART 健康的 M.2 NVMe SSD · 固定 4K 素材负载",
+        "normalReference": "介质故障需结合 SMART、温度、错误日志及跨负载读写结果，低吞吐本身不能判定盘体损坏",
+        "causeExplanation": "同一 SSD 重新插接后链路恢复，故不需更换盘体",
+        "treatmentAdvice": "保留原 SSD，先核对链路宽度和插槽接触；只有盘体证据异常时才换盘"
+      },
+      "motherboard": {
+        "role": "主板 M.2 插槽提供 PCIe 通道并负责链路协商",
+        "initial": "固件识别 SSD · 插槽支持 x4 · 无禁用或通道共享设置",
+        "pending": "保留原插槽和固件设置，先复位 SSD 检查接触",
+        "repaired": "原插槽重新协商到 PCIe x4",
+        "status": {
+          "initial": "插槽能力正常",
+          "pending": "插槽设置不变",
+          "repaired": "原槽恢复 x4"
+        },
+        "currentConfiguration": "桌面主机 · 同一颗 SMART 健康的 M.2 NVMe SSD · 固定 4K 素材负载",
+        "normalReference": "若插槽损坏或通道被共享，复位后仍会保持低通道数；需查主板说明及固件分配",
+        "causeExplanation": "固件配置和槽位能力正常，SSD 插入到位后原插槽恢复 x4",
+        "treatmentAdvice": "先查清槽位和共享通道说明，再断电复位；复测仍为 x1 时才交叉验证插槽或固件"
+      },
+      "operatingSystem": {
+        "role": "操作系统与 NVMe 驱动调度文件读取请求",
+        "initial": "驱动已识别设备且无重置日志 · 链路读数异常",
+        "pending": "系统、驱动、电源策略和素材项目保持不变",
+        "repaired": "原驱动正常 · 同一项目卡顿缓解",
+        "status": {
+          "initial": "驱动无错误",
+          "pending": "软件变量不变",
+          "repaired": "系统侧读写稳定"
+        },
+        "currentConfiguration": "桌面主机 · 同一颗 SMART 健康的 M.2 NVMe SSD · 固定 4K 素材负载",
+        "normalReference": "驱动故障会留下超时、重置或设备错误；PCIe 通道由硬件链路协商决定",
+        "causeExplanation": "系统和驱动无错误，仅复位物理连接即可改善，操作系统不是根因",
+        "treatmentAdvice": "保留系统和日志，先对照固件链路状态与工作负载；不要先重装系统"
+      }
+    },
+    "choices": [
+      {
+        "id": "storageLink",
+        "label": "M.2 SSD 链路只协商到 PCIe x1",
+        "clue": "同时核对通道数、模型带宽上限、队列占用与 SMART 健康度"
+      },
+      {
+        "id": "storage",
+        "label": "SSD 闪存或控制器老化，盘体读写衰退",
+        "clue": "检查 SMART、温度、介质错误，并确认不同负载下错误是否持续"
+      },
+      {
+        "id": "motherboard",
+        "label": "主板 M.2 插槽损坏或通道被固件禁用",
+        "clue": "先查插槽能力与通道共享设置；复位后仍为 x1 再验证插槽"
+      },
+      {
+        "id": "operatingSystem",
+        "label": "NVMe 驱动或剪辑软件故障",
+        "clue": "检查设备重置/超时事件，并看固件阶段链路是否已受限"
+      }
+    ],
+    "wrongFeedback": {
+      "storage": "SMART、温度和介质错误正常；同一 SSD 重新插接后链路恢复，不需要换盘。",
+      "motherboard": "插槽支持 x4 且固件设置正常；复位 SSD 后原插槽就协商到 x4。",
+      "operatingSystem": "驱动和软件没有重置错误，固件阶段已显示 x1；重装软件不会增加 PCIe 通道。"
+    },
+    "causeChain": {
+      "initial": [
+        "SMART 与温度正常，先排除介质老化和过热降速",
+        "M.2 SSD 金手指未完全插入，PCIe 链路从 x4 降到 x1",
+        "4K 素材模型持续读取需求为 620 MB/s，x1 链路上限仅 300 MB/s，队列饱和并拖低预览帧率",
+        "主板槽位、固件配置、系统与 NVMe 驱动均正常"
+      ],
+      "repaired": [
+        "正常关机断电并采取防静电措施，拆下 M.2 SSD",
+        "检查插槽与金手指无异物或损伤，保留原 SSD、驱动、项目和负载",
+        "原 SSD 重新插到底并固定，确认协商恢复 x4；模型链路上限由 300 提升至 1200 MB/s",
+        "同一 4K 素材负载下队列从 100% 回落，预览帧率恢复"
+      ]
+    },
+    "repair": {
+      "title": "断电复位 M.2 NVMe SSD",
+      "detail": "正常关机并断开交流电源，采取防静电措施；卸下固定螺丝，检查插槽和金手指，再将原 SSD 按正确角度压入到底并固定。不得带电插拔。",
+      "time": "约 8 分钟",
+      "confirmation": "保持 SSD、系统、驱动和素材负载不变，确认链路从 x1 恢复 x4，同时观察链路上限、存储队列和预览帧率。",
+      "pendingStatus": "SSD 已取下检查，等待重新插入和同负载复测",
+      "repairedStatus": "M.2 链路恢复 x4，原 SSD 保持健康，素材读取瓶颈解除",
+      "workflow": "hardware-bench",
+      "domain": "hardware"
+    },
+    "completionMessage": "低吞吐量不等于 SSD 盘体损坏。链路宽度、持续负载队列、SMART、温度和错误日志要一起看；先依据证据定位到插槽接触，再只复位原 SSD 并复测。MB/s 是教学模型，不是实机跑分。",
+    "hint": "同一 SSD 的 SMART 与温度都正常，但 4K 素材队列持续顶满？查看 M.2 链路协商是 x1、x2 还是 x4，再决定动硬件还是查软件。"
+  }
+}

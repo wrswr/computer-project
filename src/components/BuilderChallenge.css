@@ -1,0 +1,576 @@
+.builder-layout {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.build-reference-note {
+  margin: 12px 0;
+  padding: 8px 12px;
+  border: 1px solid #31524f;
+  border-radius: 8px;
+  background: #10252a;
+  color: #c9ded8;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.build-reference-note summary { min-height: 44px; align-content: center; cursor: pointer; color: #90e4cb; font-weight: 700; }
+.build-reference-note a { color: #90e4cb; text-decoration: underline; }
+.build-reference-note :focus-visible { outline: 2px solid #82e9ce; outline-offset: 2px; }
+.build-reference-note ul { padding-left: 20px; }
+
+.builder-layout .build-part-trial {
+  margin: 0 12px 12px;
+  padding: 10px 14px;
+  border: 1px solid #31524f;
+  border-radius: 8px;
+  background: #10252a;
+  color: #c9ded8;
+  font-size: 13px;
+}
+
+.builder-layout .build-part-trial summary {
+  min-height: 36px;
+  display: list-item;
+  align-content: center;
+  cursor: pointer;
+  color: #90e4cb;
+  font-weight: 700;
+}
+
+.builder-layout .build-part-trial select,
+.builder-layout .build-part-trial button {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #4b877b;
+  border-radius: 6px;
+  color: #e3f3ed;
+  background: #19343a;
+  font: inherit;
+}
+
+.builder-layout .build-part-trial label { display: block; margin: 8px 0 4px; }
+.builder-layout .build-part-trial select { width: min(100%, 360px); }
+.builder-layout .build-part-trial button { cursor: pointer; }
+.builder-layout .build-part-trial button:disabled { opacity: .5; cursor: default; }
+.builder-layout .build-part-trial :focus-visible { outline: 2px solid #82e9ce; outline-offset: 2px; }
+.builder-layout .build-part-trial-result { display: grid; gap: 4px; margin: 10px 0; }
+.builder-layout .build-part-trial-result .trial-resolved { color: #8fe2be; }
+.builder-layout .build-part-trial-result .trial-added { color: #ffab92; }
+
+.builder-layout .build-hardware-comparison summary { min-height: 44px; }
+
+.build-power-inspection-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.builder-layout .build-power-inspection-controls button[aria-pressed="true"] { border-color: #90e4cb; background: #25413f; }
+.build-power-inspection-scene { height: 230px; margin-block: 10px; }
+
+.hardware-comparison-figure {
+  max-width: 480px;
+  margin: 12px 0;
+  overflow: hidden;
+  border: 1px solid #31524f;
+  border-radius: 8px;
+  background: #0b181d;
+}
+
+.hardware-comparison-figure img {
+  display: block;
+  width: 100%;
+  max-height: 240px;
+  aspect-ratio: 3 / 2;
+  object-fit: contain;
+}
+
+.hardware-comparison-figure figcaption {
+  padding: 8px 12px;
+  color: #c9ded8;
+  line-height: 1.5;
+}
+
+.builder-layout > * {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.assembly-focus-picker {
+  display: none;
+}
+
+.assembly-view-toggle {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid rgba(113, 232, 206, .35);
+  border-radius: 7px;
+  background: #172e33;
+  color: #a7e7d7;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.assembly-view-toggle:focus-visible {
+  outline: 2px solid #71e8ce;
+  outline-offset: 2px;
+}
+
+@media (min-width: 1100px) {
+  .assembly-stage-world-real {
+    height: clamp(360px, 30vw, 430px);
+  }
+}
+
+.assembly-stage-world-real canvas { cursor: grab; }
+.assembly-stage-world-real canvas:active { cursor: grabbing; }
+
+.assembly-mission-overlay {
+  display: none;
+}
+
+.builder-layout .builder-challenge-switch {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.builder-layout .builder-challenge-switch button,
+.builder-layout .assembly-installed-list > button,
+.builder-layout .builder-part-card select,
+.builder-layout .builder-report-footer .primary-button,
+.builder-layout .builder-ranked-submit .secondary-button {
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.builder-layout .builder-challenge-switch button {
+  justify-content: center;
+  padding: 6px 5px;
+  font-size: 10px;
+}
+
+.builder-layout .builder-challenge-switch button:focus-visible {
+  position: relative;
+  z-index: 2;
+  outline: 3px solid #ffe08a;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px rgba(255, 224, 138, .18), 0 0 18px rgba(255, 207, 108, .26);
+}
+
+.builder-layout .assembly-installed-list > button {
+  padding: 8px 10px;
+  font-size: 10px;
+}
+
+.builder-layout .assembly-inspection-toggle {
+  width: auto;
+  min-height: 44px;
+  margin: 0 9px 6px;
+  padding: 8px 12px;
+}
+
+.builder-layout .assembly-inspection-toggle[aria-pressed="true"] {
+  border-color: #64d8cd;
+  color: #a6fff1;
+}
+
+.builder-layout .assembly-workshop-launch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  color: #ffe3ae;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: linear-gradient(135deg, rgba(101, 63, 37, .72), rgba(36, 42, 43, .86));
+  border: 1px solid rgba(228, 168, 101, .56);
+  border-radius: 999px;
+  box-shadow: inset 0 1px rgba(255, 239, 206, .08), 0 0 18px rgba(222, 142, 72, .12);
+}
+
+.builder-layout .assembly-workshop-launch span {
+  color: #8cf0d9;
+  font-size: 15px;
+}
+
+.builder-layout .assembly-workshop-launch:focus-visible {
+  outline: 3px solid #ffe08a;
+  outline-offset: 3px;
+}
+
+.real-assembly-loading {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  color: #dff9f1;
+  font-size: 15px;
+  background: rgba(4, 12, 18, .94);
+  backdrop-filter: blur(12px);
+}
+
+.builder-layout .builder-part-card select {
+  padding: 8px;
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+.builder-layout .builder-report-footer .primary-button,
+.builder-layout .builder-ranked-submit .secondary-button {
+  justify-content: center;
+  padding: 11px 12px;
+  font-size: 12px;
+}
+
+@media (max-width: 720px) {
+  .builder-layout .assembly-workshop-launch {
+    min-height: 40px;
+    padding-inline: 9px;
+    font-size: 9px;
+  }
+
+  .builder-layout {
+    width: 100%;
+    padding: 8px;
+    gap: 10px;
+  }
+
+  .builder-layout > .builder-assembly-stage {
+    width: 100%;
+    position: sticky;
+    top: 0;
+    z-index: 12;
+  }
+
+  .builder-layout > .builder-report-panel {
+    position: static;
+  }
+
+  .builder-layout .assembly-stage-world {
+    height: clamp(205px, 60vw, 235px);
+    margin-inline: 6px;
+  }
+
+  .builder-layout .assembly-stage-caption {
+    right: 8px;
+    left: 8px;
+    font-size: 8px;
+  }
+
+  .builder-layout .assembly-focus-picker {
+    display: grid;
+    position: static;
+    gap: 5px;
+    margin: 0 8px;
+    padding: 8px;
+    border: 1px solid rgba(115, 225, 201, .26);
+    border-radius: 8px;
+    background: rgba(11, 25, 32, .96);
+  }
+
+  .builder-layout .assembly-focus-picker-heading {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .builder-layout .assembly-focus-picker label {
+    color: #cdf1e6;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .builder-layout .assembly-focus-picker-heading span {
+    overflow: visible;
+    color: #79cbb8;
+    font-size: 9px;
+    line-height: 1.35;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
+  .builder-layout .assembly-focus-picker-detail {
+    color: #d5aa94;
+    font-size: 9px;
+    line-height: 1.4;
+  }
+
+  .builder-layout .assembly-focus-picker-issue .assembly-focus-picker-heading span {
+    color: #ff9d86;
+  }
+
+  .builder-layout .assembly-focus-picker select {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 10px;
+    border: 1px solid rgba(113, 232, 206, .35);
+    border-radius: 6px;
+    color: #e2f0ed;
+    background: #182a33;
+    font: inherit;
+    font-size: 14px;
+  }
+
+  .builder-layout .assembly-focus-picker select:focus-visible {
+    outline: 2px solid #77e8cf;
+    outline-offset: 2px;
+  }
+
+  .builder-layout .assembly-focus-picker-preview {
+    display: none;
+  }
+
+  .builder-layout .builder-part-card p,
+  .builder-layout .builder-part-summary {
+    font-size: 10px;
+    line-height: 1.55;
+  }
+}
+
+@media (min-width: 1100px) {
+  .builder-layout .assembly-mission-overlay {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 3;
+    display: grid;
+    gap: 7px;
+    width: min(226px, 19vw);
+    max-height: calc(100% - 24px);
+    box-sizing: border-box;
+    overflow: hidden;
+    padding: 13px 14px;
+    border: 1px solid rgba(113, 194, 177, .26);
+    border-radius: 10px;
+    color: #d5e8e2;
+    background: linear-gradient(145deg, rgba(7, 20, 28, .94), rgba(14, 32, 38, .90));
+    box-shadow: 0 12px 30px rgba(1, 8, 13, .32), inset 0 1px rgba(208, 249, 236, .035);
+    backdrop-filter: blur(8px);
+    pointer-events: none;
+  }
+
+  .builder-layout .assembly-mission-overlay > span {
+    color: #75bbad;
+    font: 8px "Cascadia Code", monospace;
+    letter-spacing: .1em;
+  }
+
+  .builder-layout .assembly-mission-overlay > strong {
+    color: #eef6f0;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .builder-layout .assembly-mission-overlay p {
+    display: -webkit-box;
+    overflow: hidden;
+    margin: 0;
+    color: #a8bdbc;
+    font-size: 10px;
+    line-height: 1.5;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+  }
+
+  .builder-layout .assembly-mission-overlay > div {
+    display: grid;
+    gap: 4px;
+    margin-top: 2px;
+    padding: 8px 0 0 9px;
+    border-top: 1px solid rgba(126, 177, 168, .18);
+    border-left: 2px solid #d7ae71;
+  }
+
+  .builder-layout .assembly-mission-overlay > div small {
+    color: #c6aa7e;
+    font-size: 9px;
+  }
+
+  .builder-layout .assembly-mission-overlay > div b {
+    color: #e4ca9a;
+    font-size: 10px;
+    line-height: 1.4;
+  }
+
+  .builder-layout .assembly-mission-overlay-issue > div {
+    border-left-color: #f17d6c;
+  }
+
+  .builder-layout .assembly-mission-overlay-issue > div b {
+    color: #ffac9b;
+  }
+
+  .builder-layout .assembly-mission-telemetry {
+    margin: 0;
+    padding: 7px 8px;
+    border: 1px solid rgba(100, 190, 174, .24);
+    border-radius: 6px;
+    color: #a9d9c8;
+    background: rgba(23, 59, 61, .46);
+    font: 9px/1.5 "Cascadia Code", monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .builder-layout .assembly-mission-overlay-issue .assembly-mission-telemetry {
+    border-color: rgba(241, 125, 108, .34);
+    color: #ffb4a3;
+    background: rgba(88, 33, 33, .34);
+  }
+
+  .builder-layout .assembly-mission-overlay-issue > p:not(.assembly-mission-telemetry),
+  .builder-layout .assembly-mission-overlay-issue > div p {
+    -webkit-line-clamp: 2;
+  }
+
+  .builder-layout .assembly-mission-overlay-issue .assembly-mission-telemetry {
+    padding: 5px 6px;
+    font-size: 8px;
+    line-height: 1.35;
+  }
+
+  .builder-layout .assembly-inspection-cta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    border: 1px solid rgba(255, 196, 105, .56);
+    border-radius: 7px;
+    color: #ffe0a3;
+    background: linear-gradient(110deg, rgba(124, 72, 38, .62), rgba(62, 47, 38, .74));
+    font: 700 11px/1.35 "Microsoft YaHei", sans-serif;
+    text-align: left;
+    cursor: pointer;
+    pointer-events: auto;
+    transition: border-color .16s ease, background .16s ease, transform .16s ease;
+  }
+
+  .builder-layout .assembly-inspection-cta:hover {
+    border-color: rgba(255, 218, 140, .92);
+    background: linear-gradient(110deg, rgba(151, 86, 43, .78), rgba(76, 56, 39, .84));
+    transform: translateY(-1px);
+  }
+
+  .builder-layout .assembly-inspection-cta:focus-visible {
+    outline: 2px solid #ffe0a3;
+    outline-offset: 2px;
+  }
+
+  .builder-layout .assembly-focus-picker {
+    position: absolute;
+    top: 70px;
+    right: 22px;
+    z-index: 3;
+    display: grid;
+    gap: 8px;
+    width: min(248px, 20vw);
+    box-sizing: border-box;
+    margin: 0;
+    padding: 12px;
+    border: 1px solid rgba(112, 208, 187, .32);
+    border-radius: 10px;
+    background: linear-gradient(150deg, rgba(8, 22, 29, .96), rgba(17, 36, 42, .94));
+    box-shadow: 0 14px 36px rgba(2, 9, 14, .36), inset 0 1px rgba(214, 255, 239, .04);
+    backdrop-filter: blur(9px);
+  }
+
+  .builder-layout .assembly-focus-picker-heading {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .builder-layout .assembly-focus-picker label {
+    color: #d5efe6;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .builder-layout .assembly-focus-picker-heading span {
+    overflow: hidden;
+    color: #86cbb9;
+    font-size: 9px;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .builder-layout .assembly-focus-picker-current {
+    overflow: hidden;
+    color: #eff5ed;
+    font-size: 10px;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .builder-layout .assembly-focus-picker-detail {
+    display: -webkit-box;
+    overflow: hidden;
+    color: #f0b2a1;
+    font-size: 9px;
+    line-height: 1.45;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+
+  .builder-layout .assembly-focus-picker-issue .assembly-focus-picker-heading span {
+    color: #ff9d86;
+  }
+
+  .builder-layout .assembly-focus-picker select {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 48px;
+    padding: 8px 10px;
+    border: 1px solid rgba(113, 232, 206, .42);
+    border-radius: 7px;
+    color: #e8f5ef;
+    background: #182a33;
+    font: inherit;
+    font-size: 12px;
+  }
+
+  .builder-layout .assembly-focus-picker select:focus-visible {
+    outline: 2px solid #77e8cf;
+    outline-offset: 2px;
+  }
+}
+
+@media (max-width: 380px) {
+  .builder-layout {
+    padding: 6px;
+  }
+
+  .builder-layout .assembly-stage-title {
+    gap: 6px;
+    padding-inline: 8px;
+  }
+
+  .builder-layout .assembly-stage-status {
+    max-width: 52%;
+    font-size: 8px;
+    line-height: 1.35;
+    text-align: center;
+  }
+
+  .builder-layout .assembly-workshop-launch {
+    gap: 3px;
+    padding-inline: 5px;
+    font-size: 8px;
+  }
+
+  .builder-layout .assembly-stage-caption {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+}

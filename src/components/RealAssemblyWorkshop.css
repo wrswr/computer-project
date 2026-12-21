@@ -1,0 +1,510 @@
+.real-assembly-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(1, 7, 13, 0.88);
+  backdrop-filter: blur(14px);
+}
+
+.real-assembly-dialog {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(1560px, 100%);
+  height: min(960px, 100%);
+  min-height: 620px;
+  overflow: hidden;
+  color: #e8f4f2;
+  background:
+    radial-gradient(ellipse at 48% 40%, rgba(24, 117, 119, 0.14), transparent 46%),
+    linear-gradient(145deg, #101d28, #071018 68%);
+  border: 1px solid rgba(112, 218, 205, 0.34);
+  border-radius: 22px;
+  box-shadow: 0 36px 120px rgba(0, 0, 0, 0.62), 0 0 48px rgba(22, 184, 179, 0.12);
+}
+
+.real-assembly-dialog button {
+  min-height: 44px;
+  color: #dcecea;
+  font: inherit;
+  cursor: pointer;
+  background: rgba(15, 34, 44, 0.92);
+  border: 1px solid rgba(89, 170, 168, 0.3);
+  border-radius: 10px;
+  transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
+}
+
+.real-assembly-dialog button:hover:not(:disabled) {
+  background: rgba(24, 69, 75, 0.92);
+  border-color: rgba(111, 233, 215, 0.78);
+  transform: translateY(-1px);
+}
+
+.real-assembly-dialog button:focus-visible {
+  outline: 3px solid #ffe08a;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px rgba(255, 224, 138, 0.16);
+}
+
+.real-assembly-dialog button:disabled {
+  color: #788c91;
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
+.real-assembly-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 100px;
+  padding: 18px 24px;
+  border-bottom: 1px solid rgba(94, 182, 178, 0.16);
+}
+
+.real-assembly-eyebrow {
+  color: #85dfd0;
+  font: 700 10px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace;
+  letter-spacing: 0.2em;
+}
+
+.real-assembly-header h2 {
+  margin: 5px 0 3px;
+  color: #f2faf7;
+  font-size: clamp(24px, 2.6vw, 36px);
+  letter-spacing: 0.02em;
+}
+
+.real-assembly-header p {
+  margin: 0;
+  color: #9eb3b8;
+  font-size: 13px;
+}
+
+.real-assembly-close {
+  min-width: 86px;
+  padding: 0 14px;
+  color: #f0dac5 !important;
+  background: rgba(58, 36, 34, 0.58) !important;
+  border-color: rgba(226, 147, 112, 0.34) !important;
+}
+
+.real-assembly-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
+  min-height: 0;
+  gap: 16px;
+  padding: 16px;
+}
+
+.real-assembly-scene-wrap {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 54%, rgba(54, 159, 151, 0.12), transparent 52%),
+    linear-gradient(160deg, #0b1922, #08121b);
+  border: 1px solid rgba(105, 186, 180, 0.2);
+  border-radius: 16px;
+}
+
+.real-assembly-scene-wrap > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.real-assembly-model-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  color: #bde9e2;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+  background: rgba(6, 17, 25, 0.32);
+}
+
+.real-assembly-scene-hint,
+.real-assembly-view-reset {
+  position: absolute;
+  bottom: 16px;
+  z-index: 2;
+  min-height: 38px !important;
+  padding: 0 12px;
+  color: #b4cbca !important;
+  font-size: 11px !important;
+  background: rgba(5, 15, 22, 0.78) !important;
+  backdrop-filter: blur(8px);
+}
+
+.real-assembly-scene-hint {
+  left: 16px;
+  display: flex;
+  align-items: center;
+  border: 1px solid rgba(91, 166, 163, 0.2);
+  border-radius: 9px;
+}
+
+.real-assembly-view-reset {
+  right: 16px;
+}
+
+.real-assembly-view-presets {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 2;
+  display: flex;
+  gap: 6px;
+}
+
+.real-assembly-view-presets button {
+  min-height: 44px;
+  padding: 0 14px;
+  color: #c5dedb;
+  background: rgba(5, 15, 22, 0.85);
+  border: 1px solid rgba(91, 166, 163, 0.35);
+  border-radius: 9px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.real-assembly-view-presets button:hover,
+.real-assembly-view-presets button:focus-visible {
+  border-color: #70d8c5;
+  color: #ecfffa;
+}
+
+.real-assembly-view-presets button:focus-visible {
+  outline: 2px solid #70d8c5;
+  outline-offset: 2px;
+}
+
+.real-assembly-console {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  padding-right: 3px;
+  scrollbar-color: #3a7778 transparent;
+  scrollbar-width: thin;
+}
+
+.real-assembly-power {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 50px;
+  padding: 6px 8px 6px 12px;
+  background: rgba(16, 36, 42, 0.8);
+  border: 1px solid rgba(74, 185, 160, 0.25);
+  border-radius: 12px;
+}
+
+.real-assembly-power > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #b8d8cf;
+  font-size: 12px;
+}
+
+.real-assembly-power i {
+  width: 8px;
+  height: 8px;
+  background: #ffbd69;
+  border-radius: 50%;
+  box-shadow: 0 0 12px currentColor;
+}
+
+.real-assembly-power.is-disconnected i {
+  background: #6ee5c5;
+}
+
+.real-assembly-power button {
+  min-width: 116px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.real-assembly-auto-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.real-assembly-auto-actions button {
+  display: flex;
+  min-height: 56px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 7px 12px;
+  color: #f0ead9;
+  font-weight: 700;
+  text-align: left;
+  background: linear-gradient(135deg, rgba(137, 79, 45, 0.54), rgba(53, 47, 40, 0.76));
+  border-color: rgba(231, 164, 96, 0.36);
+}
+
+.real-assembly-auto-actions button:nth-child(2) {
+  background: linear-gradient(135deg, rgba(31, 111, 102, 0.62), rgba(22, 58, 64, 0.78));
+  border-color: rgba(104, 214, 188, 0.34);
+}
+
+.real-assembly-auto-actions span {
+  margin-top: 2px;
+  color: #a9b9b6;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.real-assembly-playback {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.real-assembly-playback button {
+  min-height: 40px;
+  padding: 0 6px;
+  font-size: 11px;
+}
+
+.real-assembly-parts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.real-assembly-parts button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  min-width: 0;
+  min-height: 42px;
+  padding: 0 9px;
+  font-size: 12px;
+  text-align: left;
+}
+
+.real-assembly-parts button.is-selected {
+  color: #f8e9c5;
+  background: rgba(101, 77, 38, 0.44);
+  border-color: rgba(255, 202, 112, 0.62);
+}
+
+.real-assembly-parts button.is-moving {
+  border-style: dashed;
+  box-shadow: 0 0 15px rgba(93, 227, 206, 0.16);
+}
+
+.real-assembly-parts small {
+  flex: 0 0 auto;
+  overflow: hidden;
+  color: #92b9b2;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.real-assembly-manual-actions {
+  display: grid;
+  gap: 8px;
+  padding: 11px;
+  background: rgba(14, 30, 40, 0.84);
+  border: 1px solid rgba(99, 166, 166, 0.18);
+  border-radius: 12px;
+}
+
+.real-assembly-manual-actions > strong {
+  color: #d8ece7;
+  font-size: 13px;
+}
+
+.real-assembly-manual-actions > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+
+.real-assembly-manual-actions button {
+  font-size: 12px;
+}
+
+.real-assembly-step,
+.real-assembly-guidance p {
+  margin: 0;
+  color: #c5d8db;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.real-assembly-step > span {
+  display: block;
+  margin-bottom: 2px;
+  color: #85dfd0;
+}
+
+.real-assembly-guidance {
+  border-top: 1px solid rgba(99, 166, 166, 0.18);
+  font-size: 12px;
+}
+
+.real-assembly-guidance summary {
+  min-height: 44px;
+  padding: 12px 4px;
+  color: #a4e4d8;
+  cursor: pointer;
+}
+
+.real-assembly-guidance summary:focus-visible {
+  outline: 2px solid #ffe08a;
+  outline-offset: -2px;
+}
+
+.real-assembly-guidance small {
+  display: block;
+  margin-top: 5px;
+  color: #a1b9bc;
+  line-height: 1.5;
+}
+
+.real-assembly-prerequisite {
+  margin: 0;
+  padding: 8px 10px;
+  color: #f1c47e;
+  font-size: 11px;
+  line-height: 1.5;
+  background: rgba(104, 70, 32, 0.16);
+  border-left: 2px solid #e7ab5d;
+}
+
+.real-assembly-footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+  padding: 8px 18px;
+  color: #95b0b2;
+  font-size: 11px;
+  background: rgba(7, 16, 23, 0.62);
+  border-top: 1px solid rgba(93, 164, 162, 0.16);
+}
+
+.real-assembly-footer span:first-child {
+  overflow: hidden;
+  color: #c6dfdb;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 920px) {
+  .real-assembly-backdrop {
+    padding: 10px;
+  }
+
+  .real-assembly-dialog {
+    min-height: 560px;
+  }
+
+  .real-assembly-main {
+    grid-template-columns: minmax(0, 1fr) minmax(290px, 0.78fr);
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .real-assembly-header {
+    padding: 14px 16px;
+  }
+}
+
+@media (max-width: 700px) {
+  .real-assembly-backdrop {
+    padding: 0;
+  }
+
+  .real-assembly-dialog {
+    width: 100%;
+    height: 100dvh;
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .real-assembly-header {
+    min-height: 76px;
+    padding: 10px 12px;
+  }
+
+  .real-assembly-header p {
+    max-width: 48ch;
+    font-size: 11px;
+  }
+
+  .real-assembly-main {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(230px, 0.85fr) minmax(240px, 1fr);
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .real-assembly-console {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: start;
+    gap: 7px;
+  }
+
+  .real-assembly-power,
+  .real-assembly-parts,
+  .real-assembly-manual-actions {
+    grid-column: 1 / -1;
+  }
+
+  .real-assembly-auto-actions {
+    grid-column: 1 / -1;
+  }
+
+  .real-assembly-playback {
+    grid-column: 1 / -1;
+  }
+
+  .real-assembly-parts {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .real-assembly-parts button {
+    min-height: 46px;
+    flex-direction: column;
+    justify-content: center;
+    padding: 4px;
+    font-size: 10px;
+  }
+
+  .real-assembly-footer {
+    grid-template-columns: 1fr auto;
+    min-height: 42px;
+    padding: 5px 10px;
+  }
+
+  .real-assembly-footer span:last-child {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .real-assembly-dialog button {
+    transition: none;
+  }
+}

@@ -1,0 +1,1144 @@
+{
+  "file": "notebook-cooling-fit.glb",
+  "units": "meters",
+  "up": "+Y",
+  "bytes": 306904,
+  "triangles": 7632,
+  "nodes": [
+    {
+      "name": "fit_cooling_cpu_contact_anchor",
+      "translation": [
+        0.03799999877810478,
+        -0.01744999922811985,
+        -0.05400000140070915
+      ]
+    },
+    {
+      "name": "fit_cooling_fan_board_header_anchor",
+      "translation": [
+        0.07400000095367432,
+        -0.013899999670684338,
+        -0.041999999433755875
+      ]
+    },
+    {
+      "name": "fit_cooling_fan_intake_anchor",
+      "translation": [
+        -0.06599999964237213,
+        -0.021400000900030136,
+        -0.06800000369548798
+      ]
+    },
+    {
+      "name": "fit_cooling_rear_exhaust_anchor",
+      "translation": [
+        -0.06599999964237213,
+        -0.019500000402331352,
+        -0.10429999977350235
+      ]
+    },
+    {
+      "children": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "name": "fit_cooling_anchors"
+    },
+    {
+      "mesh": 0,
+      "name": "fit_cooling_connector",
+      "translation": [
+        0.07349999994039536,
+        -0.016200000420212746,
+        -0.039000000804662704
+      ]
+    },
+    {
+      "mesh": 1,
+      "name": "fit_cooling_fan_rotor",
+      "translation": [
+        0,
+        0.004000002518296242,
+        0
+      ]
+    },
+    {
+      "children": [
+        6
+      ],
+      "mesh": 2,
+      "name": "fit_cooling_fan_housing",
+      "scale": [
+        0.8600000143051147,
+        0.5199999809265137,
+        0.7400000095367432
+      ],
+      "translation": [
+        -0.06599999964237213,
+        -0.016680000349879265,
+        -0.06800000369548798
+      ]
+    },
+    {
+      "mesh": 3,
+      "name": "Fan carrier mounting collar",
+      "translation": [
+        -0.04540000110864639,
+        -0.016450000926852226,
+        -0.07909999787807465
+      ]
+    },
+    {
+      "mesh": 4,
+      "name": "Fan carrier mounting collar.001",
+      "translation": [
+        -0.08659999817609787,
+        -0.016450000926852226,
+        -0.07900000363588333
+      ]
+    },
+    {
+      "mesh": 5,
+      "name": "Fan carrier mounting collar.002",
+      "translation": [
+        -0.04780000075697899,
+        -0.016450000926852226,
+        -0.050999999046325684
+      ]
+    },
+    {
+      "children": [
+        8,
+        9,
+        10
+      ],
+      "name": "fit_cooling_fan_support"
+    },
+    {
+      "mesh": 6,
+      "name": "Fan four-wire loom"
+    },
+    {
+      "mesh": 7,
+      "name": "Fan four-wire loom.001"
+    },
+    {
+      "mesh": 8,
+      "name": "Fan four-wire loom.002"
+    },
+    {
+      "mesh": 9,
+      "name": "Fan four-wire loom.003"
+    },
+    {
+      "children": [
+        12,
+        13,
+        14,
+        15
+      ],
+      "name": "fit_cooling_harness"
+    },
+    {
+      "mesh": 10,
+      "name": "Flat die contact surface",
+      "translation": [
+        0,
+        -0.0006399992853403091,
+        0
+      ]
+    },
+    {
+      "mesh": 11,
+      "name": "Over die nickel leaf",
+      "translation": [
+        0,
+        -0.001550000160932541,
+        0
+      ]
+    },
+    {
+      "children": [
+        17,
+        18
+      ],
+      "name": "fit_cooling_cold_plate",
+      "translation": [
+        0.03799999877810478,
+        -0.01744999922811985,
+        -0.05400000140070915
+      ]
+    },
+    {
+      "mesh": 12,
+      "name": "Channel side gasket",
+      "translation": [
+        -0.08699999749660492,
+        -0.019500000402331352,
+        -0.09200000017881393
+      ]
+    },
+    {
+      "mesh": 13,
+      "name": "Channel side gasket.001",
+      "translation": [
+        -0.04500000178813934,
+        -0.019500000402331352,
+        -0.09200000017881393
+      ]
+    },
+    {
+      "mesh": 14,
+      "name": "Channel top or bottom web",
+      "translation": [
+        -0.06599999964237213,
+        -0.02160000056028366,
+        -0.09200000017881393
+      ]
+    },
+    {
+      "mesh": 15,
+      "name": "Channel top or bottom web.001",
+      "translation": [
+        -0.06599999964237213,
+        -0.017400000244379044,
+        -0.09200000017881393
+      ]
+    },
+    {
+      "children": [
+        20,
+        21,
+        22,
+        23
+      ],
+      "name": "fit_cooling_exhaust_duct"
+    },
+    {
+      "mesh": 16,
+      "name": "Individual exhaust fin",
+      "translation": [
+        -0.019999995827674866,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 17,
+      "name": "Individual exhaust fin.001",
+      "translation": [
+        -0.019029997289180756,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 18,
+      "name": "Individual exhaust fin.002",
+      "translation": [
+        -0.018059998750686646,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 19,
+      "name": "Individual exhaust fin.003",
+      "translation": [
+        -0.017090000212192535,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 20,
+      "name": "Individual exhaust fin.004",
+      "translation": [
+        -0.016120001673698425,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 21,
+      "name": "Individual exhaust fin.005",
+      "translation": [
+        -0.015150003135204315,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 22,
+      "name": "Individual exhaust fin.006",
+      "translation": [
+        -0.014179997146129608,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 23,
+      "name": "Individual exhaust fin.007",
+      "translation": [
+        -0.013209998607635498,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 24,
+      "name": "Individual exhaust fin.008",
+      "translation": [
+        -0.012240000069141388,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 25,
+      "name": "Individual exhaust fin.009",
+      "translation": [
+        -0.011270001530647278,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 26,
+      "name": "Individual exhaust fin.010",
+      "translation": [
+        -0.010300002992153168,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 27,
+      "name": "Individual exhaust fin.011",
+      "translation": [
+        -0.00932999700307846,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 28,
+      "name": "Individual exhaust fin.012",
+      "translation": [
+        -0.00835999846458435,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 29,
+      "name": "Individual exhaust fin.013",
+      "translation": [
+        -0.0073899999260902405,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 30,
+      "name": "Individual exhaust fin.014",
+      "translation": [
+        -0.00642000138759613,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 31,
+      "name": "Individual exhaust fin.015",
+      "translation": [
+        -0.00545000284910202,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 32,
+      "name": "Individual exhaust fin.016",
+      "translation": [
+        -0.004479996860027313,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 33,
+      "name": "Individual exhaust fin.017",
+      "translation": [
+        -0.003509998321533203,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 34,
+      "name": "Individual exhaust fin.018",
+      "translation": [
+        -0.002539999783039093,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 35,
+      "name": "Individual exhaust fin.019",
+      "translation": [
+        -0.001570001244544983,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 36,
+      "name": "Individual exhaust fin.020",
+      "translation": [
+        -0.0006000027060508728,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 37,
+      "name": "Individual exhaust fin.021",
+      "translation": [
+        0.00037000328302383423,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 38,
+      "name": "Individual exhaust fin.022",
+      "translation": [
+        0.0013400018215179443,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 39,
+      "name": "Individual exhaust fin.023",
+      "translation": [
+        0.0023100003600120544,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 40,
+      "name": "Individual exhaust fin.024",
+      "translation": [
+        0.0032799988985061646,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 41,
+      "name": "Individual exhaust fin.025",
+      "translation": [
+        0.004250001162290573,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 42,
+      "name": "Individual exhaust fin.026",
+      "translation": [
+        0.005219999700784683,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 43,
+      "name": "Individual exhaust fin.027",
+      "translation": [
+        0.006190001964569092,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 44,
+      "name": "Individual exhaust fin.028",
+      "translation": [
+        0.007160000503063202,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 45,
+      "name": "Individual exhaust fin.029",
+      "translation": [
+        0.008129999041557312,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 46,
+      "name": "Individual exhaust fin.030",
+      "translation": [
+        0.00910000130534172,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 47,
+      "name": "Individual exhaust fin.031",
+      "translation": [
+        0.01006999984383583,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 48,
+      "name": "Individual exhaust fin.032",
+      "translation": [
+        0.01104000210762024,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 49,
+      "name": "Individual exhaust fin.033",
+      "translation": [
+        0.01201000064611435,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 50,
+      "name": "Individual exhaust fin.034",
+      "translation": [
+        0.01297999918460846,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 51,
+      "name": "Individual exhaust fin.035",
+      "translation": [
+        0.01394999772310257,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 52,
+      "name": "Individual exhaust fin.036",
+      "translation": [
+        0.014919999986886978,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 53,
+      "name": "Individual exhaust fin.037",
+      "translation": [
+        0.015890002250671387,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 54,
+      "name": "Individual exhaust fin.038",
+      "translation": [
+        0.016860000789165497,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 55,
+      "name": "Individual exhaust fin.039",
+      "translation": [
+        0.017829999327659607,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 56,
+      "name": "Individual exhaust fin.040",
+      "translation": [
+        0.018799997866153717,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 57,
+      "name": "Individual exhaust fin.041",
+      "translation": [
+        0.019770000129938126,
+        0,
+        0
+      ]
+    },
+    {
+      "children": [
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66
+      ],
+      "name": "fit_cooling_fin_stack",
+      "translation": [
+        -0.06599999964237213,
+        -0.019500000402331352,
+        -0.09399999678134918
+      ]
+    },
+    {
+      "mesh": 58,
+      "name": "Copper thermal path"
+    },
+    {
+      "mesh": 59,
+      "name": "Copper thermal path.001"
+    },
+    {
+      "children": [
+        68,
+        69
+      ],
+      "name": "fit_cooling_heat_pipes"
+    },
+    {
+      "mesh": 60,
+      "name": "Captive core",
+      "translation": [
+        0,
+        0.0011700000613927841,
+        0
+      ]
+    },
+    {
+      "mesh": 61,
+      "name": "Captive shoulder",
+      "translation": [
+        0,
+        -0.0003100000321865082,
+        0
+      ]
+    },
+    {
+      "mesh": 62,
+      "name": "Head index",
+      "translation": [
+        0,
+        -0.0006499998271465302,
+        0
+      ]
+    },
+    {
+      "mesh": 63,
+      "name": "Spring seat",
+      "translation": [
+        0,
+        0.00042999908328056335,
+        0
+      ]
+    },
+    {
+      "children": [
+        71,
+        72,
+        73,
+        74
+      ],
+      "name": "fit_cooling_screw_1",
+      "translation": [
+        0.023000000044703484,
+        -0.019050000235438347,
+        -0.0430000014603138
+      ]
+    },
+    {
+      "mesh": 64,
+      "name": "Captive core.001",
+      "translation": [
+        0,
+        0.0011700000613927841,
+        0
+      ]
+    },
+    {
+      "mesh": 65,
+      "name": "Captive shoulder.001",
+      "translation": [
+        0,
+        -0.0003100000321865082,
+        0
+      ]
+    },
+    {
+      "mesh": 66,
+      "name": "Head index.001",
+      "translation": [
+        0,
+        -0.0006499998271465302,
+        0
+      ]
+    },
+    {
+      "mesh": 67,
+      "name": "Spring seat.001",
+      "translation": [
+        0,
+        0.00042999908328056335,
+        0
+      ]
+    },
+    {
+      "children": [
+        76,
+        77,
+        78,
+        79
+      ],
+      "name": "fit_cooling_screw_2",
+      "translation": [
+        0.05299999937415123,
+        -0.019050000235438347,
+        -0.0430000014603138
+      ]
+    },
+    {
+      "mesh": 68,
+      "name": "Captive core.002",
+      "translation": [
+        0,
+        0.0011700000613927841,
+        0
+      ]
+    },
+    {
+      "mesh": 69,
+      "name": "Captive shoulder.002",
+      "translation": [
+        0,
+        -0.0003100000321865082,
+        0
+      ]
+    },
+    {
+      "mesh": 70,
+      "name": "Head index.002",
+      "translation": [
+        0,
+        -0.0006499998271465302,
+        0
+      ]
+    },
+    {
+      "mesh": 71,
+      "name": "Spring seat.002",
+      "translation": [
+        0,
+        0.00042999908328056335,
+        0
+      ]
+    },
+    {
+      "children": [
+        81,
+        82,
+        83,
+        84
+      ],
+      "name": "fit_cooling_screw_3",
+      "translation": [
+        0.05299999937415123,
+        -0.019050000235438347,
+        -0.06499999761581421
+      ]
+    },
+    {
+      "mesh": 72,
+      "name": "Captive core.003",
+      "translation": [
+        0,
+        0.0011700000613927841,
+        0
+      ]
+    },
+    {
+      "mesh": 73,
+      "name": "Captive shoulder.003",
+      "translation": [
+        0,
+        -0.0003100000321865082,
+        0
+      ]
+    },
+    {
+      "mesh": 74,
+      "name": "Head index.003",
+      "translation": [
+        0,
+        -0.0006499998271465302,
+        0
+      ]
+    },
+    {
+      "mesh": 75,
+      "name": "Spring seat.003",
+      "translation": [
+        0,
+        0.00042999908328056335,
+        0
+      ]
+    },
+    {
+      "children": [
+        86,
+        87,
+        88,
+        89
+      ],
+      "name": "fit_cooling_screw_4",
+      "translation": [
+        0.023000000044703484,
+        -0.019050000235438347,
+        -0.06499999761581421
+      ]
+    },
+    {
+      "mesh": 76,
+      "name": "Fixed spring ear return",
+      "translation": [
+        0.03799999877810478,
+        -0.018400000408291817,
+        -0.048500001430511475
+      ]
+    },
+    {
+      "mesh": 77,
+      "name": "Fixed spring ear return.001",
+      "translation": [
+        0.03799999877810478,
+        -0.018400000408291817,
+        -0.048500001430511475
+      ]
+    },
+    {
+      "mesh": 78,
+      "name": "Fixed spring ear return.002",
+      "translation": [
+        0.03799999877810478,
+        -0.018400000408291817,
+        -0.05950000137090683
+      ]
+    },
+    {
+      "mesh": 79,
+      "name": "Fixed spring ear return.003",
+      "translation": [
+        0.03799999877810478,
+        -0.018400000408291817,
+        -0.05950000137090683
+      ]
+    },
+    {
+      "mesh": 80,
+      "name": "Open spring screw ear",
+      "translation": [
+        0.023000000044703484,
+        -0.018400000408291817,
+        -0.0430000014603138
+      ]
+    },
+    {
+      "mesh": 81,
+      "name": "Open spring screw ear.001",
+      "translation": [
+        0.05299999937415123,
+        -0.018400000408291817,
+        -0.0430000014603138
+      ]
+    },
+    {
+      "mesh": 82,
+      "name": "Open spring screw ear.002",
+      "translation": [
+        0.05299999937415123,
+        -0.018400000408291817,
+        -0.06499999761581421
+      ]
+    },
+    {
+      "mesh": 83,
+      "name": "Open spring screw ear.003",
+      "translation": [
+        0.023000000044703484,
+        -0.018400000408291817,
+        -0.06499999761581421
+      ]
+    },
+    {
+      "mesh": 84,
+      "name": "Stamped cold-plate arm",
+      "translation": [
+        0.030500000342726707,
+        -0.018400000408291817,
+        -0.0430000014603138
+      ]
+    },
+    {
+      "mesh": 85,
+      "name": "Stamped cold-plate arm.001",
+      "translation": [
+        0.045499999076128006,
+        -0.018400000408291817,
+        -0.0430000014603138
+      ]
+    },
+    {
+      "mesh": 86,
+      "name": "Stamped cold-plate arm.002",
+      "translation": [
+        0.045499999076128006,
+        -0.018400000408291817,
+        -0.06499999761581421
+      ]
+    },
+    {
+      "mesh": 87,
+      "name": "Stamped cold-plate arm.003",
+      "translation": [
+        0.030500000342726707,
+        -0.018400000408291817,
+        -0.06499999761581421
+      ]
+    },
+    {
+      "children": [
+        19,
+        24,
+        67,
+        70,
+        75,
+        80,
+        85,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102
+      ],
+      "name": "fit_cooling_heat_sink"
+    },
+    {
+      "mesh": 88,
+      "name": "Conditional CPU mounting post",
+      "translation": [
+        0,
+        0.0017999997362494469,
+        0
+      ]
+    },
+    {
+      "children": [
+        104
+      ],
+      "name": "fit_cooling_mount_1",
+      "translation": [
+        0.023000000044703484,
+        -0.016300000250339508,
+        -0.0430000014603138
+      ]
+    },
+    {
+      "mesh": 89,
+      "name": "Conditional CPU mounting post.001",
+      "translation": [
+        0,
+        0.0017999997362494469,
+        0
+      ]
+    },
+    {
+      "children": [
+        106
+      ],
+      "name": "fit_cooling_mount_2",
+      "translation": [
+        0.05299999937415123,
+        -0.016300000250339508,
+        -0.0430000014603138
+      ]
+    },
+    {
+      "mesh": 90,
+      "name": "Conditional CPU mounting post.002",
+      "translation": [
+        0,
+        0.0017999997362494469,
+        0
+      ]
+    },
+    {
+      "children": [
+        108
+      ],
+      "name": "fit_cooling_mount_3",
+      "translation": [
+        0.05299999937415123,
+        -0.016300000250339508,
+        -0.06499999761581421
+      ]
+    },
+    {
+      "mesh": 91,
+      "name": "Conditional CPU mounting post.003",
+      "translation": [
+        0,
+        0.0017999997362494469,
+        0
+      ]
+    },
+    {
+      "children": [
+        110
+      ],
+      "name": "fit_cooling_mount_4",
+      "translation": [
+        0.023000000044703484,
+        -0.016300000250339508,
+        -0.06499999761581421
+      ]
+    },
+    {
+      "mesh": 92,
+      "name": "Open rear duct lip",
+      "translation": [
+        0,
+        -0.002499999478459358,
+        0
+      ]
+    },
+    {
+      "mesh": 93,
+      "name": "Open rear duct lip.001",
+      "translation": [
+        0,
+        0.002499999478459358,
+        0
+      ]
+    },
+    {
+      "mesh": 94,
+      "name": "Open rear duct side frame",
+      "translation": [
+        -0.023000001907348633,
+        0,
+        0
+      ]
+    },
+    {
+      "mesh": 95,
+      "name": "Open rear duct side frame.001",
+      "translation": [
+        0.023000001907348633,
+        0,
+        0
+      ]
+    },
+    {
+      "children": [
+        112,
+        113,
+        114,
+        115
+      ],
+      "name": "fit_cooling_rear_outlet",
+      "translation": [
+        -0.06599999964237213,
+        -0.019500000402331352,
+        -0.10429999977350235
+      ]
+    },
+    {
+      "children": [
+        4,
+        5,
+        7,
+        11,
+        16,
+        103,
+        105,
+        107,
+        109,
+        111,
+        116
+      ],
+      "name": "mobile_cooling_fit_asset"
+    }
+  ]
+}

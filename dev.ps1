@@ -4,11 +4,56 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+function Get-ProjectServiceImageIds {
+  $imageIds = @()
+  foreach ($image in @('computerstudy-api:latest', 'computerstudy-web:latest', 'computerstudy-realtime:latest')) {
+    $imageId = & docker image inspect --format '{{.Id}}' $image 2>$null | Select-Object -First 1
+    if ($LASTEXITCODE -eq 0 -and $imageId) { $imageIds += $imageId.ToString().Trim() }
+  }
+  return @($imageIds | Sort-Object -Unique)
+}
+
+function Invoke-ProjectBuild([switch]$ForceRecreate) {
+  $previousImageIds = @(Get-ProjectServiceImageIds)
+  $composeBuildArguments = @('compose', 'up', '--build')
+  if ($ForceRecreate) { $composeBuildArguments += '--force-recreate' }
+  $composeBuildArguments += '-d'
+
+  & docker @composeBuildArguments
+  if ($LASTEXITCODE -ne 0) { throw 'Docker Compose build/start failed.' }
+
+  & docker compose ps
+  if ($LASTEXITCODE -ne 0) { throw 'Could not read the Docker Compose service status.' }
+
+  $currentImageIds = @(Get-ProjectServiceImageIds)
+  $danglingOutput = @(& docker image ls --filter dangling=true --no-trunc --format '{{.ID}}' 2>&1)
+  if ($LASTEXITCODE -ne 0) {
+    Write-Warning 'The services started, but superseded image cleanup could not list dangling images.'
+    return
+  }
+  $danglingImageIds = @($danglingOutput | ForEach-Object { $_.ToString().Trim() } | Sort-Object -Unique)
+
+  foreach ($imageId in $previousImageIds) {
+    if ($currentImageIds -contains $imageId -or $danglingImageIds -notcontains $imageId) { continue }
+    $removeOutput = & docker image rm $imageId 2>&1
+    if ($LASTEXITCODE -ne 0) {
+      Write-Warning "The services started, but superseded image $imageId is still referenced by a container."
+    }
+  }
+}
 Push-Location $PSScriptRoot
 try {
   switch ($Action) {
-    'up' { docker compose up --build -d; docker compose ps }
-    'preview' { docker compose --profile preview up -d preview; docker compose --profile preview ps }
+    'up' { Invoke-ProjectBuild }
+    'preview' {
+      docker compose up --build --wait --wait-timeout 180 api realtime
+      if ($LASTEXITCODE -ne 0) { throw 'Could not start the Docker services required by the PC preview.' }
+      # Rebuild the mounted frontend source on each explicit preview start.
+      docker compose --profile preview up --build --no-deps --force-recreate --wait --wait-timeout 180 preview
+      if ($LASTEXITCODE -ne 0) { throw 'The PC preview failed to start. Run docker compose --profile preview logs preview for details.' }
+      docker compose --profile preview ps preview
+      if ($LASTEXITCODE -ne 0) { throw 'Could not read the PC preview service status.' }
+    }
     'email-test' {
       $emailEnvKeys = @('AUTH_EMAIL_MODE', 'REQUIRE_VERIFIED_EMAIL', 'AUTH_EMAIL_FROM', 'SMTP_HOST', 'SMTP_PORT', 'SMTP_SECURE', 'SMTP_USER', 'SMTP_PASS', 'SMTP_REQUIRE_TLS')
       $emailEnvOriginal = @{}
@@ -113,7 +158,7 @@ try {
     'restart' { docker compose restart; docker compose ps }
     'status' { docker compose ps }
     'logs' { docker compose logs -f web api realtime db }
-    'rebuild' { docker compose up --build --force-recreate -d; docker compose ps }
+    'rebuild' { Invoke-ProjectBuild -ForceRecreate }
   }
 } finally {
   Pop-Location

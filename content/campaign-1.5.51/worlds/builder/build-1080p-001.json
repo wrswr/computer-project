@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "worldId": "build-1080p-001",
+  "challenge": {
+    "id": "BUILD-1080P-001",
+    "title": "给高帧率玩家装一台电脑",
+    "brief": "为一位常玩 1080p 高画质游戏的玩家配置电脑。比较帧率目标、兼容、稳定供电和整机能效。",
+    "scenario": "1080p 高画质游戏",
+    "minCpuTier": 2,
+    "minGpuTier": 3,
+    "minMemoryGb": 16,
+    "minVramGb": 8,
+    "textureWorkingSetGb": 8,
+    "minStorageGb": 1000,
+    "minStorageReadMb": 3000,
+    "efficiencyReferencePowerW": 320,
+    "minimumPowerHeadroomRatio": 1.25,
+    "minimumCoolingHeadroomRatio": 1.2,
+    "workloadWeights": {
+      "cpu": 0.2,
+      "gpu": 0.5,
+      "memory": 0.15,
+      "storage": 0.15
+    }
+  }
+}

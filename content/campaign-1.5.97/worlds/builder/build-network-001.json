@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "worldId": "build-network-001",
+  "challenge": {
+    "id": "BUILD-NETWORK-001",
+    "title": "战术中继：打通稳定回传链路",
+    "brief": "战队需要上传 4K 战局并维持低延迟指挥。比较网卡标称速率、实际可用吞吐与无线信号；无线方案别忘了接好两根天线。",
+    "scenario": "战术数据回传 · 网络吞吐与信号质量",
+    "minCpuTier": 2,
+    "minGpuTier": 2,
+    "minMemoryGb": 16,
+    "minVramGb": 8,
+    "textureWorkingSetGb": 8,
+    "minStorageGb": 1000,
+    "minStorageReadMb": 3000,
+    "efficiencyReferencePowerW": 380,
+    "minimumPowerHeadroomRatio": 1.2,
+    "minimumCoolingHeadroomRatio": 1.1,
+    "workloadWeights": {
+      "cpu": 0.2,
+      "gpu": 0.35,
+      "memory": 0.2,
+      "storage": 0.25
+    },
+    "scoreModelVersion": 2,
+    "requiredComponentCategories": [
+      "networkAdapter",
+      "networkAntenna"
+    ],
+    "minimumNetworkThroughputMbps": 1200,
+    "maximumNetworkLatencyMs": 18
+  }
+}

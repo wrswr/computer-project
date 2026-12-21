@@ -54,6 +54,19 @@ const missionSchema = z.object({
     'cooling', 'cpu', 'gpu', 'memory', 'storage', 'psu', 'motherboard', 'case',
     'network', 'firmware', 'operatingSystem', 'driver', 'display',
   ])).min(1).max(13).refine((route) => new Set(route).size === route.length).optional(),
+  cpuCache: z.object({
+    rulesVersion: z.literal('cpu-cache-v2'),
+    cacheCapacityMb: z.number().int().min(1).max(64),
+    workingSetMb: z.number().int().min(16).max(4096),
+    accessPattern: z.enum(['repeated', 'sequential', 'random']),
+  }).strict().optional(),
+  virtualMemory: z.object({
+    physicalMemoryGb: z.number().finite().min(4).max(128),
+    pagingFileCapacityGb: z.number().finite().min(0).max(256),
+    commitChargeGb: z.number().finite().min(1).max(512),
+    fieldPatchCapacityGb: z.number().finite().min(0).max(256),
+    recoveredCapacityGb: z.number().finite().min(0).max(256),
+  }).strict().optional(),
 }).strict().superRefine((mission, context) => {
   const bounds = {
     'resolution-scale': [0.5, 2],
@@ -67,6 +80,20 @@ const missionSchema = z.object({
     const [min, max] = bounds[mission.variable.name];
     if (mission.variable.value < min || mission.variable.value > max) {
       context.addIssue({ code: 'custom', path: ['variable', 'value'], message: 'variable is outside simulation bounds' });
+    }
+  }
+  if (mission.cpuCache && (mission.world !== 'cpu' || mission.component !== 'cpu' || mission.expected !== 'CPU' ||
+      mission.faultAmount !== 0 || mission.workload !== 'game-1080p' ||
+      !mission.scanRoute?.includes('cpu') || !mission.scanRoute?.includes('memory'))) {
+    context.addIssue({ code: 'custom', path: ['cpuCache'], message: 'CPU cache training must target the CPU campaign and scan CPU plus memory.' });
+  }
+  if (mission.virtualMemory) {
+    const vm = mission.virtualMemory;
+    if (mission.world !== 'operatingSystem' || mission.component !== 'operatingSystem' || mission.expected !== '操作系统' || mission.faultAmount !== 0 || mission.workload !== 'game-1080p') {
+      context.addIssue({ code: 'custom', path: ['virtualMemory'], message: 'virtual-memory encounter must target the OS campaign on the game workload.' });
+    }
+    if (vm.commitChargeGb <= vm.physicalMemoryGb + vm.pagingFileCapacityGb || vm.commitChargeGb >= vm.physicalMemoryGb + vm.fieldPatchCapacityGb || vm.recoveredCapacityGb < vm.fieldPatchCapacityGb) {
+      context.addIssue({ code: 'custom', path: ['virtualMemory'], message: 'virtual-memory encounter capacities do not produce a valid recovery path.' });
     }
   }
 });

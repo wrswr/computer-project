@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "worldId": "arena-driver-startup",
+  "scenario": {
+    "id": "driver-startup",
+    "title": "驱动没能接管设备",
+    "symptom": "系统已启动到驱动接管阶段，显示设备仍未就绪。",
+    "rootComponent": "driver",
+    "rootLabel": "驱动",
+    "expectedSignals": [
+      "boot-chain-failure"
+    ],
+    "workload": "boot-check",
+    "setup": {
+      "componentHealth": {
+        "driver": 10
+      }
+    },
+    "goal": "boot",
+    "debrief": "系统已进入设备初始化阶段，显卡驱动失败会阻止显示设备就绪。前面的 POST 和 UEFI 通过后，再处理驱动层。",
+    "practiceSeed": 42089
+  }
+}

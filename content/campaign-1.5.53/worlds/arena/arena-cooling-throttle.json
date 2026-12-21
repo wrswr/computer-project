@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "worldId": "arena-cooling-throttle",
+  "scenario": {
+    "id": "cooling-throttle",
+    "title": "热保护锁住性能",
+    "symptom": "运行一段时间后频率下降，温度和降频信号一起升高。",
+    "rootComponent": "cooling",
+    "rootLabel": "散热",
+    "expectedSignals": [
+      "cpu-thermal-throttle"
+    ],
+    "workload": "game-1080p",
+    "setup": {
+      "componentHealth": {
+        "cooling": 35
+      }
+    },
+    "goal": "fps",
+    "debrief": "CPU 达到热保护阈值后会主动降频。修复散热恢复持续性能，单纯换更大电源不会消除热降频。",
+    "practiceSeed": 35014
+  }
+}

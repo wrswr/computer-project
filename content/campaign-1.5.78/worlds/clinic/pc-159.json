@@ -1,0 +1,207 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-159",
+  "gameCase": {
+    "id": "PC-159",
+    "name": "850 W 电源标称充足，团战时显卡为什么仍被限功率？",
+    "headline": [
+      "额定功率不是全部",
+      "检查电源持续输出状态"
+    ],
+    "description": "决赛机配有额定 850 W 的 ATX 电源，但长时间高负载团战时 GPU 功率限制达到 24.1%，帧率低于目标。显卡温度、PCIe 供电线接触、电源型号与整机负载都已检查；台架发现电源输出健康度仅 30%，有效供电能力随负载下降。请区分额定功率、线缆接触与电源本体状态。",
+    "symptom": "桌面和轻负载运行正常，进入团战场景后帧率停在约 92 FPS；电源铭牌写着 850 W，GPU 却持续报告功率限制。",
+    "targetFps": 110,
+    "seed": 159159,
+    "rootCause": "psu",
+    "componentConditions": {
+      "psu": "root",
+      "gpu": "complication",
+      "gpuPowerCable": "normal",
+      "cpu": "normal",
+      "cooling": "normal"
+    },
+    "replacementPlan": {
+      "category": "psu",
+      "optionPartIds": [
+        "psu-450",
+        "psu-650",
+        "psu-sfx-650"
+      ],
+      "compatiblePartIds": [
+        "psu-650"
+      ],
+      "rejectionReasons": {
+        "psu-450": "450 W 对持续团战负载与显卡瞬时功耗余量不足，换后仍有功率限制风险。",
+        "psu-sfx-650": "本机为 ATX 电源仓，SFX 型号需要适配支架且不属于本任务核准配件；额定功率相同不代表安装规格相同。"
+      }
+    },
+    "initialMetrics": {
+      "fps": 91.7,
+      "gpuRenderFps": 91.7,
+      "cpuUtilization": 50.8,
+      "cpuTemperature": 50.6,
+      "cpuThrottle": 0,
+      "gpuUtilization": 59.1,
+      "memoryUtilization": 37.5,
+      "vramUtilization": 75,
+      "gpuMemoryOverflowGb": 0,
+      "storageActivity": 34.6,
+      "gpuPowerLimit": 24.1,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "systemPowerW": 336.1,
+      "powerHeadroomW": -81.1,
+      "stabilityScore": 75.9,
+      "bootStatus": "就绪",
+      "displayRefreshHz": 144
+    },
+    "repairedMetrics": {
+      "fps": 120.9,
+      "gpuRenderFps": 120.9,
+      "cpuUtilization": 50.8,
+      "cpuTemperature": 50.6,
+      "cpuThrottle": 0,
+      "gpuUtilization": 59.1,
+      "memoryUtilization": 37.5,
+      "vramUtilization": 75,
+      "gpuMemoryOverflowGb": 0,
+      "storageActivity": 34.6,
+      "gpuPowerLimit": 0,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "systemPowerW": 336.1,
+      "powerHeadroomW": 313.9,
+      "stabilityScore": 100,
+      "bootStatus": "就绪",
+      "displayRefreshHz": 144
+    },
+    "partReadings": {
+      "psu": {
+        "role": "把交流输入转换为整机所需直流电并持续提供功率余量。",
+        "initial": "额定 850 W · 输出健康度 30% · 336.1 W 负载下有效供电能力约 255 W · GPU 限制 24.1%",
+        "pending": "退化电源已断开 · 等待兼容 ATX 电源安装",
+        "repaired": "650 W 额定输出 · 健康余量充足 · GPU 限制 0%",
+        "status": {
+          "initial": "持续输出衰减 · 病根",
+          "pending": "等待更换与复测",
+          "repaired": "供电余量恢复"
+        },
+        "currentConfiguration": "ATX 电源铭牌额定 850 W；隔离台架测得本虚拟训练件持续输出健康度 30%，有效能力约 255 W。",
+        "normalReference": "额定功率、持续输出健康度、整机负载与 GPU 限制需一起判断；铭牌功率不代表老化后仍可持续满额输出。",
+        "causeExplanation": "整机负载为 336.1 W，而衰减电源有效能力约 255 W，因此 GPU 自我保护并限制功率；显卡线束接触完整度为 100%。",
+        "treatmentAdvice": "停止高负载并断电后更换整台兼容电源；不得打开电源外壳，不得将旧模块化线材接到新电源上。"
+      },
+      "gpuPowerCable": {
+        "role": "从电源向独立显卡提供 PCIe 辅助供电。",
+        "initial": "插头锁止正常 · 接触完整度 100% · GPU 保护仍限制功率",
+        "pending": "保留原线缆 · 作为健康供电路径对照",
+        "repaired": "原兼容线缆保持不变 · 接触完整度 100%",
+        "status": {
+          "initial": "正常对照",
+          "pending": "不更换线缆",
+          "repaired": "状态不变"
+        },
+        "currentConfiguration": "PCIe 辅助供电线束规格正确、端子锁止完整，负载下无接触告警。",
+        "normalReference": "电源到显卡的线束应规格匹配、插到底并锁止；接触健康时应继续检查供电源本体。",
+        "causeExplanation": "线束接触完整度为 100%，更换线束不能恢复退化电源的持续输出能力。",
+        "treatmentAdvice": "保留健康线缆，但换 PSU 后只使用新电源随附或明确兼容的线材。"
+      },
+      "gpu": {
+        "role": "并行渲染团战画面并按功率保护信号调整负载。",
+        "initial": "GPU 利用率 59.1% · 显存占用 75% · 未溢出 · 功率限制 24.1%",
+        "pending": "保留显卡与驱动 · 等待供电恢复后的同负载复测",
+        "repaired": "原显卡保持不变 · 功率限制归零",
+        "status": {
+          "initial": "受到供电影响",
+          "pending": "不更换显卡",
+          "repaired": "性能恢复"
+        },
+        "currentConfiguration": "显卡核心与显存自检正常，温度和显存容量可满足本局；GPU 保护限制随电源有效输出下降出现。",
+        "normalReference": "将 GPU 利用率、显存溢出、温度与功率限制分开查看，避免把保护性限功率误判为芯片损坏。",
+        "causeExplanation": "更换电源后保留原显卡即可清除功率限制，显卡无需更换。",
+        "treatmentAdvice": "电源输出恢复后以同一团战负载复测显卡，不要先更换健康 GPU。"
+      },
+      "cooling": {
+        "role": "把处理器产生的热量传到机箱空气中。",
+        "initial": "CPU 50.6°C · 降频 0% · 散热正常",
+        "pending": "散热器状态不变",
+        "repaired": "CPU 温度和降频保持正常",
+        "status": {
+          "initial": "正常对照",
+          "pending": "状态不变",
+          "repaired": "状态不变"
+        },
+        "currentConfiguration": "风扇运行正常，CPU 无热降频；本案功率限制不是散热器过热。",
+        "normalReference": "持续负载应结合温度和降频判读；温度正常时不要用散热改造掩盖供电问题。",
+        "causeExplanation": "CPU 温度为 50.6°C 且降频为 0%，热路径不能解释 GPU 功率限制。",
+        "treatmentAdvice": "保留健康散热系统，维修后保持风扇曲线不变以便同负载对比。"
+      }
+    },
+    "choices": [
+      {
+        "id": "psu",
+        "label": "额定功率足够，但电源持续输出已衰减",
+        "clue": "将 850 W 铭牌、台架健康度、实际功耗与 GPU 功率限制对照"
+      },
+      {
+        "id": "gpuPowerCable",
+        "label": "显卡 PCIe 辅助供电线接触不良",
+        "clue": "检查插头锁止和接触完整度"
+      },
+      {
+        "id": "gpu",
+        "label": "显卡核心或显存故障",
+        "clue": "检查自检、显存溢出、GPU 利用率和保护状态"
+      },
+      {
+        "id": "cooling",
+        "label": "处理器散热器故障导致整机掉速",
+        "clue": "比较 CPU 温度和热降频"
+      }
+    ],
+    "wrongFeedback": {
+      "gpuPowerCable": "PCIe 供电插头接触完整度为 100%，线束没有接触告警；问题发生在供电源持续输出能力，不要把健康线缆当作病根。",
+      "gpu": "显卡自检、显存容量与温度均正常；GPU 功率限制与电源有效输出不足同时出现。换显卡不会增加供电余量。",
+      "cooling": "CPU 温度 50.6°C、降频 0%；处理器热路径正常。先检查 336.1 W 负载下电源可持续输出能力。"
+    },
+    "causeChain": {
+      "initial": [
+        "电源铭牌额定功率为 850 W，但虚拟台架测得持续输出健康度仅 30%。",
+        "团战负载需要 336.1 W，退化电源有效能力约 255 W，剩余功率为负。",
+        "GPU 启用保护并限制 24.1% 功率，帧率停在 91.7 FPS；显卡线缆、温度与驱动保持健康。",
+        "根因是 PSU 本体持续输出衰减，不是额定瓦数、显卡或 PCIe 线缆接触问题。"
+      ],
+      "repaired": [
+        "停止高负载、关机并断开交流电；不打开旧电源外壳。",
+        "按机箱 ATX 规格更换健康的 650 W 电源，并使用新电源配套线材。",
+        "保留原显卡、线缆、散热和游戏负载不变，执行同一团战复测。",
+        "电源余量恢复到 313.9 W，GPU 限制归零，帧率达到 120.9 FPS。"
+      ]
+    },
+    "repair": {
+      "title": "断电后更换衰减的 ATX 电源",
+      "detail": "先停止压力负载、关闭整机并断开交流电。更换为机箱支持的 ATX 650 W 电源，重新连接整机线缆并使用新电源随附的模块化线材；不得打开电源外壳、带电插拔或复用旧模块化线材。保留 GPU 与散热配置，用相同团战负载复测。",
+      "time": "约 10 分钟",
+      "confirmation": "已停止负载并断开交流电，目标电源为 ATX 规格且供电接口匹配，旧模块化线材不会复用？",
+      "pendingStatus": "旧电源已断开 · 健康 ATX 电源已安装 · 等待同负载复测",
+      "repairedStatus": "持续供电余量恢复 · GPU 功率保护解除 · 同场景复测通过",
+      "workflow": "hardware-bench",
+      "domain": "hardware",
+      "preRepairChecks": [
+        {
+          "id": "psu-stop-load",
+          "label": "已停止压力负载、关闭整机并断开交流电"
+        },
+        {
+          "id": "psu-cable-safety",
+          "label": "已确认新电源规格与接口匹配，旧模块化线材不会复用"
+        }
+      ]
+    },
+    "completionMessage": "电源铭牌瓦数描述额定规格，不能证明使用多年后仍可持续输出同等功率。将 PSU 健康度、整机负载、GPU 功率限制和线缆接触放在一起，才能选对维修对象。",
+    "hint": "先比较 850 W 铭牌与 255 W 有效能力，再排除 100% 接触完整的显卡线缆和正常的散热读数。请先停止负载并断开交流电。",
+    "rootCauseExplanations": {
+      "psu": "电源健康度降到 30%，850 W 铭牌对应的本例有效持续能力约 255 W，低于 336.1 W 团战负载；更换兼容 650 W 电源后功率限制归零。"
+    }
+  }
+}

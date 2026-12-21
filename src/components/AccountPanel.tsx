@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useDialogFocus } from './useDialogFocus';
 import type { ChangeEvent, FormEvent } from 'react';
 import {
   clearCloudSyncCheckpoint,
+  getDamagedSaveSections,
   loadCloudSyncCheckpoint,
   normalizePlayerProgress,
   saveCloudSyncCheckpoint,
@@ -9,9 +11,11 @@ import {
 } from '../storage/local-progress';
 import {
   ApiError,
+  DamagedCloudSaveError,
   getCloudSave,
   getCurrentAccount,
   getLeaderboard,
+  getMyLeaderboardStanding,
   confirmAccountEmail,
   completePasswordReset,
   deletePlayerAccount,
@@ -23,22 +27,32 @@ import {
   resendVerificationEmail,
   updateAccountProfile,
   type AccountUser,
+  type LeaderboardEntry,
+  type MyLeaderboardStanding,
 } from '../storage/cloud-progress';
+import { PublicReplayDialog } from './PublicReplayDialog';
+import type { ImportedOnlineReplay } from '../game/public-match-replay';
 
 type AccountPanelProps = {
   open: boolean;
   progress: PlayerProgress;
   progressReady: boolean;
+  onlineReplays: ImportedOnlineReplay[];
+  onSaveOnlineReplay: (replay: ImportedOnlineReplay) => Promise<void>;
   onClose: () => void;
   onRestore: (progress: PlayerProgress) => void;
 };
 
-type CloudState = 'guest' | 'loading' | 'choose' | 'syncing' | 'synced' | 'conflict' | 'offline';
+type CloudState = 'guest' | 'loading' | 'choose' | 'syncing' | 'synced' | 'conflict' | 'offline' | 'version' | 'size' | 'damaged';
 type AuthView = 'credentials' | 'forgot' | 'reset';
-type LeaderboardEntry = { rank: number; nickname: string; best_score: string | number; achieved_at: string };
-
+// Exported JSON is indented, so it can be larger than the compact cloud payload.
+const MAX_LOCAL_BACKUP_BYTES = 32_000_000;
 const friendlyError = (error: unknown) => {
   if (error instanceof ApiError) {
+    if (error.status === 413) return '存档超过云端大小限制。已暂停同步，本机进度仍保留，请先下载备份。';
+    if (error.code === 'cloud_save_newer_version') return '云端存档来自较新版本，请更新游戏后再同步。本机存档已保留。';
+    if (error.code === 'cloud_save_schema_mismatch') return '存档版本信息不一致，已停止上传并保留本机进度。';
+    if (error.code === 'cloud_save_damaged') return error.message;
     if (error.code === 'invalid_credentials') return '邮箱或密码不正确。';
     if (error.code === 'email_already_registered') return '这个邮箱已经注册，请直接登录。';
     if (error.code === 'email_not_verified') return '请先完成邮箱验证，再登录。';
@@ -79,6 +93,10 @@ function clearActiveSyncAccount(userId: string) {
     if (window.localStorage.getItem(activeSyncAccountKey) === userId) window.localStorage.removeItem(activeSyncAccountKey);
   } catch { /* The next sign-in will require an explicit save choice. */ }
 }
+const isCloudVersionError = (error: unknown) => error instanceof ApiError &&
+  ['cloud_save_newer_version', 'cloud_save_schema_mismatch'].includes(error.code);
+const isCloudSizeError = (error: unknown) => error instanceof ApiError && error.status === 413;
+const isCloudDamagedError = (error: unknown) => error instanceof ApiError && error.code === 'cloud_save_damaged';
 const isAccountContextChanged = (error: unknown) => error instanceof ApiError && error.code === 'cloud_account_context_changed';
 function stableJson(value: unknown): string {
   if (Array.isArray(value)) return '[' + value.map(stableJson).join(',') + ']';
@@ -89,13 +107,16 @@ function stableJson(value: unknown): string {
   return JSON.stringify(value) ?? 'null';
 }
 
-export function AccountPanel({ open, progress, progressReady, onClose, onRestore }: AccountPanelProps) {
+export function AccountPanel({ open, progress, progressReady, onlineReplays, onSaveOnlineReplay, onClose, onRestore }: AccountPanelProps) {
+  const dialogRef = useDialogFocus(open, onClose);
   const initialAuthParams = new URLSearchParams(window.location.search);
   const [account, setAccount] = useState<AccountUser | null>(null);
   const [cloudState, setCloudState] = useState<CloudState>('loading');
   const [remoteProgress, setRemoteProgress] = useState<PlayerProgress | null>(null);
+  const [damagedCloudBackup, setDamagedCloudBackup] = useState<unknown>(null);
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState('');
+  const [checkpointWarning, setCheckpointWarning] = useState<string | null>(null);
   const [notice, setNotice] = useState(() => initialAuthParams.has('password_reset') ? '请设置新的账号密码。' : '');
   const [busy, setBusy] = useState(false);
   const [registering, setRegistering] = useState(false);
@@ -109,6 +130,7 @@ export function AccountPanel({ open, progress, progressReady, onClose, onRestore
   const [deleteConfirmation, setDeleteConfirmation] = useState('');
   const [nickname, setNickname] = useState('维修学徒');
   const [syncEnabled, setSyncEnabled] = useState(false);
+  const [conflictRefreshing, setConflictRefreshing] = useState(false);
   const lastSyncedJson = useRef('');
   const syncInFlight = useRef(false);
   const retryAfterSync = useRef(false);
@@ -117,11 +139,79 @@ export function AccountPanel({ open, progress, progressReady, onClose, onRestore
   const latestProgress = useRef(progress);
   const [boardMode, setBoardMode] = useState('precision');
   const [boardBuildChallenge, setBoardBuildChallenge] = useState('BUILD-1080P-001');
+  const [boardChallenges, setBoardChallenges] = useState<Array<{ id: string; title: string }>>([]);
   const [boardEntries, setBoardEntries] = useState<LeaderboardEntry[]>([]);
+  const [boardStanding, setBoardStanding] = useState<MyLeaderboardStanding | 'unavailable' | null>(null);
   const [boardLoaded, setBoardLoaded] = useState(false);
   const [boardBusy, setBoardBusy] = useState(false);
+  const [publicReplayEntry, setPublicReplayEntry] = useState<LeaderboardEntry | null>(null);
 
   useEffect(() => { latestProgress.current = progress; }, [progress]);
+
+  const handleDamagedCloud = useCallback((error: unknown, userId: string) => {
+    if (!(error instanceof DamagedCloudSaveError)) return false;
+    setDamagedCloudBackup(error.payload);
+    setRemoteProgress(null);
+    setSyncEnabled(false);
+    setCloudSyncPreference(userId, false);
+    setCloudState('damaged');
+    setError(error.message);
+    return true;
+  }, []);
+
+  useEffect(() => {
+    if (!open || boardMode !== 'build') return;
+    const controller = new AbortController();
+    void import('../content/hardware').then(async ({ buildChallenges }) => {
+      if (controller.signal.aborted) return;
+      setBoardChallenges(buildChallenges.map(({ id, title }) => ({ id, title })));
+      const { fetchLatestBuildChallenges } = await import('../storage/content-release');
+      const published = await fetchLatestBuildChallenges(buildChallenges.map(({ id }) => id), controller.signal);
+      if (!controller.signal.aborted && published) {
+        setBoardChallenges(published.challenges.map(({ id, title }) => ({ id, title })));
+      }
+    }).catch(() => undefined);
+    return () => controller.abort();
+  }, [boardMode, open]);
+
+  // A successful server commit remains successful if the local checkpoint
+  // cannot be written. Keeping its revision avoids retrying a stale CAS.
+  const rememberCloudCommit = useCallback(async (userId: string, committedRevision: number, committedProgress: PlayerProgress) => {
+    try {
+      await saveCloudSyncCheckpoint(userId, { revision: committedRevision, progress: committedProgress });
+      setCheckpointWarning((current) => current === userId ? null : current);
+    } catch {
+      setCheckpointWarning(userId);
+    }
+  }, []);
+
+  const refreshConflict = useCallback(async (userId: string, attempted?: PlayerProgress) => {
+    try {
+      const latest = await getCloudSave(userId);
+      setRemoteProgress(latest?.progress ?? null);
+      setRevision(latest?.revision ?? 0);
+      if (latest && attempted && stableJson(latest.progress) === stableJson(attempted)) {
+        await rememberCloudCommit(userId, latest.revision, latest.progress);
+        lastSyncedJson.current = stableJson(attempted);
+        setSyncEnabled(true);
+        setCloudSyncPreference(userId, true);
+        setActiveSyncAccount(userId);
+        setCloudState('synced');
+        setError('');
+        setNotice('云端已保存相同进度，已恢复同步。');
+        return;
+      }
+    } catch (error) {
+      if (handleDamagedCloud(error, userId)) return;
+      setRemoteProgress(null);
+      setError(friendlyError(error));
+      if (isCloudVersionError(error) || isAccountContextChanged(error)) {
+        setSyncEnabled(false);
+        setCloudSyncPreference(userId, false);
+        setCloudState(isCloudVersionError(error) ? 'version' : 'offline');
+      }
+    }
+  }, [handleDamagedCloud, rememberCloudCommit]);
 
   const inspectCloud = useCallback(async (user: AccountUser) => {
     setCloudState('loading');
@@ -141,7 +231,7 @@ export function AccountPanel({ open, progress, progressReady, onClose, onRestore
         const baseline = stableJson(checkpoint.progress);
         const localChanged = localSnapshot !== baseline;
         const remoteChanged = save ? stableJson(save.progress) !== baseline : checkpoint.revision > 0;
-        if (localChanged && remoteChanged) {
+        if (localChanged && remoteChanged && (!save || stableJson(save.progress) !== localSnapshot)) {
           setSyncEnabled(false);
           setCloudState('conflict');
           setError('本机与云端都在上次同步后发生了变化；请选择一份，并可先下载两份备份。');
@@ -154,7 +244,7 @@ export function AccountPanel({ open, progress, progressReady, onClose, onRestore
           setCloudState('syncing');
           try {
             const uploaded = await putCloudSave(user.id, local, save?.revision ?? 0);
-            await saveCloudSyncCheckpoint(user.id, { revision: uploaded.revision, progress: local });
+            await rememberCloudCommit(user.id, uploaded.revision, local);
             setRevision(uploaded.revision);
             setRemoteProgress(local);
             lastSyncedJson.current = localSnapshot;
@@ -162,20 +252,18 @@ export function AccountPanel({ open, progress, progressReady, onClose, onRestore
             setNotice('已续传这台设备尚未同步的进度。');
           } catch (syncError) {
             const conflict = syncError instanceof ApiError && syncError.status === 409 && !isAccountContextChanged(syncError);
-            if (isAccountContextChanged(syncError)) {
+            if (conflict) setConflictRefreshing(true);
+            if (isAccountContextChanged(syncError) || isCloudVersionError(syncError) || isCloudSizeError(syncError)) {
               setSyncEnabled(false);
               setCloudSyncPreference(user.id, false);
             }
-            setCloudState(conflict ? 'conflict' : 'offline');
+            setCloudState(isCloudSizeError(syncError) ? 'size' : isCloudVersionError(syncError) ? 'version' : conflict ? 'conflict' : 'offline');
             setError(conflict ? '云端在续传期间又有更新；两份存档均保留，请重新选择。' : friendlyError(syncError));
-            if (conflict) {
-              try {
-                const latest = await getCloudSave(user.id);
-                setRemoteProgress(latest?.progress ?? null);
-                setRevision(latest?.revision ?? 0);
-              } catch { /* Keep the local progress and prior checkpoint for the next retry. */ }
-            }
-          } finally { syncInFlight.current = false; }
+            if (conflict) await refreshConflict(user.id, local);
+          } finally {
+            syncInFlight.current = false;
+            setConflictRefreshing(false);
+          }
           return;
         }
         if (!localChanged && remoteChanged) {
@@ -184,13 +272,13 @@ export function AccountPanel({ open, progress, progressReady, onClose, onRestore
           setNotice('另一台设备有新进度；请选择先下载云端备份，或保留本机。');
           return;
         }
-        if (save) await saveCloudSyncCheckpoint(user.id, { revision: save.revision, progress: save.progress });
+        if (save) await rememberCloudCommit(user.id, save.revision, save.progress);
         lastSyncedJson.current = localSnapshot;
         setSyncEnabled(true);
         setCloudState('synced');
         setNotice('已恢复此账号的自动同步；本机与云端进度一致。');
       } else if (optedIn && activeDeviceAccount && save && stableJson(save.progress) === localSnapshot) {
-        await saveCloudSyncCheckpoint(user.id, { revision: save.revision, progress: save.progress });
+        await rememberCloudCommit(user.id, save.revision, save.progress);
         lastSyncedJson.current = localSnapshot;
         setSyncEnabled(true);
         setCloudState('synced');
@@ -204,14 +292,15 @@ export function AccountPanel({ open, progress, progressReady, onClose, onRestore
           : '此浏览器最近同步过另一个账号。为避免本机进度串到错误账号，请先比较两份存档并重新选择。');
       }
     } catch (loadError) {
-      setCloudState('offline');
-      if (isAccountContextChanged(loadError)) {
+      if (handleDamagedCloud(loadError, user.id)) return;
+      setCloudState(isCloudVersionError(loadError) ? 'version' : 'offline');
+      if (isAccountContextChanged(loadError) || isCloudVersionError(loadError) || isCloudDamagedError(loadError)) {
         setSyncEnabled(false);
         setCloudSyncPreference(user.id, false);
       }
       setError(friendlyError(loadError));
     }
-  }, []);
+  }, [handleDamagedCloud, refreshConflict, rememberCloudCommit]);
 
   useEffect(() => {
     if (!progressReady) return;
@@ -292,7 +381,7 @@ export function AccountPanel({ open, progress, progressReady, onClose, onRestore
       setCloudState('syncing');
       putCloudSave(account.id, progress, revision)
         .then(async (save) => {
-          await saveCloudSyncCheckpoint(account.id, { revision: save.revision, progress });
+          await rememberCloudCommit(account.id, save.revision, progress);
           lastSyncedJson.current = localJson;
           setRevision(save.revision);
           setRemoteProgress(progress);
@@ -301,22 +390,18 @@ export function AccountPanel({ open, progress, progressReady, onClose, onRestore
         })
         .catch(async (saveError) => {
           const conflict = saveError instanceof ApiError && saveError.status === 409 && !isAccountContextChanged(saveError);
-          if (isAccountContextChanged(saveError)) {
+          if (conflict) setConflictRefreshing(true);
+          if (isAccountContextChanged(saveError) || isCloudVersionError(saveError) || isCloudSizeError(saveError)) {
             setSyncEnabled(false);
             setCloudSyncPreference(account.id, false);
           }
-          setCloudState(conflict ? 'conflict' : 'offline');
+          setCloudState(isCloudSizeError(saveError) ? 'size' : isCloudVersionError(saveError) ? 'version' : conflict ? 'conflict' : 'offline');
           setError(friendlyError(saveError));
-          if (conflict) {
-            try {
-              const latest = await getCloudSave(account.id);
-              setRemoteProgress(latest?.progress ?? null);
-              setRevision(latest?.revision ?? 0);
-            } catch { /* The visible conflict state keeps both copies untouched. */ }
-          }
+          if (conflict) await refreshConflict(account.id, progress);
         })
         .finally(() => {
           syncInFlight.current = false;
+          setConflictRefreshing(false);
           if (retryAfterSync.current) {
             retryAfterSync.current = false;
             setRetryNonce((value) => value + 1);
@@ -324,7 +409,7 @@ export function AccountPanel({ open, progress, progressReady, onClose, onRestore
         });
     }, 650);
     return () => window.clearTimeout(timer);
-  }, [account, cloudState, localJson, progress, retryNonce, revision, syncEnabled]);
+  }, [account, cloudState, localJson, progress, refreshConflict, rememberCloudCommit, retryNonce, revision, syncEnabled]);
 
   async function submitCredentials(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -409,7 +494,7 @@ export function AccountPanel({ open, progress, progressReady, onClose, onRestore
     setError('');
     try {
       const save = await putCloudSave(account.id, progress, revision);
-      await saveCloudSyncCheckpoint(account.id, { revision: save.revision, progress });
+      await rememberCloudCommit(account.id, save.revision, progress);
       setRevision(save.revision);
       lastSyncedJson.current = stableJson(progress);
       setRemoteProgress(progress);
@@ -420,19 +505,13 @@ export function AccountPanel({ open, progress, progressReady, onClose, onRestore
       setNotice('本机游戏进度已上传。之后的战役与挑战记录会自动同步，并用版本号保护不同设备的更新。');
     } catch (uploadError) {
       const conflict = uploadError instanceof ApiError && uploadError.status === 409 && !isAccountContextChanged(uploadError);
-      if (isAccountContextChanged(uploadError)) {
+      if (isAccountContextChanged(uploadError) || isCloudVersionError(uploadError) || isCloudSizeError(uploadError)) {
         setSyncEnabled(false);
         setCloudSyncPreference(account.id, false);
       }
-      setCloudState(conflict ? 'conflict' : 'offline');
+      setCloudState(isCloudSizeError(uploadError) ? 'size' : isCloudVersionError(uploadError) ? 'version' : conflict ? 'conflict' : 'offline');
       setError(friendlyError(uploadError));
-      if (conflict) {
-        try {
-          const latest = await getCloudSave(account.id);
-          setRemoteProgress(latest?.progress ?? null);
-          setRevision(latest?.revision ?? 0);
-        } catch { /* The conflict panel keeps the local copy available for retry or backup. */ }
-      }
+      if (conflict) await refreshConflict(account.id, progress);
     } finally {
       syncInFlight.current = false;
       if (retryAfterSync.current) {
@@ -447,7 +526,7 @@ export function AccountPanel({ open, progress, progressReady, onClose, onRestore
     exportProgressBackup(progress, 'local');
   }
 
-  function exportProgressBackup(value: PlayerProgress, label: string) {
+  function exportProgressBackup(value: unknown, label: string) {
     const content = JSON.stringify(value, null, 2);
     const blob = new Blob([content], { type: 'application/json;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -465,9 +544,12 @@ export function AccountPanel({ open, progress, progressReady, onClose, onRestore
     setBusy(true);
     setError('');
     try {
-      if (file.size > 500_000) throw new Error('备份文件超过 500 KB，无法导入。');
-      const normalized = normalizePlayerProgress(JSON.parse(await file.text()));
+      if (file.size > MAX_LOCAL_BACKUP_BYTES) throw new Error('备份文件超过 32 MB，无法导入。');
+      const original: unknown = JSON.parse(await file.text());
+      const normalized = normalizePlayerProgress(original);
       if (!normalized) throw new Error('备份格式或版本不受支持，本机存档没有更改。');
+      const damaged = getDamagedSaveSections(original, normalized);
+      if (damaged.length) throw new Error('备份中的' + damaged.join('、') + '无法验证，本机存档没有更改。');
       onRestore(normalized);
       setSyncEnabled(false);
       lastSyncedJson.current = '';
@@ -532,7 +614,7 @@ export function AccountPanel({ open, progress, progressReady, onClose, onRestore
         return;
       }
       const save = await putCloudSave(account.id, progress, revision);
-      await saveCloudSyncCheckpoint(account.id, { revision: save.revision, progress });
+      await rememberCloudCommit(account.id, save.revision, progress);
       const snapshot = stableJson(progress);
       setRevision(save.revision);
       setRemoteProgress(progress);
@@ -543,20 +625,15 @@ export function AccountPanel({ open, progress, progressReady, onClose, onRestore
       setCloudState('synced');
       setNotice('本机存档已写入最新云端修订，之后此设备的进度会自动同步。');
     } catch (resolutionError) {
+      if (handleDamagedCloud(resolutionError, account.id)) return;
       const conflict = resolutionError instanceof ApiError && resolutionError.status === 409 && !isAccountContextChanged(resolutionError);
-      if (isAccountContextChanged(resolutionError)) {
+      if (isAccountContextChanged(resolutionError) || isCloudVersionError(resolutionError) || isCloudSizeError(resolutionError)) {
         setSyncEnabled(false);
         setCloudSyncPreference(account.id, false);
       }
-      setCloudState(conflict ? 'conflict' : 'offline');
+      setCloudState(isCloudSizeError(resolutionError) ? 'size' : isCloudVersionError(resolutionError) ? 'version' : conflict ? 'conflict' : 'offline');
       setError(friendlyError(resolutionError));
-      if (conflict) {
-        try {
-          const newest = await getCloudSave(account.id);
-          setRemoteProgress(newest?.progress ?? null);
-          setRevision(newest?.revision ?? 0);
-        } catch { /* Keep both visible copies untouched until the player chooses again. */ }
-      }
+      if (conflict) await refreshConflict(account.id, progress);
     } finally {
       syncInFlight.current = false;
       setBusy(false);
@@ -572,6 +649,11 @@ export function AccountPanel({ open, progress, progressReady, onClose, onRestore
         clearActiveSyncAccount(account.id);
       }
       setAccount(null);
+      setRegistering(false);
+      setVerificationPending(false);
+      setEmail('');
+      setPassword('');
+      setError('');
       setSyncEnabled(false);
       setRemoteProgress(null);
       setCloudState('guest');
@@ -635,8 +717,15 @@ export function AccountPanel({ open, progress, progressReady, onClose, onRestore
 
   async function loadBoard(mode = boardMode, challengeId = boardBuildChallenge) {
     setBoardBusy(true);
+    setBoardStanding(null);
     try {
-      setBoardEntries(await getLeaderboard(mode, mode === 'build' ? challengeId : undefined));
+      const selectedChallenge = mode === 'build' ? challengeId : undefined;
+      const [entries, standing] = await Promise.all([
+        getLeaderboard(mode, selectedChallenge),
+        getMyLeaderboardStanding(mode, selectedChallenge).catch(() => 'unavailable' as const),
+      ]);
+      setBoardEntries(entries);
+      setBoardStanding(standing);
       setBoardLoaded(true);
     } catch (boardError) {
       setError(friendlyError(boardError));
@@ -649,7 +738,7 @@ export function AccountPanel({ open, progress, progressReady, onClose, onRestore
 
   return (
     <div className="account-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section className="account-dialog" role="dialog" aria-modal="true" aria-labelledby="account-title">
+      <section ref={dialogRef} tabIndex={-1} className="account-dialog" role="dialog" aria-modal="true" aria-labelledby="account-title">
         <header className="account-heading">
           <div><span className="eyebrow-line" /><span className="account-kicker">PLAYER PROFILE / SYNC</span><h2 id="account-title">账号与云存档</h2></div>
           <button className="account-close" onClick={onClose} aria-label="关闭账号面板">×</button>
@@ -704,8 +793,12 @@ export function AccountPanel({ open, progress, progressReady, onClose, onRestore
               <label className="account-public-setting"><input type="checkbox" checked={account.leaderboardPublic} disabled={busy} onChange={(event) => void toggleLeaderboardPublic(event.target.checked)} /><span>允许昵称显示在公开排行榜</span></label>
             </div>
             <div className="account-cloud-card">
-              <div className="account-cloud-top"><strong>云存档状态</strong><span className={'account-sync-state account-sync-' + cloudState}>{cloudState === 'loading' ? '读取中' : cloudState === 'choose' ? '待选择' : cloudState === 'syncing' ? '同步中' : cloudState === 'synced' ? '已同步' : cloudState === 'conflict' ? '版本冲突' : '连接失败'}</span></div>
+              <div className="account-cloud-top"><strong>云存档状态</strong><span className={'account-sync-state account-sync-' + cloudState}>{cloudState === 'loading' ? '读取中' : cloudState === 'choose' ? '待选择' : cloudState === 'syncing' ? '同步中' : cloudState === 'synced' ? '已同步' : cloudState === 'conflict' ? '版本冲突' : cloudState === 'version' ? '版本不兼容' : cloudState === 'size' ? '存档过大' : cloudState === 'damaged' ? '存档需要检查' : '连接失败'}</span></div>
               {notice && <p className="account-notice">{notice}</p>}
+              {checkpointWarning === account.id && cloudState === 'synced' && remoteProgress && <div className="account-error-box" role="status">
+                云端已保存，本机同步检查点暂未写入。下次打开时可能需要重新确认存档。
+                <button type="button" onClick={() => void rememberCloudCommit(account.id, revision, remoteProgress)}>重试保存检查点</button>
+              </div>}
               {cloudState === 'choose' && (
                 <div className="account-choice-layout">
                   <div className="account-save-summary"><span>本机游戏存档</span><strong>区域 {progress.completedWorldMissionIds.length}/13 · 防线胜场 {progress.towerDefenseWins}</strong><small>密室通关 {progress.bootEscapeCompletions} · 装机挑战 {progress.builderCompletedChallengeIds.length}</small><button type="button" onClick={() => exportProgressBackup(progress, 'local')}>下载本机备份</button></div>
@@ -717,6 +810,14 @@ export function AccountPanel({ open, progress, progressReady, onClose, onRestore
                   {remoteProgress && <small className="account-preserve-note">选择云端会替换本机进度；选择本机会覆盖云端。需要保留两份时，请先分别下载备份。</small>}
                 </div>
               )}
+              {cloudState === 'version' && <div className="account-error-box" role="alert">{error}<small>已暂停自动同步，本机和云端存档均保留。</small><button type="button" onClick={() => exportProgressBackup(progress, 'local')}>下载本机备份</button><button type="button" onClick={() => void inspectCloud(account)}>更新后重新读取</button></div>}
+              {cloudState === 'damaged' && <div className="account-error-box" role="alert">{error}
+                <small>自动同步已暂停。可下载两份原始备份，云端不会被覆盖。</small>
+                <button type="button" onClick={() => exportProgressBackup(progress, 'local')}>下载本机备份</button>
+                <button type="button" onClick={() => exportProgressBackup(damagedCloudBackup, 'cloud-original')}>下载云端原始备份</button>
+                <button type="button" onClick={() => void inspectCloud(account)}>重新读取</button>
+              </div>}
+              {cloudState === 'size' && <div className="account-error-box" role="alert">{error}<small>云端原有存档保持不变。</small><button type="button" onClick={() => exportProgressBackup(progress, 'local')}>下载本机备份</button><button type="button" onClick={() => void uploadLocal()}>重试上传</button></div>}
               {cloudState === 'offline' && <div className="account-error-box">{error}{syncEnabled && <small>本机进度仍会保存；联网后会自动重试云端同步。</small>}<button onClick={() => syncEnabled ? setRetryNonce((value) => value + 1) : void inspectCloud(account)}>{syncEnabled ? '重试同步' : '重新读取'}</button></div>}
               {cloudState === 'conflict' && <section className="account-conflict-card" aria-label="云存档冲突处理">
                 <strong>两台设备都保存了新进度</strong><p>{error || '为避免静默覆盖，请比较两份存档后明确选择一份。'}</p>
@@ -724,18 +825,24 @@ export function AccountPanel({ open, progress, progressReady, onClose, onRestore
                   <div className="account-save-summary"><span>本机副本</span><strong>区域 {progress.completedWorldMissionIds.length}/13 · 防线 {progress.towerDefenseWins} 胜</strong><small>密室 {progress.bootEscapeCompletions} · 装机 {progress.builderCompletedChallengeIds.length}</small><button type="button" onClick={() => exportProgressBackup(progress, 'local')}>下载本机备份</button></div>
                   {remoteProgress ? <div className="account-save-summary account-save-cloud"><span>最新云端副本 · 修订版 {revision}</span><strong>区域 {remoteProgress.completedWorldMissionIds.length}/13 · 防线 {remoteProgress.towerDefenseWins} 胜</strong><small>密室 {remoteProgress.bootEscapeCompletions} · 装机 {remoteProgress.builderCompletedChallengeIds.length}</small><button type="button" onClick={() => exportProgressBackup(remoteProgress, 'cloud')}>下载云端备份</button></div> : <div className="account-save-summary"><span>最新云端副本</span><strong>暂时无法读取</strong><small>重新读取后再选择；当前本机存档未更改。</small></div>}
                 </div>
-                <div className="account-conflict-actions"><button type="button" className="secondary-button" disabled={busy || !remoteProgress} onClick={() => void resolveCloudConflict('cloud')}>采用云端副本 <small>替换本机</small></button><button type="button" className="primary-button" disabled={busy} onClick={() => void resolveCloudConflict('local')}>采用本机副本 <small>覆盖云端</small></button></div>
-                <button className="account-conflict-refresh" type="button" disabled={busy} onClick={() => void inspectCloud(account)}>刷新两份存档</button>
+                {conflictRefreshing && <p role="status">正在刷新冲突副本，请稍候。</p>}
+                <div className="account-conflict-actions"><button type="button" className="secondary-button" disabled={busy || conflictRefreshing || !remoteProgress} onClick={() => void resolveCloudConflict('cloud')}>采用云端副本 <small>替换本机</small></button><button type="button" className="primary-button" disabled={busy || conflictRefreshing} onClick={() => void resolveCloudConflict('local')}>采用本机副本 <small>覆盖云端</small></button></div>
+                <button className="account-conflict-refresh" type="button" disabled={busy || conflictRefreshing} onClick={() => void inspectCloud(account)}>刷新两份存档</button>
               </section>}
               {cloudState === 'synced' && <div className="account-sync-detail"><span>当前设备正在自动同步</span><small>云端修订版 {revision} · 不同设备同时修改时会暂停并要求重新选择</small><button className="secondary-button" disabled={busy} onClick={() => void uploadLocal()}>立即同步本机进度</button></div>}
               {cloudState === 'loading' && <p className="account-loading">正在检查账号和云端版本…</p>}
             </div>
             <div className="account-board-card">
-              <div className="account-board-heading"><div><strong>正式排行榜</strong><small>只展示服务端验证过的竞技成绩</small></div><select value={boardMode} onChange={(event) => { setBoardMode(event.target.value); setBoardLoaded(false); }}><option value="precision">精准竞技</option><option value="build">装机挑战</option><option value="tower-defense">防线挑战</option><option value="adventure">冒险战役</option><option value="multiplayer">多人竞技</option></select></div>
-              {boardMode === 'build' && <label className="account-build-board-filter"><span>挑战榜单</span><select value={boardBuildChallenge} onChange={(event) => { setBoardBuildChallenge(event.target.value); setBoardLoaded(false); }}><option value="BUILD-1080P-001">1080p 高帧率装机</option><option value="BUILD-VRAM-003">高纹理战区</option><option value="BUILD-CREATOR-002">4K 剪辑工作站</option></select></label>}
-              {!boardLoaded ? <button className="secondary-button" disabled={boardBusy} onClick={() => void loadBoard()}>{boardBusy ? '正在读取…' : '读取排行榜'}</button> : boardEntries.length ? <ol className="account-board-list">{boardEntries.map((entry) => <li key={entry.rank}><span>#{entry.rank}</span><strong>{entry.nickname}</strong><b>{Number(entry.best_score).toFixed(0)}</b></li>)}</ol> : <p className="account-empty-board">{boardMode === 'build'
+              <div className="account-board-heading"><div><strong>正式排行榜</strong><small>只展示服务端验证过的竞技成绩</small></div><select aria-label="排行榜类型" disabled={boardBusy} value={boardMode} onChange={(event) => { setBoardMode(event.target.value); setBoardLoaded(false); }}><option value="precision">精准竞技</option><option value="build">装机挑战</option><option value="tower-defense">防线挑战</option><option value="adventure">冒险战役</option><option value="multiplayer">多人竞技</option></select></div>
+              {boardMode === 'build' && <label className="account-build-board-filter"><span>挑战榜单</span><select disabled={boardBusy || boardChallenges.length === 0} value={boardBuildChallenge} onChange={(event) => { setBoardBuildChallenge(event.target.value); setBoardLoaded(false); }}>{boardChallenges.map(({ id, title }) => <option key={id} value={id}>{title}</option>)}</select></label>}
+              {!boardLoaded ? <button className="secondary-button" disabled={boardBusy || (boardMode === 'build' && boardChallenges.length === 0)} onClick={() => void loadBoard()}>{boardBusy ? '正在读取…' : '读取排行榜'}</button> : boardEntries.length ? <ol className="account-board-list">{boardEntries.map((entry) => <li key={entry.rank}><span>#{entry.rank}</span><strong>{entry.nickname}</strong><b>{Number(entry.best_score).toFixed(0)}</b>{entry.replay_id && <button type="button" className="account-replay-button" aria-label={`回放${entry.nickname}的第${entry.rank}名战报`} onClick={() => setPublicReplayEntry(entry)}>回放</button>}</li>)}</ol> : <p className="account-empty-board">{boardMode === 'build'
                 ? '本赛季这道装机挑战还没有公开成绩。提交合格配置并允许公开昵称后，成绩会显示在这里。'
                 : '本赛季还没有已验证成绩。完成并提交正式竞技对局后，成绩才会进入排行榜。'}</p>}
+              {boardLoaded && boardStanding && <p className="account-empty-board" role="status">{boardStanding === 'unavailable'
+                ? '个人名次暂时无法读取，请稍后重试。'
+                : !boardStanding.public ? '开启公开昵称后，可在公开榜查看个人名次。'
+                  : boardStanding.rank === null ? '本赛季尚无此榜单的已验证成绩。'
+                    : `本赛季个人第 ${boardStanding.rank} 名 · ${boardStanding.bestScore} 分 · 共 ${boardStanding.totalPlayers} 人`}</p>}
             </div>
             <div className="account-backup-card">
               <strong>本机存档备份</strong>
@@ -757,9 +864,19 @@ export function AccountPanel({ open, progress, progressReady, onClose, onRestore
           </div>
         )}
 
-        {error && !['offline', 'conflict'].includes(cloudState) && <p className="account-inline-error" role="alert">{error}</p>}
+        {error && !['offline', 'conflict', 'version', 'size'].includes(cloudState) && <p className="account-inline-error" role="alert">{error}</p>}
         <footer className="account-footer"><span>本机存档保留在此浏览器；云端同步需要联网。</span><button onClick={onClose}>返回游戏</button></footer>
       </section>
+      {publicReplayEntry?.replay_id && <PublicReplayDialog
+        matchId={publicReplayEntry.replay_id}
+        mode={publicReplayEntry.mode ?? boardMode}
+        nickname={publicReplayEntry.nickname}
+        rank={publicReplayEntry.rank}
+        score={Number(publicReplayEntry.best_score)}
+        alreadyImported={onlineReplays.some(({ matchId }) => matchId === publicReplayEntry.replay_id)}
+        onSaveReplay={onSaveOnlineReplay}
+        onClose={() => setPublicReplayEntry(null)}
+      />}
     </div>
   );
 }

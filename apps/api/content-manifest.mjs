@@ -31,7 +31,7 @@ export const contentManifestSchema = z.object({
     contentFile: safeAssetPath,
     sha256: z.string().regex(/^[a-f0-9]{64}$/i),
     references: z.array(contentReferenceSchema).max(32).optional(),
-  }).strict()).min(1).max(80),
+  }).strict()).min(1).max(500),
   assets: z.array(z.object({
     id: stableId,
     path: safeAssetPath,
@@ -67,6 +67,9 @@ export const contentManifestSchema = z.object({
     ids.add(asset.id);
     if (paths.has(asset.path)) context.addIssue({ code: 'custom', path: ['assets', index, 'path'], message: 'asset paths must be unique' });
     paths.add(asset.path);
+    if (asset.kind === 'model' && !asset.path.toLowerCase().endsWith('.glb')) {
+      context.addIssue({ code: 'custom', path: ['assets', index, 'path'], message: 'model assets must use a self-contained .glb file' });
+    }
   }
 });
 

@@ -1,0 +1,188 @@
+{
+  "schemaVersion": 1,
+  "worldId": "pc-123",
+  "gameCase": {
+    "id": "PC-123",
+    "name": "游戏加载总卡顿：SATA SSD 数据线协商降速",
+    "headline": [
+      "大型地图读取时帧率反复下坠",
+      "检查 SATA SSD 与主板之间的数据链路"
+    ],
+    "description": "训练机上的 SATA SSD 健康、主板 SATA 控制器和驱动正常，但进入大型地图时存储队列持续饱和。诊断发现硬盘与主板之间的数据链路只协商到 1.5 Gbps。保留同一块 SSD 和端口，检查接口、线缆与控制器日志；更换损坏的数据线并复测同一游戏负载。",
+    "symptom": "启动器和菜单流畅，一进入资源密集的地图就频繁卡顿；SSD 健康检测通过，但读取速度远低于该盘和主板的能力。",
+    "targetFps": 110,
+    "seed": 123041,
+    "rootCause": "sataCable",
+    "componentConditions": {
+      "sataCable": "root",
+      "storage": "normal",
+      "motherboard": "normal",
+      "driver": "normal",
+      "cpu": "normal"
+    },
+    "initialMetrics": {
+      "fps": 99.8,
+      "cpuUtilization": 46.2,
+      "cpuTemperature": 49,
+      "cpuThrottle": 0,
+      "gpuUtilization": 47.3,
+      "storageActivity": 100,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "gpuPowerLimit": 0,
+      "bootStatus": "就绪",
+      "displayRefreshHz": 144,
+      "sataStorageLinkMaxReadMbps": 150
+    },
+    "repairedMetrics": {
+      "fps": 119.8,
+      "cpuUtilization": 46.2,
+      "cpuTemperature": 49,
+      "cpuThrottle": 0,
+      "gpuUtilization": 47.3,
+      "storageActivity": 32.7,
+      "networkLatencyMs": 13.2,
+      "packetLossPercent": 0,
+      "gpuPowerLimit": 0,
+      "bootStatus": "就绪",
+      "displayRefreshHz": 144,
+      "sataStorageLinkMaxReadMbps": 550
+    },
+    "partReadings": {
+      "sataCable": {
+        "role": "SATA 数据线在硬盘与主板控制器之间传送存储命令和数据",
+        "initial": "SATA 链路只协商 1.5 Gbps · 训练读取上限 150 MB/s · 存储队列饱和",
+        "pending": "已拆下接触损坏的数据线 · 等待安装可靠的 SATA 6 Gbps 数据线",
+        "repaired": "SATA 6 Gbps 链路正常协商 · 训练读取上限 550 MB/s · 同负载队列回落",
+        "status": {
+          "initial": "链路降速 · 病根",
+          "pending": "线缆待更换",
+          "repaired": "高速协商恢复"
+        },
+        "currentConfiguration": "SATA SSD SMART 与自检健康；数据线锁扣松动，链路间歇回落到 SATA 1.5 Gbps",
+        "normalReference": "SATA 6 Gbps 主机端口与兼容 SSD 使用可靠数据线时应能协商高速链路；线缆损伤、接触不良会造成降速或重试",
+        "causeExplanation": "传输链路而非 SSD 介质限制读取吞吐；低速协商使游戏资源请求压满存储队列并等待数据",
+        "treatmentAdvice": "先记录 SMART、SATA 控制器事件与协商速率，关机断电后检查两端接口和锁扣；替换合格数据线后固定同一盘、端口与负载复测"
+      },
+      "storage": {
+        "role": "SATA SSD 保存并读取操作系统、游戏地图和资源文件",
+        "initial": "SMART 健康 · 自检通过 · 介质错误为 0",
+        "pending": "SSD 本体保持原样作为对照，不重装系统、不更换硬盘",
+        "repaired": "原 SSD 健康状态不变 · 更换数据线后相同资源读取恢复",
+        "status": {
+          "initial": "SSD 正常 · 对照",
+          "pending": "不换硬盘",
+          "repaired": "对照正常"
+        },
+        "currentConfiguration": "SATA SSD 健康 100%，文件系统和资源校验通过",
+        "normalReference": "SMART、自检和文件校验正常时，不应仅因传输慢就判定闪存或主控损坏",
+        "causeExplanation": "硬盘自身无介质错误；线缆修复后原 SSD 在同一端口恢复链路速率",
+        "treatmentAdvice": "用 SMART、厂商自检和文件校验判断盘体；单独替换线缆或端口保持变量可定位链路故障"
+      },
+      "motherboard": {
+        "role": "主板 SATA 控制器和接口为硬盘提供数据通道",
+        "initial": "SATA 6 Gbps 控制器可用 · 端口无错误 · 控制器驱动正常",
+        "pending": "主板端口与控制器保持不变，只验证数据线变量",
+        "repaired": "同一主板 SATA 端口与控制器稳定完成 6 Gbps 协商",
+        "status": {
+          "initial": "控制器正常 · 对照",
+          "pending": "不换主板",
+          "repaired": "对照正常"
+        },
+        "currentConfiguration": "主板 SATA 6 Gbps 端口，控制器无重置与超时告警",
+        "normalReference": "换用合格数据线后原端口能稳定协商，即可排除主板控制器是病根",
+        "causeExplanation": "控制器与端口保持不变，替换数据线单一变量后链路恢复",
+        "treatmentAdvice": "检查事件日志与端口规格；先使用已知良好线缆交叉验证，只有故障随端口迁移才进一步检查主板"
+      },
+      "driver": {
+        "role": "存储控制器驱动配置系统与 SATA 主机控制器通信",
+        "initial": "驱动签名有效 · 无控制器重置 · 系统正确识别 SSD",
+        "pending": "保留原控制器驱动与配置，不通过重装驱动掩盖物理接触故障",
+        "repaired": "原驱动继续工作 · 链路速率随数据线更换恢复",
+        "status": {
+          "initial": "驱动正常 · 对照",
+          "pending": "不重装驱动",
+          "repaired": "对照正常"
+        },
+        "currentConfiguration": "存储控制器驱动版本稳定，设备管理器无告警",
+        "normalReference": "设备持续识别且无驱动重置，同时链路协商速率异常时，应交叉验证线缆和端口",
+        "causeExplanation": "驱动不变而链路在更换数据线后恢复，证据指向实体连接",
+        "treatmentAdvice": "留存驱动版本与控制器日志；更换线缆后在相同端口重测吞吐和事件记录"
+      },
+      "cpu": {
+        "role": "CPU 执行游戏逻辑并解压到达的资源数据",
+        "initial": "CPU 负载和温度正常 · 没有热降频或高占用证据",
+        "pending": "CPU 保持原配置，用于确认资源等待并非算力不足",
+        "repaired": "原 CPU 同一负载下运行正常 · 配置与频率未改变",
+        "status": {
+          "initial": "处理器正常 · 对照",
+          "pending": "不换 CPU",
+          "repaired": "对照正常"
+        },
+        "currentConfiguration": "CPU 算力充足，温度和频率均处于正常范围",
+        "normalReference": "CPU 利用率和温度正常、存储队列饱和时，优先排查数据到达速度",
+        "causeExplanation": "处理器等待磁盘提供地图资源，不是 CPU 计算能力不足",
+        "treatmentAdvice": "同时观察 CPU、磁盘活动与实际读取速率；以同一场景复测链路修复效果"
+      }
+    },
+    "choices": [
+      {
+        "id": "sataCable",
+        "label": "SATA 数据线接触不良，链路降到 1.5 Gbps",
+        "clue": "比较 SSD SMART、主板端口规格、控制器事件与链路协商速率"
+      },
+      {
+        "id": "storage",
+        "label": "SSD 闪存或主控老化，盘体持续掉速",
+        "clue": "检查 SMART、介质错误、厂商自检与文件校验"
+      },
+      {
+        "id": "motherboard",
+        "label": "主板 SATA 控制器或接口故障",
+        "clue": "查看端口错误和控制器重置日志，并用另一条已知正常线交叉验证"
+      },
+      {
+        "id": "driver",
+        "label": "存储控制器驱动异常导致兼容模式",
+        "clue": "确认驱动签名、版本、控制器事件以及设备识别状态"
+      },
+      {
+        "id": "cpu",
+        "label": "CPU 算力不足，资源解压拖慢游戏",
+        "clue": "对比 CPU 占用、频率、温度与磁盘队列"
+      }
+    ],
+    "wrongFeedback": {
+      "storage": "SSD 的 SMART、自检和文件校验均正常；慢速协商发生在盘体与主板之间，先隔离数据线与端口。",
+      "motherboard": "主板控制器日志正常；更换数据线后原端口恢复 6 Gbps 协商，无需更换主板。",
+      "driver": "驱动没有重置或识别错误；物理链路协商异常应先检查线缆和接口，重装驱动不会修复松动锁扣。",
+      "cpu": "CPU 负载、温度和频率正常，存储队列却已饱和；处理器在等数据到达。"
+    },
+    "causeChain": {
+      "initial": [
+        "固定 SATA SSD、主板端口、驱动、游戏地图和 1080p 场景作为同一测试工况",
+        "SMART、自检和文件校验正常，SATA 控制器也没有重置事件",
+        "链路只协商到 1.5 Gbps，训练模型上限为 150 MB/s；大型地图资源读取压满存储队列",
+        "CPU/GPU 和温度正常；慢帧与磁盘等待同时出现，锁定数据路径而非盘体或算力"
+      ],
+      "repaired": [
+        "保存 SSD 健康数据、控制器日志和初始链路协商速率",
+        "关机断电，确认 SATA 数据线两端接口和锁扣松动后换上可靠 SATA 6 Gbps 数据线",
+        "保留同一 SSD、主板端口、控制器驱动和游戏资源，链路恢复 550 MB/s 训练上限",
+        "以相同地图和 1080p 工况复测，存储队列下降且帧率越过任务目标"
+      ]
+    },
+    "repair": {
+      "title": "更换损坏的 SATA SSD 数据线",
+      "detail": "先保存数据并关机断电，确认硬盘与主板均为 SATA 6 Gbps；检查线缆锁扣、插头和事件日志，更换可靠数据线并固定走线。",
+      "time": "约 4 分钟",
+      "confirmation": "线缆已换新并固定。保持原 SSD、主板端口、驱动和游戏地图不变，执行相同资源读取复测。",
+      "pendingStatus": "旧 SATA 数据线已拆下 · 等待更换",
+      "repairedStatus": "SATA 6 Gbps 链路恢复 · 原硬盘与端口复测通过",
+      "workflow": "hardware-bench",
+      "domain": "hardware"
+    },
+    "completionMessage": "硬盘慢不等于硬盘坏。SSD 自检正常、控制器无错误但链路协商降速时，应分别检查数据线、两端接口与驱动；一次只改变一个变量，再用同一场景复测吞吐、队列和帧率。性能数值为教学模拟。",
+    "hint": "先看 SSD 健康与控制器日志。如果盘体正常、没有驱动重置，而 SATA 速率低于端口规格，检查数据线和锁扣。"
+  }
+}
