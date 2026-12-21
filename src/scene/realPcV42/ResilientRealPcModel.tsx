@@ -18,7 +18,7 @@ const candidatePsu = '/models/real-pc-psu-pbr-candidate/psu.glb';
 const candidateCooler = '/models/real-pc-cooler-pbr-candidate/cooler.glb';
 const candidateCase = '/models/real-pc-case-pbr-candidate/case.glb';
 const candidateSide = '/models/real-pc-side-panel-pbr-candidate/sidePanel.glb';
-const candidateBack = '/models/real-pc-back-panel-candidate/backPanel.glb';
+const candidateBack = '/models/real-pc-back-panel-pbr-candidate/backPanel.glb';
 const candidateCabling = '/models/real-pc-cabling-candidate/powerCabling.glb';
 
 // Report only from committed model branches. Suspended or abandoned loads never

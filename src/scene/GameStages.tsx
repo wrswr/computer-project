@@ -14,6 +14,7 @@ import { ArenaHardwareModel } from './ArenaHardwareModel';
 import { MotherboardTerrain } from './MotherboardTerrain';
 import { CoreHardwareLandmark } from './CoreHardwareLandmarks';
 import { StorageThermalPowerLandmark } from './StorageThermalPowerLandmarks';
+import { PlatformLandmarkDetails } from './PlatformLandmarkDetails';
 
 const adventureWorlds = [
   { id: 'cpu', x: -6, z: 3, color: '#ff985f' },
@@ -491,8 +492,9 @@ function DigitalLandmark({ world, color, failed, completed, highDetail }: {
 }
 
 function Landmark({ world, color, failed, completed, highDetail }: { world: WorldId; color: string; failed: boolean; completed: boolean; highDetail: boolean }) {
-  if (world === 'cpu' || world === 'memory' || world === 'storage' || world === 'gpu' || world === 'cooling' || world === 'psu' || world === 'motherboard' || world === 'case' || world === 'network') return <HardwareLandmark world={world} color={color} failed={failed} completed={completed} highDetail={highDetail} />;
-  return <DigitalLandmark world={world} color={color} failed={failed} completed={completed} highDetail={highDetail} />;
+  if (world === 'case' || world === 'network') return <group><HardwareLandmark world={world} color={color} failed={failed} completed={completed} highDetail={highDetail} /><PlatformLandmarkDetails world={world} highDetail={highDetail} /></group>;
+  if (world === 'firmware' || world === 'operatingSystem' || world === 'driver' || world === 'display') return <group><DigitalLandmark world={world} color={color} failed={failed} completed={completed} highDetail={highDetail} /><PlatformLandmarkDetails world={world} highDetail={highDetail} /></group>;
+  return <HardwareLandmark world={world} color={color} failed={failed} completed={completed} highDetail={highDetail} />;
 }
 
 function EvidenceJudgmentTrace({ components, pulseId, accepted, highDetail }: { components: readonly SimulationComponentId[]; pulseId: number; accepted: boolean; highDetail: boolean }) {

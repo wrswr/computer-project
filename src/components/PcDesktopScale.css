@@ -90,3 +90,29 @@
     }
   }
 }
+
+/* The lab's shared 1480px cap otherwise leaves large unused margins on wide PCs. */
+@container pc-desktop-root (min-width: 1800px) {
+  .app-shell:not(.app-shell-adventure) .free-lab-page {
+    --pc-lab-max-width: 1900px;
+  }
+  .app-shell:not(.app-shell-adventure) .free-lab-page :is(.free-lab-heading, .lab-save-status, .lab-quick-nav, .lab-workspace) {
+    max-width: var(--pc-lab-max-width);
+  }
+  .app-shell:not(.app-shell-adventure) .free-lab-page .lab-workspace {
+    gap: var(--pc-panel-gap);
+  }
+  .app-shell:not(.app-shell-adventure) .free-lab-page .free-lab-heading p {
+    font-size: var(--pc-reading-size);
+  }
+  .app-shell:not(.app-shell-adventure) .free-lab-page .lab-quick-nav a {
+    min-height: 48px;
+    font-size: var(--pc-reading-size);
+  }
+}
+
+@container pc-desktop-root (min-width: 2400px) {
+  .app-shell:not(.app-shell-adventure) .free-lab-page {
+    --pc-lab-max-width: 2240px;
+  }
+}
