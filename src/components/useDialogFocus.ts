@@ -13,7 +13,7 @@ function focusableElements(dialog: HTMLElement): HTMLElement[] {
 }
 
 /** Keep keyboard navigation in the topmost dialog and return focus to its opener. */
-export function useDialogFocus<T extends HTMLElement = HTMLElement>(open: boolean, onClose: () => void) {
+export function useDialogFocus<T extends HTMLElement = HTMLElement>(open: boolean, onClose: () => void, initialFocusSelector?: string) {
   const dialogRef = useRef<T>(null);
   const closeRef = useRef(onClose);
   useEffect(() => { closeRef.current = onClose; }, [onClose]);
@@ -22,7 +22,9 @@ export function useDialogFocus<T extends HTMLElement = HTMLElement>(open: boolea
     if (!open || !dialog) return;
     const opener = document.activeElement;
     dialogs.push(dialog);
-    (focusableElements(dialog)[0] ?? dialog).focus();
+    const targets = focusableElements(dialog);
+    const preferred = initialFocusSelector ? targets.find((element) => element.matches(initialFocusSelector)) : undefined;
+    (preferred ?? targets[0] ?? dialog).focus();
     function onKeyDown(event: KeyboardEvent) {
       if (dialogs.at(-1) !== dialog) return;
       if (event.key === 'Escape') {
@@ -51,6 +53,6 @@ export function useDialogFocus<T extends HTMLElement = HTMLElement>(open: boolea
       if (index >= 0) dialogs.splice(index, 1);
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
-  }, [open]);
+  }, [open, initialFocusSelector]);
   return dialogRef;
 }

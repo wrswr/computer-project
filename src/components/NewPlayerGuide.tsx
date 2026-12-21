@@ -15,7 +15,7 @@ const guideSteps = [
 
 export function NewPlayerGuide({ open, onFinish }: NewPlayerGuideProps) {
   const [step, setStep] = useState(0);
-  const dialogRef = useDialogFocus(open, onFinish);
+  const dialogRef = useDialogFocus(open, onFinish, '.guide-next');
 
   if (!open) return null;
 

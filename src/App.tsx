@@ -1063,6 +1063,14 @@ function GameApp() {
         <div className="game-mode-progress">{progress.completedWorldMissionIds.length}/13 区域已突破 · {progress.towerDefenseWins} 次防线胜利 · {progress.bootEscapeCompletions} 次密室通关 · {progress.builderCompletedChallengeIds.includes('BUILD-CREATOR-002') ? '终局挑战已通过' : '终局挑战未完成'}</div>
       </nav>
 
+      {(['clinic', 'builder', 'lab', 'arena', 'tower-defense', 'boot-escape'] as AppMode[]).includes(activeMode) && (
+        <div className="mode-return-row">
+          <button type="button" className="mode-return-button" onClick={() => chooseNavMode('adventure')}>
+            <span aria-hidden="true">←</span> 返回冒险世界
+          </button>
+        </div>
+      )}
+
       <GameLoadBoundary key={activeMode} mode={activeMode} canReload={saveStatus !== 'saving'} onReturn={() => chooseNavMode(activeMode === 'adventure' ? 'builder' : 'adventure')} returnLabel={activeMode === 'adventure' ? '进入整机挑战' : '返回冒险世界'}>
       {!saveReady ? (
         <div className="learning-loading" role="status" aria-live="polite">{saveStatus === 'error' ? '等待本机存档恢复…' : '正在读取本机进度…'}</div>

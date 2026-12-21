@@ -5650,3 +5650,16 @@ a.builder-part-data-note { color: #88c9b7; text-decoration: underline; text-deco
 .arena-plan-review summary { min-height: 44px; align-content: center; cursor: pointer; }
 .arena-plan-review summary:focus-visible { outline: 2px solid #90e4cb; outline-offset: 3px; }
 @media (max-width: 640px) { .arena-plan-review { padding: 11px; } .arena-plan-review > b { font-size: 13px; } .arena-plan-review > span, .arena-plan-review > small, .arena-plan-review .arena-result-check, .arena-plan-review .arena-result-check > span, .arena-plan-review .arena-result-check strong { font-size: 12px; } }
+.mode-return-row { display: flex; justify-content: flex-start; padding: 9px clamp(16px, 3vw, 38px) 0; }
+.mode-return-button { min-height: 40px; padding: 0 14px; border: 1px solid rgba(127, 187, 183, .25); border-radius: 7px; color: #b7d5d0; background: rgba(18, 35, 40, .72); font: inherit; font-size: 12px; cursor: pointer; }
+.mode-return-button:hover { border-color: rgba(127, 224, 202, .55); color: #e2fff5; background: rgba(27, 61, 58, .76); }
+.mode-return-button:focus-visible { outline: 2px solid #71e8ce; outline-offset: 2px; }
+.case-summary, .diagnosis-instruction, .builder-description,
+.tower-season-empty, .tower-empty, .tower-empty-log,
+.arena-standings-empty, .arena-standings-footnote, .arena-personal-note,
+.boot-story-line,
+.clinic-first-look-practice p,
+.free-lab-panel p,
+.mode-return-button {
+  font-size: max(12px, 1em);
+}
