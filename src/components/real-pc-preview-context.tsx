@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 
-export const realPcPreviewParts = ['cpu', 'gpu', 'motherboard', 'memory', 'storage', 'psu', 'cooler', 'case', 'sidePanel', 'backPanel'] as const;
+export const realPcPreviewParts = ['cpu', 'gpu', 'motherboard', 'memory', 'storage', 'psu', 'cooler', 'case', 'sidePanel', 'backPanel', 'powerCabling'] as const;
 export type RealPcPreviewPart = typeof realPcPreviewParts[number];
 // Only wired parts participate in selection and resource keys. Enable a reserved
 // option after its loader, fallback status and standard selection are wired.
@@ -15,13 +15,14 @@ export const realPcPreviewOptions = [
   { id: 'case', label: '机箱机架', candidateAvailable: true },
   { id: 'sidePanel', label: '独立侧板', candidateAvailable: true },
   { id: 'backPanel', label: '背线盖板', candidateAvailable: true },
+  { id: 'powerCabling', label: '供电线束', candidateAvailable: true },
 ] as const;
 export function isRealPcPreviewPart(id: string): id is RealPcPreviewPart {
   return realPcPreviewParts.some(part => part === id);
 }
 export type RealPcPreviewSelection = Record<RealPcPreviewPart, 'standard' | 'candidate'>;
 export type RealPcPreviewDisplay = Record<RealPcPreviewPart, 'standard' | 'candidate' | 'standard-fallback' | 'legacy' | 'unavailable'>;
-const standard: RealPcPreviewSelection = { cpu: 'standard', gpu: 'standard', motherboard: 'standard', memory: 'standard', storage: 'standard', psu: 'standard', cooler: 'standard', case: 'standard', sidePanel: 'standard', backPanel: 'standard' };
+const standard: RealPcPreviewSelection = { cpu: 'standard', gpu: 'standard', motherboard: 'standard', memory: 'standard', storage: 'standard', psu: 'standard', cooler: 'standard', case: 'standard', sidePanel: 'standard', backPanel: 'standard', powerCabling: 'standard' };
 type PreviewContext = {
   selection: RealPcPreviewSelection;
   resourceKey: string;

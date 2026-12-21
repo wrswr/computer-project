@@ -616,7 +616,7 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
                 onClick={() => { if (part && selectedOption !== 'standard') { setModelReadyForProfile(null); selectPreview(part, 'standard'); } }}>标准</button>
               <button type="button" aria-pressed={selectedOption === 'candidate'} disabled={!available}
                 onClick={() => { if (part && available && selectedOption !== 'candidate') { setModelReadyForProfile(null); selectPreview(part, 'candidate'); } }}>候选</button>
-              <small>{!available ? '候选待接入' : !display ? '加载中' : display === 'standard-fallback' ? '候选失败 · 已回退标准' :
+              <small>{!available ? '仅标准 · 候选待接入' : !display ? '加载中' : display === 'standard-fallback' ? '候选失败 · 已回退标准' :
                 display === 'legacy' ? '基础模型' : display === 'unavailable' ? '模型不可用' :
                   display === 'candidate' ? '候选已加载' : '标准已加载'}</small>
             </fieldset>;

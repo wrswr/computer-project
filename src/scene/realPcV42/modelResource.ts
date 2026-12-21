@@ -80,7 +80,7 @@ function start(urls: string[], deadlineMs: number): Entry {
 }
 
 export type ModelAttempt = ReturnType<typeof createModelAttempt>;
-type ResourceKind = 'current' | 'legacy' | 'shared' | 'board' | 'gpu' | 'cpu' | 'memory' | 'storage' | 'psu' | 'cooler' | 'case' | 'sidePanel' | 'backPanel' | 'boardCandidate' | 'gpuCandidate' | 'cpuCandidate' | 'memoryCandidate' | 'storageCandidate' | 'psuCandidate' | 'coolerCandidate' | 'caseCandidate' | 'sidePanelCandidate' | 'backPanelCandidate';
+type ResourceKind = 'current' | 'legacy' | 'board' | 'gpu' | 'cpu' | 'memory' | 'storage' | 'psu' | 'cooler' | 'case' | 'sidePanel' | 'backPanel' | 'powerCabling' | 'boardCandidate' | 'gpuCandidate' | 'cpuCandidate' | 'memoryCandidate' | 'storageCandidate' | 'psuCandidate' | 'coolerCandidate' | 'caseCandidate' | 'sidePanelCandidate' | 'backPanelCandidate' | 'powerCablingCandidate';
 
 export function createModelAttempt(key: string) {
   const entries = new Map<ResourceKind, Entry>();
@@ -123,10 +123,10 @@ export function createModelAttempt(key: string) {
         case: entries.get('caseCandidate')?.state === 'failed',
         sidePanel: entries.get('sidePanelCandidate')?.state === 'failed',
         backPanel: entries.get('backPanelCandidate')?.state === 'failed',
+        powerCabling: entries.get('powerCablingCandidate')?.state === 'failed',
       };
     },
-    readVariants(urls: { shared: string[]; board: string; gpu: string; cpu: string; memory: string; storage: string; psu: string; cooler: string; case: string; sidePanel: string; backPanel: string; boardCandidate?: string; gpuCandidate?: string; cpuCandidate?: string; memoryCandidate?: string; storageCandidate?: string; psuCandidate?: string; coolerCandidate?: string; caseCandidate?: string; sidePanelCandidate?: string; backPanelCandidate?: string }): GLTF[] {
-      const shared = entryFor('shared', urls.shared);
+    readVariants(urls: { board: string; gpu: string; cpu: string; memory: string; storage: string; psu: string; cooler: string; case: string; sidePanel: string; backPanel: string; powerCabling: string; boardCandidate?: string; gpuCandidate?: string; cpuCandidate?: string; memoryCandidate?: string; storageCandidate?: string; psuCandidate?: string; coolerCandidate?: string; caseCandidate?: string; sidePanelCandidate?: string; backPanelCandidate?: string; powerCablingCandidate?: string }): GLTF[] {
       let board = urls.boardCandidate ? entryFor('boardCandidate', [urls.boardCandidate]) : entryFor('board', [urls.board]);
       let gpu = urls.gpuCandidate ? entryFor('gpuCandidate', [urls.gpuCandidate]) : entryFor('gpu', [urls.gpu]);
       let cpu = urls.cpuCandidate ? entryFor('cpuCandidate', [urls.cpuCandidate]) : entryFor('cpu', [urls.cpu]);
@@ -137,7 +137,8 @@ export function createModelAttempt(key: string) {
       let chassis = urls.caseCandidate ? entryFor('caseCandidate', [urls.caseCandidate]) : entryFor('case', [urls.case]);
       let side = urls.sidePanelCandidate ? entryFor('sidePanelCandidate', [urls.sidePanelCandidate]) : entryFor('sidePanel', [urls.sidePanel]);
       let back = urls.backPanelCandidate ? entryFor('backPanelCandidate', [urls.backPanelCandidate]) : entryFor('backPanel', [urls.backPanel]);
-      // Retry only the failed asset. The other candidate and shared parts remain owned.
+      let cabling = urls.powerCablingCandidate ? entryFor('powerCablingCandidate', [urls.powerCablingCandidate]) : entryFor('powerCabling', [urls.powerCabling]);
+      // Retry only the failed asset. Other parts remain owned.
       if (board.state === 'failed' && urls.boardCandidate) board = entryFor('board', [urls.board]);
       if (gpu.state === 'failed' && urls.gpuCandidate) gpu = entryFor('gpu', [urls.gpu]);
       if (cpu.state === 'failed' && urls.cpuCandidate) cpu = entryFor('cpu', [urls.cpu]);
@@ -148,12 +149,13 @@ export function createModelAttempt(key: string) {
       if (chassis.state === 'failed' && urls.caseCandidate) chassis = entryFor('case', [urls.case]);
       if (side.state === 'failed' && urls.sidePanelCandidate) side = entryFor('sidePanel', [urls.sidePanel]);
       if (back.state === 'failed' && urls.backPanelCandidate) back = entryFor('backPanel', [urls.backPanel]);
-      const all = [board, gpu, cpu, memory, storage, psu, cooler, chassis, side, back, shared];
+      if (cabling.state === 'failed' && urls.powerCablingCandidate) cabling = entryFor('powerCabling', [urls.powerCabling]);
+      const all = [board, gpu, cpu, memory, storage, psu, cooler, chassis, side, back, cabling];
       const failed = all.find(entry => entry.state === 'failed');
       if (failed) throw failed.error;
       const pending = all.filter(entry => entry.state === 'pending');
       if (pending.length) throw Promise.all(pending.map(entry => entry.promise));
-      return [...unwrap(board), ...unwrap(gpu), ...unwrap(cpu), ...unwrap(memory), ...unwrap(storage), ...unwrap(psu), ...unwrap(cooler), ...unwrap(chassis), ...unwrap(side), ...unwrap(back), ...unwrap(shared)];
+      return [...unwrap(board), ...unwrap(gpu), ...unwrap(cpu), ...unwrap(memory), ...unwrap(storage), ...unwrap(psu), ...unwrap(cooler), ...unwrap(chassis), ...unwrap(side), ...unwrap(back), ...unwrap(cabling)];
     },
     dispose() {
       if (disposed) return;
