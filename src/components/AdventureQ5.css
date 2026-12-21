@@ -1,0 +1,9 @@
+/* Q5 route hierarchy and true projected spacing. */
+.app-shell-adventure .adventure-map-marker[data-route-state="current"] { border-color: #ffbf75; box-shadow: 0 0 0 2px rgba(255, 184, 100, .38), 0 0 20px rgba(255, 169, 79, .44); }
+.app-shell-adventure .adventure-map-marker[data-route-state="next"] { border-color: #8ee8d1; box-shadow: 0 0 0 2px rgba(126, 231, 204, .24), 0 0 16px rgba(101, 218, 193, .28); }
+.app-shell-adventure .adventure-map-marker[data-route-state="other"] { box-shadow: none; }
+.app-shell-adventure .adventure-map-marker { min-width: min(98px, var(--projected-label-max-width, 180px)); max-width: var(--projected-label-max-width, 180px); }
+.app-shell-adventure .adventure-map-marker small { max-width: var(--projected-label-max-width, 180px); overflow: hidden; text-overflow: ellipsis; }
+.app-shell-adventure .adventure-required-scan button { min-height: 44px; color: #24170d; border-color: #ffb45e; background: linear-gradient(135deg, #ffd17a, #f28a42); box-shadow: 0 0 18px rgba(255, 162, 76, .28); font-weight: 800; }
+.app-shell-adventure .adventure-map-objective { max-width: 420px; }
+@media (max-width: 900px) { .app-shell-adventure .adventure-map-objective { max-width: none; } }

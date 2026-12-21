@@ -96,9 +96,38 @@ function AdventureBusXray({ traceComponents, traceRevealed, traceCompleted }: Pi
   </group>)}</>;
 }
 
-function FitAdventureCamera({ selected, focus, labels }: Pick<AdventureMapProps, 'selected' | 'focus' | 'labels'>) {
+function projectIslandLabels(camera: THREE.Camera, width: number, height: number, points: readonly THREE.Vector3[],
+  labels: AdventureMapProps['labels'], selected: WorldId, nextUnlockWorld: WorldId | null) {
+  if (!width || !height) return;
+  for (const [index, { id, x, z }] of adventureWorlds.entries()) {
+    points[index].set(x, id === selected ? 1.18 : 1.08, z).project(camera);
+  }
+  for (const [index, { id }] of adventureWorlds.entries()) {
+    const label = labels.current[id];
+    if (!label) continue;
+    const point = points[index];
+    const visible = Math.max(Math.abs(point.x), Math.abs(point.y), Math.abs(point.z)) <= 1;
+    label.style.left = `${(point.x + 1) * 50}%`;
+    label.style.top = `${(1 - point.y) * 50}%`;
+    label.style.visibility = visible ? 'visible' : 'hidden';
+    label.style.pointerEvents = visible ? '' : 'none';
+    const route = id === selected ? 'current' : id === nextUnlockWorld ? 'next' : 'other';
+    if (label.dataset.routeState !== route) label.dataset.routeState = route;
+    let gap = 204;
+    for (const other of points) {
+      if (other === point || Math.abs(other.y - point.y) * height / 2 > 84) continue;
+      gap = Math.min(gap, Math.abs(other.x - point.x) * width / 2);
+    }
+    const limit = `${Math.max(48, Math.floor(gap - 8))}px`;
+    if (label.style.getPropertyValue('--projected-label-max-width') !== limit) {
+      label.style.setProperty('--projected-label-max-width', limit);
+    }
+  }
+}
+
+function FitAdventureCamera({ selected, focus, labels, nextUnlockWorld }: Pick<AdventureMapProps, 'selected' | 'focus' | 'labels' | 'nextUnlockWorld'>) {
   const { camera, size } = useThree();
-  const point = useMemo(() => new THREE.Vector3(), []);
+  const points = useMemo(() => adventureWorlds.map(() => new THREE.Vector3()), []);
   const desiredPosition = useRef(new THREE.Vector3(0, 14, 14));
   const desiredTarget = useRef(new THREE.Vector3());
   const currentTarget = useRef(new THREE.Vector3());
@@ -130,18 +159,9 @@ function FitAdventureCamera({ selected, focus, labels }: Pick<AdventureMapProps,
       camera.lookAt(currentTarget.current);
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld(true);
-      for (const { id, x, z } of adventureWorlds) {
-        const label = labels.current[id];
-        if (!label) continue;
-        point.set(x, id === selected ? 1.18 : 1.08, z).project(camera);
-        // oxlint-disable-next-line react/immutability -- project DOM hit targets during the layout commit.
-        label.style.left = `${(point.x + 1) * 50}%`;
-        label.style.top = `${(1 - point.y) * 50}%`;
-        label.style.visibility = Math.abs(point.x) <= 1 && Math.abs(point.y) <= 1 && Math.abs(point.z) <= 1 ? 'visible' : 'hidden';
-        label.style.pointerEvents = label.style.visibility === 'visible' ? '' : 'none';
-      }
+      projectIslandLabels(camera, size.width, size.height, points, labels, selected, nextUnlockWorld);
     }
-  }, [camera, selected, focus, labels, size.width, size.height, point]);
+  }, [camera, selected, focus, labels, nextUnlockWorld, size.width, size.height, points]);
   useFrame(({ gl }, delta) => {
     if (!(camera instanceof THREE.OrthographicCamera)) return;
     // The overview must be fitted before the HTML island controls are projected.
@@ -159,16 +179,7 @@ function FitAdventureCamera({ selected, focus, labels }: Pick<AdventureMapProps,
     }
     if (focus) return;
     camera.updateMatrixWorld();
-    for (const { id, x, z } of adventureWorlds) {
-      const label = labels.current[id];
-      if (!label) continue;
-      point.set(x, id === selected ? 1.18 : 1.08, z).project(camera);
-      // oxlint-disable-next-line react/immutability
-      label.style.left = `${(point.x + 1) * 50}%`;
-      label.style.top = `${(1 - point.y) * 50}%`;
-      label.style.visibility = Math.abs(point.x) <= 1 && Math.abs(point.y) <= 1 && Math.abs(point.z) <= 1 ? 'visible' : 'hidden';
-      label.style.pointerEvents = label.style.visibility === 'visible' ? '' : 'none';
-    }
+    projectIslandLabels(camera, size.width, size.height, points, labels, selected, nextUnlockWorld);
     gl.domElement.dataset.adventureProjection = JSON.stringify({ position: camera.position.toArray(), zoom: camera.zoom, target: currentTarget.current.toArray(), width: size.width, height: size.height });
   });
   return null;
@@ -646,7 +657,7 @@ export function AdventureMapScene({ selected, completed, unlockedWorlds, nextUnl
   return (
     <Canvas key={profile.resolved} shadows={profile.shadows ? 'percentage' : false} orthographic camera={{ position: [0, 14, 14], zoom: 43, near: 0.1, far: 80 }} dpr={[1, profile.pixelRatioCap]} gl={{ antialias: profile.antialias, alpha: true, powerPreference: profile.resolved === 'performance' ? 'low-power' : 'high-performance' }}>
       <RenderQualityMonitor />
-      <FitAdventureCamera selected={selected} focus={focus} labels={labels} />
+      <FitAdventureCamera selected={selected} focus={focus} labels={labels} nextUnlockWorld={nextUnlockWorld} />
       <ambientLight intensity={0.82} color="#a8c6d2" />
       <directionalLight castShadow position={[-5, 10, 6]} intensity={1.55} color="#ffe0bd" shadow-mapSize-width={1024} shadow-mapSize-height={1024} />
       <pointLight position={[-5, 3, 2]} intensity={1.2} color="#23dbe8" distance={18} />
