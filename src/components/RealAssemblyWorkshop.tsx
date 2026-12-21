@@ -49,6 +49,7 @@ const REAL_PC_MODEL_GROUND_OFFSET = 1.495;
 const DEFAULT_CAMERA_POSITION: [number, number, number] = [4.7, 3.98, 5.9];
 const DEFAULT_CAMERA_TARGET: [number, number, number] = [0, 1.48, 0];
 type WorkshopView = 'perspective' | 'front' | 'rear' | 'cables';
+type InspectionCommand = 'left' | 'right' | 'in' | 'out';
 const WORKSHOP_CAMERA_POSITIONS: Record<WorkshopView, [number, number, number]> = {
   perspective: DEFAULT_CAMERA_POSITION,
   front: [6.8, 1.9, 0],
@@ -62,18 +63,20 @@ const WORKSHOP_FILL_POSITIONS: Record<WorkshopView, [number, number, number]> = 
   cables: [1.4, 3.2, -6.0],
 };
 
-function WorkshopCamera({ reducedMotion, viewRequest, focusRequest, progress, selected }: {
+function WorkshopCamera({ reducedMotion, viewRequest, focusPart, cameraCommand, progress, selected }: {
   reducedMotion: boolean;
   viewRequest: { view: WorkshopView; revision: number };
   progress: RealPcProgress;
   selected: RealPcPartId | null;
-  focusRequest: { part: RealPcPartId | null; revision: number };
+  focusPart: RealPcPartId | null;
+  cameraCommand: { command: InspectionCommand; revision: number } | null;
 }) {
   const camera = useThree((state) => state.camera);
   const scene = useThree((state) => state.scene);
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
   const controls = useRef<OrbitControls | null>(null);
+  const previousView = useRef<{ position: Vector3; target: Vector3; min: number; max: number } | null>(null);
 
   useEffect(() => {
     const instance = new OrbitControls(camera, gl.domElement);
@@ -100,6 +103,7 @@ function WorkshopCamera({ reducedMotion, viewRequest, focusRequest, progress, se
   }, [reducedMotion]);
 
   useEffect(() => {
+    previousView.current = null;
     camera.position.set(...WORKSHOP_CAMERA_POSITIONS[viewRequest.view]);
     if (!controls.current) return;
     controls.current.minDistance = 3.8;
@@ -110,25 +114,57 @@ function WorkshopCamera({ reducedMotion, viewRequest, focusRequest, progress, se
   }, [camera, invalidate, viewRequest]);
 
   useEffect(() => {
-    if (!focusRequest.part || !controls.current) return;
+    const orbit = controls.current;
+    if (!orbit) return;
+    if (!focusPart) {
+      const previous = previousView.current;
+      if (!previous) return;
+      camera.position.copy(previous.position);
+      orbit.target.copy(previous.target);
+      orbit.minDistance = previous.min;
+      orbit.maxDistance = previous.max;
+      previousView.current = null;
+      orbit.update();
+      invalidate();
+      return;
+    }
     if (!(camera instanceof PerspectiveCamera)) return;
-    const target = scene.getObjectByName(`assembly-part-${focusRequest.part}`);
+    const target = scene.getObjectByName(`assembly-part-${focusPart}`);
     if (!target) return;
-    const bounds = new Box3().setFromObject(target, true);
+    target.updateWorldMatrix(true, true);
+    // The cable's morph envelope spans its extraction path; fit its current pose.
+    const bounds = new Box3().setFromObject(target, focusPart === 'powerCabling');
     if (bounds.isEmpty()) return;
     const center = bounds.getCenter(new Vector3());
     const radius = Math.max(bounds.getSize(new Vector3()).length() * 0.5, 0.16);
     const halfFov = camera.getEffectiveFOV() * Math.PI / 360;
     const fitAngle = Math.atan(Math.tan(halfFov) * Math.min(1, camera.aspect));
-    const direction = camera.position.clone().sub(controls.current.target).normalize();
-    const distance = Math.max(1.2, radius * 1.2 / Math.sin(fitAngle));
-    controls.current.minDistance = 1.2;
-    controls.current.maxDistance = Math.max(10, distance);
-    controls.current.target.copy(center);
+    const direction = camera.position.clone().sub(orbit.target).normalize();
+    const distance = Math.max(0.5, radius * 1.2 / Math.sin(fitAngle));
+    previousView.current ??= { position: camera.position.clone(), target: orbit.target.clone(), min: orbit.minDistance, max: orbit.maxDistance };
+    orbit.minDistance = Math.max(0.25, distance * 0.25);
+    orbit.maxDistance = Math.max(10, distance);
+    orbit.target.copy(center);
     camera.position.copy(center).add(direction.multiplyScalar(distance));
-    controls.current.update();
+    orbit.update();
     invalidate();
-  }, [camera, focusRequest, invalidate, scene]);
+  }, [camera, focusPart, invalidate, scene]);
+
+  useEffect(() => {
+    const orbit = controls.current;
+    if (!cameraCommand || !orbit || !previousView.current) return;
+    const offset = camera.position.clone().sub(orbit.target);
+    const command = cameraCommand.command;
+    if (command === 'left' || command === 'right') {
+      offset.applyAxisAngle(camera.up, (command === 'left' ? 1 : -1) * Math.PI / 12);
+    } else {
+      const distance = Math.max(orbit.minDistance, Math.min(orbit.maxDistance, offset.length() * (command === 'in' ? 0.8 : 1.25)));
+      offset.setLength(distance);
+    }
+    camera.position.copy(orbit.target).add(offset);
+    orbit.update();
+    invalidate();
+  }, [camera, cameraCommand, invalidate]);
 
   // The model interpolates its parts in useFrame. Request a frame for each
   // progress update while allowing the stationary workshop to remain idle.
@@ -341,11 +377,23 @@ export function RealAssemblyWorkshop({ onClose, renderModel }: RealAssemblyWorks
   const [reducedMotion, setReducedMotion] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [viewRequest, setViewRequest] = useState<{ view: WorkshopView; revision: number }>({ view: 'perspective', revision: 0 });
   const [focusRequest, setFocusRequest] = useState<{ part: RealPcPartId | null; revision: number }>({ part: null, revision: 0 });
+  const [cameraCommand, setCameraCommand] = useState<{ command: InspectionCommand; revision: number } | null>(null);
+  const focusPart = focusRequest.part === workshop.selected && !workshop.activeAction && workshop.mode !== 'auto'
+    ? focusRequest.part : null;
   const [showFocusedGuidance, setShowFocusedGuidance] = useState(false);
   const requestView = (view: WorkshopView) => {
     setFocusRequest({ part: null, revision: 0 });
+    setCameraCommand(null);
     setViewRequest((current) => ({ view, revision: current.revision + 1 }));
   };
+
+  // Leaving inspection never changes the selected part or assembly state.
+  useEffect(() => {
+    if (focusRequest.part && !focusPart) {
+      setFocusRequest({ part: null, revision: 0 });
+      setCameraCommand(null);
+    }
+  }, [focusPart, focusRequest.part]);
   const [modelReadyForProfile, setModelReadyForProfile] = useState<string | null>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
   const dialogRef = useRef<HTMLElement | null>(null);
@@ -364,6 +412,8 @@ export function RealAssemblyWorkshop({ onClose, renderModel }: RealAssemblyWorks
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
+        const inspection = dialogRef.current?.querySelector<HTMLButtonElement>('[data-action="focus-selected"][aria-pressed="true"]');
+        if (inspection) { inspection.click(); inspection.focus(); return; }
         onCloseRef.current();
         return;
       }
@@ -559,7 +609,7 @@ export function RealAssemblyWorkshop({ onClose, renderModel }: RealAssemblyWorks
                 shadow-normalBias={0.025} shadow-intensity={0.65} />
               <directionalLight position={WORKSHOP_FILL_POSITIONS[viewRequest.view]} intensity={viewRequest.view === 'perspective' ? 0.75 : 1.05} color="#f3f5fa" />
               {!isPerformance && <directionalLight position={[3.8, 4.8, -4.2]} intensity={1.0} color="#f5f6f8" />}
-              <WorkshopCamera reducedMotion={reducedMotion} viewRequest={viewRequest} focusRequest={focusRequest} progress={workshop.progress} selected={workshop.selected} />
+              <WorkshopCamera reducedMotion={reducedMotion} viewRequest={viewRequest} focusPart={focusPart} cameraCommand={focusPart ? cameraCommand : null} progress={workshop.progress} selected={workshop.selected} />
               <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.04, 0]} receiveShadow={profile.shadows}>
                 <planeGeometry args={[20, 20]} />
                 <meshStandardMaterial color="#37393d" roughness={0.92} metalness={0} />
@@ -588,9 +638,17 @@ export function RealAssemblyWorkshop({ onClose, renderModel }: RealAssemblyWorks
                 : activePart === selected ? '角标跟随零件移动。' : `${guidance.interfaceLabel} · 角标标示选中位置。`}</span>
             </div>}
             <button className="real-assembly-focus-selected" type="button" data-action="focus-selected"
-              disabled={!selected || !modelReady} onClick={() => setFocusRequest((current) => ({ part: selected, revision: current.revision + 1 }))}>
-              聚焦选中件
+              aria-pressed={Boolean(focusPart)} disabled={!focusPart && (!selected || !modelReady || Boolean(activePart) || workshop.mode === 'auto')}
+              onClick={() => {
+                setCameraCommand(null);
+                setFocusRequest((current) => ({ part: focusPart ? null : selected, revision: current.revision + 1 }));
+              }}>
+              {focusPart ? '返回整机视角' : '聚焦选中件'}
             </button>
+            {focusPart && <div className="real-assembly-inspection-controls" role="group" aria-label="近看视角控制">
+              {([['left', '向左旋转'], ['right', '向右旋转'], ['in', '放大'], ['out', '缩小']] as const).map(([command, label]) =>
+                <button key={command} type="button" onClick={() => setCameraCommand((current) => ({ command, revision: (current?.revision ?? 0) + 1 }))}>{label}</button>)}
+            </div>}
             <button className="real-assembly-scene-hint-toggle" type="button" aria-expanded={showFocusedGuidance}
               onClick={() => setShowFocusedGuidance((visible) => !visible)}>
               {showFocusedGuidance ? '隐藏操作提示' : '操作提示'}

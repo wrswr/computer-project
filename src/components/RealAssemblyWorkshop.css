@@ -227,6 +227,36 @@
   outline-offset: 2px;
 }
 
+.real-assembly-focus-selected[aria-pressed="true"] {
+  border-color: #a4f4d9;
+  color: #a4f4d9;
+}
+
+.real-assembly-inspection-controls {
+  position: absolute;
+  right: 16px;
+  bottom: 116px;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 4px;
+}
+
+.real-assembly-inspection-controls button {
+  min-height: 44px;
+  padding: 0 10px;
+  color: #e6f4f0;
+  background: rgba(5, 15, 22, 0.88);
+  border: 1px solid rgba(130, 193, 184, 0.38);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.real-assembly-inspection-controls button:focus-visible {
+  outline: 2px solid #ffe08a;
+  outline-offset: 2px;
+}
+
 .real-assembly-view-presets {
   position: absolute;
   top: 16px;
