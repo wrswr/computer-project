@@ -16,6 +16,8 @@ const candidateStorage = '/models/real-pc-nvme-candidate/storage.glb';
 const candidatePsu = '/models/real-pc-psu-candidate/psu.glb';
 const candidateCooler = '/models/real-pc-cooler-candidate/cooler.glb';
 const candidateCase = '/models/real-pc-case-candidate/case.glb';
+const candidateSide = '/models/real-pc-side-panel-candidate/sidePanel.glb';
+const candidateBack = '/models/real-pc-back-panel-candidate/backPanel.glb';
 
 // Report only from committed model branches. Suspended or abandoned loads never
 // publish a display state, and the provider rejects obsolete resource keys.
@@ -75,18 +77,19 @@ function Current({ resource, ...props }: RealPcModelProps & { resource: ModelAtt
   return <CurrentModel {...props} loaded={loaded} cloneMaterial={resource.cloneMaterial} />;
 }
 
-function CandidateCurrent({ resource, vrmCandidate, gpuCandidate, cpuCandidate, memoryCandidate, storageCandidate, psuCandidate, coolerCandidate, caseCandidate, ...props }: RealPcModelProps & {
-  resource: ModelAttempt; vrmCandidate: boolean; gpuCandidate: boolean; cpuCandidate: boolean; memoryCandidate: boolean; storageCandidate: boolean; psuCandidate: boolean; coolerCandidate: boolean; caseCandidate: boolean;
+function CandidateCurrent({ resource, vrmCandidate, gpuCandidate, cpuCandidate, memoryCandidate, storageCandidate, psuCandidate, coolerCandidate, caseCandidate, sideCandidate, backCandidate, ...props }: RealPcModelProps & {
+  resource: ModelAttempt; vrmCandidate: boolean; gpuCandidate: boolean; cpuCandidate: boolean; memoryCandidate: boolean; storageCandidate: boolean; psuCandidate: boolean; coolerCandidate: boolean; caseCandidate: boolean; sideCandidate: boolean; backCandidate: boolean;
 }) {
   const base = props.assetBase ?? defaultBase;
-  const sharedParts = parts.filter(id => id !== 'gpu' && id !== 'cpu' && id !== 'memory' && id !== 'storage' && id !== 'psu' && id !== 'cooler' && id !== 'case');
-  const [board, gpu, cpu, memory, storage, psu, cooler, chassis, ...shared] = resource.readVariants({
+  const sharedParts = parts.filter(id => id === 'powerCabling');
+  const [board, gpu, cpu, memory, storage, psu, cooler, chassis, side, back, ...shared] = resource.readVariants({
     shared: sharedParts.map(id => `${base}/${id}.glb`),
     board: `${base}/motherboard.glb`, gpu: `${base}/gpu.glb`, cpu: `${base}/cpu.glb`, memory: `${base}/memory.glb`,
     storage: `${base}/storage.glb`,
     psu: `${base}/psu.glb`,
     cooler: `${base}/cooler.glb`,
     case: `${base}/case.glb`,
+    sidePanel: `${base}/sidePanel.glb`, backPanel: `${base}/backPanel.glb`,
     boardCandidate: vrmCandidate ? candidateBoard : undefined,
     gpuCandidate: gpuCandidate ? candidateGpu : undefined,
     cpuCandidate: cpuCandidate ? candidateCpu : undefined,
@@ -95,9 +98,11 @@ function CandidateCurrent({ resource, vrmCandidate, gpuCandidate, cpuCandidate, 
     psuCandidate: psuCandidate ? candidatePsu : undefined,
     coolerCandidate: coolerCandidate ? candidateCooler : undefined,
     caseCandidate: caseCandidate ? candidateCase : undefined,
+    sidePanelCandidate: sideCandidate ? candidateSide : undefined,
+    backPanelCandidate: backCandidate ? candidateBack : undefined,
   });
   let index = 0;
-  const loaded = [board, ...parts.map(id => id === 'gpu' ? gpu : id === 'cpu' ? cpu : id === 'memory' ? memory : id === 'storage' ? storage : id === 'psu' ? psu : id === 'cooler' ? cooler : id === 'case' ? chassis : shared[index++])];
+  const loaded = [board, ...parts.map(id => id === 'gpu' ? gpu : id === 'cpu' ? cpu : id === 'memory' ? memory : id === 'storage' ? storage : id === 'psu' ? psu : id === 'cooler' ? cooler : id === 'case' ? chassis : id === 'sidePanel' ? side : id === 'backPanel' ? back : shared[index++])];
   const fallbacks = resource.variantFallbacks();
   useReportPreview('variants', realPcPreviewParts.filter(part => fallbacks[part]).join('|'));
   return <CurrentModel {...props} loaded={loaded} cloneMaterial={resource.cloneMaterial} />;
@@ -138,6 +143,12 @@ function OwnedModel(props: RealPcModelProps) {
   const useCaseCandidate = standardSet && (preview
     ? 'case' in preview.selection && preview.selection.case === 'candidate'
     : import.meta.env.VITE_REAL_PC_CASE_CANDIDATE === 'true');
+  const useSideCandidate = standardSet && (preview
+    ? 'sidePanel' in preview.selection && preview.selection.sidePanel === 'candidate'
+    : import.meta.env.VITE_REAL_PC_SIDE_PANEL_CANDIDATE === 'true');
+  const useBackCandidate = standardSet && (preview
+    ? 'backPanel' in preview.selection && preview.selection.backPanel === 'candidate'
+    : import.meta.env.VITE_REAL_PC_BACK_PANEL_CANDIDATE === 'true');
   useEffect(owner.occupy, [owner]);
   useEffect(() => owner.commit(resource));
   return (
@@ -147,9 +158,9 @@ function OwnedModel(props: RealPcModelProps) {
         <Legacy {...props} resource={resource} />
       </ModelBoundary>
     }>
-      {useVrmCandidate || useGpuCandidate || useCpuCandidate || useMemoryCandidate || useStorageCandidate || usePsuCandidate || useCoolerCandidate || useCaseCandidate
+      {useVrmCandidate || useGpuCandidate || useCpuCandidate || useMemoryCandidate || useStorageCandidate || usePsuCandidate || useCoolerCandidate || useCaseCandidate || useSideCandidate || useBackCandidate
         ? <ModelBoundary fallback={<Current {...props} resource={resource} />}>
-            <CandidateCurrent {...props} resource={resource} vrmCandidate={useVrmCandidate} gpuCandidate={useGpuCandidate} cpuCandidate={useCpuCandidate} memoryCandidate={useMemoryCandidate} storageCandidate={useStorageCandidate} psuCandidate={usePsuCandidate} coolerCandidate={useCoolerCandidate} caseCandidate={useCaseCandidate} />
+            <CandidateCurrent {...props} resource={resource} vrmCandidate={useVrmCandidate} gpuCandidate={useGpuCandidate} cpuCandidate={useCpuCandidate} memoryCandidate={useMemoryCandidate} storageCandidate={useStorageCandidate} psuCandidate={usePsuCandidate} coolerCandidate={useCoolerCandidate} caseCandidate={useCaseCandidate} sideCandidate={useSideCandidate} backCandidate={useBackCandidate} />
           </ModelBoundary>
         : <Current {...props} resource={resource} />}
     </ModelBoundary>

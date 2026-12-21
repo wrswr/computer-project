@@ -1,10 +1,27 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 
-export const realPcPreviewParts = ['cpu', 'gpu', 'motherboard', 'memory', 'storage', 'psu', 'cooler', 'case'] as const;
+export const realPcPreviewParts = ['cpu', 'gpu', 'motherboard', 'memory', 'storage', 'psu', 'cooler', 'case', 'sidePanel', 'backPanel'] as const;
 export type RealPcPreviewPart = typeof realPcPreviewParts[number];
+// Only wired parts participate in selection and resource keys. Enable a reserved
+// option after its loader, fallback status and standard selection are wired.
+export const realPcPreviewOptions = [
+  { id: 'cpu', label: 'CPU', candidateAvailable: true },
+  { id: 'gpu', label: '显卡', candidateAvailable: true },
+  { id: 'motherboard', label: '主板', candidateAvailable: true },
+  { id: 'memory', label: 'DDR5 内存', candidateAvailable: true },
+  { id: 'storage', label: 'M.2 SSD', candidateAvailable: true },
+  { id: 'psu', label: '电源 PSU', candidateAvailable: true },
+  { id: 'cooler', label: 'CPU 散热器', candidateAvailable: true },
+  { id: 'case', label: '机箱机架', candidateAvailable: true },
+  { id: 'sidePanel', label: '独立侧板', candidateAvailable: true },
+  { id: 'backPanel', label: '背线盖板', candidateAvailable: true },
+] as const;
+export function isRealPcPreviewPart(id: string): id is RealPcPreviewPart {
+  return realPcPreviewParts.some(part => part === id);
+}
 export type RealPcPreviewSelection = Record<RealPcPreviewPart, 'standard' | 'candidate'>;
 export type RealPcPreviewDisplay = Record<RealPcPreviewPart, 'standard' | 'candidate' | 'standard-fallback' | 'legacy' | 'unavailable'>;
-const standard: RealPcPreviewSelection = { cpu: 'standard', gpu: 'standard', motherboard: 'standard', memory: 'standard', storage: 'standard', psu: 'standard', cooler: 'standard', case: 'standard' };
+const standard: RealPcPreviewSelection = { cpu: 'standard', gpu: 'standard', motherboard: 'standard', memory: 'standard', storage: 'standard', psu: 'standard', cooler: 'standard', case: 'standard', sidePanel: 'standard', backPanel: 'standard' };
 type PreviewContext = {
   selection: RealPcPreviewSelection;
   resourceKey: string;
@@ -35,7 +52,11 @@ export function RealPcPreviewProvider({ children }: { children: ReactNode }) {
     display: reported?.key === resourceKey ? reported.display : null,
     reportDisplay,
     clearDisplay,
-    select: (part, next) => { setReported(null); setSelection(current => ({ ...current, [part]: next })); },
+    select: (part, next) => {
+      if (next === 'candidate' && !realPcPreviewOptions.some(option => option.id === part && option.candidateAvailable)) return;
+      setReported(null);
+      setSelection(current => ({ ...current, [part]: next }));
+    },
     reset: () => { setReported(null); setSelection({ ...standard }); },
   }), [selection, resourceKey, reported, reportDisplay, clearDisplay]);
   return <Context.Provider value={value}>{children}</Context.Provider>;

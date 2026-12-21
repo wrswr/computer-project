@@ -32,7 +32,7 @@ import {
 } from '../game/real-pc-assembly';
 import { REAL_PC_PART_GUIDANCE } from './real-assembly-guidance';
 import { RealAssemblyChallengeCard, type AssemblyChallengeProgress } from './RealAssemblyChallengeCard';
-import { RealPcPreviewProvider, realPcPreviewParts, useRealPcPreview, type RealPcPreviewPart } from './real-pc-preview-context';
+import { RealPcPreviewProvider, isRealPcPreviewPart, realPcPreviewOptions, realPcPreviewParts, useRealPcPreview } from './real-pc-preview-context';
 import './RealAssemblyWorkshop.css';
 
 export type RealAssemblyModelProps = {
@@ -369,8 +369,6 @@ function findAvailablePrerequisites(
   return available;
 }
 
-const previewPartLabels: Record<RealPcPreviewPart, string> = { cpu: 'CPU', gpu: '显卡', motherboard: '主板', memory: 'DDR5 内存', storage: 'M.2 SSD', psu: '电源 PSU', cooler: 'CPU 散热器', case: '机箱机架' };
-
 export function RealAssemblyWorkshop(props: RealAssemblyWorkshopProps) {
   return <RealPcPreviewProvider><RealAssemblyWorkshopContent {...props} /></RealPcPreviewProvider>;
 }
@@ -590,6 +588,7 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
   }
   const modelReadyKey = `${profile.resolved}:${resourceKey}`;
   const modelReady = modelReadyForProfile === modelReadyKey;
+  const modelUnavailable = previewDisplay?.cpu === 'unavailable';
   const markModelReady = useCallback(() => setModelReadyForProfile(modelReadyKey), [modelReadyKey]);
 
   return (
@@ -606,18 +605,26 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
 
         {previewAvailable && <div className="real-assembly-preview-options" role="group" aria-label="写实模型预览选件">
           <div><strong>写实模型预览</strong><small>切换当前工坊的显示资源。候选加载失败时自动使用标准模型。</small></div>
-          {realPcPreviewParts.map(part => <fieldset key={part}>
-            <legend>{previewPartLabels[part]}</legend>
-            <button type="button" aria-pressed={previewSelection[part] === 'standard'} onClick={() => { if (previewSelection[part] !== 'standard') { setModelReadyForProfile(null); selectPreview(part, 'standard'); } }}>标准</button>
-            <button type="button" aria-pressed={previewSelection[part] === 'candidate'} onClick={() => { if (previewSelection[part] !== 'candidate') { setModelReadyForProfile(null); selectPreview(part, 'candidate'); } }}>候选</button>
-            <small>{!previewDisplay ? '加载中' : previewDisplay[part] === 'standard-fallback' ? '候选失败 · 已回退标准' :
-              previewDisplay[part] === 'legacy' ? '基础模型' : previewDisplay[part] === 'unavailable' ? '模型不可用' :
-                previewDisplay[part] === 'candidate' ? '候选已加载' : '标准已加载'}</small>
-          </fieldset>)}
+          {realPcPreviewOptions.map(option => {
+            const part = isRealPcPreviewPart(option.id) ? option.id : null;
+            const available = part !== null && option.candidateAvailable;
+            const selectedOption = part ? previewSelection[part] : 'standard';
+            const display = part ? previewDisplay?.[part] : undefined;
+            return <fieldset key={option.id}>
+              <legend>{option.label}</legend>
+              <button type="button" aria-pressed={selectedOption === 'standard'} disabled={!part}
+                onClick={() => { if (part && selectedOption !== 'standard') { setModelReadyForProfile(null); selectPreview(part, 'standard'); } }}>标准</button>
+              <button type="button" aria-pressed={selectedOption === 'candidate'} disabled={!available}
+                onClick={() => { if (part && available && selectedOption !== 'candidate') { setModelReadyForProfile(null); selectPreview(part, 'candidate'); } }}>候选</button>
+              <small>{!available ? '候选待接入' : !display ? '加载中' : display === 'standard-fallback' ? '候选失败 · 已回退标准' :
+                display === 'legacy' ? '基础模型' : display === 'unavailable' ? '模型不可用' :
+                  display === 'candidate' ? '候选已加载' : '标准已加载'}</small>
+            </fieldset>;
+          })}
           <button type="button" disabled={realPcPreviewParts.every(part => previewSelection[part] === 'standard')} onClick={() => { setModelReadyForProfile(null); resetPreview(); }}>恢复标准</button>
         </div>}
         <div className="real-assembly-main">
-          <div className="real-assembly-scene-wrap" data-real-pc-model-ready={modelReady ? 'true' : 'false'} data-real-pc-model-state={modelReady ? 'drawn' : 'loading'} data-render-profile={profile.resolved} data-render-pixel-ratio-cap={profile.pixelRatioCap} data-render-shadows={profile.shadows ? 'true' : 'false'} data-render-antialias={profile.antialias ? 'true' : 'false'}>
+          <div className="real-assembly-scene-wrap" data-real-pc-model-ready={modelReady && !modelUnavailable ? 'true' : 'false'} data-real-pc-model-state={modelUnavailable ? 'unavailable' : modelReady ? 'drawn' : 'loading'} data-render-profile={profile.resolved} data-render-pixel-ratio-cap={profile.pixelRatioCap} data-render-shadows={profile.shadows ? 'true' : 'false'} data-render-antialias={profile.antialias ? 'true' : 'false'}>
             <Canvas key={profile.resolved} frameloop="demand" shadows={profile.shadows ? 'percentage' : false} camera={{ position: DEFAULT_CAMERA_POSITION, fov: 36, near: 0.1, far: 50 }} dpr={[0.5, profile.pixelRatioCap]} gl={{ antialias: profile.antialias, alpha: false, powerPreference: isPerformance ? 'low-power' : 'high-performance', toneMapping: NeutralToneMapping, toneMappingExposure: 1 }}>
               <RenderQualityMonitor onDemand />
               <AdaptiveWorkshopResolution pixelRatioCap={profile.pixelRatioCap} interactionScale={profile.resolved === 'performance' ? 0.5 : profile.resolved === 'balanced' ? 0.68 : 0.78} />
@@ -645,7 +652,8 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
                 <AssemblyPartMarker partId={selected} conflict={Boolean(manualBlocker && !activePart)} moving={activePart === selected} />
               </group>
             </Canvas>
-            {!modelReady && <div className="real-assembly-model-loading" role="status">正在装入完整 ATX 机箱模型…</div>}
+            {!modelReady && !modelUnavailable && <div className="real-assembly-model-loading" role="status">正在装入完整 ATX 机箱模型…</div>}
+            {modelUnavailable && <div className="real-assembly-model-unavailable" role="status">3D 模型暂不可用。请使用画布重试按钮，或关闭后重新打开工坊。</div>}
             <div className="real-assembly-view-presets" role="group" aria-label="机箱视角">
               <button type="button" data-view-preset="front" onClick={() => requestView('front')}>前端</button>
               <button type="button" data-view-preset="rear" onClick={() => requestView('rear')}>后端</button>
