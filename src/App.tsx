@@ -311,9 +311,10 @@ function GameApp() {
     if (activeMode !== 'builder') return;
     const controller = new AbortController();
     void import('./content/hardware')
-      .then(({ buildChallenges }) => {
+      .then(({ buildChallenges, CURRENT_HARDWARE_CATALOG_VERSION }) => {
         if (controller.signal.aborted) return;
         setBuildChallengeCopies(buildChallenges);
+        setBuildContentVersion(`builtin-build-v${CURRENT_HARDWARE_CATALOG_VERSION}`);
         setBuildContentReady(true);
         void import('./storage/content-release')
           .then(({ fetchLatestBuildChallenges }) => fetchLatestBuildChallenges(buildChallenges.map((challenge) => challenge.id), controller.signal))
