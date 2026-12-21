@@ -4,6 +4,7 @@ import { RealPcModelFromAssets as CurrentModel, REAL_PC_MODEL_URL, type RealPcMo
 import { RealPcModelFromAssets as LegacyModel, REAL_PC_BOARD_URL } from './LegacyRealPcModel';
 import { createModelAttempt, type ModelAttempt } from './modelResource';
 import { RealPcAssetBoundary, useModelOwner } from './RealPcAssetBoundary';
+import { useOptionalRealPcPreview } from '../../components/real-pc-preview-context';
 
 const parts = ['cpu','memory','storage','cooler','gpu','psu','case','sidePanel','backPanel','powerCabling'];
 const defaultBase = '/models/real-pc-v42-staging';
@@ -11,6 +12,7 @@ const candidateBoard = '/models/real-pc-vrm-candidate/motherboard.glb';
 const candidateGpu = '/models/real-pc-gpu-candidate/gpu.glb';
 const candidateCpu = '/models/real-pc-cpu-candidate/cpu.glb';
 const candidateMemory = '/models/real-pc-dimm-candidate/memory.glb';
+const candidateStorage = '/models/real-pc-nvme-candidate/storage.glb';
 
 class ModelBoundary extends Component<{ children: ReactNode; fallback: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -50,21 +52,23 @@ function Current({ resource, ...props }: RealPcModelProps & { resource: ModelAtt
   return <CurrentModel {...props} loaded={resource.read('current', urls)} cloneMaterial={resource.cloneMaterial} />;
 }
 
-function CandidateCurrent({ resource, vrmCandidate, gpuCandidate, cpuCandidate, memoryCandidate, ...props }: RealPcModelProps & {
-  resource: ModelAttempt; vrmCandidate: boolean; gpuCandidate: boolean; cpuCandidate: boolean; memoryCandidate: boolean;
+function CandidateCurrent({ resource, vrmCandidate, gpuCandidate, cpuCandidate, memoryCandidate, storageCandidate, ...props }: RealPcModelProps & {
+  resource: ModelAttempt; vrmCandidate: boolean; gpuCandidate: boolean; cpuCandidate: boolean; memoryCandidate: boolean; storageCandidate: boolean;
 }) {
   const base = props.assetBase ?? defaultBase;
-  const sharedParts = parts.filter(id => id !== 'gpu' && id !== 'cpu' && id !== 'memory');
-  const [board, gpu, cpu, memory, ...shared] = resource.readVariants({
+  const sharedParts = parts.filter(id => id !== 'gpu' && id !== 'cpu' && id !== 'memory' && id !== 'storage');
+  const [board, gpu, cpu, memory, storage, ...shared] = resource.readVariants({
     shared: sharedParts.map(id => `${base}/${id}.glb`),
     board: `${base}/motherboard.glb`, gpu: `${base}/gpu.glb`, cpu: `${base}/cpu.glb`, memory: `${base}/memory.glb`,
+    storage: `${base}/storage.glb`,
     boardCandidate: vrmCandidate ? candidateBoard : undefined,
     gpuCandidate: gpuCandidate ? candidateGpu : undefined,
     cpuCandidate: cpuCandidate ? candidateCpu : undefined,
     memoryCandidate: memoryCandidate ? candidateMemory : undefined,
+    storageCandidate: storageCandidate ? candidateStorage : undefined,
   });
   let index = 0;
-  const loaded = [board, ...parts.map(id => id === 'gpu' ? gpu : id === 'cpu' ? cpu : id === 'memory' ? memory : shared[index++])];
+  const loaded = [board, ...parts.map(id => id === 'gpu' ? gpu : id === 'cpu' ? cpu : id === 'memory' ? memory : id === 'storage' ? storage : shared[index++])];
   return <CurrentModel {...props} loaded={loaded} cloneMaterial={resource.cloneMaterial} />;
 }
 
@@ -76,15 +80,17 @@ function Legacy({ resource, ...props }: RealPcModelProps & { resource: ModelAtte
 
 function OwnedModel(props: RealPcModelProps) {
   const owner = useModelOwner()!;
+  const preview = useOptionalRealPcPreview();
   const [attempt, setAttempt] = useState(0);
-  const key = JSON.stringify([props.assetBase ?? defaultBase, props.boardRevision ?? 'blender', attempt]);
+  const key = JSON.stringify([props.assetBase ?? defaultBase, props.boardRevision ?? 'blender', preview?.resourceKey ?? 'environment', attempt]);
   const retry = useCallback(() => setAttempt(value => value + 1), []);
   const resource = owner.attempt(key, () => createModelAttempt(key));
   const standardSet = (props.boardRevision ?? 'blender') === 'blender' && (props.assetBase ?? defaultBase) === defaultBase;
-  const useVrmCandidate = standardSet && import.meta.env.VITE_REAL_PC_VRM_CANDIDATE === 'true';
-  const useGpuCandidate = standardSet && import.meta.env.VITE_REAL_PC_GPU_CANDIDATE === 'true';
-  const useCpuCandidate = standardSet && import.meta.env.VITE_REAL_PC_CPU_CANDIDATE === 'true';
-  const useMemoryCandidate = standardSet && import.meta.env.VITE_REAL_PC_DIMM_CANDIDATE === 'true';
+  const useVrmCandidate = standardSet && (preview ? preview.selection.motherboard === 'candidate' : import.meta.env.VITE_REAL_PC_VRM_CANDIDATE === 'true');
+  const useGpuCandidate = standardSet && (preview ? preview.selection.gpu === 'candidate' : import.meta.env.VITE_REAL_PC_GPU_CANDIDATE === 'true');
+  const useCpuCandidate = standardSet && (preview ? preview.selection.cpu === 'candidate' : import.meta.env.VITE_REAL_PC_CPU_CANDIDATE === 'true');
+  const useMemoryCandidate = standardSet && (preview ? preview.selection.memory === 'candidate' : import.meta.env.VITE_REAL_PC_DIMM_CANDIDATE === 'true');
+  const useStorageCandidate = standardSet && (preview ? preview.selection.storage === 'candidate' : import.meta.env.VITE_REAL_PC_NVME_CANDIDATE === 'true');
   useEffect(owner.occupy, [owner]);
   useEffect(() => owner.commit(resource));
   return (
@@ -94,9 +100,9 @@ function OwnedModel(props: RealPcModelProps) {
         <Legacy {...props} resource={resource} />
       </ModelBoundary>
     }>
-      {useVrmCandidate || useGpuCandidate || useCpuCandidate || useMemoryCandidate
+      {useVrmCandidate || useGpuCandidate || useCpuCandidate || useMemoryCandidate || useStorageCandidate
         ? <ModelBoundary fallback={<Current {...props} resource={resource} />}>
-            <CandidateCurrent {...props} resource={resource} vrmCandidate={useVrmCandidate} gpuCandidate={useGpuCandidate} cpuCandidate={useCpuCandidate} memoryCandidate={useMemoryCandidate} />
+            <CandidateCurrent {...props} resource={resource} vrmCandidate={useVrmCandidate} gpuCandidate={useGpuCandidate} cpuCandidate={useCpuCandidate} memoryCandidate={useMemoryCandidate} storageCandidate={useStorageCandidate} />
           </ModelBoundary>
         : <Current {...props} resource={resource} />}
     </ModelBoundary>
