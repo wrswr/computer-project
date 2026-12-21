@@ -502,6 +502,7 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
   const canMoveDrone = prepared && !predictionLocked && !missionFailed && !repairComplete && remainingTicks >= scanWindowReserve + droneMoveTicks && scanPathSteps > 0;
   const canApproachScan = prepared && !predictionLocked && !missionFailed && !repairComplete && remainingTicks >= simulationStepTicks * 3;
   const [scanNotice, setScanNotice] = useState('');
+  const tacticalAnswersRef = useRef<HTMLDivElement>(null);
   const mapLabels = useRef<Partial<Record<Mission['world'], HTMLButtonElement>>>({});
   const previousKeyboardStage = useRef('briefing');
   const keyboardInput = useRef(false);
@@ -522,6 +523,9 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
   const projectedScore = scoreAdventureMission(repairApproach, wrongPredictionCount, observationCount, scanReceipts.length - scanRoute.length);
   const crossCheck = adventureCrossCheck(mission);
   const crossCheckReceipt = crossCheck ? scanReceipts.find((receipt) => receipt.component === crossCheck.component) : undefined;
+  const networkScoutOutcome = mission.world === 'network' && crossCheck
+    ? crossCheckReceipt ? '对照侦察' : scanReceipts.length > scanRoute.length ? '其他额外侦察' : '直达定位'
+    : null;
   const tacticalGoals = adventureTacticalGoals({ wrongPredictions: wrongPredictionCount, extraScans: Math.max(0, scanReceipts.length - scanRoute.length), observations: observationCount, approach: repairApproach, complete: repairComplete,
     mission, scannedComponents: scanReceipts.map((receipt) => receipt.component) });
   const scoreRecovery = adventureScoreRecovery({ approach: repairApproach, wrongPredictions: wrongPredictionCount,
@@ -1329,7 +1333,21 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
                   </>
                 ) : (
                   <>
-                  {crossCheck && <section className="adventure-cross-check" aria-label="可选对照侦察">
+                    {mission.world === 'network' && crossCheck && !predictionLocked && <section className="adventure-cross-check" aria-label="断链前哨战术分支">
+                      <span>战术分支 · 远端链路</span><strong>直达定位或先做计算对照</strong>
+                      <p>直达可保留分数。对照路线先飞往 CPU 信标，检查本机计算状态，再锁定链路。额外扫描消耗时间并扣 5 分，首次判对可取得对照勋章。</p>
+                      <div className="adventure-action-row">
+                        {crossCheckReceipt ? <small role="status">✓ 对照已采集 · {crossCheckReceipt.reading}。结合网络读数判断。</small> : <button type="button" className="secondary-button" disabled={!canApproachScan}
+                          onClick={() => scanTarget === crossCheck.component ? scanComponent() : setScanTarget(crossCheck.component)}>
+                          {scanTarget === crossCheck.component ? '扫描 CPU 对照信标' : '选择对照路线 · 定位 CPU'}
+                        </button>}
+                        <button type="button" className="secondary-button" onClick={() => {
+                          setScanNotice(crossCheckReceipt ? '对照完成，选择最符合证据的根因。' : '直达定位 · 跳过额外扫描，保留行动时间与分数。');
+                          tacticalAnswersRef.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+                        }}>{crossCheckReceipt ? '进入根因锁定' : '直达根因锁定'}</button>
+                      </div>
+                    </section>}
+                    {mission.world !== 'network' && crossCheck && <section className="adventure-cross-check" aria-label="可选对照侦察">
                     <span>战术支线 · 对照侦察</span><strong>{crossCheck.title}</strong>
                     <p>{crossCheck.detail} 额外扫描消耗行动时间并扣 5 分，首次判对可获得勋章。</p>
                     {crossCheckReceipt ? <small role="status">✓ 已采集 · {crossCheckReceipt.reading}</small> :
@@ -1355,7 +1373,7 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
               </div>
               <div className={"adventure-console-column adventure-console-right" + (!scansComplete ? " adventure-console-right-hidden" : "")}>
             {scansComplete && !predictionCorrect && (
-<div className="adventure-combat-options" role="group" aria-label="选择故障部件">
+              <div ref={tacticalAnswersRef} className="adventure-combat-options" role="group" aria-label="选择故障部件">
               {tacticalChoices.map((answer) => (
                 <button key={answer} type="button" aria-pressed={prediction === answer} className={prediction === answer ? 'adventure-answer adventure-answer-active' : 'adventure-answer'} onClick={() => runObservation(answer)} disabled={predictionLocked || !hasWindowForAction}>
                   <span className="adventure-target-glyph" aria-hidden="true">{predictionGlyph(answer)}</span><span>{answer}</span>
@@ -1405,7 +1423,13 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
             {repairComplete && <small>契约达成 · 区域航线已开放</small>}
           </div>
           {!prepared ? (
+              <>
+              {mission.world === 'network' && crossCheck && <section className="adventure-cross-check" aria-label="断链前哨出击简报">
+                <span>战术简报 · 断链前哨</span><strong>选择侦察节奏</strong>
+                <p>完成必需信标后，可直接锁定链路，或飞往 CPU 做计算对照。对照扫描多耗时间、扣 5 分，首次判对可争取对照勋章。</p>
+              </section>}
             <button className="primary-button adventure-primary" onClick={prepareMission}>准备本区任务 <span>→</span></button>
+              </>
           ) : (
             <div className="adventure-step-card">
               <span className="card-kicker">TACTICAL BUDGET · {Math.ceil(missionWindowTicks / 10)} SIMULATED SEC</span>
@@ -1454,6 +1478,7 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
               </div>
               {missionFailed && <div className="adventure-result adventure-result-fail" role="status"><strong>契约未达成 · 本次行动失败</strong><span>{failureIntel ?? '行动窗口内未能满足本区通关目标。'} 返回战区目标面板，查看复仇目标并再次部署。</span></div>}
               {repairComplete && <div className="adventure-result adventure-result-good" role="status"><strong>区域突破 · {finalScore !== null && finalScore >= 95 ? 'S' : finalScore !== null && finalScore >= 80 ? 'A' : finalScore !== null && finalScore >= 60 ? 'B' : 'C'} 级</strong><span>{repairApproach === 'field-patch' ? '抢时方案' : '稳态方案'} · {approachOutcome(mission, repairApproach)} · {missionContract.title}：{missionContract.current} · 通关评分 {finalScore} · 扫描 {scanReceipts.length} 次 · 错误判断 {wrongPredictionCount} 次 · 模拟推进 {observationCount} 次。下一处航线已开放。</span></div>}
+              {repairComplete && networkScoutOutcome && <p className="adventure-cross-check">侦察路线 · {networkScoutOutcome} · 额外扫描 {Math.max(0, scanReceipts.length - scanRoute.length)} 次，扣 {Math.max(0, scanReceipts.length - scanRoute.length) * 5} 分。{crossCheckReceipt ? `CPU 对照 · ${crossCheckReceipt.reading}` : '未采集 CPU 对照。'}</p>}
             </div>
           )}
         </main>
