@@ -182,7 +182,7 @@ function missionLearningNote(world: Mission['world'], cpuCache = false): string 
     motherboard: '主板负责让处理器、内存和设备完成上电自检；POST 未通过时，系统还没进入操作系统启动阶段。',
     case: '机箱风道决定冷空气能否进入、热空气能否排出；风道受阻会把整机温度一起推高。',
     network: '延迟是数据往返所需时间，丢包是数据没有成功抵达；两者都会影响联机，但成因和处理方式不同。',
-    firmware: 'BIOS/UEFI 在操作系统之前初始化硬件并交接启动控制权；启动链要按阶段逐个定位。',
+    firmware: 'POST 是固件对硬件的自检与初始化。自检通过后，固件按启动配置选择设备并运行引导程序。引导程序随后装载操作系统内核，并把控制权交给内核。',
     operatingSystem: '固件通过后才会载入操作系统映像；启动失败要区分“硬件自检失败”和“系统文件无法载入”。',
     driver: '驱动负责把操作系统指令转成设备能执行的操作；设备已被系统发现，不代表驱动初始化已经成功。',
     display: 'FPS 是显卡每秒生成的画面数，刷新率是显示器每秒更新上限；提高 FPS 不会突破屏幕刷新上限。',
@@ -539,6 +539,10 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
     ...tacticalGoals.filter((goal) => (completionCounts[tacticalGoalRecordKey(selectedWorld, goal.id)] ?? 0) > 0).map((goal) => goal.id),
   ]);
   const missionContract = evaluateMissionContract(mission, computer);
+  const firmwareRecovery = mission.world === 'firmware' && repairComplete && baseline
+    ? computer.events.find((event) =>
+      event.tick > baseline.tick && event.kind === 'recovered' && event.code === 'boot-chain-failure')
+    : undefined;
   const scansComplete = scanReceipts.length >= scanRoute.length;
   const encounterActive = prepared && !missionFailed && !repairComplete;
   const keyboardStage = replayOpen ? 'replay'
@@ -1182,7 +1186,10 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
               <img className="adventure-radio-avatar" src="/art/pcw-mica-repair-drone.webp" alt="" aria-hidden="true" title="米卡 · 随队维修无人机" draggable={false} />
               <div><b>小麦 · 远征电台</b><p>{campaignRadioLine}</p></div>
             </div>}
-            <div className="adventure-objective-howto"><span>玩法步骤</span><b>扫描线索 → 判断根因 → 修复复测</b></div>
+            <div className="adventure-objective-howto"><span>玩法步骤</span><b>{mission.world === 'firmware' && !prepared
+              ? '扫描主板、固件和存储信标，判断启动链停在哪一段。'
+              : '扫描线索 → 判断根因 → 修复复测'}</b></div>
+            {mission.world === 'firmware' && !prepared && <p>先核对 POST 硬件自检，再查固件能否选择启动设备并运行引导程序。操作系统由引导程序接手载入。</p>}
             <div className="adventure-objective-meta"><span>个人纪录 {bestMissionScore ? bestMissionScore + ' · ' + rankForScore(bestMissionScore) + '级' : '暂无'}</span></div>
           {missionFailed && <div className="adventure-revenge-brief" aria-label="失败情报与复仇目标">
             <div className="adventure-revenge-heading"><span>DEFEAT INTEL · 失败复盘</span><b>{bestMissionScore > 0 ? '最佳 ' + bestMissionScore + ' 分' : '首战行动'}</b></div>
@@ -1253,6 +1260,11 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
                     <summary><span>战术复盘 · 这场仗学到了什么</span><b>＋</b></summary>
                     <div className="adventure-debrief-body">
                       <p>{missionLearningNote(mission.world, Boolean(mission.cpuCache))}</p>
+                      {mission.world === 'firmware' && <div>
+                        <span>本局模拟启动状态</span>
+                        <strong>{baseline ? `${baseline.metrics.bootStatus} → ` : ''}{computer.metrics.bootStatus}</strong>
+                        {firmwareRecovery && <p>{firmwareRecovery.message}</p>}
+                      </div>}
                       <div><span>你捕捉到的情报</span><strong>{scanReceipts.map((receipt) => componentNames[receipt.component] + '：' + receipt.reading).join(' · ')}</strong></div>
                       <div><span>本局战术与结果</span><strong>{approachOutcome(mission, repairApproach)} · {missionContract.title}达成（{missionContract.current}）</strong></div>
                     </div>
