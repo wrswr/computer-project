@@ -74,6 +74,52 @@ const variableLabels: Record<ExperimentVariable, string> = {
   'network-distance-km': '链路距离',
 };
 
+type MetricDirection = 'higher' | 'lower' | 'observe';
+type ComparisonMetric = {
+  key: keyof ComputerState['metrics'];
+  label: string;
+  unit: string;
+  direction: MetricDirection;
+  group?: 'network' | 'bandwidth' | 'cache' | 'scheduler';
+};
+
+// Direction describes the metric under a comparable workload. Utilization
+// and demand depend on the workload and are deliberately observational.
+const comparisonMetricDefinitions: readonly ComparisonMetric[] = [
+  { key: 'fps', label: '帧率', unit: ' FPS', direction: 'higher' },
+  { key: 'stabilityScore', label: '稳定性', unit: '', direction: 'higher' },
+  { key: 'cpuTemperature', label: 'CPU 温度', unit: '°C', direction: 'lower' },
+  { key: 'memoryUtilization', label: '内存占用', unit: '%', direction: 'observe' },
+  { key: 'memoryBandwidthCapacityGbps', label: '通道带宽上限', unit: ' GB/s', direction: 'higher', group: 'bandwidth' },
+  { key: 'memoryBandwidthDemandGbps', label: '带宽需求', unit: ' GB/s', direction: 'observe', group: 'bandwidth' },
+  { key: 'networkLatencyMs', label: '网络时延', unit: ' ms', direction: 'lower', group: 'network' },
+  { key: 'packetLossPercent', label: '丢包率', unit: '%', direction: 'lower', group: 'network' },
+  { key: 'cpuCacheHitRatePercent', label: '缓存命中率', unit: '%', direction: 'higher', group: 'cache' },
+  { key: 'cpuCacheAverageAccessNs', label: '平均访存延迟', unit: ' ns', direction: 'lower', group: 'cache' },
+  { key: 'cpuCacheEffectiveCapacityPercent', label: 'CPU 有效供给', unit: '%', direction: 'higher', group: 'cache' },
+  { key: 'processForegroundCpuSharePercent', label: '前台 CPU 时间片', unit: '%', direction: 'observe', group: 'scheduler' },
+  { key: 'processSchedulerQueueDelayMs', label: '队列等待', unit: ' ms', direction: 'lower', group: 'scheduler' },
+];
+
+function interventionSource(command: SimulationCommand): string | null {
+  switch (command.type) {
+    case 'inspect':
+    case 'switch-world': return null;
+    case 'set-variable': return variableLabels[command.variable];
+    case 'set-workload': return '负载';
+    case 'set-cpu-cache': return 'CPU 缓存';
+    case 'set-process-scheduler': return '进程调度';
+    case 'set-paging-file': return '分页文件';
+    case 'degrade-component':
+    case 'repair-component': return componentLabels[command.component];
+  }
+}
+
+function metricReading(state: ComputerState, key: ComparisonMetric['key']): number | null {
+  const value = state.metrics[key];
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
 function Metric({ label, value, unit, tone = '' }: { label: string; value: number | string; unit?: string; tone?: string }) {
   return <div className="lab-metric"><span>{label}</span><strong className={tone}>{value}<small>{unit}</small></strong></div>;
 }
@@ -450,29 +496,19 @@ export function FreeLab({ computer, checkpoint, onComputerChange, onCheckpointCh
   const predictionCorrect = predictionResult !== null && predictionResult === lockedPrediction;
   const telemetryBottleneck = predictFreeLabBottleneck(localComputer);
   const currentEvents = localComputer.events.slice(-5).reverse();
-  const comparisonMetrics: Array<readonly [string, number, number, string]> = comparison ? [
-    ['帧率', comparison.control.metrics.fps, comparison.candidate.metrics.fps, ' FPS'],
-    ['稳定性', comparison.control.metrics.stabilityScore, comparison.candidate.metrics.stabilityScore, ''],
-    ['CPU 温度', comparison.control.metrics.cpuTemperature, comparison.candidate.metrics.cpuTemperature, '°C'],
-    ['内存占用', comparison.control.metrics.memoryUtilization, comparison.candidate.metrics.memoryUtilization, '%'],
-    ...(comparison.control.metrics.memoryBandwidthCapacityGbps !== undefined && comparison.candidate.metrics.memoryBandwidthCapacityGbps !== undefined ? [
-      ['通道带宽上限', comparison.control.metrics.memoryBandwidthCapacityGbps, comparison.candidate.metrics.memoryBandwidthCapacityGbps, ' GB/s'] as const,
-      ['带宽需求', comparison.control.metrics.memoryBandwidthDemandGbps ?? 0, comparison.candidate.metrics.memoryBandwidthDemandGbps ?? 0, ' GB/s'] as const,
-    ] : []),
-    ...(comparison.control.workloadId === 'network-lab' || comparison.candidate.workloadId === 'network-lab' ? [
-      ['网络时延', comparison.control.metrics.networkLatencyMs, comparison.candidate.metrics.networkLatencyMs, ' ms'] as const,
-      ['丢包率', comparison.control.metrics.packetLossPercent, comparison.candidate.metrics.packetLossPercent, '%'] as const,
-    ] : []),
-    ...(comparison.control.metrics.cpuCacheHitRatePercent !== undefined || comparison.candidate.metrics.cpuCacheHitRatePercent !== undefined ? [
-      ['缓存命中率', comparison.control.metrics.cpuCacheHitRatePercent ?? 0, comparison.candidate.metrics.cpuCacheHitRatePercent ?? 0, '%'] as const,
-      ['平均访存延迟', comparison.control.metrics.cpuCacheAverageAccessNs ?? 95, comparison.candidate.metrics.cpuCacheAverageAccessNs ?? 95, ' ns'] as const,
-      ['CPU 有效供给', comparison.control.metrics.cpuCacheEffectiveCapacityPercent ?? 100, comparison.candidate.metrics.cpuCacheEffectiveCapacityPercent ?? 100, '%'] as const,
-    ] : []),
-    ...(comparison.control.metrics.processForegroundCpuSharePercent !== undefined || comparison.candidate.metrics.processForegroundCpuSharePercent !== undefined ? [
-      ['前台 CPU 时间片', comparison.control.metrics.processForegroundCpuSharePercent ?? 72, comparison.candidate.metrics.processForegroundCpuSharePercent ?? 72, '%'] as const,
-      ['队列等待', comparison.control.metrics.processSchedulerQueueDelayMs ?? 18, comparison.candidate.metrics.processSchedulerQueueDelayMs ?? 18, ' ms'] as const,
-    ] : []),
-  ] : [];
+  const comparisonMetrics = comparison ? comparisonMetricDefinitions.flatMap(definition => {
+    if (definition.group === 'network' && comparison.control.workloadId !== 'network-lab' &&
+        comparison.candidate.workloadId !== 'network-lab') return [];
+    const a = metricReading(comparison.control, definition.key);
+    const b = metricReading(comparison.candidate, definition.key);
+    if (a === null && b === null) return [];
+    return [{ ...definition, a, b }];
+  }) : [];
+  const interventionSources = experimentCommands.flatMap(command => {
+    const source = interventionSource(command);
+    return source ? [source] : [];
+  });
+  const distinctSources = [...new Set(interventionSources)];
   const cacheChallengeCommand = experimentCommands[0];
   const cacheChallengeComplete = Boolean(
     experimentBase?.cpuCache?.enabled &&
@@ -809,16 +845,31 @@ export function FreeLab({ computer, checkpoint, onComputerChange, onCheckpointCh
               <span>B · 改动 <strong>{experimentCommands.length ? `${experimentCommands.length} / ${FREE_LAB_MAX_EXPERIMENT_COMMANDS} 条虚拟操作` : '等待改动实验变量'}</strong></span>
             </div>}
             {comparison && <>
-              <div className="lab-ab-result-heading"><strong>同负载运行 {comparison.seconds} 秒</strong><span>规则 {comparison.control.rulesVersion}</span></div>
+              <div className="lab-ab-result-heading"><strong>{comparison.control.workloadId === comparison.candidate.workloadId ? '同负载' : '不同负载'}运行 {comparison.seconds} 秒</strong><span>规则 {comparison.control.rulesVersion}</span></div>
               <div className="lab-ab-replay-proof">B 方案复算指纹 <code>{comparison.candidateFingerprint.slice(0, 24)}…</code> · A/B 各运行 {comparison.seconds * 10} 个固定步长</div>
+              <div className="lab-ab-signals">
+                <span>记录的干预来源：{distinctSources.length ? distinctSources.join(' · ') : '无配置干预'}</span>
+                {comparison.control.workloadId !== comparison.candidate.workloadId && <span>负载已变化，指标差异也可能来自工作内容，无法直接比较同工况改善。</span>}
+                <span>{interventionSources.length > 1
+                  ? `共 ${interventionSources.length} 条干预命令。多次干预可能相互影响，当前对照无法单独归因；可重新记录 A，每轮只改一项。`
+                  : interventionSources.length === 1
+                    ? '本轮记录一条干预命令。指标变化可作为该干预的线索，需结合负载与其他信号判断。'
+                    : '扫描和切换观察视图不构成配置干预。'}</span>
+              </div>
+              <p className="lab-ab-instruction">仅观察的指标随负载和资源分配变化，不直接判定改善。颜色仅表示同等条件下该指标的变化方向。</p>
               <div className="lab-ab-table" role="table" aria-label="A/B 模拟结果">
                 <div className="lab-ab-row lab-ab-row-head" role="row"><span>观测指标</span><span>A 基线</span><span>B 方案</span><span>变化</span></div>
-                {comparisonMetrics.map(([label, a, b, unit]) => {
-                  const delta = Math.round((b - a) * 10) / 10;
-                  const lowerIsBetter = label === '队列等待' || label === '网络时延' || label === '丢包率';
-                  const goodDirection = lowerIsBetter ? delta < 0 : delta > 0;
-                  const badDirection = lowerIsBetter ? delta > 0 : delta < 0;
-                  return <div className="lab-ab-row" role="row" key={label}><span>{label}</span><strong>{a}{unit}</strong><strong>{b}{unit}</strong><b className={goodDirection ? 'lab-delta-good' : badDirection ? 'lab-delta-bad' : ''}>{delta > 0 ? '+' : ''}{delta}{unit}</b></div>;
+                {comparisonMetrics.map(({ key, label, a, b, unit, direction }) => {
+                  const delta = a === null || b === null ? null : Math.round((b - a) * 100) / 100;
+                  const tone = delta === null || delta === 0 || direction === 'observe' ||
+                    comparison.control.workloadId !== comparison.candidate.workloadId ? ''
+                    : (direction === 'lower' ? delta < 0 : delta > 0) ? 'lab-delta-good' : 'lab-delta-bad';
+                  const directionText = direction === 'observe' ? '仅观察' : direction === 'lower' ? '越低越好' : '越高越好';
+                  return <div className="lab-ab-row" role="row" key={key}>
+                    <span>{label}<small> · {directionText}</small></span>
+                    <strong>{a === null ? '未知' : a + unit}</strong><strong>{b === null ? '未知' : b + unit}</strong>
+                    <b className={tone}>{delta === null ? '—' : (delta > 0 ? '+' : '') + delta + unit}</b>
+                  </div>;
                 })}
               </div>
               <div className="lab-ab-signals">
