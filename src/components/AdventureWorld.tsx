@@ -24,6 +24,7 @@ import type { AdventureMission as Mission, AdventureMissionCopies } from '../gam
 import { adventureDispatch, chapterForWorld } from '../game/adventure-story';
 import { playGameSfx } from '../audio/game-sfx';
 import './AdventureCombatDesktop.css';
+import './AdventureSettlement.css';
 import {
   adventureTacticalGoals,
   adventureCrossCheck,
@@ -136,7 +137,7 @@ function rankProgressForScore(score: number): number {
   return Math.max(0, Math.min(100, Math.round((score - floor) / Math.max(1, target - floor) * 100)));
 }
 
-function RollingNumber({ value }: { value: number }) {
+function RollingNumber({ value, duration = 400, skip = false }: { value: number; duration?: number; skip?: boolean }) {
   const [displayed, setDisplayed] = useState(0);
   const displayedRef = useRef(0);
   useEffect(() => {
@@ -148,7 +149,7 @@ function RollingNumber({ value }: { value: number }) {
       displayedRef.current = value;
       setDisplayed(value);
     };
-    if (preference.matches || from === value) {
+    if (skip || preference.matches || from === value) {
       finish();
       return;
     }
@@ -158,7 +159,7 @@ function RollingNumber({ value }: { value: number }) {
         return;
       }
       if (startedAt === null) startedAt = now;
-      const progress = Math.min(1, (now - startedAt) / 400);
+      const progress = Math.min(1, (now - startedAt) / duration);
       const eased = 1 - Math.pow(1 - progress, 3);
       const next = Math.round(from + (value - from) * eased);
       displayedRef.current = next;
@@ -167,7 +168,7 @@ function RollingNumber({ value }: { value: number }) {
     };
     frame = window.requestAnimationFrame(update);
     return () => window.cancelAnimationFrame(frame);
-  }, [value]);
+  }, [duration, skip, value]);
   return <span aria-hidden="true">{displayed}</span>;
 }
 
@@ -302,6 +303,20 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
   const [activeMission, setActiveMission] = useState<Mission | null>(null);
   const [activeContentVersionForRun, setActiveContentVersionForRun] = useState(BUILTIN_ADVENTURE_CONTENT_VERSION);
   const [repairComplete, setRepairComplete] = useState(false);
+  const [settlementSkipped, setSettlementSkipped] = useState(false);
+  const skipButton = useRef<HTMLButtonElement>(null);
+  const finishSettlement = useCallback(() => {
+    const button = skipButton.current;
+    if (button && button === document.activeElement) {
+      button.parentElement?.querySelector<HTMLButtonElement>('button:not(.adventure-settlement-skip):not(:disabled)')?.focus();
+    }
+    setSettlementSkipped(true);
+  }, []);
+  useEffect(() => {
+    if (!repairComplete || settlementSkipped) return;
+    const timer = window.setTimeout(finishSettlement, 1200);
+    return () => window.clearTimeout(timer);
+  }, [repairComplete, settlementSkipped, finishSettlement]);
   const [baseline, setBaseline] = useState<ComputerState | null>(null);
   const [missionBase, setMissionBase] = useState<ComputerState | null>(null);
   const [observationCount, setObservationCount] = useState(0);
@@ -593,7 +608,7 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
       : keyboardStage === 'diagnose' ? '.adventure-combat-options button:not(:disabled)'
         : keyboardStage === 'repair' ? '.adventure-repair-plans button[aria-pressed="true"]'
           : keyboardStage === 'failure' ? '.adventure-redeploy:not(:disabled)'
-            : keyboardStage === 'clear' ? '.adventure-clear-actions button:not(:disabled)'
+            : keyboardStage === 'clear' ? '.adventure-clear-actions button:not(.adventure-settlement-skip):not(:disabled)'
               : keyboardStage === 'replay' ? '.adventure-replay-shade button[aria-label="关闭回放"]'
                 : null;
     if (!selector) return;
@@ -946,6 +961,7 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
     const signalsCleared = missionSignalsCleared(next);
     const contractAfterRepair = evaluateMissionContract(mission, next);
     const passed = signalsCleared && contractAfterRepair.passed;
+    setSettlementSkipped(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     setRepairComplete(passed);
     if (!passed) {
       playGameSfx('blocked');
@@ -1137,7 +1153,7 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
       {checkpointRestored && <div className="adventure-save-status" role="status">战役进度已恢复 · {missionTitle} · 已找回当前设备状态、侦察记录与行动判断。</div>}
       {staleCheckpointDiscarded && <div className="adventure-save-status" role="status">整机状态已在其他玩法更新 · 旧战役断点已清除，当前设备状态保留。重新部署可从这台虚拟电脑继续。</div>}
 
-      <section className="adventure-map-shell" aria-label={missionFailed ? `主板群岛战役地图，${missionTitle}岛屿行动失败，已出现红色断流告警。` : "主板群岛战役地图"}>
+      <section className={'adventure-map-shell' + (repairComplete && finalScore !== null && !settlementSkipped ? ' adventure-settlement-map-return' : '')} aria-label={missionFailed ? `主板群岛战役地图，${missionTitle}岛屿行动失败，已出现红色断流告警。` : "主板群岛战役地图"}>
         {missionFailed && <span className="sr-only" role="status">{missionTitle}岛屿上局失守；地图已标出故障线路。立即复仇后故障标记清除。</span>}
         <div className={"adventure-map-toolbar" + (encounterActive ? " adventure-map-toolbar-encounter" : "")}>
           <div><span>PC WORLD · 主板群岛</span><strong>{completedMissionIds.length} / {missions.length} 个岛屿已夺回</strong></div>
@@ -1228,11 +1244,11 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
                     </div>
                     <img src="/art/pcw-glitch-leviathan.png" alt="噪潮巨鳐的信号正在消散" draggable={false} />
                   </section>}
-                  {finalScore !== null && <div className="adventure-clear-result" role="status" aria-live="polite">
+                  {finalScore !== null && <div className={'adventure-clear-result' + (settlementSkipped ? ' adventure-settlement-skipped' : ' adventure-settlement-playing')} role="status" aria-live="polite">
                     <div key={finalScore} className={'adventure-clear-seal adventure-clear-seal-' + rankForScore(finalScore).toLowerCase()}>{rankForScore(finalScore)}</div>
                     <div className="adventure-clear-summary">
                       <span>区域突破 · 行动评级</span>
-                      <strong key={finalScore} className="adventure-score-countup"><RollingNumber value={finalScore} /><small> / 100</small></strong>
+                      <strong key={finalScore} className="adventure-score-countup"><RollingNumber value={finalScore} duration={600} skip={settlementSkipped} /><small> / 100</small></strong>
                       <span className="sr-only">最终得分 {finalScore} 分</span>
                       <em>{rankedRunId ? '排位结果等待服务器复算' : finalScore > previousBestScore ? '新纪录 +' + (finalScore - previousBestScore) + ' 分 · 航线已推进' : finalScore === previousBestScore ? '追平个人纪录 · 再冲下一档' : '距个人纪录还差 ' + (previousBestScore - finalScore) + ' 分 · 再战可追'}</em>
                     </div>
@@ -1284,13 +1300,14 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
                 </div>
                 <div className="adventure-clear-actions">
                   {isCampaignFinale ? (
-                    <button type="button" className="primary-button adventure-redeploy" onClick={onOpenBuilder}>继续整机挑战 <span aria-hidden="true">→</span></button>
+                    <button type="button" className={'primary-button adventure-redeploy' + (!settlementSkipped ? ' adventure-settlement-cta' : '')} onClick={onOpenBuilder}>继续整机挑战 <span aria-hidden="true">→</span></button>
                   ) : (
                     <>
                       <button type="button" className="secondary-button adventure-rematch" onClick={restartMission}>↻ 同工况再战 · 换一种维修方案</button>
-                      {nextMission && (!rankedRunId || rankedVerified) && <button className="primary-button adventure-redeploy" onClick={() => { pendingBriefingFocus.current = true; selectWorld(nextMission.world); }}>追击 · 前往{componentNames[nextMission.component]}战区</button>}
+                      {nextMission && (!rankedRunId || rankedVerified) && <button className={'primary-button adventure-redeploy' + (!settlementSkipped ? ' adventure-settlement-cta' : '')} onClick={() => { pendingBriefingFocus.current = true; selectWorld(nextMission.world); }}>追击 · 前往{componentNames[nextMission.component]}战区</button>}
                     </>
                   )}
+                  {!settlementSkipped && <button type="button" ref={skipButton} className="adventure-settlement-skip" onClick={finishSettlement}>跳过演出 ›</button>}
                   {followUps.length > 0 && <details className="adventure-follow-up-list">
                     <summary><span>解锁关联战术路线</span><b>{followUps.length} 项　＋</b></summary>
                     <div>{followUps.map((followUp) => {
@@ -1552,7 +1569,7 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
                 {predictionCorrect && !repairComplete && <button className="secondary-button" onClick={repairAndRetest} disabled={!canRepair}>{repairApproach === 'field-patch' ? '执行快速维修并复测' : '执行稳态维修并复测'}</button>}
               </div>
               {missionFailed && <div className="adventure-result adventure-result-fail" role="status"><strong>契约未达成 · 本次行动失败</strong><span>{failureIntel ?? '行动窗口内未能满足本区通关目标。'} 返回战区目标面板，查看复仇目标并再次部署。</span></div>}
-              {repairComplete && <div className="adventure-result adventure-result-good" role="status"><strong>区域突破 · {finalScore !== null && finalScore >= 95 ? 'S' : finalScore !== null && finalScore >= 80 ? 'A' : finalScore !== null && finalScore >= 60 ? 'B' : 'C'} 级</strong><span>{repairApproach === 'field-patch' ? '抢时方案' : '稳态方案'} · {approachOutcome(mission, repairApproach)} · {missionContract.title}：{missionContract.current} · 通关评分 {finalScore} · 扫描 {scanReceipts.length} 次 · 错误判断 {wrongPredictionCount} 次 · 模拟推进 {observationCount} 次。下一处航线已开放。</span></div>}
+              {repairComplete && <div className="adventure-result adventure-result-good" role="status"><strong>维修复测完成</strong><span>本局评级、得分与下一航线已在主结算面板展示。</span></div>}
               {repairComplete && networkScoutOutcome && <p className="adventure-cross-check">侦察路线 · {networkScoutOutcome} · 额外扫描 {Math.max(0, scanReceipts.length - scanRoute.length)} 次，扣 {Math.max(0, scanReceipts.length - scanRoute.length) * 5} 分。{crossCheckReceipt ? `CPU 对照 · ${crossCheckReceipt.reading}` : '未采集 CPU 对照。'}</p>}
             </div>
           )}

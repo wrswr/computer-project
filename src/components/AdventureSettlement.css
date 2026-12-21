@@ -1,0 +1,83 @@
+/* Short, skippable mission-clear sequence. It decorates existing results only. */
+.app-shell-adventure .adventure-clear-result.adventure-settlement-playing .adventure-clear-seal {
+  animation-delay: 350ms;
+}
+
+.app-shell-adventure .adventure-clear-result.adventure-settlement-playing .adventure-score-countup {
+  animation-duration: 600ms;
+}
+
+.app-shell-adventure .adventure-clear-result.adventure-settlement-playing .adventure-clear-summary > em {
+  animation: adventure-settlement-reveal 240ms ease-out 720ms both;
+}
+
+.app-shell-adventure .adventure-settlement-skip {
+  min-height: 36px;
+  margin-top: 4px;
+  padding: 5px 9px;
+  border: 1px solid rgba(171, 221, 207, .32);
+  border-radius: 8px;
+  color: #b9d3ca;
+  background: rgba(12, 31, 38, .58);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.app-shell-adventure .adventure-settlement-skip:hover,
+.app-shell-adventure .adventure-settlement-skip:focus-visible {
+  border-color: rgba(255, 213, 141, .7);
+  color: #fff1d1;
+  outline: 2px solid rgba(255, 213, 141, .72);
+  outline-offset: 2px;
+}
+
+.app-shell-adventure .adventure-clear-result.adventure-settlement-skipped .adventure-clear-seal,
+.app-shell-adventure .adventure-clear-result.adventure-settlement-skipped .adventure-score-countup,
+.app-shell-adventure .adventure-clear-result.adventure-settlement-skipped .adventure-clear-summary > em {
+  animation: none;
+  opacity: 1;
+  transform: none;
+}
+
+.app-shell-adventure .adventure-map-shell.adventure-settlement-map-return .adventure-map-marker-active > span {
+  animation: adventure-settlement-route-light 420ms ease-out 120ms both;
+}
+
+.app-shell-adventure .adventure-map-shell.adventure-settlement-map-return .adventure-map-marker-next-unlock:not(.adventure-map-marker-active) > span {
+  animation: adventure-settlement-route-light 480ms ease-out 620ms both;
+}
+
+.app-shell-adventure .adventure-clear-actions .adventure-settlement-cta {
+  animation: adventure-settlement-cta 360ms ease-out 800ms 1 both;
+}
+
+@keyframes adventure-settlement-reveal {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes adventure-settlement-route-light {
+  0% { filter: brightness(1); }
+  55% { filter: brightness(1.65) drop-shadow(0 0 13px rgba(255, 205, 118, .92)); }
+  100% { filter: brightness(1.08); }
+}
+
+@keyframes adventure-settlement-cta {
+  0%, 100% { transform: translateY(0); box-shadow: 0 6px 18px rgba(244, 117, 61, .22); }
+  45% { transform: translateY(-2px); box-shadow: 0 0 0 5px rgba(255, 194, 119, .16), 0 10px 24px rgba(244, 117, 61, .36); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell-adventure .adventure-clear-result.adventure-settlement-playing .adventure-clear-seal,
+  .app-shell-adventure .adventure-clear-result.adventure-settlement-playing .adventure-score-countup,
+  .app-shell-adventure .adventure-clear-result.adventure-settlement-playing .adventure-clear-summary > em,
+  .app-shell-adventure .adventure-map-shell.adventure-settlement-map-return .adventure-map-marker-active > span,
+  .app-shell-adventure .adventure-map-shell.adventure-settlement-map-return .adventure-map-marker-next-unlock:not(.adventure-map-marker-active) > span,
+  .app-shell-adventure .adventure-clear-actions .adventure-settlement-cta {
+    animation: none;
+    opacity: 1;
+    filter: none;
+  }
+}
