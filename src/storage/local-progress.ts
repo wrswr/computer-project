@@ -18,6 +18,7 @@ import {
   createAdventureReplayEnvelope,
   createTowerDefenseReplayEnvelope,
   normalizeReplayLibrary,
+  normalizeReplayEnvelope,
   type ReplayLibrary,
 } from '../game/replay-envelope';
 import {
@@ -461,8 +462,18 @@ export function getDamagedSaveSections(value: unknown, progress: PlayerProgress)
     ['clinicCheckpoint', 23, '门诊断点'],
     ['adventureCheckpoint', 24, '冒险断点'],
   ] as const;
-  return checkpoints.filter(([key, introduced]) =>
+  const damaged: string[] = checkpoints.filter(([key, introduced]) =>
     version >= introduced && record[key] != null && progress[key] === null).map(([, , label]) => label);
+  // Defense replays carry their own release and must survive a cloud round trip.
+  // Preserve the original save if normalization rejects either copy.
+  if (version >= 13 && record.towerDefenseBestReplay != null && !progress.towerDefenseBestReplay) {
+    damaged.push('硬件防线最佳回放');
+  }
+  if (version >= 26 && isRecord(record.replayLibrary) && record.replayLibrary['tower-defense'] != null &&
+      normalizeReplayEnvelope(record.replayLibrary['tower-defense'])?.mode !== 'tower-defense') {
+    damaged.push('硬件防线回放库');
+  }
+  return damaged;
 }
 
 function sanitizeNumberRecord(value: unknown, integerOnly = false): Record<string, number> {

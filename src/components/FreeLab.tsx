@@ -32,6 +32,13 @@ import { playGameSfx } from '../audio/game-sfx';
 import { ProcessSchedulerQueue } from './ProcessSchedulerQueue';
 
 const seed = 51029;
+type NetworkPrediction = 'latency' | 'loss' | 'both' | 'neither';
+const networkPredictions: Array<{ id: NetworkPrediction; label: string }> = [
+  { id: 'latency', label: '时延下降，丢包基本不变' },
+  { id: 'loss', label: '丢包下降，时延基本不变' },
+  { id: 'both', label: '时延和丢包都下降' },
+  { id: 'neither', label: '两项都基本不变' },
+];
 const workloads: Array<{ id: WorkloadId; label: string }> = [
   { id: 'desktop', label: '桌面多任务' },
   { id: 'game-1080p', label: '1080p 游戏' },
@@ -144,6 +151,8 @@ export function FreeLab({ computer, checkpoint, onComputerChange, onCheckpointCh
   const timeLimitReached = Boolean(experimentBase && experimentSeconds >= FREE_LAB_MAX_EXPERIMENT_SECONDS);
   const controlsLocked = lockedPrediction !== null || commandLimitReached;
   const [comparison, setComparison] = useState<FreeLabExperimentComparison | null>(() => restoredCheckpoint?.comparison ?? null);
+  const [networkPrediction, setNetworkPrediction] = useState<NetworkPrediction | null>(null);
+  const [networkPredictionLock, setNetworkPredictionLock] = useState<{ base: ComputerState; answer: NetworkPrediction } | null>(null);
   const [faultComponent, setFaultComponent] = useState<SimulationComponentId>(() => restoredCheckpoint?.faultComponent ?? 'cooling');
   const [dirty, setDirty] = useState(Boolean(restoredCheckpoint));
   const [resumed, setResumed] = useState(Boolean(restoredCheckpoint));
@@ -331,6 +340,8 @@ export function FreeLab({ computer, checkpoint, onComputerChange, onCheckpointCh
     setPredictionResult(null);
     setBaseline(null);
     setPrediction('网络');
+    setNetworkPrediction(null);
+    setNetworkPredictionLock(null);
     markChanged();
   }
 
@@ -455,6 +466,7 @@ export function FreeLab({ computer, checkpoint, onComputerChange, onCheckpointCh
   const networkExperimentReady = networkExperimentStarted && experimentCommands.length === 1 &&
     experimentCommands[0].type === 'set-variable' && experimentCommands[0].variable === 'network-distance-km' &&
     experimentCommands[0].value === 100;
+  const networkPredictionActive = networkPredictionLock !== null && networkPredictionLock.base === experimentBase;
   const memoryExperimentStarted = experimentBase?.memoryChannelLink?.activeChannels === 1 &&
     experimentBase.memoryChannelLink.bandwidthPerChannelGbps === 24 &&
     experimentBase.memoryChannelLink.transferDemandGbps === 36 &&
@@ -573,22 +585,36 @@ export function FreeLab({ computer, checkpoint, onComputerChange, onCheckpointCh
             </section>
             <section id="lab-network-distance" tabIndex={-1} className="lab-cache-experiment" aria-label="网络链路距离实验">
               <div className="lab-cache-heading"><div><span>NETWORK · LATENCY</span><strong>远端延迟对照</strong></div></div>
-              <p>保持网络负载和机器配置，比较远近链路。距离影响模拟时延，缩短距离不代表带宽或丢包一定改善。</p>
+              <p>远端指令回传变慢。保持网络负载和机器配置，先预测缩短链路距离会改变哪项读数，再运行同时间对照。</p>
               <button type="button" className="secondary-button" onClick={startNetworkDistanceExperiment} disabled={controlsLocked}>
                 设为 5000 km 并记录 A
               </button>
               {networkExperimentStarted && <div className="lab-cache-idle">
-                <span>A 已记录 · 网络负载 / 5000 km</span>
+                <span>A 已记录 · 5000 km · seed {experimentBase?.seed}</span>
+                {!networkPredictionActive && !networkExperimentReady && <>
+                  <label htmlFor="lab-network-prediction">预测 B 的变化</label>
+                  <select id="lab-network-prediction" value={networkPrediction ?? ''} onChange={event => setNetworkPrediction(event.target.value as NetworkPrediction)}>
+                    <option value="" disabled>选择预测</option>
+                    {networkPredictions.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
+                  </select>
+                  <button type="button" className="secondary-button" disabled={!networkPrediction || controlsLocked}
+                    onClick={() => { if (experimentBase && networkPrediction) setNetworkPredictionLock({ base: experimentBase, answer: networkPrediction }); }}>
+                    锁定预测
+                  </button>
+                </>}
+                {networkPredictionActive && <span>预测已锁定 · {networkPredictions.find(option => option.id === networkPredictionLock?.answer)?.label}</span>}
                 <button type="button" className="secondary-button" onClick={() => changeVariable('network-distance-km', 100)}
-                  disabled={controlsLocked || experimentCommands.length > 0}>
+                  disabled={controlsLocked || !networkPredictionActive || experimentCommands.length > 0}>
                   B · 只改为 100 km
                 </button>
-                <small>随后运行一秒，在 A/B 对照查看网络时延与丢包率。</small>
+                {networkExperimentReady && <button type="button" className="secondary-button" disabled={timeLimitReached} onClick={runOneSecond}>运行 1 秒对照</button>}
+                <small>两组从同一基线、同一 seed 出发，运行相同时长。可在 A/B 对照重放。</small>
               </div>}
-              {networkExperimentReady && comparison && <p role="status">
-                同时长对照 · 时延 {comparison.control.metrics.networkLatencyMs} → {comparison.candidate.metrics.networkLatencyMs} ms ·
-                丢包 {comparison.control.metrics.packetLossPercent} → {comparison.candidate.metrics.packetLossPercent}%
-              </p>}
+              {networkExperimentReady && comparison && <div role="status" className="lab-cache-idle">
+                <strong>{networkPredictionActive ? networkPredictionLock?.answer === 'latency' ? '预测吻合' : '对照结果与预测不同' : '对照结果'}</strong>
+                <span>同跑 {comparison.seconds} 秒 · 时延 {comparison.control.metrics.networkLatencyMs} → {comparison.candidate.metrics.networkLatencyMs} ms · 丢包 {comparison.control.metrics.packetLossPercent}% → {comparison.candidate.metrics.packetLossPercent}%</span>
+                <small>距离项直接影响模拟时延。丢包还取决于链路负载、网卡和连接质量；本轮没有改变这些条件。真实路由与拥塞可能不同。</small>
+              </div>}
             </section>
             <section className="lab-cache-experiment" aria-label="CPU 缓存命中实验">
               <div className="lab-cache-heading"><div><span>CPU WORLD · MEMORY HIERARCHY</span><strong>缓存命中实验</strong></div><button className="text-button" onClick={() => updateCpuCache({ enabled: !localComputer.cpuCache?.enabled })} disabled={controlsLocked}>{localComputer.cpuCache?.enabled ? '关闭模型' : '启动模型'}</button></div>
