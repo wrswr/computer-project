@@ -460,7 +460,7 @@ export async function attachRealtime(app, pool, options = {}) {
   function disconnectGrace(room, side) {
     const key = timerKey(room, 'disconnect:' + side);
     scheduleRoomTimer(room, key, PLAYER_GRACE_MS, async () => {
-      if (room.status !== 'running' || room.players[side]?.connected) return;
+      if (room.status !== 'running' || room.pendingFinish || room.players[side]?.connected) return;
       const otherSide = side === 1 ? 2 : 1;
       if (room.players[otherSide]?.connected) await finishRoom(room, otherSide, 'forfeit');
       else await finishRoom(room, null, 'both-players-disconnected', 'void');
@@ -471,6 +471,7 @@ export async function attachRealtime(app, pool, options = {}) {
   // Called only while holding the room queue, including from the timer.
   async function adjudicateExpiredRound(room) {
     if (room.status !== 'running') return false;
+    if (room.pendingFinish) return true;
     const deadline = room.roundDeadlineAt ? Date.parse(room.roundDeadlineAt) : NaN;
     if (Number.isFinite(deadline) && deadline > Date.now()) return false;
     const missing = [1, 2].filter((side) => !room.submissions[side]);
@@ -481,7 +482,7 @@ export async function attachRealtime(app, pool, options = {}) {
       if (online.length === 1) await finishRoom(room, online[0], 'forfeit');
       else await finishRoom(room, null, 'round-timeout', 'void');
     }
-    broadcastRoom(room);
+    if (room.status !== 'running') broadcastRoom(room);
     return true;
   }
 
@@ -494,17 +495,46 @@ export async function attachRealtime(app, pool, options = {}) {
     });
   }
 
-  async function finishRoom(room, winnerSide, reason, status = 'completed') {
+  async function finishRoom(room, winnerSide, reason, status = 'completed', retry = false) {
+    if (room.status !== 'running' || (room.pendingFinish && !retry)) return false;
+    const decision = room.pendingFinish ?? { winnerSide, reason, status };
+    const finished = {
+      ...room,
+      status: decision.status,
+      winnerSide: decision.winnerSide,
+      finalReason: decision.reason,
+      roundDeadlineAt: null,
+    };
+    finished.finalResult = roomResult(finished);
+    try {
+      await persistRoom(finished, pool);
+    } catch (error) {
+      // Keep the live room unchanged until the transaction commits. Retain the
+      // first decision and retry later while the room queue remains authoritative.
+      room.pendingFinish = decision;
+      app.log.error({ err: error, matchId: room.id }, 'could not persist multiplayer finish');
+      scheduleRoomTimer(room, timerKey(room, 'finish-retry'), 5000, async () => {
+        if (room.status !== 'running' || !room.pendingFinish) return;
+        const pending = room.pendingFinish;
+        if (await finishRoom(room, pending.winnerSide, pending.reason, pending.status, true)) broadcastRoom(room);
+      });
+      return false;
+    }
+    Object.assign(room, {
+      status: finished.status,
+      winnerSide: finished.winnerSide,
+      finalReason: finished.finalReason,
+      roundDeadlineAt: null,
+      finalResult: finished.finalResult,
+      finalized: finished.finalized,
+    });
+    delete room.pendingFinish;
     clearTimer(timerKey(room, 'round'));
     clearTimer(timerKey(room, 'waiting'));
     clearTimer(timerKey(room, 'disconnect:1'));
     clearTimer(timerKey(room, 'disconnect:2'));
-    room.status = status;
-    room.winnerSide = winnerSide;
-    room.finalReason = reason;
-    room.roundDeadlineAt = null;
-    room.finalResult = roomResult(room);
-    await persistRoom(room, pool);
+    clearTimer(timerKey(room, 'finish-retry'));
+    return true;
   }
 
   function waitingTimeout(room, delay = ROOM_WAIT_MS) {
@@ -894,7 +924,7 @@ export async function attachRealtime(app, pool, options = {}) {
       if (context.role !== 'player' || !context.side) return send(ws, { type: 'error', code: 'players_only' });
       if (!componentIds.has(message.component)) return send(ws, { type: 'error', code: 'component_not_allowed' });
       await serializeRoom(room, async () => {
-        if (room.status !== 'running') return send(ws, { type: 'error', code: 'match_not_running' });
+        if (room.status !== 'running' || room.pendingFinish) return send(ws, { type: 'error', code: 'match_not_running' });
         if (message.roundIndex !== room.roundIndex) return send(ws, { type: 'error', code: 'stale_round' });
         if (await adjudicateExpiredRound(room)) return send(ws, { type: 'error', code: 'stale_round' });
         const engineerSide = room.roundIndex % 2 === 0 ? 1 : 2;
@@ -955,7 +985,7 @@ export async function attachRealtime(app, pool, options = {}) {
     if (message.type === 'audience_vote') {
       if (context.role !== 'spectator') return send(ws, { type: 'error', code: 'spectators_only' });
       await serializeRoom(room, async () => {
-        if (room.status !== 'running') return send(ws, { type: 'error', code: 'match_not_running' });
+        if (room.status !== 'running' || room.pendingFinish) return send(ws, { type: 'error', code: 'match_not_running' });
         if (message.roundIndex !== room.roundIndex) return send(ws, { type: 'error', code: 'stale_round' });
         if (await adjudicateExpiredRound(room)) return send(ws, { type: 'error', code: 'stale_round' });
         const counts = room.voteCounts[String(room.roundIndex)] ?? { 1: 0, 2: 0 };
