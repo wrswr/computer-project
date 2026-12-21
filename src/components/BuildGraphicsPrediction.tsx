@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { hardwareCatalog } from '../content/hardware';
+import { hardwareCatalog, type BuildSelection } from '../content/hardware';
+import { resolveBuildGraphics } from '../simulation/build-compatibility';
 import { graphicsComparisonSamples } from './BuildHardwareComparison';
 import './BuildGraphicsPrediction.css';
 
@@ -9,11 +10,13 @@ const questions = [
   { prompt: '选择图形设备时，哪种判断更合理？', options: ['显存越大一定越快', '只看型号数字', '结合用途、性能和显存需求'], answer: 2, explanation: '办公、渲染和高分辨率游戏的需求不同。显存容量与计算性能需要分别考虑。' },
 ];
 
-export function BuildGraphicsPrediction() {
+export function BuildGraphicsPrediction({ selection }: { selection: BuildSelection }) {
   const [step, setStep] = useState<number | null>(null);
   const [choice, setChoice] = useState<number | null>(null);
   const [revealed, setRevealed] = useState(false);
-  const [gpuId, setGpuId] = useState(hardwareCatalog.gpu[0]?.id ?? '');
+  const discreteGpus = hardwareCatalog.gpu.filter(part => part.id !== 'gpu-integrated');
+  const [gpuId, setGpuId] = useState(discreteGpus[0]?.id ?? '');
+  const integrated = resolveBuildGraphics({ ...selection, gpu: 'gpu-integrated' });
   const shared = graphicsComparisonSamples.find(sample => sample.graphicsMemory === 'shared');
   const gpu = hardwareCatalog.gpu.find(part => part.id === gpuId);
   const question = step === null ? undefined : questions[step];
@@ -34,9 +37,9 @@ export function BuildGraphicsPrediction() {
       </fieldset> : <>
         <p role="status">预测练习已完成。选择目录型号查看各项信息。</p>
         <label>独显目录型号 <select value={gpuId} onChange={event => setGpuId(event.target.value)}>
-          {hardwareCatalog.gpu.map(part => <option key={part.id} value={part.id}>{part.name}</option>)}
+          {discreteGpus.map(part => <option key={part.id} value={part.id}>{part.name}</option>)}
         </select></label>
-        {shared && <p>{shared.name} · 使用系统内存，图形可用量取决于平台。</p>}
+        {shared && <p>{integrated.name} · 使用系统内存，当前 {integrated.activeMemoryChannels} 通道。{integrated.valid ? `系统内存池上限 ${integrated.sharedSystemMemoryGb} GB，不等于独立显存。` : integrated.reason}</p>}
         {gpu && <dl><dt>型号</dt><dd>{gpu.name}</dd><dt>教学性能等级</dt><dd>{gpu.tier} 级</dd><dt>独立显存</dt><dd>{gpu.vramGb} GB</dd><dt>用途</dt><dd>图形渲染及支持的并行计算，表现取决于具体负载。</dd></dl>}
         <button type="button" onClick={start}>重新练习</button>
       </>}

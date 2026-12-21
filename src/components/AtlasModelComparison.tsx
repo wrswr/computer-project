@@ -65,6 +65,7 @@ function describe(id: string, category: Category): Detail | undefined {
   }
   if (category === 'gpu') {
     const p = hardwareCatalog.gpu.find(p => p.id === id);
+    if (p?.id === 'gpu-integrated') return { part: p, rows: [['图形内存', '共享系统内存'], ['供电', '随 CPU 供电']], teaching: [['性能', '取决于 CPU 与内存配置']] };
     return p && { part: p, rows: [['显存', `${p.vramGb} GB`], ['长度', `${p.lengthMm} mm`], ['目录功耗字段', `${p.tdpW} W`], ['供电接口', p.powerConnector]],
       teaching: [['游戏相对等级', String(p.tier)]] };
   }

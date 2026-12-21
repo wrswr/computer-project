@@ -238,7 +238,7 @@ export function BuilderChallenge({
       atx24PinConnected: selectedPowerCabling && 'atx24PinConnected' in selectedPowerCabling && id === 'powerCabling' ? selectedPowerCabling.atx24PinConnected : undefined,
       cpuEpsConnected: selectedPowerCabling && 'cpuEpsConnector' in selectedPowerCabling && id === 'powerCabling' ? selectedPowerCabling.cpuEpsConnector === 'EPS-8-pin' : undefined,
       gpuPowerConnected: selectedPowerCabling && 'gpuConnectors' in selectedPowerCabling && id === 'powerCabling' ? selectedPowerCabling.gpuConnectors.length > 0 : undefined,
-      gpuPowerConnector: id === 'gpu' ? getHardwarePart('gpu', draftSelection.gpu)?.powerConnector : undefined,
+      gpuPowerConnector: id === 'gpu' && draftSelection.gpu !== 'gpu-integrated' ? getHardwarePart('gpu', draftSelection.gpu)?.powerConnector : undefined,
       heatsinkEfficiencyPercent: selectedSsdCooling && 'heatsinkEfficiencyPercent' in selectedSsdCooling && id === 'ssdCooling' ? selectedSsdCooling.heatsinkEfficiencyPercent : undefined,
       resolutionWidthPx: selectedMonitor && 'resolutionWidthPx' in selectedMonitor && id === 'monitor' ? selectedMonitor.resolutionWidthPx : undefined,
       resolutionHeightPx: selectedMonitor && 'resolutionHeightPx' in selectedMonitor && id === 'monitor' ? selectedMonitor.resolutionHeightPx : undefined,
@@ -424,7 +424,7 @@ export function BuilderChallenge({
         <div className="eyebrow"><span className="eyebrow-line" /> BUILD CHALLENGE</div>
         {!isLaptopChallenge && <BuildHardwareComparison challenge={challenge} selection={draftSelection} />}
         {graduationUnlocked && isGraduation && <AudioWorkstationPractice />}
-        {!isLaptopChallenge && <BuildGraphicsPrediction />}
+        {!isLaptopChallenge && <BuildGraphicsPrediction selection={draftSelection} />}
         {!isLaptopChallenge && <BuildPlatformPrediction key={challenge.id} challenge={challenge} selection={draftSelection} />}
         {!isLaptopChallenge && <BuildPowerCoolingPrediction key={challenge.id} challenge={challenge} selection={draftSelection} />}
         {!isLaptopChallenge && <BuildStoragePrediction key={challenge.id} challenge={challenge} selection={draftSelection} />}

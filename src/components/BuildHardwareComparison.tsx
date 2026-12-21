@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import { getHardwarePart, hardwareCatalog, type BuildChallenge, type BuildSelection } from '../content/hardware';
+import { resolveBuildGraphics } from '../simulation/build-compatibility';
 
 type Sample = {
   name: string;
@@ -43,12 +44,16 @@ export const graphicsComparisonSamples: readonly Sample[] = samples.gpu;
 export const storageComparisonSamples: readonly Sample[] = samples.storage;
 const labels: Record<Category, string> = { memory: '内存', storage: '存储', cpu: 'CPU', gpu: '显卡' };
 
-function readCatalogCandidate(category: Category, id: string): Sample | undefined {
+function readCatalogCandidate(category: Category, id: string, selection: BuildSelection): Sample | undefined {
   if (category === 'cpu') {
     const part = getHardwarePart('cpu', id);
     return part ? { name: part.name, values: [part.tier, part.cores], platform: part.socket, source: 'catalog' } : undefined;
   }
   if (category === 'gpu') {
+    if (id === 'gpu-integrated') {
+      const graphics = resolveBuildGraphics({ ...selection, gpu: id });
+      return { name: graphics.name, values: [graphics.valid ? graphics.effectiveTier : undefined, undefined], graphicsMemory: 'shared', memoryGb: graphics.sharedSystemMemoryGb || undefined, source: 'catalog' };
+    }
     const part = getHardwarePart('gpu', id);
     return part ? { name: part.name, values: [part.tier, part.vramGb], graphicsMemory: 'dedicated', source: 'catalog' } : undefined;
   }
@@ -69,14 +74,14 @@ export function BuildHardwareComparison({ challenge, selection }: { challenge: B
   const [useSelectedBaseline, setUseSelectedBaseline] = useState(true);
   const id = useId();
   const choices: Sample[] = samples[category];
-  const installed = readCatalogCandidate(category, selection[category]);
+  const installed = readCatalogCandidate(category, selection[category], selection);
   const selectedBaseline: Sample = installed
     ? { ...installed, source: 'selected' }
     : { name: `当前未选配${labels[category]}`, values: [undefined, undefined], source: 'selected' };
   const before = useSelectedBaseline ? selectedBaseline : choices[beforeIndex];
   const catalogParts = hardwareCatalog[category];
   const after = afterChoice.startsWith('catalog:')
-    ? readCatalogCandidate(category, afterChoice.slice('catalog:'.length))
+    ? readCatalogCandidate(category, afterChoice.slice('catalog:'.length), selection)
     : { ...choices[Number(afterChoice.slice('sample:'.length))], source: 'training' as const };
   const board = getHardwarePart('motherboard', selection.motherboard);
   const metrics: Record<Category, [{ label: string; unit: string; target?: number }, { label: string; unit: string; target?: number }]> = {
@@ -165,7 +170,7 @@ export function BuildHardwareComparison({ challenge, selection }: { challenge: B
       </span>}
       {category === 'memory' && <span>装机后的可用容量还取决于 CPU、主板和操作系统的上限。</span>}
       {category === 'storage' && <span>还需核对可用接口、通道和硬盘散热。</span>}
-      {category === 'gpu' && <span>还需核对电源接线和机箱净空。显存容量与渲染性能分别比较。</span>}
+      {category === 'gpu' && <span>独显需核对电源接线和机箱净空。集显使用 CPU 图形与系统内存，需核对主板输出。显存容量与渲染性能分别比较。</span>}
       {category === 'gpu' && before.graphicsMemory && after?.graphicsMemory && <div className="build-gpu-memory-map" aria-label="图形内存路径对照">
         <small className="build-gpu-memory-map-title">图形内存路径 · {before.source === 'selected' ? '当前选配基准' : '教学样机基准'} → {after.source === 'catalog' ? '目录候选' : '教学样机候选'}</small>
         <div className={before.graphicsMemory === 'shared' ? 'build-gpu-memory-node is-shared' : 'build-gpu-memory-node'}>

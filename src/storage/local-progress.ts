@@ -274,7 +274,7 @@ export function normalizePlayerProgress(value: unknown): PlayerProgress | null {
         ? result.contentVersion
         : 'builtin-build-v1';
       const legacyVersion = typeof result.contentVersion === 'string'
-        ? Number(result.contentVersion.match(/(?:-hw(1[0-4]|[23456789])|builtin-build-v(1[0-4]|[23456789]))$/)?.slice(1).find(Boolean))
+        ? Number(result.contentVersion.match(/(?:-hw(1[0-5]|[23456789])|builtin-build-v(1[0-5]|[23456789]))$/)?.slice(1).find(Boolean))
         : NaN;
       const savedCatalogVersion = isHardwareCatalogVersion(result.hardwareCatalogVersion)
         ? result.hardwareCatalogVersion

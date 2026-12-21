@@ -342,7 +342,7 @@ export function evaluateBuild(
   if (powerCabling && powerCabling.cpuEpsConnector !== 'EPS-8-pin') {
     issues.push({ id: 'power-cpu-eps', kind: 'compatibility', category: 'powerCabling', title: 'CPU/EPS 供电线型错误或缺失', detail: `处理器供电位需要 CPU/EPS 8-pin，当前选择 ${powerCabling.cpuEpsConnector}。CPU/EPS 与 GPU PCIe 8-pin 用途不同，不可互换或强行插入。` });
   }
-  if (powerCabling && gpu && !powerCabling.gpuConnectors.includes(gpu.powerConnector)) {
+  if (powerCabling && gpu && gpu.powerConnector !== 'none' && !powerCabling.gpuConnectors.includes(gpu.powerConnector)) {
     issues.push({ id: 'power-gpu-cable', kind: 'compatibility', category: 'powerCabling', title: '显卡专用供电线缺失或接口不匹配', detail: `当前显卡需要 ${gpu.powerConnector} 辅助供电；线束未提供对应 GPU PCIe 专用线。插槽供电不能代替显卡要求的辅助供电。` });
   }
   if (powerCabling && challenge.minimumDedicatedGpuCables !== undefined && powerCabling.dedicatedGpuCables < challenge.minimumDedicatedGpuCables) {

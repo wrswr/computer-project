@@ -31,8 +31,8 @@ export type HardwarePartBase<C extends HardwareCategory | DisplayCategory> = {
   specCheckedAt?: string;
 };
 
-export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
-export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 14;
+export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15;
+export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 15;
 
 export function isHardwareCatalogVersion(value: unknown): value is HardwareCatalogVersion {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= CURRENT_HARDWARE_CATALOG_VERSION;
@@ -582,6 +582,30 @@ export const hardwareCatalog = {
   ] satisfies MemoryPart[],
   gpu: [
     {
+      id: 'gpu-sapphire-rx-6400-pulse', category: 'gpu', name: 'SAPPHIRE PULSE Radeon RX 6400 4GB',
+      summary: 'RDNA 2 · 4 GB · 170 mm · 插槽供电 · 建议 350 W',
+      detail: '厂商标注板卡功耗 55 W，尺寸 170 × 56.2 × 17.2 mm。此型号从 PCIe 插槽取电，无外接供电；性能等级为教学值。',
+      tier: 1, vramGb: 4, lengthMm: 170, tdpW: 55, requiredPsuW: 350, powerConnector: 'none',
+      specSourceUrl: 'https://www.sapphiretech.com/en/consumer/pulse-radeon-rx-6400-4g-gddr6',
+      specCheckedAt: '2026-12-20',
+    },
+    {
+      id: 'gpu-arc-a380-cli', category: 'gpu', name: 'ASRock Intel Arc A380 Challenger ITX 6GB OC',
+      summary: 'Arc A380 · 6 GB · 190 mm · 8-pin · 建议 500 W',
+      detail: '厂商规格为 190 × 124 × 39 mm、6 GB GDDR6、单 8-pin。75 W 为本游戏功耗估算，板卡实际功耗需实测；性能等级为教学值。',
+      tier: 2, vramGb: 6, lengthMm: 190, tdpW: 75, requiredPsuW: 500, powerConnector: '8-pin',
+      specSourceUrl: 'https://www.asrock.com/Graphics-Card/Intel/Intel%20Arc%20A380%20Challenger%20ITX%206GB%20OC/',
+      specCheckedAt: '2026-12-20',
+    },
+    {
+      id: 'gpu-sapphire-rx-6600-pulse', category: 'gpu', name: 'SAPPHIRE PULSE Radeon RX 6600 8GB',
+      summary: 'RDNA 2 · 8 GB · 193 mm · 8-pin · 建议 500 W',
+      detail: '厂商标注板卡功耗 140 W，尺寸 193 × 120.05 × 40.05 mm。性能等级为游戏教学值。',
+      tier: 2, vramGb: 8, lengthMm: 193, tdpW: 140, requiredPsuW: 500, powerConnector: '8-pin',
+      specSourceUrl: 'https://www.sapphiretech.com/en/consumer/pulse-radeon-rx-6600-8g-gddr6',
+      specCheckedAt: '2026-12-20',
+    },
+    {
       id: 'gpu-integrated', category: 'gpu', name: '使用处理器集显',
       summary: 'CPU 集显 · 共享系统内存',
       detail: '仅在允许集显的练习中使用。性能取决于处理器集显、内存通道与主板输出；无独立显存或额外显卡供电。',
@@ -1110,6 +1134,7 @@ export function getHardwarePart<C extends HardwareCategory>(
 ): PartOf<C> | undefined {
   const part = hardwareCatalog[category].find((item) => item.id === id);
   if (!part) return undefined;
+  if (catalogVersion < 15 && ['gpu-arc-a380-cli', 'gpu-sapphire-rx-6600-pulse', 'gpu-sapphire-rx-6400-pulse'].includes(id)) return undefined;
   if (catalogVersion < 14 && ['gpu-integrated', 'board-training-b660-video', 'board-training-b650-video', 'board-training-b650-headless'].includes(id)) return undefined;
   if (category === 'cpu' && catalogVersion < 13) {
     if (['cpu-i5-12400', 'cpu-i5-13600k', 'cpu-r5-8600g', 'cpu-r7-8700g'].includes(id)) return undefined;
