@@ -1,4 +1,19 @@
 /* Adventure encounter controls only. Leave map labels, settlement choreography, and <=900px rules untouched. */
+@media (min-height: 720px) {
+  @container pc-desktop-root (min-width: 1366px) {
+    .app-shell-adventure .adventure-page-combat .adventure-combat-hud {
+      width: min(420px, 31cqw);
+      max-height: min(44vh, 400px);
+      padding: 12px 14px;
+    }
+    .app-shell-adventure .adventure-page-combat .adventure-combat-footer .adventure-answer {
+      min-height: 44px;
+      font-size: 12px;
+    }
+  }
+
+}
+
 @media (min-height: 900px) {
   @container pc-desktop-root (min-width: 1600px) {
     .app-shell-adventure .adventure-page-combat .adventure-combat-hud {
