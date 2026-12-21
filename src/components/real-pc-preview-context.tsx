@@ -1,10 +1,10 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 
-export const realPcPreviewParts = ['cpu', 'gpu', 'motherboard', 'memory', 'storage', 'psu'] as const;
+export const realPcPreviewParts = ['cpu', 'gpu', 'motherboard', 'memory', 'storage', 'psu', 'cooler'] as const;
 export type RealPcPreviewPart = typeof realPcPreviewParts[number];
 export type RealPcPreviewSelection = Record<RealPcPreviewPart, 'standard' | 'candidate'>;
 export type RealPcPreviewDisplay = Record<RealPcPreviewPart, 'standard' | 'candidate' | 'standard-fallback' | 'legacy' | 'unavailable'>;
-const standard: RealPcPreviewSelection = { cpu: 'standard', gpu: 'standard', motherboard: 'standard', memory: 'standard', storage: 'standard', psu: 'standard' };
+const standard: RealPcPreviewSelection = { cpu: 'standard', gpu: 'standard', motherboard: 'standard', memory: 'standard', storage: 'standard', psu: 'standard', cooler: 'standard' };
 type PreviewContext = {
   selection: RealPcPreviewSelection;
   resourceKey: string;

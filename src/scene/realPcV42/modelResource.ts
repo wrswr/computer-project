@@ -80,7 +80,7 @@ function start(urls: string[], deadlineMs: number): Entry {
 }
 
 export type ModelAttempt = ReturnType<typeof createModelAttempt>;
-type ResourceKind = 'current' | 'legacy' | 'shared' | 'board' | 'gpu' | 'cpu' | 'memory' | 'storage' | 'psu' | 'boardCandidate' | 'gpuCandidate' | 'cpuCandidate' | 'memoryCandidate' | 'storageCandidate' | 'psuCandidate';
+type ResourceKind = 'current' | 'legacy' | 'shared' | 'board' | 'gpu' | 'cpu' | 'memory' | 'storage' | 'psu' | 'cooler' | 'boardCandidate' | 'gpuCandidate' | 'cpuCandidate' | 'memoryCandidate' | 'storageCandidate' | 'psuCandidate' | 'coolerCandidate';
 
 export function createModelAttempt(key: string) {
   const entries = new Map<ResourceKind, Entry>();
@@ -119,9 +119,10 @@ export function createModelAttempt(key: string) {
         memory: entries.get('memoryCandidate')?.state === 'failed',
         storage: entries.get('storageCandidate')?.state === 'failed',
         psu: entries.get('psuCandidate')?.state === 'failed',
+        cooler: entries.get('coolerCandidate')?.state === 'failed',
       };
     },
-    readVariants(urls: { shared: string[]; board: string; gpu: string; cpu: string; memory: string; storage: string; psu: string; boardCandidate?: string; gpuCandidate?: string; cpuCandidate?: string; memoryCandidate?: string; storageCandidate?: string; psuCandidate?: string }): GLTF[] {
+    readVariants(urls: { shared: string[]; board: string; gpu: string; cpu: string; memory: string; storage: string; psu: string; cooler: string; boardCandidate?: string; gpuCandidate?: string; cpuCandidate?: string; memoryCandidate?: string; storageCandidate?: string; psuCandidate?: string; coolerCandidate?: string }): GLTF[] {
       const shared = entryFor('shared', urls.shared);
       let board = urls.boardCandidate ? entryFor('boardCandidate', [urls.boardCandidate]) : entryFor('board', [urls.board]);
       let gpu = urls.gpuCandidate ? entryFor('gpuCandidate', [urls.gpuCandidate]) : entryFor('gpu', [urls.gpu]);
@@ -129,6 +130,7 @@ export function createModelAttempt(key: string) {
       let memory = urls.memoryCandidate ? entryFor('memoryCandidate', [urls.memoryCandidate]) : entryFor('memory', [urls.memory]);
       let storage = urls.storageCandidate ? entryFor('storageCandidate', [urls.storageCandidate]) : entryFor('storage', [urls.storage]);
       let psu = urls.psuCandidate ? entryFor('psuCandidate', [urls.psuCandidate]) : entryFor('psu', [urls.psu]);
+      let cooler = urls.coolerCandidate ? entryFor('coolerCandidate', [urls.coolerCandidate]) : entryFor('cooler', [urls.cooler]);
       // Retry only the failed asset. The other candidate and shared parts remain owned.
       if (board.state === 'failed' && urls.boardCandidate) board = entryFor('board', [urls.board]);
       if (gpu.state === 'failed' && urls.gpuCandidate) gpu = entryFor('gpu', [urls.gpu]);
@@ -136,12 +138,13 @@ export function createModelAttempt(key: string) {
       if (memory.state === 'failed' && urls.memoryCandidate) memory = entryFor('memory', [urls.memory]);
       if (storage.state === 'failed' && urls.storageCandidate) storage = entryFor('storage', [urls.storage]);
       if (psu.state === 'failed' && urls.psuCandidate) psu = entryFor('psu', [urls.psu]);
-      const all = [board, gpu, cpu, memory, storage, psu, shared];
+      if (cooler.state === 'failed' && urls.coolerCandidate) cooler = entryFor('cooler', [urls.cooler]);
+      const all = [board, gpu, cpu, memory, storage, psu, cooler, shared];
       const failed = all.find(entry => entry.state === 'failed');
       if (failed) throw failed.error;
       const pending = all.filter(entry => entry.state === 'pending');
       if (pending.length) throw Promise.all(pending.map(entry => entry.promise));
-      return [...unwrap(board), ...unwrap(gpu), ...unwrap(cpu), ...unwrap(memory), ...unwrap(storage), ...unwrap(psu), ...unwrap(shared)];
+      return [...unwrap(board), ...unwrap(gpu), ...unwrap(cpu), ...unwrap(memory), ...unwrap(storage), ...unwrap(psu), ...unwrap(cooler), ...unwrap(shared)];
     },
     dispose() {
       if (disposed) return;
