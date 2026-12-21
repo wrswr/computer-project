@@ -80,12 +80,27 @@ function start(urls: string[], deadlineMs: number): Entry {
 }
 
 export type ModelAttempt = ReturnType<typeof createModelAttempt>;
-type ResourceKind = 'current' | 'candidate' | 'legacy';
+type ResourceKind = 'current' | 'legacy' | 'shared' | 'board' | 'gpu' | 'boardCandidate' | 'gpuCandidate';
 
 export function createModelAttempt(key: string) {
   const entries = new Map<ResourceKind, Entry>();
   const clones = new Set<import('three').Material>();
   let disposed = false;
+  function entryFor(kind: ResourceKind, urls: string[]) {
+    if (disposed) throw new Error('模型已卸载');
+    let entry = entries.get(kind);
+    if (!entry) {
+      const deadline = kind === 'legacy' ? 8_000 : kind.endsWith('Candidate') ? 12_000 : DEADLINE_MS;
+      entry = start(urls, deadline);
+      entries.set(kind, entry);
+    }
+    return entry;
+  }
+  function unwrap(entry: Entry): GLTF[] {
+    if (entry.state === 'pending') throw entry.promise;
+    if (entry.state === 'failed') throw entry.error;
+    return entry.assets!;
+  }
   return {
     key,
     cloneMaterial(source: import('three').Material) {
@@ -94,15 +109,21 @@ export function createModelAttempt(key: string) {
       return material;
     },
     read(kind: ResourceKind, urls: string[]): GLTF[] {
-      if (disposed) throw new Error('模型已卸载');
-      let entry = entries.get(kind);
-      if (!entry) {
-        entry = start(urls, kind === 'current' ? DEADLINE_MS : kind === 'candidate' ? 12_000 : 8_000);
-        entries.set(kind, entry);
-      }
-      if (entry.state === 'pending') throw entry.promise;
-      if (entry.state === 'failed') throw entry.error;
-      return entry.assets!;
+      return unwrap(entryFor(kind, urls));
+    },
+    readVariants(urls: { shared: string[]; board: string; gpu: string; boardCandidate?: string; gpuCandidate?: string }): GLTF[] {
+      const shared = entryFor('shared', urls.shared);
+      let board = urls.boardCandidate ? entryFor('boardCandidate', [urls.boardCandidate]) : entryFor('board', [urls.board]);
+      let gpu = urls.gpuCandidate ? entryFor('gpuCandidate', [urls.gpuCandidate]) : entryFor('gpu', [urls.gpu]);
+      // Retry only the failed asset. The other candidate and shared parts remain owned.
+      if (board.state === 'failed' && urls.boardCandidate) board = entryFor('board', [urls.board]);
+      if (gpu.state === 'failed' && urls.gpuCandidate) gpu = entryFor('gpu', [urls.gpu]);
+      const all = [board, gpu, shared];
+      const failed = all.find(entry => entry.state === 'failed');
+      if (failed) throw failed.error;
+      const pending = all.filter(entry => entry.state === 'pending');
+      if (pending.length) throw Promise.all(pending.map(entry => entry.promise));
+      return [...unwrap(board), ...unwrap(gpu), ...unwrap(shared)];
     },
     dispose() {
       if (disposed) return;

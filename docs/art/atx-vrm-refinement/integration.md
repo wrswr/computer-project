@@ -2,7 +2,7 @@
 
 默认使用 `/models/real-pc-v42-staging/motherboard.glb`。设置 `VITE_REAL_PC_VRM_CANDIDATE=true` 后重新启动开发入口或重新生成前端产物，才会选择独立的 `/models/real-pc-vrm-candidate/motherboard.glb`。仅标准 V4.2 Blender 主板资源集启用，显式 `assetBase` 指向其他目录、V2 和 V4.1 保持原有路径。
 
-候选加载或模型创建失败时，内层边界回退到标准 V4.2。候选资源组等待上限为 12 秒，标准 V4.2 仍为 25 秒。标准版失败继续沿用现有 V4.1 回退与手动重试。候选启用时加载整组 11 个文件，失败后可能重新请求标准组中的其他 10 个文件。关闭开关可避免这部分开销。
+候选主板加载失败或超过 12 秒时，加载标准主板，复用其余已加载部件。模型创建异常时，内层边界回退到完整标准 V4.2，等待上限为 25 秒。标准版失败继续沿用现有 V4.1 回退与手动重试。显卡候选可独立开启，详见[显卡候选接入](../gpu-detail-refinement/integration.md)。
 
 ## 静态核对
 

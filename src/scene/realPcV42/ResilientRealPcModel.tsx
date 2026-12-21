@@ -8,6 +8,7 @@ import { RealPcAssetBoundary, useModelOwner } from './RealPcAssetBoundary';
 const parts = ['cpu','memory','storage','cooler','gpu','psu','case','sidePanel','backPanel','powerCabling'];
 const defaultBase = '/models/real-pc-v42-staging';
 const candidateBoard = '/models/real-pc-vrm-candidate/motherboard.glb';
+const candidateGpu = '/models/real-pc-gpu-candidate/gpu.glb';
 
 class ModelBoundary extends Component<{ children: ReactNode; fallback: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -40,11 +41,27 @@ function RecoveryNotice({ retry, unavailable = false }: { retry: () => void; una
   return null;
 }
 
-function Current({ resource, vrmCandidate = false, ...props }: RealPcModelProps & { resource: ModelAttempt; vrmCandidate?: boolean }) {
+function Current({ resource, ...props }: RealPcModelProps & { resource: ModelAttempt }) {
   const base = props.assetBase ?? defaultBase;
   const urls = props.boardRevision === 'v2' ? [REAL_PC_MODEL_URL]
-    : [vrmCandidate ? candidateBoard : `${base}/motherboard.glb`, ...parts.map(id => `${base}/${id}.glb`)];
-  return <CurrentModel {...props} loaded={resource.read(vrmCandidate ? 'candidate' : 'current', urls)} cloneMaterial={resource.cloneMaterial} />;
+    : ['motherboard', ...parts].map(id => `${base}/${id}.glb`);
+  return <CurrentModel {...props} loaded={resource.read('current', urls)} cloneMaterial={resource.cloneMaterial} />;
+}
+
+function CandidateCurrent({ resource, vrmCandidate, gpuCandidate, ...props }: RealPcModelProps & {
+  resource: ModelAttempt; vrmCandidate: boolean; gpuCandidate: boolean;
+}) {
+  const base = props.assetBase ?? defaultBase;
+  const sharedParts = parts.filter(id => id !== 'gpu');
+  const [board, gpu, ...shared] = resource.readVariants({
+    shared: sharedParts.map(id => `${base}/${id}.glb`),
+    board: `${base}/motherboard.glb`, gpu: `${base}/gpu.glb`,
+    boardCandidate: vrmCandidate ? candidateBoard : undefined,
+    gpuCandidate: gpuCandidate ? candidateGpu : undefined,
+  });
+  let index = 0;
+  const loaded = [board, ...parts.map(id => id === 'gpu' ? gpu : shared[index++])];
+  return <CurrentModel {...props} loaded={loaded} cloneMaterial={resource.cloneMaterial} />;
 }
 
 function Legacy({ resource, ...props }: RealPcModelProps & { resource: ModelAttempt }) {
@@ -59,9 +76,9 @@ function OwnedModel(props: RealPcModelProps) {
   const key = JSON.stringify([props.assetBase ?? defaultBase, props.boardRevision ?? 'blender', attempt]);
   const retry = useCallback(() => setAttempt(value => value + 1), []);
   const resource = owner.attempt(key, () => createModelAttempt(key));
-  // The optional board is restricted to the standard V4.2 asset set.
-  const useVrmCandidate = import.meta.env.VITE_REAL_PC_VRM_CANDIDATE === 'true' &&
-    (props.boardRevision ?? 'blender') === 'blender' && (props.assetBase ?? defaultBase) === defaultBase;
+  const standardSet = (props.boardRevision ?? 'blender') === 'blender' && (props.assetBase ?? defaultBase) === defaultBase;
+  const useVrmCandidate = standardSet && import.meta.env.VITE_REAL_PC_VRM_CANDIDATE === 'true';
+  const useGpuCandidate = standardSet && import.meta.env.VITE_REAL_PC_GPU_CANDIDATE === 'true';
   useEffect(owner.occupy, [owner]);
   useEffect(() => owner.commit(resource));
   return (
@@ -71,9 +88,9 @@ function OwnedModel(props: RealPcModelProps) {
         <Legacy {...props} resource={resource} />
       </ModelBoundary>
     }>
-      {useVrmCandidate
+      {useVrmCandidate || useGpuCandidate
         ? <ModelBoundary fallback={<Current {...props} resource={resource} />}>
-            <Current {...props} resource={resource} vrmCandidate />
+            <CandidateCurrent {...props} resource={resource} vrmCandidate={useVrmCandidate} gpuCandidate={useGpuCandidate} />
           </ModelBoundary>
         : <Current {...props} resource={resource} />}
     </ModelBoundary>
