@@ -543,6 +543,18 @@ export function PrecisionArena({ initialScenarioId, checkpoint, onCheckpointChan
           ? `刷新率 ${result.finalMetric} Hz`
           : `帧率 ${result.finalMetric} FPS`
     : '';
+  const retryAdvice = result && !result.passed && resultReview ? resultReview.flatMap(check => {
+    if (check.passed) return [];
+    switch (check.id) {
+      case 'prediction': return [`先对照扫描读数与故障信号，再锁定根因。上局根因是 ${scenario.rootLabel}。`];
+      case 'signals': return [`针对残留信号复查 ${componentLabel(scenario.rootComponent)}，维修后再次复测。`];
+      case 'objective': return [scenario.goal === 'boot'
+        ? '修复后确认启动状态达到「就绪」。'
+        : `保持同一负载复测，检查${scenario.goal === 'network-latency' ? '延迟下降' : scenario.goal === 'display-refresh' ? '刷新率提升' : '性能提升'}是否达到 ${challenge.targetPercent}% 目标。`];
+      case 'evidence': return [`首次维修前补扫 ${result.missingEvidence.map(componentLabel).join('、')}。`];
+      default: return [];
+    }
+  }) : [];
 
   return (
     <section className="arena-page" aria-labelledby="arena-title">
@@ -666,7 +678,6 @@ export function PrecisionArena({ initialScenarioId, checkpoint, onCheckpointChan
                     <span className="arena-recovery-misread"><i aria-hidden="true">×</i><span><b>首判失误</b>{prediction || '未选择'} → {scenario.rootLabel}</span></span>
                   </div>
                   <p><b>现场证据</b><span>{scenario.symptom} → 修复后{recoveryMetricText}，故障信号已清除。</span></p>
-                  {!rankedRound && <button type="button" className="secondary-button" onClick={() => restartPractice()}>同题再战 <span aria-hidden="true">↻</span></button>}
                 </div>}
                 {resultReview && <div className="arena-result-checklist" role="list" aria-label="本局通关条件复盘">
                   <b>战后复盘 · 找到下一局的突破口</b>
@@ -674,6 +685,11 @@ export function PrecisionArena({ initialScenarioId, checkpoint, onCheckpointChan
                     <i aria-hidden="true">{check.passed ? '✓' : '×'}</i>
                     <span><strong>{check.title}</strong>{check.detail}</span>
                   </div>)}
+                </div>}
+                {!result.passed && <div className="arena-debrief">
+                  <b>下一局先做</b>
+                  {retryAdvice.map(advice => <span key={advice}>{advice}</span>)}
+                  {!rankedRound && <button type="button" className="secondary-button" onClick={retryForComparison}>同题调整方案 <span aria-hidden="true">↻</span></button>}
                 </div>}
                 <div className="arena-debrief"><b>战后拆解</b><span>{scenario.debrief}</span>{result.finalSignals.length > 0 && <small>残留信号：{result.finalSignals.map(signalLabel).join('、')}</small>}</div>
                 {!rankedRound && comparison && <ArenaPlanReview previous={comparison}
@@ -685,7 +701,7 @@ export function PrecisionArena({ initialScenarioId, checkpoint, onCheckpointChan
             {pendingSubmission && <div className="arena-replay-row"><button className="secondary-button" onClick={() => void submitRankedResult(pendingSubmission)} disabled={rankedSubmitting}>{rankedSubmitting ? '服务器验分中…' : '重试正式结算'}</button></div>}
             {result && <div className="arena-replay-row">
               <button className="secondary-button" onClick={replayRound}>复算本局回放</button>
-              {!rankedRound && <button className="secondary-button" onClick={retryForComparison}>同题试另一方案</button>}
+              {!rankedRound && result.passed && <button className="secondary-button" onClick={retryForComparison}>同题试另一方案</button>}
               {replayMatches !== null && <strong className={replayMatches ? 'arena-replay-good' : 'arena-replay-bad'}>{replayMatches ? '回放状态一致' : '回放状态不同'}</strong>}
               {!rankedRound && <button className="secondary-button" onClick={rollPracticeVariant}>随机变式挑战</button>}
               {(rankedRound || !recoveryDespiteWrongDiagnosis) && <button className="primary-button" onClick={() => restartPractice()} disabled={rankedSubmitting}>再来一局</button>}
