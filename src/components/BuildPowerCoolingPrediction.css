@@ -1,0 +1,32 @@
+.build-power-cooling-prediction {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0;
+  padding: 14px;
+  border: 1px solid #485d72;
+  border-radius: 8px;
+  background: #172431;
+  color: #d5e3ee;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.build-power-cooling-prediction summary { cursor: pointer; color: #acdafa; font-weight: 700; }
+.build-power-cooling-prediction p { margin: 4px 0; }
+.build-power-cooling-prediction__parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 10px; }
+.build-power-cooling-prediction__parts label { display: grid; gap: 4px; min-width: 0; }
+.build-power-cooling-prediction fieldset { min-width: 0; border: 1px solid #485d72; border-radius: 6px; }
+.build-power-cooling-prediction fieldset label { display: inline-flex; align-items: center; gap: 4px; margin-right: 14px; min-height: 36px; }
+.build-power-cooling-prediction button, .build-power-cooling-prediction select {
+  min-height: 42px;
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 1px solid #526e85;
+  border-radius: 6px;
+  background: #223849;
+  color: #e1f1fa;
+  font: inherit;
+}
+.build-power-cooling-prediction button { justify-self: start; cursor: pointer; }
+.build-power-cooling-prediction button:disabled { opacity: .55; cursor: not-allowed; }
+.build-power-cooling-prediction__result { padding: 10px; border-left: 3px solid #75b9e6; background: #203242; }
+.build-power-cooling-prediction :focus-visible { outline: 2px solid #9ddcff; outline-offset: 2px; }
