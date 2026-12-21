@@ -1,0 +1,22 @@
+.adventure-campaign-map-story { display: grid; gap: 8px; max-width: 1500px; margin: 0 auto 12px; padding: 10px 14px; border-top: 1px solid #365b60; background: linear-gradient(125deg, #142d35, #14252d); color: #d4e7df; }
+.adventure-story-progress summary { color: #91c7bb; cursor: pointer; padding: 6px 0; }
+.adventure-story-progress summary:focus-visible { outline: 2px solid #ffd08a; outline-offset: 2px; }
+.adventure-campaign-map-story header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.adventure-campaign-map-story header span, .adventure-story-dispatches > div > span { color: #91c7bb; font-size: 12px; }
+.adventure-campaign-map-story header b { margin-left: auto; color: #a5e2c5; font-variant-numeric: tabular-nums; }
+.adventure-story-chapters { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.adventure-story-chapters li { display: grid; gap: 3px; padding: 8px; border-top: 3px solid #3b5156; background: #10242c; border-radius: 5px; }
+.adventure-story-chapters li span, .adventure-story-chapters li small { color: #a1b9b4; font-size: 11px; }
+.adventure-story-chapters .is-restored { border-color: #82d8ad; }
+.adventure-story-chapters .is-available { border-color: #edac68; }
+.adventure-story-chapters .is-locked { color: #95a8a7; }
+.adventure-story-dispatches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.adventure-story-dispatches > div { display: grid; gap: 5px; align-content: start; padding: 10px; border-left: 2px solid #508675; background: #10232b; }
+.adventure-story-dispatches > div:nth-child(2) { border-color: #e7a567; }
+.adventure-story-dispatches p { margin: 0; font-size: 13px; line-height: 1.6; }
+.adventure-story-dispatches button { justify-self: start; min-height: 44px; padding: 6px 12px; border: 1px solid #709c8b; border-radius: 7px; background: #204139; color: #e0f3e6; cursor: pointer; }
+.adventure-story-dispatches button:focus-visible { outline: 2px solid #ffd08a; outline-offset: 2px; }
+@media (max-width: 900px) {
+  .adventure-story-chapters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .adventure-story-dispatches { grid-template-columns: 1fr; }
+}

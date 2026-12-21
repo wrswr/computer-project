@@ -27,6 +27,7 @@ import { playGameSfx } from '../audio/game-sfx';
 import { AdventureCausalReview } from './AdventureCausalReview';
 import { AdventureRouteBudget } from './AdventureRouteBudget';
 import { AdventureChapterVictory } from './AdventureChapterVictory';
+import { AdventureCampaignMapStory } from './AdventureCampaignMapStory';
 import './AdventureCombatDesktop.css';
 import './AdventureSettlement.css';
 import './AdventurePcLayout.css';
@@ -669,6 +670,17 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
     if (target) target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
   }, [crossCheckReceipt]);
   useLayoutEffect(() => {
+    if (keyboardStage === 'briefing' && pendingBriefingFocus.current) {
+      pendingBriefingFocus.current = false;
+      previousKeyboardStage.current = keyboardStage;
+      const target = document.querySelector<HTMLElement>('.adventure-map-objective > .primary-button:not(:disabled)');
+      target?.focus({ preventScroll: true });
+      if (target) {
+        const rect = target.getBoundingClientRect();
+        if (rect.top < 0 || rect.bottom > window.innerHeight) target.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      }
+      return;
+    }
     if (previousKeyboardStage.current === keyboardStage) return;
     const previousStage = previousKeyboardStage.current;
     previousKeyboardStage.current = keyboardStage;
@@ -680,11 +692,6 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
     }
     if (keyboardStage === 'replay') {
       replayReturnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    }
-    if (keyboardStage === 'briefing' && pendingBriefingFocus.current) {
-      pendingBriefingFocus.current = false;
-      document.querySelector<HTMLElement>('.adventure-map-objective > .primary-button:not(:disabled)')?.focus({ preventScroll: true });
-      return;
     }
     const selector = keyboardStage === 'scan' ? '.adventure-required-scan button:not(:disabled)'
       : keyboardStage === 'diagnose' ? '.adventure-combat-options button:not(:disabled)'
@@ -702,7 +709,7 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
         target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
       }
     }
-  }, [keyboardStage]);
+  }, [keyboardStage, selectedWorld]);
   useEffect(() => {
     if (!replayOpen) return;
     function handleReplayKeys(event: KeyboardEvent) {
@@ -1587,6 +1594,11 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
         </div>
       </section>
 
+      {!encounterActive && !repairComplete && !missionFailed && !replayOpen && <AdventureCampaignMapStory
+        completed={completedMissionIds} unlocked={unlockedWorlds} selected={selectedWorld}
+        titles={Object.fromEntries(missions.filter(item => unlockedWorlds.includes(item.world)).map(item => [item.world, missionTitleFor(item)]))}
+        onVisit={world => { pendingBriefingFocus.current = true; selectWorld(world); }}
+      />}
       {!encounterActive && <details className="adventure-intel">
         <summary><span>战区情报</span><small>展开整机状态、事件记录与任务规则</small><b>＋</b></summary>
         <div className="adventure-grid">

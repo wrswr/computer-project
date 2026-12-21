@@ -1,4 +1,4 @@
-import { adventureDispatch, type AdventureChapter, type AdventureWorld } from '../game/adventure-story';
+import { adventureDispatch, adventureRestoration, chapterForWorld, chapterMotivation, type AdventureChapter, type AdventureWorld } from '../game/adventure-story';
 import './AdventureChapterVictory.css';
 
 type Props = {
@@ -26,8 +26,10 @@ export function AdventureChapterVictory({ chapter, completed, selected, nextWorl
     </div>
     <p className="adventure-chapter-victory-radio"><b>小麦 · 电台</b> {count === chapter.worlds.length
       ? '本章信标全部恢复，队伍可以沿航线继续前进。' : '本区信标已恢复，继续接通本章剩余航线。'}</p>
+    {restored.has(selected) && <p className="adventure-chapter-victory-radio"><b>世界变化</b> {adventureRestoration[selected]}</p>}
     {nextWorld && <div className="adventure-chapter-next">
       <span>下一站 · {titles[nextWorld] ?? '已连通战区'}</span>
+      {chapterForWorld(nextWorld).number !== chapter.number && <p>下一章 · {chapterForWorld(nextWorld).title} · {chapterMotivation[chapterForWorld(nextWorld).number]}</p>}
       <p>{adventureDispatch[nextWorld]}</p>
     </div>}
     {revisits.length > 0 && <details className="adventure-chapter-revisits">
