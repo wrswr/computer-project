@@ -155,6 +155,31 @@
   right: 16px;
 }
 
+.real-assembly-focus-selected {
+  position: absolute;
+  right: 16px;
+  bottom: 62px;
+  z-index: 2;
+  min-height: 44px;
+  padding: 0 13px;
+  color: #e6f4f0;
+  background: rgba(5, 15, 22, 0.84);
+  border: 1px solid rgba(130, 193, 184, 0.38);
+  border-radius: 9px;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+
+.real-assembly-focus-selected:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+.real-assembly-focus-selected:focus-visible {
+  outline: 2px solid #ffe08a;
+  outline-offset: 2px;
+}
+
 .real-assembly-view-presets {
   position: absolute;
   top: 16px;

@@ -6,7 +6,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RenderQualityMonitor } from '../scene/RenderQualityMonitor';
 import { useRenderProfile } from '../scene/render-quality';
-import { NeutralToneMapping, PMREMGenerator, type Mesh } from 'three';
+import { Box3, NeutralToneMapping, PMREMGenerator, PerspectiveCamera, Vector3, type Mesh } from 'three';
 import {
   REAL_PC_PART_IDS,
   REAL_PC_INSTALL_ORDER,
@@ -61,13 +61,15 @@ const WORKSHOP_FILL_POSITIONS: Record<WorkshopView, [number, number, number]> = 
   cables: [1.4, 3.2, -6.0],
 };
 
-function WorkshopCamera({ reducedMotion, viewRequest, progress, selected }: {
+function WorkshopCamera({ reducedMotion, viewRequest, focusRequest, progress, selected }: {
   reducedMotion: boolean;
   viewRequest: { view: WorkshopView; revision: number };
   progress: RealPcProgress;
   selected: RealPcPartId | null;
+  focusRequest: { part: RealPcPartId | null; revision: number };
 }) {
   const camera = useThree((state) => state.camera);
+  const scene = useThree((state) => state.scene);
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
   const controls = useRef<OrbitControls | null>(null);
@@ -99,10 +101,33 @@ function WorkshopCamera({ reducedMotion, viewRequest, progress, selected }: {
   useEffect(() => {
     camera.position.set(...WORKSHOP_CAMERA_POSITIONS[viewRequest.view]);
     if (!controls.current) return;
+    controls.current.minDistance = 3.8;
+    controls.current.maxDistance = 10;
     controls.current.target.set(...DEFAULT_CAMERA_TARGET);
     controls.current.update();
     invalidate();
   }, [camera, invalidate, viewRequest]);
+
+  useEffect(() => {
+    if (!focusRequest.part || !controls.current) return;
+    if (!(camera instanceof PerspectiveCamera)) return;
+    const target = scene.getObjectByName(`assembly-part-${focusRequest.part}`);
+    if (!target) return;
+    const bounds = new Box3().setFromObject(target, true);
+    if (bounds.isEmpty()) return;
+    const center = bounds.getCenter(new Vector3());
+    const radius = Math.max(bounds.getSize(new Vector3()).length() * 0.5, 0.16);
+    const halfFov = camera.getEffectiveFOV() * Math.PI / 360;
+    const fitAngle = Math.atan(Math.tan(halfFov) * Math.min(1, camera.aspect));
+    const direction = camera.position.clone().sub(controls.current.target).normalize();
+    const distance = Math.max(1.2, radius * 1.2 / Math.sin(fitAngle));
+    controls.current.minDistance = 1.2;
+    controls.current.maxDistance = Math.max(10, distance);
+    controls.current.target.copy(center);
+    camera.position.copy(center).add(direction.multiplyScalar(distance));
+    controls.current.update();
+    invalidate();
+  }, [camera, focusRequest, invalidate, scene]);
 
   // The model interpolates its parts in useFrame. Request a frame for each
   // progress update while allowing the stationary workshop to remain idle.
@@ -365,7 +390,11 @@ export function RealAssemblyWorkshop({ onClose, renderModel }: RealAssemblyWorks
   const [challengeStart, setChallengeStart] = useState<{ part: 'memory' | 'gpu'; historyIndex: number } | null>(null);
   const [reducedMotion, setReducedMotion] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [viewRequest, setViewRequest] = useState<{ view: WorkshopView; revision: number }>({ view: 'perspective', revision: 0 });
-  const requestView = (view: WorkshopView) => setViewRequest((current) => ({ view, revision: current.revision + 1 }));
+  const [focusRequest, setFocusRequest] = useState<{ part: RealPcPartId | null; revision: number }>({ part: null, revision: 0 });
+  const requestView = (view: WorkshopView) => {
+    setFocusRequest({ part: null, revision: 0 });
+    setViewRequest((current) => ({ view, revision: current.revision + 1 }));
+  };
   const [modelReadyForProfile, setModelReadyForProfile] = useState<string | null>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
   const dialogRef = useRef<HTMLElement | null>(null);
@@ -579,7 +608,7 @@ export function RealAssemblyWorkshop({ onClose, renderModel }: RealAssemblyWorks
                 shadow-normalBias={0.025} shadow-intensity={0.65} />
               <directionalLight position={WORKSHOP_FILL_POSITIONS[viewRequest.view]} intensity={viewRequest.view === 'perspective' ? 0.75 : 1.05} color="#f3f5fa" />
               {!isPerformance && <directionalLight position={[3.8, 4.8, -4.2]} intensity={1.0} color="#f5f6f8" />}
-              <WorkshopCamera reducedMotion={reducedMotion} viewRequest={viewRequest} progress={workshop.progress} selected={workshop.selected} />
+              <WorkshopCamera reducedMotion={reducedMotion} viewRequest={viewRequest} focusRequest={focusRequest} progress={workshop.progress} selected={workshop.selected} />
               <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.04, 0]} receiveShadow={profile.shadows}>
                 <planeGeometry args={[20, 20]} />
                 <meshStandardMaterial color="#37393d" roughness={0.92} metalness={0} />
@@ -598,6 +627,10 @@ export function RealAssemblyWorkshop({ onClose, renderModel }: RealAssemblyWorks
               <button type="button" data-view-preset="rear" onClick={() => requestView('rear')}>后端</button>
               <button type="button" data-view-preset="cables" onClick={() => requestView('cables')}>背线侧</button>
             </div>
+            <button className="real-assembly-focus-selected" type="button" data-action="focus-selected"
+              disabled={!selected || !modelReady} onClick={() => setFocusRequest((current) => ({ part: selected, revision: current.revision + 1 }))}>
+              聚焦选中件
+            </button>
             <div className="real-assembly-scene-hint">拖动旋转 · 滚轮缩放 · 点选机箱或托盘零件</div>
             <button className="real-assembly-view-reset" type="button" data-action="reset-view" onClick={() => requestView('perspective')}>重置视角</button>
           </div>

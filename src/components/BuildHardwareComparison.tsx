@@ -52,6 +52,8 @@ export function BuildHardwareComparison({ challenge, selection }: { challenge: B
   const choices: Sample[] = samples[category];
   const cpu = category === 'cpu' ? getHardwarePart('cpu', selection.cpu) : undefined;
   const gpu = category === 'gpu' ? getHardwarePart('gpu', selection.gpu) : undefined;
+  const memory = category === 'memory' ? getHardwarePart('memory', selection.memory) : undefined;
+  const storage = category === 'storage' ? getHardwarePart('storage', selection.storage) : undefined;
   const selectedBaseline: Sample | undefined = category === 'cpu'
     ? cpu
       ? { name: cpu.name, values: [cpu.tier, cpu.cores], platform: cpu.socket, source: 'selected' }
@@ -60,12 +62,20 @@ export function BuildHardwareComparison({ challenge, selection }: { challenge: B
       ? gpu
         ? { name: gpu.name, values: [gpu.tier, gpu.vramGb], graphicsMemory: 'dedicated', source: 'selected' }
         : { name: '当前未选配独显', values: [undefined, undefined], source: 'selected' }
-      : undefined;
+      : category === 'memory'
+        ? memory
+          ? { name: memory.name, values: [memory.capacityGb, memory.sticks], platform: memory.generation, source: 'selected' }
+          : { name: '当前未选配内存', values: [undefined, undefined], source: 'selected' }
+        : category === 'storage'
+          ? storage
+            ? { name: storage.name, values: [storage.capacityGb, storage.readSpeedMb], platform: storage.interface, source: 'selected' }
+            : { name: '当前未选配存储', values: [undefined, undefined], source: 'selected' }
+          : undefined;
   const before = useSelectedBaseline && selectedBaseline ? selectedBaseline : choices[beforeIndex];
   const after = choices[afterIndex];
   const board = getHardwarePart('motherboard', selection.motherboard);
   const metrics: Record<Category, [{ label: string; unit: string; target?: number }, { label: string; unit: string; target?: number }]> = {
-    memory: [{ label: '套装容量', unit: 'GB', target: challenge.minMemoryGb }, { label: '内存条数', unit: '条' }],
+    memory: [{ label: '容量', unit: 'GB', target: challenge.minMemoryGb }, { label: '内存条数', unit: '条' }],
     storage: [{ label: '容量', unit: 'GB', target: challenge.minStorageGb }, { label: '顺序读取', unit: 'MB/s', target: challenge.minStorageReadMb }],
     cpu: [{ label: '教学性能等级', unit: '级', target: challenge.minCpuTier }, { label: '核心数', unit: '核' }],
     gpu: [{ label: '教学性能等级', unit: '级', target: challenge.minGpuTier }, { label: '独显显存容量', unit: 'GB', target: challenge.minVramGb }],
@@ -74,7 +84,7 @@ export function BuildHardwareComparison({ challenge, selection }: { challenge: B
 
   return <details className="build-part-trial build-hardware-comparison" onToggle={(event) => setIsOpen(event.currentTarget.open)}>
     <summary>换件对照台 · 比较教学样机</summary>
-    <p>任选两件，对照当前任务门槛。厂牌、型号和性能数值均为虚构教学设定。对照结果供练习使用。</p>
+    <p>任选两件，对照当前任务门槛。教学样机使用虚构名称与数值；当前配置基准读取硬件目录字段。对照只供练习，不会修改装机配置。</p>
     <label htmlFor={id + '-category'}>部件</label>
     <select id={id + '-category'} value={category} onChange={(event) => {
       setCategory(event.target.value as Category);
@@ -104,14 +114,16 @@ export function BuildHardwareComparison({ challenge, selection }: { challenge: B
         setBeforeIndex(Number(event.target.value));
       }
     }}>
-      {(category === 'cpu' || category === 'gpu') && <option value="selected">当前配置基准：{selectedBaseline?.name}</option>}
+      <option value="selected">当前配置基准：{selectedBaseline?.name}</option>
       {choices.map((sample, index) => <option key={sample.name} value={index}>{sample.name}</option>)}
     </select>
-    {(category === 'cpu' || category === 'gpu') && <p className="hardware-comparison-source-note">
+    <p className="hardware-comparison-source-note">
       {useSelectedBaseline
         ? '基准读取本局当前选配目录；候选仍是虚构教学样机，用于理解字段差异，不会修改装机配置。'
         : '当前基准与候选均为虚构教学样机；可切换到本局当前选配作为基准。'}
-    </p>}
+      {category === 'memory' && ' 内存条数不等于内存通道数。'}
+      {category === 'storage' && ' 顺序读取数据不等于游戏帧率或实际游戏加载时间。'}
+    </p>
     <label htmlFor={id + '-after'}>候选型号</label>
     <select id={id + '-after'} value={afterIndex} onChange={(event) => setAfterIndex(Number(event.target.value))}>
       {choices.map((sample, index) => <option key={sample.name} value={index}>{sample.name}</option>)}
@@ -132,6 +144,8 @@ export function BuildHardwareComparison({ challenge, selection }: { challenge: B
         </span>;
       })}
       {category === 'cpu' && before.source === 'selected' && <span>当前 CPU 插槽 {before.platform ?? '未知'} · 候选插槽 {after.platform ?? '未知'}</span>}
+      {category === 'memory' && before.source === 'selected' && <span>当前内存代际 {before.platform ?? '未知'} · 内存条数 {before.values[1] ?? '未知'} 条（不是通道数）；候选代际 {after.platform ?? '未知'}。</span>}
+      {category === 'storage' && before.source === 'selected' && <span>当前接口类型 {before.platform ?? '未知'} · 顺序读取用于对照目录数据，不直接代表游戏帧率或加载时间。</span>}
       {requiredPlatform && after.platform && <span className={requiredPlatform !== after.platform ? 'trial-added' : undefined}>
         当前主板要求 {requiredPlatform}，候选件为 {after.platform}。{requiredPlatform === after.platform ? '此项匹配。' : '此项不匹配，需要更换平台。'}
       </span>}
