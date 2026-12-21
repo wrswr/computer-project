@@ -1,0 +1,26 @@
+.graphics-spec-compare {
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid #375851;
+  border-radius: 12px;
+  background: #152b30;
+  color: #dce9df;
+}
+.graphics-spec-compare > summary { min-height: 44px; align-content: center; cursor: pointer; font-weight: 700; }
+.graphics-spec-compare p, .graphics-spec-compare small { color: #adc6ba; line-height: 1.55; }
+.graphics-spec-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.graphics-spec-card { display: grid; align-content: start; gap: 8px; min-width: 0; padding: 12px; border: 1px solid #38574f; border-radius: 8px; }
+.graphics-spec-card label { display: grid; gap: 5px; }
+.graphics-spec-card select { min-height: 44px; width: 100%; padding: 8px; border: 1px solid #50746a; border-radius: 7px; color: #e3efe4; background: #203b3b; font: inherit; }
+.graphics-spec-route { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.graphics-spec-route > div { flex: 1 1 100px; display: grid; gap: 4px; padding: 8px; border: 1px solid #50746a; border-radius: 6px; background: #203b3b; }
+.graphics-spec-route > span { color: #87dfbd; }
+.graphics-spec-card dl { margin: 0; }
+.graphics-spec-card dt { color: #adc6ba; font-size: .9em; }
+.graphics-spec-card dd { margin: 2px 0 0; }
+.graphics-spec-lesson { margin: 12px 0; padding: 0 10px; border-left: 3px solid #76c7a6; }
+.graphics-spec-compare a { color: #92e3c4; overflow-wrap: anywhere; }
+.graphics-spec-compare :focus-visible { outline: 2px solid #87dfbd; outline-offset: 2px; }
+@media (max-width: 800px) {
+  .graphics-spec-pair { grid-template-columns: 1fr; }
+}
