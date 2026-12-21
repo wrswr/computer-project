@@ -1419,6 +1419,16 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
           <div className="card-kicker">WORLD MISSION · {selectedWorld.toUpperCase()}</div>
           <h2>{missionTitle}</h2>
           <p>{missionObjective}</p>
+            {mission.world === 'motherboard' && !prepared && <section className="adventure-cross-check" aria-label="主板 POST 战前简报">
+              <span>战术简报 · 平台自检</span><strong>先确认硬件自检链</strong>
+              <p>沿主板、固件和存储信标检查启动链。POST 是固件启动阶段的硬件自检与初始化环节。完成后固件再尝试选择启动设备并移交控制权。固件握手或系统载入异常不能仅凭一次黑屏判为主板损坏。</p>
+            </section>}
+            {mission.world === 'motherboard' && repairComplete && <section className="adventure-cross-check" aria-label="主板 POST 复测解释">
+              <span>POST 复测</span><strong>平台自检通过</strong>
+              <p>主板健康 {computer.components.motherboard.health}% · 整机启动状态 {computer.metrics.bootStatus}。
+                {baseline && <> 出击时主板健康 {baseline.components.motherboard.health}% · 启动状态 {baseline.metrics.bootStatus}。</>}</p>
+              <small>本局主板处置后整机启动状态为就绪。POST 恢复说明平台自检已通过，后续固件设备选择和系统载入仍有各自的故障环节。</small>
+            </section>}
             {mission.world === 'psu' && !prepared && <section className="adventure-cross-check" aria-label="能源中继战前简报">
               <span>战术简报 · 能源中继</span><strong>保留供电余量</strong>
               <p>余量是模拟有效供电能力减去整机功耗。扫描电源与 GPU，区分负载需求和供电能力。完整恢复用 2 秒；临时接管用 1 秒，保留磨损并扣 8 分。</p>
