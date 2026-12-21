@@ -1,0 +1,43 @@
+/* Desktop only. Map canvas and projected labels retain their existing dimensions. */
+@media (min-width: 901px) {
+  .app-shell-adventure .adventure-map-objective:not(.adventure-map-objective-encounter) {
+    max-width: min(380px, 32vw);
+  }
+  .app-shell-adventure .adventure-page-combat .adventure-combat-hud {
+    width: min(400px, 34vw);
+    max-height: min(50dvh, 420px, calc(100dvh - 170px));
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+  .app-shell-adventure .adventure-map-objective.adventure-map-objective-clear:not(.adventure-map-objective-encounter) {
+    max-height: min(68dvh, calc(100dvh - 180px));
+  }
+  .app-shell-adventure .adventure-combat-footer {
+    min-width: 0;
+  }
+  .app-shell-adventure .adventure-combat-footer .adventure-combat-options {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .app-shell-adventure .adventure-combat-footer .adventure-answer {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+@media (min-width: 1600px) and (min-height: 900px) {
+  .app-shell-adventure .adventure-map-objective:not(.adventure-map-objective-encounter) { max-width: min(460px, 29vw); }
+  .app-shell-adventure .adventure-page-combat .adventure-combat-hud {
+    width: min(460px, 30vw);
+    max-height: min(46dvh, 470px, calc(100dvh - 180px));
+    padding: 14px 16px;
+  }
+}
+@media (min-width: 2200px) and (min-height: 1200px) {
+  .app-shell-adventure .adventure-map-objective:not(.adventure-map-objective-encounter) { max-width: min(540px, 25vw); }
+  .app-shell-adventure .adventure-page-combat .adventure-combat-hud {
+    width: min(540px, 25vw);
+    max-height: min(48dvh, 630px, calc(100dvh - 220px));
+    padding: 20px 22px;
+  }
+  .app-shell-adventure .adventure-combat-footer .adventure-answer { min-height: 52px; font-size: 15px; }
+}

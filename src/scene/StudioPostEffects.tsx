@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Vector2 } from 'three';
+import { Color, Vector2, Vector4 } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -51,6 +51,7 @@ export function StudioPostEffects({ enabled = false, transparentCanvas = false, 
   const profile = useRenderProfile();
   const composer = useRef<EffectComposer | null>(null);
   const failed = useRef(false);
+  const savedRendererState = useRef({ color: new Color(), viewport: new Vector4(), scissor: new Vector4() });
   const layout = useRef({ width: 0, height: 0, dpr: 0 });
   const active = enabled && profile.resolved !== 'performance' && !transparentCanvas && (bloom || vignette);
 
@@ -105,12 +106,29 @@ export function StudioPostEffects({ enabled = false, transparentCanvas = false, 
     if (!active) return;
     const instance = composer.current;
     if (instance && !failed.current) {
+      const saved = savedRendererState.current;
       const target = renderer.getRenderTarget();
+      const cubeFace = renderer.getActiveCubeFace();
+      const mipLevel = renderer.getActiveMipmapLevel();
+      const autoClear = renderer.autoClear;
+      const clearAlpha = renderer.getClearAlpha();
+      const scissorTest = renderer.getScissorTest();
+      const overrideMaterial = scene.overrideMaterial;
+      renderer.getClearColor(saved.color);
+      renderer.getViewport(saved.viewport);
+      renderer.getScissor(saved.scissor);
       try {
         instance.render();
         return;
       } catch {
-        renderer.setRenderTarget(target);
+        // A pass can throw before restoring the renderer state it changed.
+        renderer.setRenderTarget(target, cubeFace, mipLevel);
+        renderer.autoClear = autoClear;
+        renderer.setClearColor(saved.color, clearAlpha);
+        renderer.setViewport(saved.viewport);
+        renderer.setScissor(saved.scissor);
+        renderer.setScissorTest(scissorTest);
+        scene.overrideMaterial = overrideMaterial;
         failed.current = true;
       }
     }

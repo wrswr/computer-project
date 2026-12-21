@@ -12,6 +12,7 @@ import {
   simulationFingerprint,
 } from '../simulation/engine';
 import { AdventureMapScene } from '../scene/GameStages';
+import { useRenderProfile } from '../scene/render-quality';
 import { droneMovePosition, nextDronePosition } from '../game/adventure-flight';
 import { getComparableGhostReplay, replayActionBoundary, replayDroneMovePath, replayDronePositionAtTick, type MissionReplayAction, type WorldMissionReplay } from '../game/mission-replay';
 import { createAdventureCheckpoint, restoreAdventureCheckpoint, type AdventureCheckpoint } from '../game/adventure-checkpoint';
@@ -28,6 +29,7 @@ import { AdventureRouteBudget } from './AdventureRouteBudget';
 import { AdventureChapterVictory } from './AdventureChapterVictory';
 import './AdventureCombatDesktop.css';
 import './AdventureSettlement.css';
+import './AdventurePcLayout.css';
 import './AdventureFirstRunGuide.css';
 import {
   adventureTacticalGoals,
@@ -310,11 +312,24 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
   const [repairComplete, setRepairComplete] = useState(false);
   const [settlementSkipped, setSettlementSkipped] = useState(false);
   const [returnedRoute, setReturnedRoute] = useState<{ from: Mission['world']; to: Mission['world'] } | null>(null);
+  const renderProfile = useRenderProfile();
+  const routeShown = useRef(false);
+  const routeSkipButton = useRef<HTMLButtonElement>(null);
+  const finishRoute = useCallback(() => {
+    if (routeSkipButton.current === document.activeElement) {
+      routeSkipButton.current?.parentElement?.querySelector<HTMLButtonElement>('.adventure-map-marker-active')?.focus();
+    }
+    setReturnedRoute(null);
+  }, []);
   useEffect(() => {
     if (!returnedRoute) return;
-    const timer = window.setTimeout(() => setReturnedRoute(null), 1400);
-    return () => window.clearTimeout(timer);
-  }, [returnedRoute]);
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => { if (motion.matches || renderProfile.resolved === 'performance') finishRoute(); };
+    sync();
+    motion.addEventListener('change', sync);
+    const timer = window.setTimeout(finishRoute, 1400);
+    return () => { window.clearTimeout(timer); motion.removeEventListener('change', sync); };
+  }, [returnedRoute, renderProfile.resolved, finishRoute]);
   const skipButton = useRef<HTMLButtonElement>(null);
   const finishSettlement = useCallback(() => {
     const button = skipButton.current;
@@ -775,7 +790,8 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
   function selectWorld(world: Mission['world']) {
     const targetIndex = missions.findIndex((item) => item.world === world);
     if (targetIndex < 0 || !missionIsUnlocked(targetIndex, completedMissionIds, world)) return;
-    if (repairComplete && world !== selectedWorld && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (repairComplete && !replayOpen && !routeShown.current && Math.abs(targetIndex - missions.findIndex(item => item.world === selectedWorld)) === 1 && world !== selectedWorld && renderProfile.resolved !== 'performance' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      routeShown.current = true;
       setReturnedRoute({ from: selectedWorld, to: world });
     } else {
       setReturnedRoute(null);
@@ -853,6 +869,7 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
   }
 
   function prepareMission() {
+    routeShown.current = false;
     leaveRankedComputer();
     setRankedRunId(null);
     setRankedStatus('');
@@ -1034,7 +1051,7 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
     const signalsCleared = missionSignalsCleared(next);
     const contractAfterRepair = evaluateMissionContract(mission, next);
     const passed = signalsCleared && contractAfterRepair.passed;
-    setSettlementSkipped(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    setSettlementSkipped(renderProfile.resolved === 'performance' || window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     setRepairComplete(passed);
     if (!passed) {
       playGameSfx('blocked');
@@ -1048,11 +1065,18 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
       return;
     }
     playGameSfx('repair');
+    const routeTarget = missions[missions.findIndex(item => item.world === selectedWorld) + 1];
+    if (!rankedRunId && !replayOpen && routeTarget && renderProfile.resolved !== 'performance' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      routeShown.current = true;
+      setReturnedRoute({ from: selectedWorld, to: routeTarget.world });
+    }
     setReviewRetest(contractAfterRepair.current);
     if (firstRunGuideOpen && !busXrayManuallyChanged.current) setBusXrayEnabled(false);
     const score = scoreAdventureMission(repairApproach, wrongPredictionCount, observationCount, scanReceipts.length - scanRoute.length);
-    setClearPulseWorld(selectedWorld);
-    setClearPulseId((pulseId) => pulseId + 1);
+    if (renderProfile.resolved !== 'performance' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setClearPulseWorld(selectedWorld);
+      setClearPulseId((pulseId) => pulseId + 1);
+    }
     setFinalScore(score);
     recordMissionAttempt(true, score, null, true);
     const replay: WorldMissionReplay = {
@@ -1245,7 +1269,8 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
           </button>
         </div>
         <div className={'adventure-map-art' + (encounterActive ? ' adventure-map-art-encounter' : '')}>
-          <AdventureMapScene selected={selectedWorld} completed={completedMissionIds} unlockedWorlds={unlockedWorlds} nextUnlockWorld={nextUnlockWorld} failedWorld={missionFailed ? selectedWorld : null} repairApproach={replayOpen && savedReplay ? savedReplay.approach : repairPreviewApproach ?? repairApproach} onSelect={selectWorld} focus={encounterActive || replayOpen} dronePosition={replayOpen ? replayDronePosition : dronePosition} droneFlightPath={!replayOpen ? droneFlightPath : undefined} beaconPosition={replayOpen ? replayBeaconPosition : activeBeaconPosition} scanPulseId={scanPulseId} clearPulseId={clearPulseId} clearPulseWorld={clearPulseWorld} scannedBeaconPosition={!replayOpen && scanReceipts.length > 0 ? scanBeaconPosition(scanReceipts[scanReceipts.length - 1].component) : undefined} labels={mapLabels} onScanBeacon={encounterActive && !scansComplete && !replayOpen ? scanComponent : undefined} busXray={busXrayEnabled} traceComponents={scanRoute} traceRevealed={predictionCorrect || repairComplete} traceCompleted={repairComplete || completedMissionIds.includes(selectedWorld)} observedComponents={observedComponents} judgmentPulseId={replayOpen ? 0 : observationCount} judgmentAccepted={predictionCorrect || repairComplete} ghostDronePosition={ghostDronePosition} ghostDronePath={ghostDronePath} />
+          {returnedRoute && <button ref={routeSkipButton} type="button" className="adventure-route-skip" onClick={finishRoute}>跳过航线点亮</button>}
+          <AdventureMapScene returnedRoute={returnedRoute} selected={selectedWorld} completed={completedMissionIds} unlockedWorlds={unlockedWorlds} nextUnlockWorld={nextUnlockWorld} failedWorld={missionFailed ? selectedWorld : null} repairApproach={replayOpen && savedReplay ? savedReplay.approach : repairPreviewApproach ?? repairApproach} onSelect={selectWorld} focus={encounterActive || replayOpen} dronePosition={replayOpen ? replayDronePosition : dronePosition} droneFlightPath={!replayOpen ? droneFlightPath : undefined} beaconPosition={replayOpen ? replayBeaconPosition : activeBeaconPosition} scanPulseId={scanPulseId} clearPulseId={clearPulseId} clearPulseWorld={clearPulseWorld} scannedBeaconPosition={!replayOpen && scanReceipts.length > 0 ? scanBeaconPosition(scanReceipts[scanReceipts.length - 1].component) : undefined} labels={mapLabels} onScanBeacon={encounterActive && !scansComplete && !replayOpen ? scanComponent : undefined} busXray={busXrayEnabled} traceComponents={scanRoute} traceRevealed={predictionCorrect || repairComplete} traceCompleted={repairComplete || completedMissionIds.includes(selectedWorld)} observedComponents={observedComponents} judgmentPulseId={replayOpen ? 0 : observationCount} judgmentAccepted={predictionCorrect || repairComplete} ghostDronePosition={ghostDronePosition} ghostDronePath={ghostDronePath} />
           {encounterActive && <div className="adventure-combat-tactical-bar" aria-label="战区战术信息">
             <div className="adventure-tactical-mission"><span>CH {String(currentChapter.number).padStart(2, '0')} · {selectedWorld.toUpperCase()}</span><strong>{missionTitle}</strong><small>{currentMissionGuide.title}</small></div>
             <div className="adventure-tactical-telemetry" aria-label={`稳定性 ${Math.round(computer.metrics.stabilityScore)}%，CPU ${Math.round(computer.metrics.cpuUtilization)}%，GPU ${Math.round(computer.metrics.gpuUtilization)}%，${Math.round(computer.metrics.fps)} 帧每秒`}>
@@ -1398,7 +1423,7 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
                       {nextMission && (!rankedRunId || rankedVerified) && <button className={'primary-button adventure-redeploy' + (!settlementSkipped ? ' adventure-settlement-cta' : '')} onClick={() => { pendingBriefingFocus.current = true; selectWorld(nextMission.world); }}>追击 · 前往{componentNames[nextMission.component]}战区</button>}
                     </>
                   )}
-                  {!settlementSkipped && <button type="button" ref={skipButton} className="adventure-settlement-skip" onClick={finishSettlement}>跳过演出 ›</button>}
+                  {!settlementSkipped && <button type="button" ref={skipButton} className="adventure-settlement-skip" onClick={() => { finishSettlement(); finishRoute(); }}>跳过演出 ›</button>}
                   {followUps.length > 0 && <details className="adventure-follow-up-list">
                     <summary><span>解锁关联战术路线</span><b>{followUps.length} 项　＋</b></summary>
                     <div>{followUps.map((followUp) => {

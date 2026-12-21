@@ -35,7 +35,7 @@ const adventureWorlds = [
 const DefenseLeviathan = lazy(() => import('./DefenseLeviathan'));
 
 type WorldId = typeof adventureWorlds[number]['id'];
-type AdventureMapProps = { selected: WorldId; completed: string[]; unlockedWorlds: readonly WorldId[]; nextUnlockWorld: WorldId | null; failedWorld: WorldId | null; repairApproach: RepairApproach; onSelect: (world: WorldId) => void; focus: boolean; dronePosition: readonly [number, number]; droneFlightPath?: readonly (readonly [number, number])[]; beaconPosition: readonly [number, number]; scanPulseId: number; clearPulseId: number; clearPulseWorld: WorldId | null; scannedBeaconPosition?: readonly [number, number]; labels: RefObject<Partial<Record<WorldId, HTMLButtonElement>>>; onScanBeacon?: () => void; busXray: boolean; traceComponents: readonly WorldId[]; traceRevealed: boolean; traceCompleted: boolean; observedComponents?: readonly SimulationComponentId[]; judgmentPulseId?: number; judgmentAccepted?: boolean; ghostDronePosition?: readonly [number, number] | null; ghostDronePath?: readonly (readonly [number, number])[] };
+type AdventureMapProps = { returnedRoute?: { from: WorldId; to: WorldId } | null; selected: WorldId; completed: string[]; unlockedWorlds: readonly WorldId[]; nextUnlockWorld: WorldId | null; failedWorld: WorldId | null; repairApproach: RepairApproach; onSelect: (world: WorldId) => void; focus: boolean; dronePosition: readonly [number, number]; droneFlightPath?: readonly (readonly [number, number])[]; beaconPosition: readonly [number, number]; scanPulseId: number; clearPulseId: number; clearPulseWorld: WorldId | null; scannedBeaconPosition?: readonly [number, number]; labels: RefObject<Partial<Record<WorldId, HTMLButtonElement>>>; onScanBeacon?: () => void; busXray: boolean; traceComponents: readonly WorldId[]; traceRevealed: boolean; traceCompleted: boolean; observedComponents?: readonly SimulationComponentId[]; judgmentPulseId?: number; judgmentAccepted?: boolean; ghostDronePosition?: readonly [number, number] | null; ghostDronePath?: readonly (readonly [number, number])[] };
 
 function AdventureBusXray({ traceComponents, traceRevealed, traceCompleted }: Pick<AdventureMapProps, 'traceComponents' | 'traceRevealed' | 'traceCompleted'>) {
   const pulses = useRef<Array<THREE.Mesh | null>>([]);
@@ -368,7 +368,7 @@ function DriftCloud({ position, delay = 0 }: { position: [number, number, number
   </group>;
 }
 
-function CircuitLink({ from, to, completed, active, frontier, failed, animate }: { from: readonly [number, number]; to: readonly [number, number]; completed: boolean; active: boolean; frontier: boolean; failed: boolean; animate: boolean }) {
+function CircuitLink({ from, to, completed, active, frontier, failed, animate, routeDirection = 0 }: { from: readonly [number, number]; to: readonly [number, number]; completed: boolean; active: boolean; frontier: boolean; failed: boolean; animate: boolean; routeDirection?: number }) {
   const curve = useMemo(() => {
     const dx = to[0] - from[0];
     const dz = to[1] - from[1];
@@ -388,13 +388,25 @@ function CircuitLink({ from, to, completed, active, frontier, failed, animate }:
   const bedGeometry = useMemo(() => new THREE.TubeGeometry(curve, 18, 0.052, 5, false), [curve]);
   const traceGeometry = useMemo(() => new THREE.TubeGeometry(curve, 18, 0.017, 5, false), [curve]);
   const pulse = useRef<THREE.Mesh>(null);
+  const routeStarted = useRef<number | null>(null);
+  useEffect(() => { routeStarted.current = null; }, [routeDirection]);
   const pulsePosition = useMemo(() => new THREE.Vector3(), []);
   useFrame(({ clock }) => {
-    if (!animate || (!active && !failed) || !pulse.current) return;
+    if (animate && routeDirection && pulse.current) {
+      if (routeStarted.current === null) routeStarted.current = clock.elapsedTime;
+      const progress = Math.min(1, (clock.elapsedTime - routeStarted.current) / 1.2);
+      pulse.current.visible = progress < 1;
+      curve.getPointAt(routeDirection > 0 ? progress : 1 - progress, pulsePosition);
+      pulse.current.position.copy(pulsePosition);
+      return;
+    }
+    if (!pulse.current) return;
+    pulse.current.visible = animate && (active || failed);
+    if (!animate || (!active && !failed)) return;
     curve.getPointAt((clock.elapsedTime * (failed ? 0.56 : 0.42)) % 1, pulsePosition);
     pulse.current.position.copy(pulsePosition);
   });
-  const color = failed ? '#ff5d75' : active ? '#ffe08b' : frontier ? '#8cf5db' : completed ? '#4de4cf' : '#59aeb0';
+  const color = failed ? '#ff5d75' : routeDirection && animate ? '#ffe08b' : active ? '#ffe08b' : frontier ? '#8cf5db' : completed ? '#4de4cf' : '#59aeb0';
   return <>
     <mesh geometry={bedGeometry}>
       <meshBasicMaterial color={failed ? '#571e32' : '#14363d'} transparent opacity={failed ? 0.48 : active || frontier ? 0.4 : 0.18} depthWrite={false} />
@@ -402,7 +414,7 @@ function CircuitLink({ from, to, completed, active, frontier, failed, animate }:
     <mesh geometry={traceGeometry}>
       <meshBasicMaterial color={color} transparent opacity={failed ? 0.98 : active ? 0.96 : frontier ? 0.9 : completed ? 0.82 : 0.28} depthWrite={false} toneMapped={false} />
     </mesh>
-    <mesh ref={pulse} visible={animate && (active || failed)} position={[0, -0.22, 0]}>
+    <mesh ref={pulse} visible={animate && Boolean(active || failed || routeDirection)} position={[0, -0.22, 0]}>
       <sphereGeometry args={[0.075, 8, 6]} />
       <meshBasicMaterial color={failed ? '#ff9cac' : '#fff0a6'} toneMapped={false} />
     </mesh>
@@ -803,7 +815,7 @@ function SignalRunner({ active }: { active: boolean }) {
   return <mesh ref={orb} visible={active}><sphereGeometry args={[0.11, 8, 6]} /><meshBasicMaterial color="#fff2a6" /></mesh>;
 }
 
-export function AdventureMapScene({ selected, completed, unlockedWorlds, nextUnlockWorld, failedWorld, repairApproach, onSelect, focus, dronePosition, droneFlightPath, beaconPosition, scanPulseId, clearPulseId, clearPulseWorld, scannedBeaconPosition, labels, onScanBeacon, busXray, traceComponents, traceRevealed, traceCompleted, observedComponents, judgmentPulseId, judgmentAccepted, ghostDronePosition, ghostDronePath }: AdventureMapProps) {
+export function AdventureMapScene({ returnedRoute, selected, completed, unlockedWorlds, nextUnlockWorld, failedWorld, repairApproach, onSelect, focus, dronePosition, droneFlightPath, beaconPosition, scanPulseId, clearPulseId, clearPulseWorld, scannedBeaconPosition, labels, onScanBeacon, busXray, traceComponents, traceRevealed, traceCompleted, observedComponents, judgmentPulseId, judgmentAccepted, ghostDronePosition, ghostDronePath }: AdventureMapProps) {
   const profile = useRenderProfile();
   const [reducedMotion, setReducedMotion] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   useEffect(() => {
@@ -835,7 +847,9 @@ export function AdventureMapScene({ selected, completed, unlockedWorlds, nextUnl
         const connected = unlockedSet.has(next.id) && !completedSet.has(next.id);
         const active = selected === item.id && connected;
         const frontier = completedSet.has(item.id) && connected && !active;
-        return <CircuitLink key={item.id} from={[item.x, item.z]} to={[next.x, next.z]} completed={restored} active={active} frontier={frontier} failed={failedWorld === item.id || failedWorld === next.id} animate={animateRoutes} />;
+        const direction = returnedRoute?.from === item.id && returnedRoute.to === next.id ? 1
+          : returnedRoute?.from === next.id && returnedRoute.to === item.id ? -1 : 0;
+        return <CircuitLink key={item.id} from={[item.x, item.z]} to={[next.x, next.z]} completed={restored} active={active} frontier={frontier} failed={failedWorld === item.id || failedWorld === next.id} animate={animateRoutes} routeDirection={direction} />;
       })}
       {!focus && animateRoutes && <SignalRunner active={completed.length > 0} />}
       <DriftCloud position={[-7.4, 2.5, 4.4]} delay={0.4} />

@@ -1,4 +1,18 @@
 /* Short, skippable mission-clear sequence. It decorates existing results only. */
+.app-shell-adventure .adventure-route-skip {
+  position: absolute;
+  z-index: 5;
+  top: 110px;
+  right: 16px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid #83cbb8;
+  border-radius: 7px;
+  background: #173139;
+  color: #d9f6eb;
+  cursor: pointer;
+}
+.app-shell-adventure .adventure-route-skip:focus-visible { outline: 2px solid #ffc17b; outline-offset: 2px; }
 .app-shell-adventure .adventure-clear-result.adventure-settlement-playing .adventure-clear-seal {
   animation-delay: 350ms;
 }
