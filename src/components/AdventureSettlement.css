@@ -41,12 +41,12 @@
   transform: none;
 }
 
-.app-shell-adventure .adventure-map-shell.adventure-settlement-map-return .adventure-map-marker-active > span {
-  animation: adventure-settlement-route-light 420ms ease-out 120ms both;
+.app-shell-adventure .adventure-map-shell.adventure-settlement-map-return .adventure-route-departure > span {
+  animation: adventure-settlement-route-light 420ms ease-out 1 both;
 }
 
-.app-shell-adventure .adventure-map-shell.adventure-settlement-map-return .adventure-map-marker-next-unlock:not(.adventure-map-marker-active) > span {
-  animation: adventure-settlement-route-light 480ms ease-out 620ms both;
+.app-shell-adventure .adventure-map-shell.adventure-settlement-map-return .adventure-route-arrival > span {
+  animation: adventure-settlement-route-light 480ms ease-out 420ms 1 both;
 }
 
 .app-shell-adventure .adventure-clear-actions .adventure-settlement-cta {
@@ -73,8 +73,8 @@
   .app-shell-adventure .adventure-clear-result.adventure-settlement-playing .adventure-clear-seal,
   .app-shell-adventure .adventure-clear-result.adventure-settlement-playing .adventure-score-countup,
   .app-shell-adventure .adventure-clear-result.adventure-settlement-playing .adventure-clear-summary > em,
-  .app-shell-adventure .adventure-map-shell.adventure-settlement-map-return .adventure-map-marker-active > span,
-  .app-shell-adventure .adventure-map-shell.adventure-settlement-map-return .adventure-map-marker-next-unlock:not(.adventure-map-marker-active) > span,
+  .app-shell-adventure .adventure-map-shell.adventure-settlement-map-return .adventure-route-departure > span,
+  .app-shell-adventure .adventure-map-shell.adventure-settlement-map-return .adventure-route-arrival > span,
   .app-shell-adventure .adventure-clear-actions .adventure-settlement-cta {
     animation: none;
     opacity: 1;

@@ -309,6 +309,12 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
   const [activeContentVersionForRun, setActiveContentVersionForRun] = useState(BUILTIN_ADVENTURE_CONTENT_VERSION);
   const [repairComplete, setRepairComplete] = useState(false);
   const [settlementSkipped, setSettlementSkipped] = useState(false);
+  const [returnedRoute, setReturnedRoute] = useState<{ from: Mission['world']; to: Mission['world'] } | null>(null);
+  useEffect(() => {
+    if (!returnedRoute) return;
+    const timer = window.setTimeout(() => setReturnedRoute(null), 1400);
+    return () => window.clearTimeout(timer);
+  }, [returnedRoute]);
   const skipButton = useRef<HTMLButtonElement>(null);
   const finishSettlement = useCallback(() => {
     const button = skipButton.current;
@@ -319,8 +325,15 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
   }, []);
   useEffect(() => {
     if (!repairComplete || settlementSkipped) return;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onMotionChange = () => { if (motion.matches) finishSettlement(); };
+    motion.addEventListener('change', onMotionChange);
+    onMotionChange();
     const timer = window.setTimeout(finishSettlement, 1200);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      motion.removeEventListener('change', onMotionChange);
+    };
   }, [repairComplete, settlementSkipped, finishSettlement]);
   const [baseline, setBaseline] = useState<ComputerState | null>(null);
   const [missionBase, setMissionBase] = useState<ComputerState | null>(null);
@@ -760,6 +773,13 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
   }, [canMoveDrone, dronePosition, computer, onComputerChange, baseline, scanRoute, remainingScanRoute, missionWindowTicks, scanReceipts.length, recordMissionAttempt]);
 
   function selectWorld(world: Mission['world']) {
+    const targetIndex = missions.findIndex((item) => item.world === world);
+    if (targetIndex < 0 || !missionIsUnlocked(targetIndex, completedMissionIds, world)) return;
+    if (repairComplete && world !== selectedWorld && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setReturnedRoute({ from: selectedWorld, to: world });
+    } else {
+      setReturnedRoute(null);
+    }
     dismissFirstRunGuide();
     setCheckpointRestored(false);
     setReplayOpen(false);
@@ -769,8 +789,6 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
     setRankedVerified(false);
     pendingRankedReplay.current = null;
     setHasPendingRankedReplay(false);
-    const targetIndex = missions.findIndex((item) => item.world === world);
-    if (targetIndex < 0 || !missionIsUnlocked(targetIndex, completedMissionIds, world)) return;
     setSelectedWorld(world);
     setDronePosition([0, 0]);
     setDroneFlightPath([]);
@@ -1216,7 +1234,7 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
       {checkpointRestored && <div className="adventure-save-status" role="status">战役进度已恢复 · {missionTitle} · 已找回当前设备状态、侦察记录与行动判断。</div>}
       {staleCheckpointDiscarded && <div className="adventure-save-status" role="status">整机状态已在其他玩法更新 · 旧战役断点已清除，当前设备状态保留。重新部署可从这台虚拟电脑继续。</div>}
 
-      <section className={'adventure-map-shell' + (repairComplete && finalScore !== null && !settlementSkipped ? ' adventure-settlement-map-return' : '')} aria-label={missionFailed ? `主板群岛战役地图，${missionTitle}岛屿行动失败，已出现红色断流告警。` : "主板群岛战役地图"}>
+      <section className={'adventure-map-shell' + (returnedRoute ? ' adventure-settlement-map-return' : '')} aria-label={missionFailed ? `主板群岛战役地图，${missionTitle}岛屿行动失败，已出现红色断流告警。` : "主板群岛战役地图"}>
         {missionFailed && <span className="sr-only" role="status">{missionTitle}岛屿上局失守；地图已标出故障线路。立即复仇后故障标记清除。</span>}
         <div className={"adventure-map-toolbar" + (encounterActive ? " adventure-map-toolbar-encounter" : "")}>
           <div><span>PC WORLD · 主板群岛</span><strong>{completedMissionIds.length} / {missions.length} 个岛屿已夺回</strong></div>
@@ -1247,7 +1265,7 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
               const bestScore = bestScores['world:' + item.world] ?? 0;
               const rank = rankForScore(bestScore);
               return (
-                <button key={item.world} data-world={item.world} type="button" disabled={locked} title={locked ? '完成前一座岛屿后开放' : undefined} className={'adventure-map-marker' + (selectedWorld === item.world ? ' adventure-map-marker-active' : '') + (completedMissionIds.includes(item.world) ? ' adventure-map-marker-complete' : '') + (nextUnlock ? ' adventure-map-marker-next-unlock' : '') + (locked ? ' adventure-map-marker-locked' : '') + (missionFailed && selectedWorld === item.world ? ' adventure-map-marker-failed' : '')} ref={(element) => { if (element) mapLabels.current[item.world] = element; else delete mapLabels.current[item.world]; }} onClick={() => selectWorld(item.world)} aria-label={(missionTitleFor(item) || componentNames[item.component] + '战区') + (locked ? '，完成前一区域后解锁' : '') + (rank ? '，最佳评级 ' + rank : '') + (missionFailed && selectedWorld === item.world ? '，上局行动失败' : '')}>
+                <button key={item.world} data-world={item.world} type="button" disabled={locked} title={locked ? '完成前一座岛屿后开放' : undefined} className={'adventure-map-marker' + (returnedRoute?.from === item.world ? ' adventure-route-departure' : '') + (returnedRoute?.to === item.world ? ' adventure-route-arrival' : '') + (selectedWorld === item.world ? ' adventure-map-marker-active' : '') + (completedMissionIds.includes(item.world) ? ' adventure-map-marker-complete' : '') + (nextUnlock ? ' adventure-map-marker-next-unlock' : '') + (locked ? ' adventure-map-marker-locked' : '') + (missionFailed && selectedWorld === item.world ? ' adventure-map-marker-failed' : '')} ref={(element) => { if (element) mapLabels.current[item.world] = element; else delete mapLabels.current[item.world]; }} onClick={() => selectWorld(item.world)} aria-label={(missionTitleFor(item) || componentNames[item.component] + '战区') + (locked ? '，完成前一区域后解锁' : '') + (rank ? '，最佳评级 ' + rank : '') + (missionFailed && selectedWorld === item.world ? '，上局行动失败' : '')}>
                   <span>{completedMissionIds.includes(item.world) ? '✓' : String(index + 1).padStart(2, '0')}</span>
                   {rank && <i className="adventure-map-rank" aria-hidden="true">{rank}</i>}
                   <small>{componentNames[item.component]}{nextUnlock && locked ? ' · 下一航线' : ''}</small>
