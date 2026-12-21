@@ -468,24 +468,29 @@ export async function attachRealtime(app, pool, options = {}) {
     });
   }
 
+  // Called only while holding the room queue, including from the timer.
+  async function adjudicateExpiredRound(room) {
+    if (room.status !== 'running') return false;
+    const deadline = room.roundDeadlineAt ? Date.parse(room.roundDeadlineAt) : NaN;
+    if (Number.isFinite(deadline) && deadline > Date.now()) return false;
+    const missing = [1, 2].filter((side) => !room.submissions[side]);
+    if (missing.length === 1) {
+      await finishRoom(room, missing[0] === 1 ? 2 : 1, 'forfeit');
+    } else {
+      const online = [1, 2].filter((side) => room.players[side]?.connected);
+      if (online.length === 1) await finishRoom(room, online[0], 'forfeit');
+      else await finishRoom(room, null, 'round-timeout', 'void');
+    }
+    broadcastRoom(room);
+    return true;
+  }
+
   function roundDeadline(room) {
-    const key = timerKey(room, 'round');
-    scheduleRoomTimer(room, key, ROUND_LIMIT_MS, async () => {
+    const deadline = room.roundDeadlineAt ? Date.parse(room.roundDeadlineAt) : NaN;
+    const delay = Number.isFinite(deadline) ? Math.max(0, deadline - Date.now()) : 0;
+    scheduleRoomTimer(room, timerKey(room, 'round'), delay, async () => {
       if (room.status !== 'running') return;
-      if (room.roundDeadlineAt && new Date(room.roundDeadlineAt).getTime() > Date.now()) {
-        roundDeadline(room);
-        return;
-      }
-      const missing = [1, 2].filter((side) => !room.submissions[side]);
-      if (missing.length === 1) {
-        const winnerSide = missing[0] === 1 ? 2 : 1;
-        await finishRoom(room, winnerSide, 'forfeit');
-      } else {
-        const online = [1, 2].filter((side) => room.players[side]?.connected);
-        if (online.length === 1) await finishRoom(room, online[0], 'forfeit');
-        else await finishRoom(room, null, 'round-timeout', 'void');
-      }
-      broadcastRoom(room);
+      if (!await adjudicateExpiredRound(room)) roundDeadline(room);
     });
   }
 
@@ -891,6 +896,7 @@ export async function attachRealtime(app, pool, options = {}) {
       await serializeRoom(room, async () => {
         if (room.status !== 'running') return send(ws, { type: 'error', code: 'match_not_running' });
         if (message.roundIndex !== room.roundIndex) return send(ws, { type: 'error', code: 'stale_round' });
+        if (await adjudicateExpiredRound(room)) return send(ws, { type: 'error', code: 'stale_round' });
         const engineerSide = room.roundIndex % 2 === 0 ? 1 : 2;
         const isEngineer = context.side === engineerSide;
         const scenario = room.scenarios[room.roundIndex];
@@ -951,6 +957,7 @@ export async function attachRealtime(app, pool, options = {}) {
       await serializeRoom(room, async () => {
         if (room.status !== 'running') return send(ws, { type: 'error', code: 'match_not_running' });
         if (message.roundIndex !== room.roundIndex) return send(ws, { type: 'error', code: 'stale_round' });
+        if (await adjudicateExpiredRound(room)) return send(ws, { type: 'error', code: 'stale_round' });
         const counts = room.voteCounts[String(room.roundIndex)] ?? { 1: 0, 2: 0 };
         const sequence = room.commandSequence;
         room.commandSequence += 1;
