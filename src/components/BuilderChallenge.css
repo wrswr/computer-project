@@ -4,6 +4,22 @@
   max-width: 100%;
 }
 
+.builder-layout .processor-graphics-info {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1px solid #31524f;
+  border-radius: 8px;
+  background: #10252a;
+  color: #c9ded8;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.builder-layout .processor-graphics-info strong { color: #90e4cb; }
+.builder-layout .processor-graphics-info p { margin: 6px 0; }
+.builder-layout .processor-graphics-info a { color: #90e4cb; text-decoration: underline; }
+.builder-layout .processor-graphics-info a:focus-visible { outline: 2px solid #82e9ce; outline-offset: 2px; }
+
 .build-reference-note {
   margin: 12px 0;
   padding: 8px 12px;

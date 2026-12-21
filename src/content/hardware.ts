@@ -31,8 +31,8 @@ export type HardwarePartBase<C extends HardwareCategory | DisplayCategory> = {
   specCheckedAt?: string;
 };
 
-export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13;
-export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 13;
+export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
+export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 14;
 
 export function isHardwareCatalogVersion(value: unknown): value is HardwareCatalogVersion {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= CURRENT_HARDWARE_CATALOG_VERSION;
@@ -66,6 +66,8 @@ export type MotherboardPart = HardwarePartBase<'motherboard'> & {
   gpuPcieLanesWithCaptureCard?: 8 | 16;
   /** Fictional training topology: installing an NVMe in M.2_2 disables these SATA ports. */
   m2Slot2DisablesSataPorts?: Array<1 | 2 | 3 | 4>;
+  /** Teaching board outputs wired to CPU graphics. Missing means unknown. */
+  cpuVideoOutputs?: Array<'HDMI' | 'DisplayPort'>;
 };
 export type MemoryPart = HardwarePartBase<'memory'> & {
   generation: 'DDR4' | 'DDR5';
@@ -78,7 +80,7 @@ export type GpuPart = HardwarePartBase<'gpu'> & {
   lengthMm: number;
   tdpW: number;
   requiredPsuW: number;
-  powerConnector: '8-pin' | '12VHPWR';
+  powerConnector: '8-pin' | '12VHPWR' | 'none';
 };
 export type StoragePart = HardwarePartBase<'storage'> & {
   interface: 'M.2 NVMe' | 'SATA';
@@ -464,6 +466,30 @@ export const hardwareCatalog = {
   ] satisfies CpuPart[],
   motherboard: [
     {
+      id: 'board-training-b660-video', category: 'motherboard', name: '训练板 B660 · CPU HDMI',
+      summary: '虚构教学板 · LGA1700 · DDR4 · HDMI',
+      detail: '教学拓扑提供连接到处理器图形的 HDMI 输出；需要处理器具有可用集显并匹配固件。',
+      socket: 'LGA1700', formFactor: 'mATX', memoryGeneration: 'DDR4', memoryChannels: 2,
+      memorySlotsPerChannel: 2, memorySlots: 4, maxMemoryGb: 128, m2Slots: 2, sataPorts: 4,
+      cpuVideoOutputs: ['HDMI'],
+    },
+    {
+      id: 'board-training-b650-video', category: 'motherboard', name: '训练板 B650 · CPU HDMI / DP',
+      summary: '虚构教学板 · AM5 · DDR5 · HDMI / DP',
+      detail: '教学拓扑提供连接到处理器图形的 HDMI 和 DisplayPort；主板接口本身不生成图像。',
+      socket: 'AM5', formFactor: 'mATX', memoryGeneration: 'DDR5', memoryChannels: 2,
+      memorySlotsPerChannel: 2, memorySlots: 4, maxMemoryGb: 128, m2Slots: 2, sataPorts: 4,
+      cpuVideoOutputs: ['HDMI', 'DisplayPort'],
+    },
+    {
+      id: 'board-training-b650-headless', category: 'motherboard', name: '训练板 B650 · 无显示输出',
+      summary: '虚构教学板 · AM5 · DDR5 · 无 CPU 视频输出',
+      detail: '教学拓扑没有连接到处理器图形的视频接口，用于区分集显存在与显示输出可用。',
+      socket: 'AM5', formFactor: 'mATX', memoryGeneration: 'DDR5', memoryChannels: 2,
+      memorySlotsPerChannel: 2, memorySlots: 4, maxMemoryGb: 128, m2Slots: 2, sataPorts: 4,
+      cpuVideoOutputs: [],
+    },
+    {
       id: 'board-b660m-d4', category: 'motherboard', name: 'B660M DDR4',
       summary: 'LGA1700 · mATX · DDR4 · 双通道 · 4 个插槽',
       detail: '支持第 12 代 LGA1700 处理器与 DDR4 内存。VRM 效率值仅用于游戏内主板热管理教学。', socket: 'LGA1700', formFactor: 'mATX',
@@ -555,6 +581,12 @@ export const hardwareCatalog = {
     },
   ] satisfies MemoryPart[],
   gpu: [
+    {
+      id: 'gpu-integrated', category: 'gpu', name: '使用处理器集显',
+      summary: 'CPU 集显 · 共享系统内存',
+      detail: '仅在允许集显的练习中使用。性能取决于处理器集显、内存通道与主板输出；无独立显存或额外显卡供电。',
+      tier: 0, vramGb: 0, lengthMm: 0, tdpW: 0, requiredPsuW: 0, powerConnector: 'none',
+    },
     {
       id: 'gpu-rtx-3050', category: 'gpu', name: 'MSI RTX 3050 VENTUS 2X J 8G OC',
       summary: '游戏性能等级 2 · 8 GB · 212 mm · 厂商建议 550 W',
@@ -968,6 +1000,18 @@ export const networkUplinkBuildSelection: BuildSelection = {
 };
 
 export function getDefaultBuildSelection(challengeId: string): BuildSelection {
+  if (challengeId === 'BUILD-IGPU-001') return {
+    ...defaultBuildSelection,
+    cpu: 'cpu-r5-8600g',
+    motherboard: 'board-training-b650-video',
+    memory: 'memory-ddr5-32',
+    gpu: 'gpu-integrated',
+    storage: 'storage-nvme-1tb',
+    cooler: 'cooler-tower',
+    psu: 'psu-650',
+    case: 'case-mid-tower',
+    operatingSystem: 'os-training-64',
+  };
   const base = challengeId === 'BUILD-AIRFLOW-001'
     ? caseAirflowBuildSelection
     : challengeId === 'BUILD-POWER-001' ? powerCablingBuildSelection
@@ -997,7 +1041,7 @@ export function getBuildCategories(challenge: BuildChallenge) {
   ];
 }
 
-export function getBuildParts(category: BuildComponentCategory) {
+export function getBuildParts(category: BuildComponentCategory, challenge?: BuildChallenge) {
   if (category === 'caseCooling') return caseCoolingCatalog;
   if (category === 'powerCabling') return powerCablingCatalog;
   if (category === 'ssdCooling') return ssdCoolingCatalog;
@@ -1007,6 +1051,8 @@ export function getBuildParts(category: BuildComponentCategory) {
   if (category === 'secondaryStorage') return secondaryStorageCatalog;
   if (category === 'networkAdapter') return networkAdapterCatalog;
   if (category === 'networkAntenna') return networkAntennaCatalog;
+  if (category === 'gpu') return hardwareCatalog.gpu.filter((part) => part.id !== 'gpu-integrated' ||
+    (challenge?.deviceFormFactor !== 'laptop' && challenge?.allowIntegratedGraphics === true));
   return category === 'laptopPlatform' || category === 'laptopMemory' || category === 'battery' || category === 'adapter'
     ? laptopHardwareCatalog[category]
     : hardwareCatalog[category];
@@ -1064,6 +1110,7 @@ export function getHardwarePart<C extends HardwareCategory>(
 ): PartOf<C> | undefined {
   const part = hardwareCatalog[category].find((item) => item.id === id);
   if (!part) return undefined;
+  if (catalogVersion < 14 && ['gpu-integrated', 'board-training-b660-video', 'board-training-b650-video', 'board-training-b650-headless'].includes(id)) return undefined;
   if (category === 'cpu' && catalogVersion < 13) {
     if (['cpu-i5-12400', 'cpu-i5-13600k', 'cpu-r5-8600g', 'cpu-r7-8700g'].includes(id)) return undefined;
     // Keep historical catalog objects free of V13-only metadata.
@@ -1139,6 +1186,9 @@ export type BuildChallenge = {
   /** Missing on legacy snapshots; those retain the original threshold-only scoring. */
   scoreModelVersion?: 1 | 2;
   deviceFormFactor?: 'desktop' | 'laptop';
+  /** Explicit opt-in for desktop teaching scenarios. Dedicated VRAM targets remain separate. */
+  allowIntegratedGraphics?: boolean;
+  minimumIntegratedMemoryChannels?: 1 | 2;
   targetBatteryRuntimeMinutes?: number;
   requiredComponentCategories?: DesktopOptionalCategory[];
   minimumDisplayWidthPx?: number;
@@ -1431,4 +1481,26 @@ export const networkUplinkChallenge: BuildChallenge = {
   maximumNetworkLatencyMs: 18,
 };
 
-export const buildChallenges = [starterBuildChallenge, vramSurvivalChallenge, graduationChallenge, laptopFieldOpsChallenge, caseAirflowChallenge, powerCablingChallenge, sffBuildChallenge, ssdThermalChallenge, displaySignalChallenge, vrmSustainedChallenge, pcieExpansionChallenge, storageTopologyChallenge, networkUplinkChallenge];
+export const integratedGraphicsPracticeChallenge: BuildChallenge = {
+  id: 'BUILD-IGPU-001',
+  title: '轻量工作站 · 用集显点亮',
+  brief: '为轻量办公与影音工作站选择图形路径。尝试集显、独显和单条内存，检查主板视频输出与共享内存带宽，再提交本地练习。',
+  scenario: '桌面集显 · 双通道与显示输出',
+  deviceFormFactor: 'desktop',
+  allowIntegratedGraphics: true,
+  minimumIntegratedMemoryChannels: 2,
+  minCpuTier: 2,
+  minGpuTier: 2,
+  minMemoryGb: 16,
+  minVramGb: 0,
+  textureWorkingSetGb: 0.5,
+  minStorageGb: 1000,
+  minStorageReadMb: 3000,
+  efficiencyReferencePowerW: 200,
+  minimumPowerHeadroomRatio: 1.2,
+  minimumCoolingHeadroomRatio: 1.1,
+  workloadWeights: { cpu: 0.25, gpu: 0.25, memory: 0.35, storage: 0.15 },
+  scoreModelVersion: 2,
+};
+
+export const buildChallenges = [starterBuildChallenge, vramSurvivalChallenge, graduationChallenge, laptopFieldOpsChallenge, caseAirflowChallenge, powerCablingChallenge, sffBuildChallenge, ssdThermalChallenge, displaySignalChallenge, vrmSustainedChallenge, pcieExpansionChallenge, storageTopologyChallenge, networkUplinkChallenge, integratedGraphicsPracticeChallenge];

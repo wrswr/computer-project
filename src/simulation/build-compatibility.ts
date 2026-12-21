@@ -24,6 +24,8 @@ import {
   CURRENT_HARDWARE_CATALOG_VERSION,
 } from '../content/hardware.ts';
 import { simulateStorageThermals } from './storage-thermal.ts';
+import { resolveBuildGraphics } from './build-graphics.ts';
+export { resolveBuildGraphics, type BuildGraphicsResolution } from './build-graphics.ts';
 
 export type BuildIssueKind = 'compatibility' | 'requirement';
 
@@ -95,7 +97,10 @@ export function evaluateBuild(
   const cpu = getHardwarePart('cpu', selection.cpu, catalogVersion);
   const motherboard = getHardwarePart('motherboard', selection.motherboard, catalogVersion);
   const memory = getHardwarePart('memory', selection.memory, catalogVersion);
-  const gpu = getHardwarePart('gpu', selection.gpu, catalogVersion);
+  const integratedSelected = selection.gpu === 'gpu-integrated';
+  const gpu = integratedSelected ? undefined : getHardwarePart('gpu', selection.gpu, catalogVersion);
+  const graphics = resolveBuildGraphics(selection, catalogVersion);
+  const integratedAllowed = catalogVersion >= 14 && challenge.allowIntegratedGraphics === true;
   const storage = getHardwarePart('storage', selection.storage, catalogVersion);
   const cooler = getHardwarePart('cooler', selection.cooler, catalogVersion);
   const psu = getHardwarePart('psu', selection.psu, catalogVersion);
@@ -184,6 +189,25 @@ export function evaluateBuild(
         title: `尚未选择${label}`,
         detail: `请为${label}选择一项配置后再检查整机。`,
       });
+    }
+  }
+
+  if (integratedSelected) {
+    if (!integratedAllowed) {
+      issues.push({ id: 'integrated-graphics-not-allowed', kind: 'requirement', category: 'gpu', title: '本关需要独立显卡', detail: '此任务要求独显与独立显存，请选择独立显卡。' });
+    } else if (!graphics.valid) {
+      issues.push({ id: 'integrated-graphics-unavailable', kind: 'compatibility', category: 'gpu', title: '集显显示路径不可用', detail: graphics.reason ?? '请核对处理器、主板输出与内存。' });
+    } else {
+      if (graphics.effectiveTier < challenge.minGpuTier) {
+        issues.push({ id: 'gpu-target', kind: 'requirement', category: 'gpu', title: '集显教学性能未达目标', detail: `当前集显有效教学等级为 ${graphics.effectiveTier}，本局至少需要 ${challenge.minGpuTier}。内存通道会影响集显可用带宽。` });
+      }
+      if (graphics.activeMemoryChannels < (challenge.minimumIntegratedMemoryChannels ?? 1)) {
+        issues.push({ id: 'integrated-memory-channels', kind: 'requirement', category: 'memory', title: '集显共享内存通道不足', detail: `当前启用 ${graphics.activeMemoryChannels} 通道，本局至少需要 ${challenge.minimumIntegratedMemoryChannels} 通道。请按主板推荐槽位安装内存。` });
+      }
+      if (challenge.minVramGb > 0) {
+        issues.push({ id: 'vram-target', kind: 'requirement', category: 'gpu', title: '任务要求独立显存', detail: '集显共享系统内存不能计入独立显存，请选择独显。' });
+      }
+      insights.push({ id: 'integrated-graphics-path', title: '集显输出路径', detail: `${graphics.name} 使用系统内存池，当前为 ${graphics.activeMemoryChannels} 通道，输出接口为 ${graphics.videoOutputs.join(' / ')}。有效等级 ${graphics.effectiveTier} 为教学估算。集显功耗已包含在 CPU 估算内。` });
     }
   }
 
@@ -462,7 +486,9 @@ export function evaluateBuild(
 
   const scoreMetric = challenge.scoreModelVersion === 2 ? headroomScore : ratioScore;
   const cpuScore = cpu ? scoreMetric(vrmThermals?.effectiveCpuTier ?? cpu.tier, challenge.minCpuTier) : 0;
-  const gpuScore = gpu ? scoreMetric(gpu.tier, challenge.minGpuTier) : 0;
+  const gpuScore = integratedSelected
+    ? integratedAllowed && graphics.valid ? scoreMetric(graphics.effectiveTier, challenge.minGpuTier) : 0
+    : gpu ? scoreMetric(gpu.tier, challenge.minGpuTier) : 0;
   const channelScore = memoryChannelsSupported > 0 ? ratioScore(activeMemoryChannels, memoryChannelsSupported) : 0;
   const memoryScore = Math.round(scoreMetric(usableMemoryGb, challenge.minMemoryGb) * channelScore / 100);
   const storageCapacityScore = storage ? scoreMetric(storage.capacityGb, challenge.minStorageGb) : 0;

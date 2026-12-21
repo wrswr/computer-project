@@ -14,6 +14,7 @@ import {
   pcieExpansionChallenge,
   storageTopologyChallenge,
   networkUplinkChallenge,
+  integratedGraphicsPracticeChallenge,
   getDefaultBuildSelection,
   getBuildCategories,
   getBuildHardwarePart,
@@ -24,7 +25,7 @@ import {
   type BuildSubmission,
   type BuildComponentCategory,
 } from '../content/hardware';
-import { evaluateBuild, hasBuildResultForRules } from '../simulation/build-compatibility';
+import { evaluateBuild, hasBuildResultForRules, resolveBuildGraphics } from '../simulation/build-compatibility';
 import { ApiError, submitBuildLeaderboardResult } from '../storage/cloud-progress';
 import { playGameSfx } from '../audio/game-sfx';
 import { BuildHardwareComparison } from './BuildHardwareComparison';
@@ -34,7 +35,7 @@ import { AudioWorkstationPractice } from './AudioWorkstationPractice';
 import { BuildPowerCoolingPrediction } from './BuildPowerCoolingPrediction';
 import { BuildPostSequence } from './BuildPostSequence';
 import { BuildStoragePrediction } from './BuildStoragePrediction';
-import { ProcessorGraphicsInfo } from './ProcessorGraphicsInfo';
+import { BuildGraphicsSelectionInfo, ProcessorGraphicsInfo } from './ProcessorGraphicsInfo';
 import './BuilderChallenge.css';
 
 type BuilderChallengeProps = {
@@ -135,6 +136,7 @@ export function BuilderChallenge({
       : starterChallenge.id;
   const normalizedFocusId = focusChallengeId?.toUpperCase();
   const focusIsAvailable = normalizedFocusId === starterChallenge.id ||
+    (normalizedFocusId === integratedGraphicsPracticeChallenge.id && starterCompleted) ||
     (normalizedFocusId === vramChallenge.id && starterCompleted) ||
     (normalizedFocusId === graduationChallengeData.id && graduationUnlocked) ||
     (normalizedFocusId === laptopChallenge.id && starterCompleted) ||
@@ -151,7 +153,7 @@ export function BuilderChallenge({
   const initialChallengeId = finalFocusIsAvailable ? normalizedFocusId! : defaultChallengeId;
   const [challengeId, setChallengeId] = useState(initialChallengeId);
   const [draftSelection, setDraftSelection] = useState(() => completedResults[initialChallengeId]?.selection ??
-    ([caseAirflowChallengeData.id, powerCablingChallengeData.id, sffBuildChallengeData.id, ssdThermalChallengeData.id, displaySignalChallengeData.id, vrmSustainedChallengeData.id, pcieExpansionChallengeData.id, storageTopologyChallengeData.id, networkUplinkChallengeData.id].includes(initialChallengeId) ? getDefaultBuildSelection(initialChallengeId) : selection));
+    ([caseAirflowChallengeData.id, powerCablingChallengeData.id, sffBuildChallengeData.id, ssdThermalChallengeData.id, displaySignalChallengeData.id, vrmSustainedChallengeData.id, pcieExpansionChallengeData.id, storageTopologyChallengeData.id, networkUplinkChallengeData.id, integratedGraphicsPracticeChallenge.id].includes(initialChallengeId) ? getDefaultBuildSelection(initialChallengeId) : selection));
   const challenge = challenges.find((item) => item.id === challengeId) ?? starterChallenge;
   const completed = completedChallengeIds.includes(challenge.id);
   const completedResult = completedResults[challenge.id];
@@ -225,10 +227,11 @@ export function BuilderChallenge({
     const primaryIssue = relatedIssues.find((issue) => issue.category === id) ?? relatedIssues[0];
     return {
       id,
-      label,
-      name: getBuildHardwarePart(id, draftSelection[id] ?? '')?.name ?? '',
+      label: id === 'gpu' && draftSelection.gpu === 'gpu-integrated' ? '显卡位 · CPU 集显' : label,
+      // The integrated option leaves the physical expansion-card slot empty.
+      name: id === 'gpu' && draftSelection.gpu === 'gpu-integrated' ? '' : getBuildHardwarePart(id, draftSelection[id] ?? '')?.name ?? '',
       selectedId: draftSelection[id] ?? '',
-      choices: getBuildParts(id).map(({ id: partId, name }) => ({ id: partId, name })),
+      choices: getBuildParts(id, challenge).map(({ id: partId, name }) => ({ id: partId, name })),
       fanCount: selectedCaseCooling && 'fanCount' in selectedCaseCooling && id === 'caseCooling' ? selectedCaseCooling.fanCount : undefined,
       fanSizeMm: selectedCaseCooling && 'fanSizeMm' in selectedCaseCooling && id === 'caseCooling' ? selectedCaseCooling.fanSizeMm : undefined,
       airflowCfm: selectedCaseCooling && 'airflowCfm' in selectedCaseCooling && id === 'caseCooling' ? selectedCaseCooling.airflowCfm : undefined,
@@ -272,6 +275,7 @@ export function BuilderChallenge({
   });
   const focusedPartLabel = challengeCategories.find(({ id }) => id === focusedPartId)?.label;
   const selectedCpu = getHardwarePart('cpu', draftSelection.cpu);
+  const selectedMotherboard = getHardwarePart('motherboard', draftSelection.motherboard);
   const selectedMemory = getHardwarePart('memory', draftSelection.memory);
   const selectedPsu = getHardwarePart('psu', draftSelection.psu);
   const selectedLaptopMemory = getBuildHardwarePart('laptopMemory', draftSelection.laptopMemory ?? '');
@@ -346,6 +350,7 @@ export function BuilderChallenge({
   }
 
   function chooseChallenge(nextId: string) {
+    if (nextId === integratedGraphicsPracticeChallenge.id && !starterCompleted) return;
     if (nextId === vramChallenge.id && !starterCompleted) return;
     if (nextId === graduationChallengeData.id && !graduationUnlocked) return;
     if (nextId === laptopChallenge.id && !starterCompleted) return;
@@ -361,7 +366,7 @@ export function BuilderChallenge({
     setChallengeId(nextId);
     setFocusedPartId(null);
     const savedSelection = completedResults[nextId]?.selection ??
-      ([caseAirflowChallengeData.id, powerCablingChallengeData.id, sffBuildChallengeData.id, ssdThermalChallengeData.id, displaySignalChallengeData.id, vrmSustainedChallengeData.id, pcieExpansionChallengeData.id, storageTopologyChallengeData.id, networkUplinkChallengeData.id].includes(nextId) ? getDefaultBuildSelection(nextId) : undefined);
+      ([caseAirflowChallengeData.id, powerCablingChallengeData.id, sffBuildChallengeData.id, ssdThermalChallengeData.id, displaySignalChallengeData.id, vrmSustainedChallengeData.id, pcieExpansionChallengeData.id, storageTopologyChallengeData.id, networkUplinkChallengeData.id, integratedGraphicsPracticeChallenge.id].includes(nextId) ? getDefaultBuildSelection(nextId) : undefined);
     if (savedSelection) {
       setDraftSelection(savedSelection);
       onSelectionChange(savedSelection);
@@ -429,9 +434,9 @@ export function BuilderChallenge({
               ? !starterCompleted
               : item.id === graduationChallengeData.id
                 ? !graduationUnlocked
-                : (item.id === laptopChallenge.id || item.id === caseAirflowChallengeData.id || item.id === powerCablingChallengeData.id || item.id === sffBuildChallengeData.id || item.id === ssdThermalChallengeData.id || item.id === displaySignalChallengeData.id || item.id === vrmSustainedChallengeData.id || item.id === pcieExpansionChallengeData.id || item.id === storageTopologyChallengeData.id || item.id === networkUplinkChallengeData.id) && !starterCompleted;
+                : (item.id === laptopChallenge.id || item.id === caseAirflowChallengeData.id || item.id === powerCablingChallengeData.id || item.id === sffBuildChallengeData.id || item.id === ssdThermalChallengeData.id || item.id === displaySignalChallengeData.id || item.id === vrmSustainedChallengeData.id || item.id === pcieExpansionChallengeData.id || item.id === storageTopologyChallengeData.id || item.id === networkUplinkChallengeData.id || item.id === integratedGraphicsPracticeChallenge.id) && !starterCompleted;
             const done = completedChallengeIds.includes(item.id);
-            const stageLabel = item.id === starterChallenge.id ? '练习' : item.id === graduationChallengeData.id ? '毕业' : item.id === laptopChallenge.id ? '移动' : item.id === caseAirflowChallengeData.id ? '风道' : item.id === powerCablingChallengeData.id ? '线束' : item.id === sffBuildChallengeData.id ? '迷你' : item.id === ssdThermalChallengeData.id ? '存储' : item.id === displaySignalChallengeData.id ? '画面' : item.id === vrmSustainedChallengeData.id ? '供电' : item.id === pcieExpansionChallengeData.id ? '扩展' : item.id === storageTopologyChallengeData.id ? '双盘' : item.id === networkUplinkChallengeData.id ? '网络' : '进阶';
+            const stageLabel = item.id === starterChallenge.id ? '练习' : item.id === integratedGraphicsPracticeChallenge.id ? '集显' : item.id === graduationChallengeData.id ? '毕业' : item.id === laptopChallenge.id ? '移动' : item.id === caseAirflowChallengeData.id ? '风道' : item.id === powerCablingChallengeData.id ? '线束' : item.id === sffBuildChallengeData.id ? '迷你' : item.id === ssdThermalChallengeData.id ? '存储' : item.id === displaySignalChallengeData.id ? '画面' : item.id === vrmSustainedChallengeData.id ? '供电' : item.id === pcieExpansionChallengeData.id ? '扩展' : item.id === storageTopologyChallengeData.id ? '双盘' : item.id === networkUplinkChallengeData.id ? '网络' : '进阶';
             return (
               <button
                 className={challenge.id === item.id ? 'challenge-switch-active' : ''}
@@ -504,7 +509,7 @@ export function BuilderChallenge({
           <div><i className="target-check">✓</i><span>{isLaptopChallenge ? '笔记本 CPU' : 'CPU'} 性能等级 ≥ {challenge.minCpuTier}</span></div>
           <div><i className="target-check">✓</i><span>{isLaptopChallenge ? '笔记本 GPU' : 'GPU'} 性能等级 ≥ {challenge.minGpuTier}</span></div>
           <div><i className="target-check">✓</i><span>系统可用内存 ≥ {challenge.minMemoryGb} GB</span></div>
-          <div><i className="target-check">✓</i><span>显卡显存 ≥ {challenge.minVramGb} GB（本局纹理约 {challenge.textureWorkingSetGb} GB）</span></div>
+          <div><i className="target-check">✓</i><span>{challenge.allowIntegratedGraphics ? `允许使用 CPU 集显 · 集显需启用 ${challenge.minimumIntegratedMemoryChannels ?? 2} 个内存通道并具备主板视频输出` : `显卡显存 ≥ ${challenge.minVramGb} GB（本局纹理约 ${challenge.textureWorkingSetGb} GB）`}</span></div>
           <div><i className="target-check">✓</i><span>存储 ≥ {challenge.minStorageGb / 1000} TB</span></div>
           <div><i className="target-check">✓</i><span>读取能力 ≥ {challenge.minStorageReadMb.toLocaleString('zh-CN')} MB/s</span></div>
           {challenge.minimumCaseAirflowCfm !== undefined && <div><i className="target-check">✓</i><span>机箱风扇额定风量 ≥ {challenge.minimumCaseAirflowCfm} CFM · 安装尺寸和数量必须匹配</span></div>}
@@ -538,7 +543,7 @@ export function BuilderChallenge({
         <div className="builder-parts-grid">
           {challengeCategories.map(({ id, label, hint }, index) => {
             const selectedPart = getBuildHardwarePart(id, draftSelection[id] ?? '');
-            const choices = getBuildParts(id);
+            const choices = getBuildParts(id, challenge);
             const hasIssue = report.issues.some((issue) => issue.category === id);
 
             return (
@@ -560,7 +565,19 @@ export function BuilderChallenge({
                 <p>{selectedPart?.detail || hint}</p>
                 {id === 'cpu' && selectedPart?.category === 'cpu' && <ProcessorGraphicsInfo
                   processor={selectedPart}
-                  requiresDiscreteGpu={challenge.minGpuTier > 0 || challenge.minVramGb > 0}
+                  requiresDiscreteGpu={!challenge.allowIntegratedGraphics || challenge.minVramGb > 0}
+                />}
+                {id === 'gpu' && !isLaptopChallenge && <BuildGraphicsSelectionInfo
+                  processor={selectedCpu}
+                  motherboard={selectedMotherboard}
+                  resolution={resolveBuildGraphics(draftSelection)}
+                  integratedSelected={draftSelection.gpu === 'gpu-integrated'}
+                  activeMemoryChannels={report.activeMemoryChannels}
+                  memoryChannelsSupported={report.memoryChannelsSupported}
+                  requiresDiscreteGpu={!challenge.allowIntegratedGraphics || challenge.minVramGb > 0}
+                  graphicsIssues={draftSelection.gpu === 'gpu-integrated' ? report.issues.filter((issue) =>
+                    issue.id === 'integrated-memory-channels' || issue.id === 'gpu-target'
+                  ).map((issue) => issue.detail) : []}
                 />}
                 {selectedPart && 'specSourceUrl' in selectedPart && selectedPart.specSourceUrl
                   ? <a className="builder-part-data-note" href={selectedPart.specSourceUrl} target="_blank" rel="noreferrer">厂商规格 · {selectedPart.specCheckedAt ?? '未注明'} 核对 · 游戏性能等级为相对模型 ↗</a>
@@ -676,7 +693,7 @@ export function BuilderChallenge({
             <span>{completed && !report.passed ? '✓' : '→'}</span>
           </button>
           {completed && <small className="builder-completed-note">挑战结果已保存在本机进度中。</small>}
-          {(submitted || completed) && report.passed && (
+          {challenge.id !== integratedGraphicsPracticeChallenge.id && (submitted || completed) && report.passed && (
             <div className="builder-ranked-submit">
               <button className="secondary-button" onClick={() => void submitRankedBuild()} disabled={rankedStatus === 'submitting'}>
                 {rankedStatus === 'submitting' ? '服务器复核中…' : rankedStatus === 'submitted' ? '再次提交新成绩' : '提交正式排行榜'}

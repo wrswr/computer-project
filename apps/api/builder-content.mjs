@@ -10,7 +10,7 @@ export const buildChallengeSchema = z.object({
   minCpuTier: z.number().int().min(1).max(10),
   minGpuTier: z.number().int().min(1).max(10),
   minMemoryGb: z.number().int().min(1).max(1024),
-  minVramGb: z.number().int().min(1).max(128),
+  minVramGb: z.number().int().min(0).max(128),
   textureWorkingSetGb: z.number().finite().min(0.5).max(128),
   minStorageGb: z.number().int().min(1).max(100_000),
   minStorageReadMb: z.number().int().min(1).max(100_000),
@@ -19,6 +19,8 @@ export const buildChallengeSchema = z.object({
   minimumCoolingHeadroomRatio: z.number().finite().min(1).max(5),
   scoreModelVersion: z.union([z.literal(1), z.literal(2)]).optional(),
   deviceFormFactor: z.enum(['desktop', 'laptop']).optional(),
+  allowIntegratedGraphics: z.boolean().optional(),
+  minimumIntegratedMemoryChannels: z.union([z.literal(1), z.literal(2)]).optional(),
   targetBatteryRuntimeMinutes: z.number().int().min(1).max(1440).optional(),
   requiredComponentCategories: z.array(z.enum(['caseCooling', 'powerCabling', 'ssdCooling', 'monitor', 'videoCable', 'captureCard', 'secondaryStorage', 'networkAdapter', 'networkAntenna'])).max(9).optional(),
   minimumDisplayWidthPx: z.number().int().min(320).max(16_384).optional(),
@@ -45,6 +47,14 @@ export const buildChallengeSchema = z.object({
     storage: z.number().finite().min(0).max(1),
   }).strict(),
 }).strict().superRefine((challenge, context) => {
+  if (challenge.allowIntegratedGraphics) {
+    if (challenge.deviceFormFactor !== 'desktop' || challenge.minVramGb !== 0 ||
+        (challenge.requiredComponentCategories?.length ?? 0) > 0) {
+      context.addIssue({ code: 'custom', path: ['allowIntegratedGraphics'], message: 'integrated graphics practice requires a desktop without optional components or dedicated VRAM targets' });
+    }
+  } else if (challenge.minVramGb < 1 || challenge.minimumIntegratedMemoryChannels !== undefined) {
+    context.addIssue({ code: 'custom', path: ['minVramGb'], message: 'dedicated graphics requires a positive VRAM target; integrated channel targets require opt-in' });
+  }
   const total = Object.values(challenge.workloadWeights).reduce((sum, weight) => sum + weight, 0);
   if (Math.abs(total - 1) > 0.001) {
     context.addIssue({ code: 'custom', path: ['workloadWeights'], message: 'workload weights must sum to 1' });
