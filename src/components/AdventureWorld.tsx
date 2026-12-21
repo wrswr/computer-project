@@ -23,6 +23,7 @@ import type { AdventureFollowUp } from '../game/adventure-mission';
 import type { AdventureMission as Mission, AdventureMissionCopies } from '../game/adventure-mission';
 import { adventureDispatch, chapterForWorld } from '../game/adventure-story';
 import { playGameSfx } from '../audio/game-sfx';
+import './AdventureCombatDesktop.css';
 import {
   adventureTacticalGoals,
   adventureCrossCheck,
@@ -1407,38 +1408,33 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
               </p>
               <p>显示信标标注的是面板额定上限 {computer.profile.displayRefreshHz} Hz。对照 GPU 渲染速度与当前有效上限，再结合启动状态 {computer.metrics.bootStatus} 判断。有余量时可扫描驱动信标补充证据。</p>
             </div>}
-            {scansComplete && !predictionCorrect && (
-              <div ref={tacticalAnswersRef} className="adventure-combat-options" role="group" aria-label="选择故障部件">
-              {tacticalChoices.map((answer) => (
-                <button key={answer} type="button" aria-pressed={prediction === answer} className={prediction === answer ? 'adventure-answer adventure-answer-active' : 'adventure-answer'} onClick={() => runObservation(answer)} disabled={predictionLocked || !hasWindowForAction}>
-                  <span className="adventure-target-glyph" aria-hidden="true">{predictionGlyph(answer)}</span><span>{answer}</span>
-                </button>
-              ))}
-            </div>
-            )}
-
             {predictionResult !== null && <div key={observationCount} className={predictionCorrect ? 'adventure-combat-feedback adventure-combat-feedback-good' : 'adventure-combat-feedback'} role="status">
               {predictionCorrect ? `✓ 目标锁定：${componentNames[predictionResult as SimulationComponentId] ?? predictionResult}` : `判断不匹配 · 模拟结果指向 ${componentNames[predictionResult as SimulationComponentId] ?? predictionResult}`}
             </div>}
-                {predictionCorrect && <div className="adventure-repair-plans" role="group" aria-label="选择本区维修方案">
-                  <span>{mission.world === 'storage' ? '补给调度 · 选择恢复方式' : mission.world === 'cooling' ? '冷却塔调度 · 选择恢复方式' : mission.world === 'psu' ? '能源中继 · 选择恢复方式' : '选择维修方案'}</span>
-                  {mission.world === 'storage' && <p>当前存储活动度 {computer.metrics.storageActivity}% · 通关要求 ≤ 80%。完整恢复切换到游戏负载，紧急卸载则回到桌面并保留存储磨损。</p>}
-                  {mission.world === 'cooling' && <p>当前核心 {computer.metrics.cpuTemperature}°C · 降频 {computer.metrics.cpuThrottle}%。复测需低于 86°C 且降频低于 5%。临修节省 1 秒，仍须满足同一散热目标。</p>}
-                  {mission.world === 'psu' && <p>整机负载 {computer.metrics.systemPowerW} W · 供电余量 {computer.metrics.powerHeadroomW} W。完整恢复可恢复模拟有效供电能力；临修节省 1 秒，保留磨损，仍需至少 50 W 余量。</p>}
-              <div>
-                <button type="button" aria-pressed={repairApproach === 'full'} className={repairApproach === 'full' ? 'adventure-repair-plan adventure-repair-plan-active' : 'adventure-repair-plan'} onPointerEnter={() => setRepairPreviewApproach('full')} onPointerLeave={() => setRepairPreviewApproach(null)} onFocus={() => setRepairPreviewApproach('full')} onBlur={() => setRepairPreviewApproach(null)} onClick={() => { setRepairApproach('full'); setRepairPreviewApproach(null); }}>
+              </div>
+            </div>
+            {(scansComplete && !predictionCorrect || predictionCorrect) && <div className="adventure-combat-footer">
+              {scansComplete && !predictionCorrect && <div ref={tacticalAnswersRef} className="adventure-combat-options" role="group" aria-label="选择故障部件">
+                {tacticalChoices.map((answer) => <button key={answer} type="button" aria-pressed={prediction === answer} className={prediction === answer ? 'adventure-answer adventure-answer-active' : 'adventure-answer'} onClick={() => runObservation(answer)} disabled={predictionLocked || !hasWindowForAction}>
+                  <span className="adventure-target-glyph" aria-hidden="true">{predictionGlyph(answer)}</span><span>{answer}</span>
+                </button>)}
+              </div>}
+              {predictionCorrect && <div className="adventure-repair-plans" role="group" aria-label="选择本区维修方案">
+                <span>{mission.world === 'storage' ? '补给调度 · 选择恢复方式' : mission.world === 'cooling' ? '冷却塔调度 · 选择恢复方式' : mission.world === 'psu' ? '能源中继 · 选择恢复方式' : '选择维修方案'}</span>
+                {mission.world === 'storage' && <p>当前存储活动度 {computer.metrics.storageActivity}% · 通关要求 ≤ 80%。完整恢复切换到游戏负载，紧急卸载则回到桌面并保留存储磨损。</p>}
+                {mission.world === 'cooling' && <p>当前核心 {computer.metrics.cpuTemperature}°C · 降频 {computer.metrics.cpuThrottle}%。复测需低于 86°C 且降频低于 5%。临修节省 1 秒，仍须满足同一散热目标。</p>}
+                {mission.world === 'psu' && <p>整机负载 {computer.metrics.systemPowerW} W · 供电余量 {computer.metrics.powerHeadroomW} W。完整恢复可恢复模拟有效供电能力；临修节省 1 秒，保留磨损，仍需至少 50 W 余量。</p>}
+                <div>
+                  <button type="button" aria-pressed={repairApproach === 'full'} className={repairApproach === 'full' ? 'adventure-repair-plan adventure-repair-plan-active' : 'adventure-repair-plan'} onPointerEnter={() => setRepairPreviewApproach('full')} onPointerLeave={() => setRepairPreviewApproach(null)} onFocus={() => setRepairPreviewApproach('full')} onBlur={() => setRepairPreviewApproach(null)} onClick={() => { setRepairApproach('full'); setRepairPreviewApproach(null); }}>
                     {mission.world === 'storage' ? '恢复游戏航线' : mission.world === 'cooling' ? '完整恢复冷却塔' : mission.world === 'psu' ? '完整恢复供电' : '标准维修'} <small>{approachDescription(mission, 'full')}</small>
-                </button>
-                <button type="button" aria-pressed={repairApproach === 'field-patch'} className={repairApproach === 'field-patch' ? 'adventure-repair-plan adventure-repair-plan-active' : 'adventure-repair-plan'} onPointerEnter={() => setRepairPreviewApproach('field-patch')} onPointerLeave={() => setRepairPreviewApproach(null)} onFocus={() => setRepairPreviewApproach('field-patch')} onBlur={() => setRepairPreviewApproach(null)} onClick={() => { setRepairApproach('field-patch'); setRepairPreviewApproach(null); }}>
+                  </button>
+                  <button type="button" aria-pressed={repairApproach === 'field-patch'} className={repairApproach === 'field-patch' ? 'adventure-repair-plan adventure-repair-plan-active' : 'adventure-repair-plan'} onPointerEnter={() => setRepairPreviewApproach('field-patch')} onPointerLeave={() => setRepairPreviewApproach(null)} onFocus={() => setRepairPreviewApproach('field-patch')} onBlur={() => setRepairPreviewApproach(null)} onClick={() => { setRepairApproach('field-patch'); setRepairPreviewApproach(null); }}>
                     {mission.world === 'storage' ? '紧急卸载补给' : mission.world === 'cooling' ? '紧急恢复冷却' : mission.world === 'psu' ? '临时接管供电' : '快速维修'} <small>{approachDescription(mission, 'field-patch')}</small>
-                </button>
-              </div>
+                  </button>
+                </div>
+              </div>}
+              {predictionCorrect && <div className="adventure-combat-actions"><button className="primary-button" onClick={repairAndRetest} disabled={!canRepair}>{repairApproach === 'field-patch' ? '执行快速维修并复测' : '执行标准维修并复测'}</button></div>}
             </div>}
-            <div className="adventure-combat-actions">
-              {predictionCorrect && <button className="primary-button" onClick={repairAndRetest} disabled={!canRepair}>{repairApproach === 'field-patch' ? '执行快速维修并复测' : '执行标准维修并复测'}</button>}
-            </div>
-              </div>
-            </div>
           </div>}
         </div>
       </section>
