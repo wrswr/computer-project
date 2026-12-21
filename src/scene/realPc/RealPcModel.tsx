@@ -24,6 +24,8 @@ export type RealPcPartId =
   | 'powerCabling';
 
 export interface RealPcModelProps {
+  /** Optional catalog identity for the builder's model-specific preview. */
+  gpuModelId?: string;
   /** 0 = detached, 1 = installed. Missing component values are treated as installed. */
   progress: Record<string, number>;
   selected: string | null;

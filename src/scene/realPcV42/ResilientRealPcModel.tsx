@@ -1,5 +1,7 @@
 import { Component, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useThree } from '@react-three/fiber';
+import { Box3, Group, Vector3 } from 'three';
+import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RealPcModelFromAssets as CurrentModel, REAL_PC_MODEL_URL, type RealPcModelProps } from './RealPcModelV42';
 import { RealPcModelFromAssets as LegacyModel, REAL_PC_BOARD_URL } from './LegacyRealPcModel';
 import { createModelAttempt, type ModelAttempt } from './modelResource';
@@ -11,6 +13,35 @@ const defaultBase = '/models/real-pc-v42-staging';
 const candidateBoard = '/models/real-pc-vrm-candidate/motherboard.glb';
 const pbrBoard = '/models/real-pc-pbr-candidate/motherboard.glb';
 const candidateGpu = '/models/real-pc-gpu-v2-candidate/gpu.glb';
+const arcGpu = '/models/arc-a380-preview/gpu.glb';
+
+// The authoring sample uses metres, +Y fan face and +Z contact edge in
+// glTF coordinates. Rotate +Y to V4.2 +Z and +Z to the slot edge (-Y).
+// Fit uniformly to the standard part's X extent; preserve its local centre.
+const fittedArc = new WeakMap<Group, WeakMap<Group, Group>>();
+function fitArcToStandard(candidate: Group, standard: Group): Group {
+  let byStandard = fittedArc.get(candidate);
+  if (!byStandard) { byStandard = new WeakMap(); fittedArc.set(candidate, byStandard); }
+  const cached = byStandard.get(standard);
+  if (cached) return cached;
+  const rotated = new Group();
+  rotated.rotation.x = Math.PI / 2;
+  rotated.add(candidate.clone(true));
+  rotated.updateMatrixWorld(true);
+  const sourceBounds = new Box3().setFromObject(rotated);
+  const targetBounds = new Box3().setFromObject(standard);
+  const sourceSize = sourceBounds.getSize(new Vector3());
+  const targetSize = targetBounds.getSize(new Vector3());
+  const scale = targetSize.x / Math.max(sourceSize.x, 0.000001);
+  const sourceCenter = sourceBounds.getCenter(new Vector3());
+  const targetCenter = targetBounds.getCenter(new Vector3());
+  const fitted = new Group();
+  rotated.position.copy(sourceCenter).multiplyScalar(-scale).add(targetCenter);
+  rotated.scale.setScalar(scale);
+  fitted.add(rotated);
+  byStandard.set(standard, fitted);
+  return fitted;
+}
 const candidateCpu = '/models/real-pc-cpu-pbr-candidate/cpu.glb';
 const candidateMemory = '/models/real-pc-dimm-pbr-candidate/memory.glb';
 const candidateStorage = '/models/real-pc-nvme-pbr-candidate/storage.glb';
@@ -45,7 +76,7 @@ class ModelBoundary extends Component<{ children: ReactNode; fallback: ReactNode
 }
 
 // The R3F renderer owns the scene. Attach the accessible notice to its canvas host.
-function RecoveryNotice({ retry, unavailable = false }: { retry: () => void; unavailable?: boolean }) {
+function RecoveryNotice({ retry, unavailable = false, message }: { retry: () => void; unavailable?: boolean; message?: string }) {
   const canvas = useThree(state => state.gl.domElement);
   useReportPreview('unavailable', '', unavailable);
   useEffect(() => {
@@ -56,17 +87,17 @@ function RecoveryNotice({ retry, unavailable = false }: { retry: () => void; una
     notice.style.cssText = 'position:absolute;left:12px;bottom:12px;z-index:5;max-width:calc(100% - 24px);padding:10px 12px;background:#17212b;color:#fff;border:1px solid #728493;border-radius:8px;font:14px/1.4 system-ui,sans-serif;box-shadow:0 2px 12px #0006';
     const status = document.createElement('div');
     status.setAttribute('role', 'status');
-    status.textContent = unavailable ? '3D 模型暂不可用，仍可使用操作台。' : '高清模型加载失败或超时，已切换基础模型。';
+    status.textContent = message ?? (unavailable ? '3D 模型暂不可用，仍可使用操作台。' : '高清模型加载失败或超时，已切换基础模型。');
     const button = document.createElement('button');
     button.type = 'button';
     button.dataset.realPcRetry = '';
-    button.textContent = '重试高清模型';
+    button.textContent = message ? '重试 A380 候选' : '重试高清模型';
     button.style.cssText = 'margin-top:6px;min-height:44px;padding:6px 12px;color:#fff;background:#304454;border:1px solid #8296a6;border-radius:6px;cursor:pointer;font:inherit';
     button.addEventListener('click', retry);
     notice.append(status, button);
     host.appendChild(notice);
     return () => { button.removeEventListener('click', retry); notice.remove(); };
-  }, [canvas, retry, unavailable]);
+  }, [canvas, retry, unavailable, message]);
   return null;
 }
 
@@ -79,8 +110,8 @@ function Current({ resource, ...props }: RealPcModelProps & { resource: ModelAtt
   return <CurrentModel {...props} loaded={loaded} cloneMaterial={resource.cloneMaterial} />;
 }
 
-function CandidateCurrent({ resource, vrmCandidate, pbrCandidate, gpuCandidate, cpuCandidate, memoryCandidate, storageCandidate, psuCandidate, coolerCandidate, caseCandidate, sideCandidate, backCandidate, cablingCandidate, ...props }: RealPcModelProps & {
-  resource: ModelAttempt; vrmCandidate: boolean; pbrCandidate: boolean; gpuCandidate: boolean; cpuCandidate: boolean; memoryCandidate: boolean; storageCandidate: boolean; psuCandidate: boolean; coolerCandidate: boolean; caseCandidate: boolean; sideCandidate: boolean; backCandidate: boolean; cablingCandidate: boolean;
+function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuCandidate, cpuCandidate, memoryCandidate, storageCandidate, psuCandidate, coolerCandidate, caseCandidate, sideCandidate, backCandidate, cablingCandidate, ...props }: RealPcModelProps & {
+  resource: ModelAttempt; retryArc: () => void; vrmCandidate: boolean; pbrCandidate: boolean; gpuCandidate: boolean; cpuCandidate: boolean; memoryCandidate: boolean; storageCandidate: boolean; psuCandidate: boolean; coolerCandidate: boolean; caseCandidate: boolean; sideCandidate: boolean; backCandidate: boolean; cablingCandidate: boolean;
 }) {
   const base = props.assetBase ?? defaultBase;
   const [board, gpu, cpu, memory, storage, psu, cooler, chassis, side, back, cabling] = resource.readVariants({
@@ -92,7 +123,7 @@ function CandidateCurrent({ resource, vrmCandidate, pbrCandidate, gpuCandidate, 
     sidePanel: `${base}/sidePanel.glb`, backPanel: `${base}/backPanel.glb`,
     powerCabling: `${base}/powerCabling.glb`,
     boardCandidate: pbrCandidate ? pbrBoard : vrmCandidate ? candidateBoard : undefined,
-    gpuCandidate: gpuCandidate ? candidateGpu : undefined,
+    gpuCandidate: gpuCandidate ? (props.gpuModelId === 'gpu-arc-a380-cli' ? arcGpu : candidateGpu) : undefined,
     cpuCandidate: cpuCandidate ? candidateCpu : undefined,
     memoryCandidate: memoryCandidate ? candidateMemory : undefined,
     storageCandidate: storageCandidate ? candidateStorage : undefined,
@@ -103,10 +134,16 @@ function CandidateCurrent({ resource, vrmCandidate, pbrCandidate, gpuCandidate, 
     backPanelCandidate: backCandidate ? candidateBack : undefined,
     powerCablingCandidate: cablingCandidate ? candidateCabling : undefined,
   });
-  const loaded = [board, ...parts.map(id => id === 'gpu' ? gpu : id === 'cpu' ? cpu : id === 'memory' ? memory : id === 'storage' ? storage : id === 'psu' ? psu : id === 'cooler' ? cooler : id === 'case' ? chassis : id === 'sidePanel' ? side : id === 'backPanel' ? back : cabling)];
+  let displayGpu = gpu;
+  if (props.gpuModelId === 'gpu-arc-a380-cli' && gpuCandidate && !resource.variantFallbacks().gpu) {
+    const standard = resource.read('gpu', [`${base}/gpu.glb`])[0];
+    displayGpu = { ...gpu, scene: fitArcToStandard(gpu.scene, standard.scene) } as GLTF;
+  }
+  const loaded = [board, ...parts.map(id => id === 'gpu' ? displayGpu : id === 'cpu' ? cpu : id === 'memory' ? memory : id === 'storage' ? storage : id === 'psu' ? psu : id === 'cooler' ? cooler : id === 'case' ? chassis : id === 'sidePanel' ? side : id === 'backPanel' ? back : cabling)];
   const fallbacks = resource.variantFallbacks();
   useReportPreview('variants', realPcPreviewParts.filter(part => fallbacks[part]).join('|'));
-  return <CurrentModel {...props} loaded={loaded} cloneMaterial={resource.cloneMaterial} />;
+  return <>{fallbacks.gpu && props.gpuModelId === 'gpu-arc-a380-cli' && <RecoveryNotice retry={retryArc} message="A380 候选加载失败，已使用标准显卡。" />}
+    <CurrentModel {...props} loaded={loaded} cloneMaterial={resource.cloneMaterial} /></>;
 }
 
 function Legacy({ resource, ...props }: RealPcModelProps & { resource: ModelAttempt }) {
@@ -123,7 +160,7 @@ function OwnedModel(props: RealPcModelProps) {
   const clearDisplay = preview?.clearDisplay;
   const previewKey = preview?.resourceKey;
   const [attempt, setAttempt] = useState(0);
-  const key = JSON.stringify([props.assetBase ?? defaultBase, props.boardRevision ?? 'blender', preview?.resourceKey ?? 'environment', attempt]);
+  const key = JSON.stringify([props.assetBase ?? defaultBase, props.boardRevision ?? 'blender', props.gpuModelId === 'gpu-arc-a380-cli' ? 'arc' : '', preview?.resourceKey ?? 'environment', attempt]);
   const retry = useCallback(() => {
     if (previewKey) clearDisplay?.(previewKey);
     setAttempt(value => value + 1);
@@ -134,7 +171,7 @@ function OwnedModel(props: RealPcModelProps) {
   const usePbrCandidate = standardSet && (preview
     ? preview.selection.motherboard === 'pbr'
     : import.meta.env.VITE_REAL_PC_PBR_CANDIDATE === 'true');
-  const useGpuCandidate = standardSet && (preview ? preview.selection.gpu === 'candidate' : import.meta.env.VITE_REAL_PC_GPU_CANDIDATE === 'true');
+  const useGpuCandidate = standardSet && (props.gpuModelId === 'gpu-arc-a380-cli' || (preview ? preview.selection.gpu === 'candidate' : import.meta.env.VITE_REAL_PC_GPU_CANDIDATE === 'true'));
   const useCpuCandidate = standardSet && (preview ? preview.selection.cpu === 'candidate' : import.meta.env.VITE_REAL_PC_CPU_CANDIDATE === 'true');
   const useMemoryCandidate = standardSet && (preview ? preview.selection.memory === 'candidate' : import.meta.env.VITE_REAL_PC_DIMM_CANDIDATE === 'true');
   const useStorageCandidate = standardSet && (preview ? preview.selection.storage === 'candidate' : import.meta.env.VITE_REAL_PC_NVME_CANDIDATE === 'true');
@@ -167,7 +204,7 @@ function OwnedModel(props: RealPcModelProps) {
     }>
       {useVrmCandidate || usePbrCandidate || useGpuCandidate || useCpuCandidate || useMemoryCandidate || useStorageCandidate || usePsuCandidate || useCoolerCandidate || useCaseCandidate || useSideCandidate || useBackCandidate || useCablingCandidate
         ? <ModelBoundary fallback={<Current {...props} resource={resource} />}>
-            <CandidateCurrent {...props} resource={resource} vrmCandidate={useVrmCandidate} pbrCandidate={usePbrCandidate} gpuCandidate={useGpuCandidate} cpuCandidate={useCpuCandidate} memoryCandidate={useMemoryCandidate} storageCandidate={useStorageCandidate} psuCandidate={usePsuCandidate} coolerCandidate={useCoolerCandidate} caseCandidate={useCaseCandidate} sideCandidate={useSideCandidate} backCandidate={useBackCandidate} cablingCandidate={useCablingCandidate} />
+            <CandidateCurrent {...props} retryArc={retry} resource={resource} vrmCandidate={useVrmCandidate} pbrCandidate={usePbrCandidate} gpuCandidate={useGpuCandidate} cpuCandidate={useCpuCandidate} memoryCandidate={useMemoryCandidate} storageCandidate={useStorageCandidate} psuCandidate={usePsuCandidate} coolerCandidate={useCoolerCandidate} caseCandidate={useCaseCandidate} sideCandidate={useSideCandidate} backCandidate={useBackCandidate} cablingCandidate={useCablingCandidate} />
           </ModelBoundary>
         : <Current {...props} resource={resource} />}
     </ModelBoundary>

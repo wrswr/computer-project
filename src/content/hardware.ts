@@ -31,8 +31,8 @@ export type HardwarePartBase<C extends HardwareCategory | DisplayCategory> = {
   specCheckedAt?: string;
 };
 
-export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17;
-export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 17;
+export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18;
+export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 18;
 
 export function isHardwareCatalogVersion(value: unknown): value is HardwareCatalogVersion {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= CURRENT_HARDWARE_CATALOG_VERSION;
@@ -89,6 +89,8 @@ export type StoragePart = HardwarePartBase<'storage'> & {
   interface: 'M.2 NVMe' | 'SATA';
   capacityGb: number;
   readSpeedMb: number;
+  /** Manufacturer's peak sequential read, not measured application throughput. */
+  readSpeedBasis?: 'manufacturer-sequential';
 };
 export type CoolerPart = HardwarePartBase<'cooler'> & {
   sockets: string[];
@@ -682,6 +684,29 @@ export const hardwareCatalog = {
   ] satisfies GpuPart[],
   storage: [
     {
+      id: 'storage-samsung-870-evo-1tb', category: 'storage', name: 'Samsung 870 EVO MZ-77E1T0BW',
+      summary: 'SATA 2.5 英寸 · 1 TB · 最高顺序读取 560 MB/s',
+      detail: 'SATA 6 Gb/s 连接，需 SATA 数据线及供电。560 MB/s 为厂商最高顺序读取值，实际加载时间还受随机访问与系统影响。',
+      interface: 'SATA', capacityGb: 1000, readSpeedMb: 560, readSpeedBasis: 'manufacturer-sequential',
+      specSourceUrl: 'https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_SSD_870_EVO_Data_Sheet_Rev1.1_230509_10129505074839.pdf',
+      specCheckedAt: '2026-12-20',
+    },
+    {
+      id: 'storage-wd-sn580-1tb', category: 'storage', name: 'WD Blue SN580 WDS100T3B0E',
+      summary: 'M.2 2280 NVMe · 1 TB · 最高顺序读取 4,150 MB/s',
+      detail: 'PCIe 4.0 NVMe SSD。厂商顺序读取最高 4,150 MB/s，实际速度受链路与负载影响。',
+      interface: 'M.2 NVMe', capacityGb: 1000, readSpeedMb: 4150, readSpeedBasis: 'manufacturer-sequential',
+      specSourceUrl: 'https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-blue-ssd/product-brief-wd-blue-sn580-nvme-ssd.pdf',
+      specCheckedAt: '2026-12-20',
+    },
+    {
+      id: 'storage-kingston-nv3-1tb', category: 'storage', name: 'Kingston NV3 SNV3S/1000G',
+      summary: 'M.2 2280 NVMe · 1 TB · 最高顺序读取 6,000 MB/s',
+      detail: 'PCIe 4.0 x4 NVMe SSD。6,000 MB/s 是厂商最高顺序读取值，游戏中的加载与持续写入表现不能由该值直接推算。',
+      interface: 'M.2 NVMe', capacityGb: 1000, readSpeedMb: 6000, readSpeedBasis: 'manufacturer-sequential',
+      specSourceUrl: 'https://www.kingston.com/datasheets/snv3s_en.pdf', specCheckedAt: '2026-12-20',
+    },
+    {
       id: 'storage-nvme-512', category: 'storage', name: 'NVMe SSD 512 GB',
       summary: 'M.2 NVMe · 512 GB · 约 3,000 MB/s',
       detail: '读写速度较快，但空间低于任务要求。', interface: 'M.2 NVMe', capacityGb: 512, readSpeedMb: 3000,
@@ -1181,6 +1206,7 @@ export function getHardwarePart<C extends HardwareCategory>(
 ): PartOf<C> | undefined {
   const part = hardwareCatalog[category].find((item) => item.id === id);
   if (!part) return undefined;
+  if (catalogVersion < 18 && ['storage-samsung-870-evo-1tb', 'storage-wd-sn580-1tb', 'storage-kingston-nv3-1tb'].includes(id)) return undefined;
   if (catalogVersion < 17 && id === 'memory-crucial-ct2k16g48c40u5') return undefined;
   if (catalogVersion < 16 && ['memory-kingston-kf432c16bb1k2-32', 'memory-corsair-cmk32gx5m2b6000c36', 'memory-kingston-kf556c40bb-16', 'memory-crucial-ct16g56c46u5'].includes(id)) return undefined;
   if (catalogVersion < 15 && ['gpu-arc-a380-cli', 'gpu-sapphire-rx-6600-pulse', 'gpu-sapphire-rx-6400-pulse'].includes(id)) return undefined;
