@@ -1,0 +1,11 @@
+.graphics-memory-lab { display: grid; gap: 10px; padding: 16px; margin: 14px 0; border: 1px solid #466a74; border-radius: 10px; background: #172b34; color: #d7e9ec; }
+.graphics-memory-lab label { display: grid; gap: 4px; }
+.graphics-memory-lab select, .graphics-memory-lab button { min-height: 44px; padding: 6px 10px; border: 1px solid #517382; border-radius: 6px; background: #24404a; color: #e2f4f0; font: inherit; }
+.graphics-memory-lab button { cursor: pointer; margin: 4px; }
+.graphics-memory-lab button:disabled { opacity: .6; }
+.graphics-memory-lab button[aria-pressed="true"] { border-color: #87dfbd; }
+.graphics-memory-lab__result { padding: 10px; border-left: 3px solid #80d9b9; background: #213a40; }
+.graphics-memory-lab__chart { display: grid; gap: 5px; }
+.graphics-memory-lab__bar { height: 8px; background: #435460; border-radius: 5px; overflow: hidden; }
+.graphics-memory-lab__bar i { display: block; height: 100%; background: #80d9b9; }
+.graphics-memory-lab :focus-visible { outline: 2px solid #9de5ce; outline-offset: 2px; }

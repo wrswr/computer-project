@@ -5,6 +5,7 @@ import './HardwareAtlas.css';
 import { HardwareDispatch } from './HardwareDispatch';
 import { AtlasModelComparison } from './AtlasModelComparison';
 import { GraphicsSpecComparison } from './GraphicsSpecComparison';
+import { GraphicsMemoryLab } from './GraphicsMemoryLab';
 import { CpuSelectionLab } from './CpuSelectionLab';
 import { FrontIoInspection } from './FrontIoInspection';
 import { DimmSlotInspection } from './DimmSlotInspection';
@@ -72,6 +73,7 @@ export function HardwareAtlas({ completedCaseIds, onStartCase, onOpenNotebook }:
       <AtlasModelComparison />
       <CpuSelectionLab />
       <GraphicsSpecComparison />
+      <GraphicsMemoryLab />
       <NotebookDisplayPathLab />
 
       <div className="hardware-atlas-grid">

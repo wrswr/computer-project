@@ -14,7 +14,7 @@ type Reference = {
 };
 
 // Desktop reference products. These specifications do not change game hardware.
-const references: Reference[] = [
+export const graphicsReferences: Reference[] = [
   { id: '12400', name: 'Intel Core i5-12400', series: '第 12 代 Core · LGA1700', kind: 'integrated',
     graphics: 'Intel UHD Graphics 730', memory: '共享系统内存',
     output: '需主板提供并连接相应视频接口。',
@@ -48,6 +48,7 @@ const references: Reference[] = [
     output: '参考规格含 DisplayPort 和 HDMI，具体板卡需核对。',
     source: 'https://www.amd.com/en/products/graphics/desktops/radeon/7000-series/amd-radeon-rx-7600.html' },
 ];
+const references = graphicsReferences;
 
 type Cause = 'no-igpu' | 'wrong-port' | 'no-board-output' | 'input';
 const causes: Record<Cause, string> = {
