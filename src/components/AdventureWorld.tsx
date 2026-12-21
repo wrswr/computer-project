@@ -184,7 +184,7 @@ function missionLearningNote(world: Mission['world'], cpuCache = false): string 
     network: '延迟是数据往返所需时间，丢包是数据没有成功抵达；两者都会影响联机，但成因和处理方式不同。',
     firmware: 'POST 是固件对硬件的自检与初始化。自检通过后，固件按启动配置选择设备并运行引导程序。引导程序随后装载操作系统内核，并把控制权交给内核。',
     operatingSystem: '固件通过后才会载入操作系统映像；启动失败要区分“硬件自检失败”和“系统文件无法载入”。',
-    driver: '驱动负责把操作系统指令转成设备能执行的操作；设备已被系统发现，不代表驱动初始化已经成功。',
+    driver: '驱动让操作系统能够与设备通信。诊断时先核对设备初始化状态，再比较显示输出能力。显示器刷新率属于输出设备限制，需要与驱动初始化状态分别检查。',
     display: 'FPS 是显卡每秒生成的画面数，刷新率是显示器每秒更新上限；提高 FPS 不会突破屏幕刷新上限。',
   };
   return notes[world];
@@ -539,7 +539,7 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
     ...tacticalGoals.filter((goal) => (completionCounts[tacticalGoalRecordKey(selectedWorld, goal.id)] ?? 0) > 0).map((goal) => goal.id),
   ]);
   const missionContract = evaluateMissionContract(mission, computer);
-  const firmwareRecovery = mission.world === 'firmware' && repairComplete && baseline
+  const bootChainRecovery = (mission.world === 'firmware' || mission.world === 'driver') && repairComplete && baseline
     ? computer.events.find((event) =>
       event.tick > baseline.tick && event.kind === 'recovered' && event.code === 'boot-chain-failure')
     : undefined;
@@ -1260,10 +1260,11 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
                     <summary><span>战术复盘 · 这场仗学到了什么</span><b>＋</b></summary>
                     <div className="adventure-debrief-body">
                       <p>{missionLearningNote(mission.world, Boolean(mission.cpuCache))}</p>
-                      {mission.world === 'firmware' && <div>
+                      {(mission.world === 'firmware' || mission.world === 'driver') && <div>
                         <span>本局模拟启动状态</span>
                         <strong>{baseline ? `${baseline.metrics.bootStatus} → ` : ''}{computer.metrics.bootStatus}</strong>
-                        {firmwareRecovery && <p>{firmwareRecovery.message}</p>}
+                        {bootChainRecovery && <p>{bootChainRecovery.message}</p>}
+                        {mission.world === 'driver' && baseline && <p>驱动健康度 {baseline.components.driver.health}% → {computer.components.driver.health}% · 显示器健康度 {baseline.components.display.health}% → {computer.components.display.health}%</p>}
                       </div>}
                       <div><span>你捕捉到的情报</span><strong>{scanReceipts.map((receipt) => componentNames[receipt.component] + '：' + receipt.reading).join(' · ')}</strong></div>
                       <div><span>本局战术与结果</span><strong>{approachOutcome(mission, repairApproach)} · {missionContract.title}达成（{missionContract.current}）</strong></div>
@@ -1388,6 +1389,7 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
                 {scanReceipts.length > 0 && <div className="adventure-combat-evidence"><b>扫描结果</b><span key={scanReceipts[scanReceipts.length - 1].tick + ':' + scanReceipts[scanReceipts.length - 1].component} className="adventure-evidence-chip">{scanReceipts[scanReceipts.length - 1].reading}</span></div>}
               </div>
               <div className={"adventure-console-column adventure-console-right" + (!scansComplete ? " adventure-console-right-hidden" : "")}>
+            {scansComplete && !predictionCorrect && mission.world === 'driver' && <p>先比较系统载入与设备驱动的扫描读数。有余量时可扫描显示信标，核对输出链路和刷新上限，再锁定异常环节。</p>}
             {scansComplete && !predictionCorrect && (
               <div ref={tacticalAnswersRef} className="adventure-combat-options" role="group" aria-label="选择故障部件">
               {tacticalChoices.map((answer) => (

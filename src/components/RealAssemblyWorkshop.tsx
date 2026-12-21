@@ -333,6 +333,28 @@ function getMotionDuration(reducedMotion: boolean) {
   return reducedMotion ? 100 : 760;
 }
 
+function findAvailablePrerequisites(
+  progress: RealPcProgress,
+  partId: RealPcPartId,
+  direction: 'install' | 'remove',
+): RealPcPartId[] {
+  const visited = new Set<RealPcPartId>([partId]);
+  const available: RealPcPartId[] = [];
+  function visit(candidate: RealPcPartId) {
+    if (visited.has(candidate)) return;
+    visited.add(candidate);
+    const check = checkRealPcAction(progress, candidate, direction);
+    if (check.allowed) {
+      available.push(candidate);
+    } else {
+      check.missingParts?.forEach(visit);
+    }
+  }
+  const check = checkRealPcAction(progress, partId, direction);
+  if (!check.allowed) check.missingParts?.forEach(visit);
+  return available;
+}
+
 export function RealAssemblyWorkshop({ onClose, renderModel }: RealAssemblyWorkshopProps) {
   const profile = useRenderProfile();
   const isPerformance = profile.resolved === 'performance';
@@ -427,6 +449,10 @@ export function RealAssemblyWorkshop({ onClose, renderModel }: RealAssemblyWorks
   } else if (!activePart && actionCheck?.allowed === false) {
     manualBlocker = actionCheck.reason;
   }
+  const availablePrerequisites = selected && workshop.mode === 'manual' && !activePart &&
+    workshop.externalPowerDisconnected && actionCheck?.allowed === false
+    ? findAvailablePrerequisites(workshop.progress, selected, direction)
+    : [];
   const allInstalled = !activePart && Object.values(workshop.progress).every((progress) => progress >= 0.999);
   const allRemoved = !activePart && Object.values(workshop.progress).every((progress) => progress <= 0.001);
   const settledInstalledCount = REAL_PC_PART_IDS.filter((partId) => partId !== activePart && workshop.progress[partId] >= 0.999).length;
@@ -446,6 +472,17 @@ export function RealAssemblyWorkshop({ onClose, renderModel }: RealAssemblyWorks
   const update = (operation: (state: RealPcWorkshopState) => RealPcWorkshopState) => {
     setWorkshop((current) => operation(current));
   };
+  function locatePrerequisite(partId: RealPcPartId) {
+    update((current) => {
+      if (current.mode !== 'manual' || current.activeAction || !current.externalPowerDisconnected ||
+          !current.selected || !findAvailablePrerequisites(current.progress, current.selected, direction).includes(partId)) {
+        return current;
+      }
+      return selectRealPcPart(current, partId);
+    });
+    // The suggestion disappears after selection; move focus to the persistent tray button.
+    dialogRef.current?.querySelector<HTMLButtonElement>(`[data-part-id="${partId}"]`)?.focus();
+  }
   const modelReady = modelReadyForProfile === profile.resolved;
   const markModelReady = useCallback(() => setModelReadyForProfile(profile.resolved), [profile.resolved]);
 
@@ -548,6 +585,19 @@ export function RealAssemblyWorkshop({ onClose, renderModel }: RealAssemblyWorks
                 </p>
               )}
               {selected && manualBlocker && <p className="real-assembly-prerequisite">{manualBlocker}</p>}
+              {availablePrerequisites.length > 0 && (
+                <section className="real-assembly-prerequisite-picker" aria-label="可先操作的零件">
+                  <span>可先{direction === 'install' ? '装入' : '拆下'} · 选择后在机箱中定位</span>
+                  <div>
+                    {availablePrerequisites.map((partId) => (
+                      <button type="button" key={partId} data-prerequisite-part={partId}
+                        onClick={() => locatePrerequisite(partId)}>
+                        定位{getRealPcPartLabel(partId)}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
               <div>
                 <button type="button" data-action="manual-install" onClick={() => update((state) => startRealPcManualAction(state, 'install', getMotionDuration(reducedMotion)))} disabled={!selected || workshop.mode === 'auto' || Boolean(activePart) || !workshop.externalPowerDisconnected}>逐件装入</button>
                 <button type="button" data-action="manual-remove" onClick={() => update((state) => startRealPcManualAction(state, 'remove', getMotionDuration(reducedMotion)))} disabled={!selected || workshop.mode === 'auto' || Boolean(activePart) || !workshop.externalPowerDisconnected}>逐件拆下</button>
