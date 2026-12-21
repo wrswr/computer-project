@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { GameCanvas as Canvas } from './GameCanvas';
+import { StudioEnvironment } from './StudioEnvironment';
 import * as THREE from 'three';
 import { defenseLanes, type DefenseLane } from '../simulation/tower-defense';
 import type { RepairApproach } from '../game/adventure-rules';
@@ -657,6 +658,7 @@ export function AdventureMapScene({ selected, completed, unlockedWorlds, nextUnl
   return (
     <Canvas key={profile.resolved} shadows={profile.shadows ? 'percentage' : false} orthographic camera={{ position: [0, 14, 14], zoom: 43, near: 0.1, far: 80 }} dpr={[1, profile.pixelRatioCap]} gl={{ antialias: profile.antialias, alpha: true, powerPreference: profile.resolved === 'performance' ? 'low-power' : 'high-performance' }}>
       <RenderQualityMonitor />
+      <StudioEnvironment />
       <FitAdventureCamera selected={selected} focus={focus} labels={labels} nextUnlockWorld={nextUnlockWorld} />
       <ambientLight intensity={0.82} color="#a8c6d2" />
       <directionalLight castShadow position={[-5, 10, 6]} intensity={1.55} color="#ffe0bd" shadow-mapSize-width={1024} shadow-mapSize-height={1024} />

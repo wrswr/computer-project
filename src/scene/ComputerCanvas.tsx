@@ -8,6 +8,7 @@ import type { BuildHardwarePart } from '../content/hardware';
 import type { ClinicComponentId } from '../game/types';
 import { useRenderProfile } from './render-quality';
 import { RenderQualityMonitor } from './RenderQualityMonitor';
+import { StudioEnvironment } from './StudioEnvironment';
 
 export type ComputerSceneControls = {
   zoomIn: () => void;
@@ -808,6 +809,7 @@ function ComputerScene({
   if (deviceFormFactor === 'laptop') {
     return (
       <>
+        <StudioEnvironment />
         <color attach="background" args={['#111922']} />
         <fog attach="fog" args={['#111922', 11, 22]} />
         <ambientLight intensity={1.7} />
@@ -880,6 +882,7 @@ function ComputerScene({
   if (deviceFormFactor === 'mini-pc') {
     return (
       <>
+        <StudioEnvironment />
         <color attach="background" args={['#111922']} />
         <fog attach="fog" args={['#111922', 11, 22]} />
         <ambientLight intensity={1.8} />
@@ -1001,6 +1004,7 @@ function ComputerScene({
 
   return (
     <>
+      <StudioEnvironment />
       <color attach="background" args={['#111922']} />
       <fog attach="fog" args={['#111922', 11, 22]} />
       <ambientLight intensity={1.7} />

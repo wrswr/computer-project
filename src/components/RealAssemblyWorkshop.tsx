@@ -3,10 +3,10 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { GameCanvas as Canvas } from '../scene/GameCanvas';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { StudioEnvironment } from '../scene/StudioEnvironment';
 import { RenderQualityMonitor } from '../scene/RenderQualityMonitor';
 import { useRenderProfile } from '../scene/render-quality';
-import { Box3, NeutralToneMapping, PMREMGenerator, PerspectiveCamera, Vector3, type Mesh } from 'three';
+import { Box3, NeutralToneMapping, PerspectiveCamera, Vector3, type Mesh } from 'three';
 import {
   REAL_PC_PART_IDS,
   REAL_PC_INSTALL_ORDER,
@@ -237,42 +237,6 @@ function AdaptiveWorkshopResolution({ pixelRatioCap, interactionScale }: {
       resolutionQuery?.removeEventListener('change', handleResolutionChange);
     };
   }, [canvas, interactionScale, invalidate, pixelRatioCap, setDpr]);
-
-  return null;
-}
-
-function WorkshopReflections({ size }: { size: number }) {
-  const gl = useThree((state) => state.gl);
-  const scene = useThree((state) => state.scene);
-  const invalidate = useThree((state) => state.invalidate);
-
-  useEffect(() => {
-    const room = new RoomEnvironment();
-    const generator = new PMREMGenerator(gl);
-    const previousEnvironment = scene.environment;
-    const previousIntensity = scene.environmentIntensity;
-    let reflection;
-    try {
-      reflection = generator.fromScene(room, 0.04, 0.1, 100, { size });
-    } catch {
-      // The direct lights can render the workshop if environment generation fails.
-      return;
-    } finally {
-      generator.dispose();
-      room.dispose();
-    }
-
-    scene.environment = reflection.texture;
-    scene.environmentIntensity = 0.65;
-    invalidate();
-    return () => {
-      if (scene.environment === reflection.texture) {
-        scene.environment = previousEnvironment;
-        scene.environmentIntensity = previousIntensity;
-      }
-      reflection.dispose();
-    };
-  }, [gl, invalidate, scene, size]);
 
   return null;
 }
@@ -600,7 +564,7 @@ export function RealAssemblyWorkshop({ onClose, renderModel }: RealAssemblyWorks
               <RenderQualityMonitor onDemand />
               <AdaptiveWorkshopResolution pixelRatioCap={profile.pixelRatioCap} interactionScale={profile.resolved === 'performance' ? 0.5 : profile.resolved === 'balanced' ? 0.68 : 0.78} />
               <color attach="background" args={['#282b30']} />
-              {!isPerformance && <WorkshopReflections size={profile.resolved === 'cinematic' ? 128 : 64} />}
+              <StudioEnvironment />
               <hemisphereLight args={['#f2f3f6', '#716d66', isPerformance ? 1.05 : 0.48]} />
               <directionalLight position={[-3.5, 6, 4.0]} intensity={isPerformance ? 2.5 : 2.25} color="#fffbf5"
                 castShadow={profile.shadows} shadow-mapSize-width={shadowSize} shadow-mapSize-height={shadowSize}

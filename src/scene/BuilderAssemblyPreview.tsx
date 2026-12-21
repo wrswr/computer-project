@@ -11,6 +11,7 @@ import { BuildBoardPowerInspection } from '../components/BuildBoardPowerInspecti
 import { BuildGpuPowerInspection } from '../components/BuildGpuPowerInspection';
 import { RenderQualityMonitor } from './RenderQualityMonitor';
 import { useRenderProfile } from './render-quality';
+import { StudioEnvironment } from './StudioEnvironment';
 
 const RealAssemblyWorkshop = lazy(() => import('../components/RealAssemblyWorkshop').then((module) => ({ default: module.RealAssemblyWorkshop })));
 const NotebookRepairWorkshop = lazy(() => import('../components/NotebookRepairWorkshop').then((module) => ({ default: module.NotebookRepairWorkshop })));
@@ -571,6 +572,7 @@ function AssemblyScene({ laptop, parts, passed, submitted, focusedPartId, onFocu
   }, [parts, panelOpen, rear]);
   return (
     <>
+      <StudioEnvironment />
       <color attach="background" args={['#0a131c']} />
       <ambientLight intensity={1.4} color="#bad5e2" />
       <directionalLight position={[-4, 7, 6]} intensity={2.3} color="#ffe0bb" />
