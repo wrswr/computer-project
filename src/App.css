@@ -2867,7 +2867,7 @@ a.builder-part-data-note { color: #88c9b7; text-decoration: underline; text-deco
 }
 .app-shell-adventure .adventure-map-art canvas { position: absolute; inset: 0; display: block; width: 100% !important; height: 100vh !important; height: 100dvh !important; min-height: 100% !important; }
 .app-shell-adventure .adventure-map-art-encounter { background: radial-gradient(ellipse at 50% 43%, rgba(20, 96, 113, .34), transparent 43%), linear-gradient(155deg, #0a202b, #0d3948 49%, #102731 100%); }
-.app-shell-adventure .adventure-map-art-encounter::after { z-index: 3; background: radial-gradient(ellipse at 44% 46%, transparent 22%, rgba(3, 9, 13, .66) 100%), repeating-linear-gradient(0deg, rgba(2, 8, 11, .14) 0 1px, transparent 1px 4px); }
+.app-shell-adventure .adventure-map-art-encounter::after { z-index: 3; background: radial-gradient(ellipse at 44% 46%, transparent 22%, rgba(3, 9, 13, .66) 100%), repeating-linear-gradient(0deg, rgba(2, 8, 11, .07) 0 1px, transparent 1px 4px); }
 .app-shell-adventure .adventure-map-label { z-index: 4; }
 .app-shell-adventure .adventure-map-marker { gap: 7px; min-width: 98px; }
 .app-shell-adventure .adventure-map-marker > span { width: 46px; height: 46px; border: 2px solid #c97c47; border-radius: 8px 3px; color: #ffdfbd; background: linear-gradient(145deg, rgba(41, 43, 41, .98), rgba(11, 25, 32, .98)); box-shadow: 0 0 0 5px rgba(184, 107, 53, .16), 0 6px 18px rgba(0, 0, 0, .52); font-size: 13px; }
