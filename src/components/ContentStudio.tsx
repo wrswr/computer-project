@@ -425,6 +425,8 @@ export function ContentStudio() {
   const [draftRevision, setDraftRevision] = useState(0);
   const [draftBusy, setDraftBusy] = useState(false);
   const [selectedWorldId, setSelectedWorldId] = useState('');
+  const [worldSearch, setWorldSearch] = useState('');
+  const [worldTypeFilter, setWorldTypeFilter] = useState('');
   const [selectedAssetId, setSelectedAssetId] = useState('');
   const [issues, setIssues] = useState<string[]>([]);
   const [validated, setValidated] = useState<PublishPackage | null>(null);
@@ -447,6 +449,12 @@ export function ContentStudio() {
     input?.setAttribute('directory', '');
   }, []);
   const selectedWorld = workspace?.manifest.worlds.find((world) => world.id === selectedWorldId) ?? workspace?.manifest.worlds[0];
+  const worldTypes = [...new Set(workspace?.manifest.worlds.map(world => world.type) ?? [])];
+  const worldQuery = worldSearch.trim().toLocaleLowerCase();
+  const filteredWorlds = (workspace?.manifest.worlds ?? []).map((world, index) => ({ world, index })).filter(({ world }) =>
+    (!worldTypeFilter || world.type === worldTypeFilter) &&
+    (!worldQuery || [world.title, world.id, world.type, worldTypeLabel(world.type)].some(value => value.toLocaleLowerCase().includes(worldQuery))),
+  );
   const selectedAsset = workspace?.manifest.assets.find((asset) => asset.id === selectedAssetId) ?? workspace?.manifest.assets[0] ?? null;
   const selectedAssetFile = selectedAsset ? workspace?.sourceFiles.get(selectedAsset.path) ?? null : null;
   const selectedDocument = selectedWorld && workspace ? workspace.worldDocuments[selectedWorld.id] : '';
@@ -1067,7 +1075,20 @@ export function ContentStudio() {
                   <label className="studio-field"><span>版本说明</span><textarea value={workspace.manifest.releaseNotes} onChange={(event) => patchManifest({ releaseNotes: event.target.value })} rows={3} maxLength={4000} placeholder="本次更新了哪些剧情、任务或规则？" /><small>{workspace.manifest.releaseNotes.length} / 4000</small></label>
                 </section>
                 <section className="studio-world-editor panel-surface"><div className="studio-card-title"><div><span className="studio-section-index">03 / WORLD DESIGN</span><h3>任务与病例</h3></div><span className="studio-mini-chip">{workspace.manifest.worlds.length.toString().padStart(2, '0')} ENTRIES</span></div>
-                  <div className="studio-editor-layout"><div className="studio-world-list" role="tablist" aria-label="选择战区或病例">{workspace.manifest.worlds.map((world, index) => <button key={world.id} role="tab" aria-selected={selectedWorld?.id === world.id} className={selectedWorld?.id === world.id ? 'studio-world-active' : ''} onClick={() => { setSelectedWorldId(world.id); setClinicPreviewSelections([]); setClinicPreviewSubmitted(false); }}><span>{(index + 1).toString().padStart(2, '0')}</span><strong>{world.title}</strong><i>{worldTypeLabel(world.type)}</i></button>)}</div>
+                  <div className="studio-editor-layout"><div className="studio-world-browser">
+                    <div className="studio-world-filters">
+                      <label>搜索标题、ID 或类型<input type="search" value={worldSearch} onChange={event => setWorldSearch(event.target.value)} placeholder="输入关键词" /></label>
+                      <label>玩法类型<select value={worldTypeFilter} onChange={event => setWorldTypeFilter(event.target.value)}>
+                        <option value="">全部类型</option>
+                        {worldTypes.map(type => <option key={type} value={type}>{worldTypeLabel(type)}</option>)}
+                      </select></label>
+                      <div><span role="status">匹配 {filteredWorlds.length} / {workspace.manifest.worlds.length}</span>
+                        <button type="button" className="text-button" disabled={!worldSearch && !worldTypeFilter} onClick={() => { setWorldSearch(''); setWorldTypeFilter(''); }}>清除筛选</button></div>
+                      {selectedWorld && !filteredWorlds.some(({ world }) => world.id === selectedWorld.id) && <small>当前编辑项仍保留，已被筛选隐藏。</small>}
+                    </div>
+                    <div className="studio-world-list" role="tablist" aria-label="选择战区或病例">{filteredWorlds.map(({ world, index }) => <button key={world.id} role="tab" aria-selected={selectedWorld?.id === world.id} className={selectedWorld?.id === world.id ? 'studio-world-active' : ''} onClick={() => { setSelectedWorldId(world.id); setClinicPreviewSelections([]); setClinicPreviewSubmitted(false); }}><span>{(index + 1).toString().padStart(2, '0')}</span><strong>{world.title}</strong><i>{worldTypeLabel(world.type)}</i></button>)}</div>
+                    {!filteredWorlds.length && <p className="studio-world-empty">没有匹配的任务。请调整关键词或清除筛选。</p>}
+                  </div>
                     {selectedWorld && <div className="studio-world-detail" role="tabpanel"><div className="studio-world-meta"><span>{selectedWorld.type === 'clinic' ? 'CASE FILE' : selectedWorld.type === 'builder' ? 'BUILD CHALLENGE' : 'SECTOR'} / {selectedWorld.id.toUpperCase()}</span><span>{selectedWorld.contentFile}</span></div>
                       {selectedWorld.type === 'adventure' && <section className="studio-reference-editor" aria-label="冒险关卡关联玩法">
                         <div className="studio-clinic-authoring-heading"><div><small>UNLOCKED ROUTES</small><strong>关联后续玩法入口</strong></div><span>通关后出现 · {selectedWorld.references?.length ?? 0} 条路线</span></div>
