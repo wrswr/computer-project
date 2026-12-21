@@ -10,8 +10,9 @@ import {
   type SimulationComponentId,
   type ExperimentVariable,
 } from '../simulation/engine';
-import { ArenaScene } from '../scene/GameStages';
+import { ArenaScene, type ArenaSceneCue } from '../scene/GameStages';
 import { ArenaPlanReview } from './ArenaPlanReview';
+import './PrecisionArenaFeedback.css';
 import { playGameSfx, type GameSfxCue } from '../audio/game-sfx';
 import {
   createPrecisionChallenge,
@@ -76,6 +77,13 @@ type PendingRankedSubmission = {
 };
 type PrecisionLeaderboardEntry = Awaited<ReturnType<typeof getLeaderboard>>[number];
 type ArenaFeedbackKind = 'scan' | 'repair' | 'adjust' | 'lock' | 'victory' | 'defeat';
+const variableTargets: Record<ExperimentVariable, SimulationComponentId> = {
+  'resolution-scale': 'gpu', 'working-set-gb': 'memory', 'texture-workset-gb': 'gpu',
+  'storage-free-space-gb': 'storage', 'fan-curve': 'cooling', 'network-distance-km': 'network',
+};
+const feedbackLabels: Record<ArenaFeedbackKind, string> = {
+  scan: '扫描完成', repair: '维修指令完成', adjust: '战术参数已应用', lock: '预测已锁定', victory: '契约达成', defeat: '本轮未通过',
+};
 type PrecisionArenaProps = {
   initialScenarioId?: string;
   checkpoint?: PrecisionArenaCheckpoint | null;
@@ -145,7 +153,7 @@ export function PrecisionArena({ initialScenarioId, checkpoint, onCheckpointChan
   const [actions, setActions] = useState<PrecisionRunAction[]>(restoredPractice?.actions ?? []);
   const [result, setResult] = useState<ArenaResult | null>(null);
   const [comparison, setComparison] = useState<PracticeComparison | null>(null);
-  const [arenaFeedback, setArenaFeedback] = useState<{ id: number; kind: ArenaFeedbackKind }>({ id: 0, kind: 'lock' });
+  const [arenaFeedback, setArenaFeedback] = useState<ArenaSceneCue>({ id: 0, kind: 'lock', target: null });
   const [replayMatches, setReplayMatches] = useState<boolean | null>(null);
   const [selectedPart, setSelectedPart] = useState<SimulationComponentId>(restoredPractice?.selectedPart ?? 'cpu');
   const [variable, setVariable] = useState<{ name: 'resolution-scale' | 'working-set-gb' | 'texture-workset-gb' | 'storage-free-space-gb' | 'fan-curve' | 'network-distance-km'; value: number }>(restoredPractice?.variable ?? { name: 'fan-curve', value: 90 });
@@ -200,12 +208,12 @@ export function PrecisionArena({ initialScenarioId, checkpoint, onCheckpointChan
 
   const maxActions = challenge.maxActions;
   const actionsRemaining = maxActions - actions.length;
-  const triggerArenaFeedback = (kind: ArenaFeedbackKind) => {
+  const triggerArenaFeedback = (kind: ArenaFeedbackKind, target: SimulationComponentId | null = null) => {
     const cue: Record<ArenaFeedbackKind, GameSfxCue> = {
       scan: 'scan', repair: 'repair', adjust: 'ui', lock: 'ui', victory: 'victory', defeat: 'defeat',
     };
     playGameSfx(cue[kind]);
-    setArenaFeedback((current) => ({ id: current.id + 1, kind }));
+    setArenaFeedback((current) => ({ id: current.id + 1, kind, target }));
   };
   const base = challenge.initialState;
   const scoreKey = challengeScoreKey(scenario.id, challenge.targetPercent, contentVersion);
@@ -267,6 +275,7 @@ export function PrecisionArena({ initialScenarioId, checkpoint, onCheckpointChan
     setPredictionLocked(false);
     setActions([]);
     setResult(null);
+    setArenaFeedback({ id: 0, kind: 'lock', target: null });
     setComparison(null);
     setReplayMatches(null);
     setSelectedPart('cpu');
@@ -415,7 +424,9 @@ export function PrecisionArena({ initialScenarioId, checkpoint, onCheckpointChan
     if (!applied.accepted) return;
     setComputer(applied.state);
     setActions((current) => [...current, { atTick: computer.tick, command }]);
-    triggerArenaFeedback(command.type === 'inspect' ? 'scan' : command.type === 'repair-component' ? 'repair' : 'adjust');
+    const target = command.type === 'inspect' || command.type === 'repair-component' ? command.component
+      : command.type === 'set-variable' ? variableTargets[command.variable] : null;
+    triggerArenaFeedback(command.type === 'inspect' ? 'scan' : command.type === 'repair-component' ? 'repair' : 'adjust', target);
   }
 
   function lockPrediction() {
@@ -549,7 +560,7 @@ export function PrecisionArena({ initialScenarioId, checkpoint, onCheckpointChan
         </div>
       </header>
       <div className={`arena-stage-shell${result ? result.passed ? ' arena-stage-result-victory' : ' arena-stage-result-defeat' : ''}`}>
-        <ArenaScene selected={selectedPart} predictionLocked={predictionLocked} completed={Boolean(result?.passed)} actionPulse={arenaFeedback.id}
+        <ArenaScene selected={selectedPart} predictionLocked={predictionLocked} completed={Boolean(result?.passed)} actionCue={arenaFeedback}
           onPick={predictionLocked && !result && actionsRemaining > 0 ? setSelectedPart : undefined} />
         {arenaFeedback.id > 0 && <i key={arenaFeedback.id} className={`arena-stage-flash arena-stage-flash-${arenaFeedback.kind}`} aria-hidden="true" />}
         <div className="arena-stage-topline"><span>{rankedRound ? '今日赛季挑战' : '训练赛场'} · {scenario.title}</span><strong>{result?.passed ? '契约达成' : predictionLocked ? '操作窗口开启' : '等待选手锁定判断'}</strong></div>
@@ -567,6 +578,7 @@ export function PrecisionArena({ initialScenarioId, checkpoint, onCheckpointChan
       </div>
       <div className="arena-stage-tools">
         <div className="arena-stage-tools-heading"><span>战场操作台</span><strong>{predictionLocked ? `已选 · ${componentLabel(selectedPart)}` : '锁定判断后可点选场景部件'}</strong></div>
+        {arenaFeedback.id > 0 && <p className="arena-action-status" role="status" key={arenaFeedback.id}>{feedbackLabels[arenaFeedback.kind]}{arenaFeedback.target ? ` · ${componentLabel(arenaFeedback.target)}` : ' · 核心'}</p>}
         <div className="arena-action-grid">
           <label>虚拟部件<select value={selectedPart} onChange={(event) => setSelectedPart(event.target.value as SimulationComponentId)} disabled={!predictionLocked || Boolean(result) || actionsRemaining <= 0}>{parts.map((part) => <option key={part.id} value={part.id}>{part.name}</option>)}</select></label>
           <button className="secondary-button" onClick={() => recordAction({ type: 'inspect', component: selectedPart })} disabled={!predictionLocked || Boolean(result) || actionsRemaining <= 0}>扫描</button>

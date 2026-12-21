@@ -10,6 +10,7 @@ import { useRenderProfile } from './render-quality';
 import { RenderQualityMonitor } from './RenderQualityMonitor';
 import { DefenseFeedback, useDefenseReducedMotion, type DefenseActionCue } from './DefenseFeedback';
 import type { SimulationComponentId } from '../simulation/engine';
+import { ArenaHardwareModel } from './ArenaHardwareModel';
 
 const adventureWorlds = [
   { id: 'cpu', x: -6, z: 3, color: '#ff985f' },
@@ -1215,7 +1216,9 @@ export function DefenseMapScene({ nodes, loads, residual, selectedSlot, reviewLa
 }
 
 type ArenaNodeId = 'cpu' | 'gpu' | 'memory' | 'storage' | 'psu' | 'cooling' | 'motherboard' | 'case' | 'network' | 'firmware' | 'operatingSystem' | 'driver' | 'display';
-type ArenaSceneProps = { selected: ArenaNodeId; predictionLocked: boolean; completed: boolean; onPick?: (id: SimulationComponentId) => void; actionPulse?: number };
+export type ArenaSceneCue = { id: number; kind: 'scan' | 'repair' | 'adjust' | 'lock' | 'victory' | 'defeat'; target: SimulationComponentId | null };
+const arenaCueColors: Record<ArenaSceneCue['kind'], string> = { scan: '#69e7ed', repair: '#ffc16d', adjust: '#85b8ff', lock: '#ffe093', victory: '#80f3c8', defeat: '#ff9278' };
+type ArenaSceneProps = { selected: ArenaNodeId; predictionLocked: boolean; completed: boolean; onPick?: (id: SimulationComponentId) => void; actionCue?: ArenaSceneCue };
 
 const arenaTargetLayout: Array<{ type: ArenaNodeId; x: number; z: number; color: string }> = [
   { type: 'cpu', x: -3.3, z: -1.6, color: '#ff9a62' },
@@ -1282,31 +1285,7 @@ function ArenaDeckTraces() {
   </instancedMesh>;
 }
 
-function ArenaTarget({ x, z, color, focus, type, actionPulse, reducedMotion, onPick }: { x: number; z: number; color: string; focus: boolean; type: ArenaNodeId; actionPulse: number; reducedMotion: boolean; onPick?: (id: SimulationComponentId) => void }) {
-  const group = useRef<THREE.Group>(null);
-  const pulseRing = useRef<THREE.Mesh>(null);
-  const previousPulse = useRef(actionPulse);
-  const pulseStartedAt = useRef(-1);
-  useFrame(({ clock }) => {
-    if (group.current) group.current.position.y = 0.1 + (reducedMotion ? 0 : Math.sin(clock.elapsedTime * 1.7 + x) * 0.06);
-    if (actionPulse !== previousPulse.current) {
-      previousPulse.current = actionPulse;
-      pulseStartedAt.current = clock.elapsedTime;
-    }
-    const ring = pulseRing.current;
-    if (!ring) return;
-    const elapsed = clock.elapsedTime - pulseStartedAt.current;
-    const material = ring.material as THREE.MeshBasicMaterial;
-    if (focus && !reducedMotion && elapsed >= 0 && elapsed < 0.55) {
-      ring.visible = true;
-      ring.scale.setScalar(1 + elapsed * 1.9);
-      material.opacity = 1 - elapsed / 0.55;
-    } else {
-      ring.visible = false;
-      ring.scale.setScalar(1);
-      material.opacity = 0;
-    }
-  });
+function ArenaTarget({ x, z, color, focus, type, detailed, onPick }: { x: number; z: number; color: string; focus: boolean; type: ArenaNodeId; detailed: boolean; onPick?: (id: SimulationComponentId) => void }) {
   const moduleShape: [number, number, number] = type === 'gpu' ? [0.74, 0.27, 0.32]
     : type === 'memory' ? [0.16, 0.48, 0.2]
     : type === 'display' ? [0.48, 0.34, 0.08]
@@ -1316,7 +1295,7 @@ function ArenaTarget({ x, z, color, focus, type, actionPulse, reducedMotion, onP
     : type === 'operatingSystem' ? [0.45, 0.11, 0.36]
     : type === 'case' ? [0.34, 0.52, 0.28]
     : [0.46, 0.46, 0.46];
-  return <group ref={group} position={[x, 0, z]}
+  return <group position={[x, 0.1, z]}
     onClick={onPick ? (event) => { event.stopPropagation(); onPick(type); } : undefined}
     onPointerOver={onPick ? (event) => {
       event.stopPropagation();
@@ -1325,7 +1304,7 @@ function ArenaTarget({ x, z, color, focus, type, actionPulse, reducedMotion, onP
     onPointerOut={(event) => { if (event.nativeEvent.target instanceof HTMLCanvasElement) event.nativeEvent.target.style.removeProperty('cursor'); }}>
     {focus && <mesh position={[0, 0.14, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.79, 0.88, 6]} /><meshBasicMaterial color="#fff1ae" /></mesh>}
     <mesh position={[0, 0.03, 0]}><cylinderGeometry args={[0.76, 0.9, 0.18, 6]} /><meshStandardMaterial color={focus ? '#78543e' : '#1c4a59'} emissive={focus ? color : '#000000'} emissiveIntensity={focus ? 0.12 : 0} /></mesh>
-    <mesh ref={pulseRing} position={[0, 0.15, 0]} rotation={[-Math.PI / 2, 0, 0]} visible={false}><ringGeometry args={[0.82, 0.9, 8]} /><meshBasicMaterial color={color} transparent opacity={0} depthWrite={false} /></mesh>
+    <ArenaHardwareModel type={type} enabled={focus && detailed} fallback={<>
     <mesh position={[0, 0.46, 0]}><boxGeometry args={moduleShape} /><meshStandardMaterial color={color} emissive={focus ? color : '#000000'} emissiveIntensity={focus ? 0.48 : 0.06} metalness={0.3} roughness={0.42} /></mesh>
     {type === 'gpu' && [-0.2, 0.2].map((dx) => <mesh key={dx} position={[dx, 0.48, 0.18]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.11, 0.11, 0.06, 8]} /><meshBasicMaterial color="#eee7ff" /></mesh>)}
     {type === 'motherboard' && <>{[-0.18, 0.18].map((dx) => <mesh key={dx} position={[dx, 0.54, 0]}><boxGeometry args={[0.12, 0.05, 0.16]} /><meshBasicMaterial color="#e6c77d" /></mesh>)}</>}
@@ -1337,13 +1316,44 @@ function ArenaTarget({ x, z, color, focus, type, actionPulse, reducedMotion, onP
     {type === 'storage' && <mesh position={[0.18, 0.71, 0]}><sphereGeometry args={[0.04, 7, 5]} /><meshBasicMaterial color="#fff0a5" /></mesh>}
     {type === 'psu' && <mesh position={[0, 0.75, 0]}><torusGeometry args={[0.16, 0.035, 5, 8]} /><meshBasicMaterial color="#ffe2a1" /></mesh>}
     {type === 'cooling' && <mesh position={[0, 0.75, 0]}><coneGeometry args={[0.17, 0.3, 5]} /><meshBasicMaterial color="#c5f4ff" /></mesh>}
+    </>} />
     <mesh position={[0, 0.78, 0]}><sphereGeometry args={[0.055, 7, 5]} /><meshBasicMaterial color={focus ? '#fff2a5' : color} /></mesh>
     {focus && <pointLight position={[0, 0.6, 0]} color={color} intensity={0.58} distance={2.8} />}
   </group>;
 }
 
-export function ArenaScene({ selected, predictionLocked, completed, onPick, actionPulse = 0 }: ArenaSceneProps) {
+function ArenaActionSignal({ cue, reduced, simple }: { cue: ArenaSceneCue; reduced: boolean; simple: boolean }) {
+  const group = useRef<THREE.Group>(null);
+  const started = useRef(performance.now());
+  const invalidate = useThree(state => state.invalidate);
+  const target = cue.target ? arenaTargetLayout.find(item => item.type === cue.target) : undefined;
+  const color = arenaCueColors[cue.kind];
+  useEffect(() => { invalidate(); }, [invalidate]);
+  useFrame(() => {
+    if (!group.current || reduced || simple) return;
+    const phase = Math.min(1, (performance.now() - started.current) / 650);
+    group.current.scale.set(1 + phase * 0.22, 1, 1 + phase * 0.22);
+    if (phase < 1) invalidate();
+  });
+  return <group position={[target?.x ?? 0, target ? 0.17 : 0.22, target?.z ?? 0]}>
+    <group ref={group}>
+      {cue.kind === 'scan' && <>{[0.89, 1.08].map(radius => <mesh key={radius} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[radius, radius + 0.045, 20]} /><meshBasicMaterial color={color} toneMapped={false} side={THREE.DoubleSide} /></mesh>)}</>}
+      {cue.kind === 'repair' && <>
+        <mesh rotation={[-Math.PI / 2, 0, Math.PI / 4]}><ringGeometry args={[1.05, 1.14, 4]} /><meshBasicMaterial color={color} toneMapped={false} /></mesh>
+        <mesh position={[0, 0.78, 0]}><octahedronGeometry args={[0.12, 0]} /><meshBasicMaterial color={color} /></mesh>
+      </>}
+      {cue.kind === 'adjust' && <>{[0, 1, 2, 3].map(index => {
+        const angle = index * Math.PI / 2;
+        return <mesh key={index} position={[Math.cos(angle) * 0.98, 0.06, Math.sin(angle) * 0.98]} rotation={[0, -angle, 0]}><boxGeometry args={[0.3, 0.08, 0.14]} /><meshBasicMaterial color={color} /></mesh>;
+      })}</>}
+      {(cue.kind === 'lock' || cue.kind === 'victory' || cue.kind === 'defeat') && <mesh rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[1.24, 1.38, 6]} /><meshBasicMaterial color={color} toneMapped={false} /></mesh>}
+    </group>
+  </group>;
+}
+
+export function ArenaScene({ selected, predictionLocked, completed, onPick, actionCue }: ArenaSceneProps) {
   const profile = useRenderProfile();
+  const [activeCue, setActiveCue] = useState<ArenaSceneCue | null>(null);
   const [reducedMotion, setReducedMotion] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   useEffect(() => {
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -1351,10 +1361,16 @@ export function ArenaScene({ selected, predictionLocked, completed, onPick, acti
     preference.addEventListener('change', onChange);
     return () => preference.removeEventListener('change', onChange);
   }, []);
+  useEffect(() => {
+    if (!actionCue?.id) { setActiveCue(null); return; }
+    setActiveCue(actionCue);
+    const timer = window.setTimeout(() => setActiveCue(null), 700);
+    return () => window.clearTimeout(timer);
+  }, [actionCue]);
   const active = predictionLocked ? selected : null;
   return (
-    <Canvas key={profile.resolved} frameloop={reducedMotion ? 'demand' : 'always'} shadows={profile.shadows ? 'percentage' : false} orthographic camera={{ position: [0, 12, 12], zoom: 42, near: 0.1, far: 80 }} dpr={[1, profile.pixelRatioCap]} gl={{ antialias: profile.antialias, alpha: true, powerPreference: profile.resolved === 'performance' ? 'low-power' : 'high-performance' }}>
-      <RenderQualityMonitor onDemand={reducedMotion} />
+    <Canvas key={profile.resolved} frameloop="demand" shadows={profile.shadows ? 'percentage' : false} orthographic camera={{ position: [0, 12, 12], zoom: 42, near: 0.1, far: 80 }} dpr={[1, profile.pixelRatioCap]} gl={{ antialias: profile.antialias, alpha: true, powerPreference: profile.resolved === 'performance' ? 'low-power' : 'high-performance' }}>
+      <RenderQualityMonitor onDemand />
       <ArenaCameraFit />
       <ambientLight intensity={1.3} />
       <directionalLight castShadow position={[-5, 9, 6]} intensity={2} color="#fff0dc" shadow-mapSize-width={1024} shadow-mapSize-height={1024} />
@@ -1362,9 +1378,10 @@ export function ArenaScene({ selected, predictionLocked, completed, onPick, acti
       <ArenaDeckTraces />
       <mesh position={[0, -0.055, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[5.55, 5.64, 13]} /><meshBasicMaterial color={completed ? '#69f0c5' : predictionLocked ? '#ffd06b' : '#52778b'} /></mesh>
       <mesh position={[0, 0.1, 0]}><cylinderGeometry args={[1.05, 1.25, 0.38, 6]} /><meshStandardMaterial color="#395e6a" /></mesh>
-      <mesh position={[0, 0.47, 0]}><octahedronGeometry args={[0.57, 0]} /><meshStandardMaterial color={completed ? '#80f3c8' : '#f1bb69'} emissive="#e9a64f" emissiveIntensity={0.26} /></mesh>
-      <mesh position={[0, 0.99, 0]}><torusGeometry args={[0.81, 0.045, 5, 8]} /><meshBasicMaterial color={completed ? '#8ff6cf' : '#ffcc74'} /></mesh>
-      {arenaTargetLayout.map(({ type, x, z, color }) => <ArenaTarget key={type} x={x} z={z} type={type} color={color} focus={active === type} actionPulse={actionPulse} reducedMotion={reducedMotion} onPick={onPick} />)}
+      <mesh position={[0, 0.47, 0]}><octahedronGeometry args={[0.57, 0]} /><meshStandardMaterial color={activeCue ? arenaCueColors[activeCue.kind] : completed ? '#80f3c8' : '#f1bb69'} emissive={activeCue ? arenaCueColors[activeCue.kind] : '#e9a64f'} emissiveIntensity={0.26} /></mesh>
+      <mesh position={[0, 0.99, 0]}><torusGeometry args={[0.81, 0.045, 5, 8]} /><meshBasicMaterial color={activeCue ? arenaCueColors[activeCue.kind] : completed ? '#8ff6cf' : '#ffcc74'} /></mesh>
+      {arenaTargetLayout.map(({ type, x, z, color }) => <ArenaTarget key={type} x={x} z={z} type={type} color={color} focus={active === type} detailed={profile.resolved !== 'performance'} onPick={onPick} />)}
+      {activeCue && <ArenaActionSignal key={activeCue.id} cue={activeCue} reduced={reducedMotion} simple={profile.resolved === 'performance'} />}
     </Canvas>
   );
 }
