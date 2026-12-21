@@ -27,4 +27,16 @@
 .atlas-model-pair dl div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid #345048; }
 .atlas-model-pair dd { margin: 0; text-align: right; }
 .atlas-model-pair a { color: #92e3c4; }
+.atlas-model-teaching {
+  display: grid;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid #5b5942;
+  border-radius: 7px;
+  background: #292e27;
+}
+.atlas-model-teaching small { color: #e7c891; }
+.atlas-model-compare :focus-visible { outline: 2px solid #87dfbd; outline-offset: 2px; }
+.atlas-model-categories { margin: 10px 0; }
+.atlas-model-pair dd { overflow-wrap: anywhere; }
 .atlas-model-lesson { border-left: 3px solid #76c7a6; padding-left: 10px; }
