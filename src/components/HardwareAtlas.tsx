@@ -11,6 +11,7 @@ import { FrontIoInspection } from './FrontIoInspection';
 import { DimmSlotInspection } from './DimmSlotInspection';
 import { SataDriveIoInspection } from './SataDriveIoInspection';
 import { AtlasPhotoBench, hasAtlasPhotoBench } from './AtlasPhotoBench';
+import { AtlasModelViewer } from './AtlasModelViewer';
 import { ClinicPcieRetention } from './ClinicPcieRetention';
 import { ClinicFanWiringInspection } from './ClinicFanWiringInspection';
 import { NotebookDisplayPathLab } from './NotebookDisplayPathLab';
@@ -151,6 +152,7 @@ export function HardwareAtlas({ completedCaseIds, onStartCase, onOpenNotebook }:
 
         <article className="atlas-dossier" aria-live="polite" aria-label={`${selectedPart.name} 情报档案`}>
           <div className="atlas-dossier-top"><span className="atlas-dossier-symbol">{selectedPart.icon}</span><div><span className="atlas-kicker">COMPONENT FILE · {selectedPart.zone}</span><h3>{selectedPart.name}</h3></div></div>
+          <AtlasModelViewer key={selectedPart.id} partId={selectedPart.id} name={selectedPart.name} />
           {!showPhotos && inspections}
           <div className="atlas-signal-block">
             <div className="atlas-block-heading"><i>01</i><strong>可能观察到的现象</strong><span>SIGNAL</span></div>

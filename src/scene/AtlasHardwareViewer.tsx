@@ -1,0 +1,52 @@
+import { useEffect, useRef } from 'react';
+import { useThree } from '@react-three/fiber';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import * as THREE from 'three';
+import { GameCanvas } from './GameCanvas';
+import { ArenaHardwareModel } from './ArenaHardwareModel';
+import { useRenderProfile } from './render-quality';
+import type { SimulationComponentId } from '../simulation/engine';
+
+export type ViewCommand = { id: number; action: 'left' | 'right' | 'reset' };
+
+function ViewerControls({ command }: { command: ViewCommand | null }) {
+  const { camera, gl, invalidate } = useThree();
+  const controls = useRef<OrbitControls | null>(null);
+  useEffect(() => {
+    const orbit = new OrbitControls(camera, gl.domElement);
+    orbit.target.set(0, 1.56, 0);
+    orbit.enableDamping = false;
+    orbit.enablePan = false;
+    orbit.minDistance = 3;
+    orbit.maxDistance = 9;
+    orbit.update();
+    orbit.saveState();
+    const requestFrame = () => invalidate();
+    orbit.addEventListener('change', requestFrame);
+    controls.current = orbit;
+    invalidate();
+    return () => { controls.current = null; orbit.removeEventListener('change', requestFrame); orbit.dispose(); };
+  }, [camera, gl, invalidate]);
+  useEffect(() => {
+    const orbit = controls.current;
+    if (!orbit || !command) return;
+    if (command.action === 'reset') orbit.reset();
+    else {
+      const offset = camera.position.clone().sub(orbit.target);
+      offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), command.action === 'left' ? Math.PI / 8 : -Math.PI / 8);
+      camera.position.copy(orbit.target).add(offset);
+      orbit.update();
+    }
+    invalidate();
+  }, [command, camera, invalidate]);
+  return null;
+}
+
+export default function AtlasHardwareViewer({ part, command }: { part: SimulationComponentId; command: ViewCommand | null }) {
+  const profile = useRenderProfile();
+  return <GameCanvas key={profile.resolved} frameloop="demand" camera={{ position: [3.5, 3.6, 4.5], fov: 40 }} dpr={[1, profile.pixelRatioCap]} gl={{ antialias: profile.antialias, powerPreference: 'low-power' }}>
+    <ambientLight intensity={1.8} /><directionalLight position={[4, 7, 5]} intensity={2.5} />
+    <group scale={3}><ArenaHardwareModel type={part} enabled fallback={<mesh position={[0, 0.52, 0]}><boxGeometry args={[0.8, 0.2, 0.6]} /><meshStandardMaterial color="#63b9bb" wireframe /></mesh>} /></group>
+    <ViewerControls command={command} />
+  </GameCanvas>;
+}
