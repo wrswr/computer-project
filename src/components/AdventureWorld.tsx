@@ -24,6 +24,7 @@ import type { AdventureMission as Mission, AdventureMissionCopies } from '../gam
 import { adventureDispatch, chapterForWorld } from '../game/adventure-story';
 import { playGameSfx } from '../audio/game-sfx';
 import { AdventureCausalReview } from './AdventureCausalReview';
+import { AdventureRouteBudget } from './AdventureRouteBudget';
 import './AdventureCombatDesktop.css';
 import './AdventureSettlement.css';
 import './AdventureFirstRunGuide.css';
@@ -1278,6 +1279,7 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
               <small>{bestMissionScore > 0 ? '个人最佳 ' + bestMissionScore + ' · 下一档 ' + nextRankTarget : '扫描更准、少走一步，把本区战绩推上新段位'}</small>
             </div>}
             {!prepared && <button className="primary-button" onClick={prepareMission}>开始任务 <span aria-hidden="true">⚔</span></button>}
+            {!prepared && !missionFailed && !replayOpen && <AdventureRouteBudget key={selectedWorld} route={scanRoute} />}
             {!prepared && !missionFailed && <details className="adventure-tactical-goals">
               <summary>可选战术目标 · 已获得 {earnedTacticalGoals.size} / {tacticalGoals.length}</summary>
               <div>{tacticalGoals.map((goal) => <p key={goal.id}><strong>{earnedTacticalGoals.has(goal.id) ? '✓' : '○'} {goal.title}</strong><span>{goal.description}</span></p>)}</div>
