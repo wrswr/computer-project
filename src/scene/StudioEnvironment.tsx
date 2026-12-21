@@ -6,8 +6,12 @@ import { useRenderProfile } from './render-quality';
 
 type CachedEnvironment = { target: import('three').WebGLRenderTarget; refs: number };
 const environments = new WeakMap<WebGLRenderer, CachedEnvironment>();
+const environmentSettings = {
+  balanced: { size: 64, intensity: 0.58, ambient: 0.72 },
+  cinematic: { size: 128, intensity: 0.78, ambient: 0.48 },
+} as const;
 
-function acquireEnvironment(renderer: WebGLRenderer): CachedEnvironment {
+function acquireEnvironment(renderer: WebGLRenderer, size: 64 | 128): CachedEnvironment {
   const existing = environments.get(renderer);
   if (existing) {
     existing.refs += 1;
@@ -16,7 +20,7 @@ function acquireEnvironment(renderer: WebGLRenderer): CachedEnvironment {
   const room = new RoomEnvironment();
   const generator = new PMREMGenerator(renderer);
   try {
-    const target = generator.fromScene(room, 0.04, 0.1, 100, { size: 128 });
+    const target = generator.fromScene(room, 0.04, 0.1, 100, { size });
     const created = { target, refs: 1 };
     environments.set(renderer, created);
     return created;
@@ -34,16 +38,20 @@ export function StudioEnvironment() {
 
   useEffect(() => {
     if (profile.resolved === 'performance') return;
+    const settings = environmentSettings[profile.resolved];
     const previousEnvironment = scene.environment;
     const previousIntensity = scene.environmentIntensity;
+    const ambientLights = scene.children.filter((child) => child.type === 'AmbientLight') as import('three').AmbientLight[];
+    const previousAmbient = ambientLights.map((light) => light.intensity);
     let cached: CachedEnvironment;
     try {
-      cached = acquireEnvironment(renderer);
+      cached = acquireEnvironment(renderer, settings.size);
     } catch {
       return;
     }
     scene.environment = cached.target.texture;
-    scene.environmentIntensity = 0.65;
+    scene.environmentIntensity = settings.intensity;
+    ambientLights.forEach((light) => { light.intensity = settings.ambient; });
     invalidate();
 
     return () => {
@@ -51,6 +59,7 @@ export function StudioEnvironment() {
         scene.environment = previousEnvironment;
         scene.environmentIntensity = previousIntensity;
       }
+      ambientLights.forEach((light, index) => { light.intensity = previousAmbient[index] ?? light.intensity; });
       cached.refs -= 1;
       if (cached.refs === 0) {
         cached.target.dispose();

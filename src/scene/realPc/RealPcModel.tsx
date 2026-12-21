@@ -1,3 +1,4 @@
+import { configurePartShadows } from '../realPcShadows';
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useLoader, type ThreeEvent } from '@react-three/fiber';
 import {
@@ -99,6 +100,7 @@ function clonePartMaterials(root: Object3D) {
     mesh.material = Array.isArray(mesh.material)
       ? mesh.material.map((material) => material.clone())
       : mesh.material.clone();
+    configurePartShadows(mesh);
   });
 }
 

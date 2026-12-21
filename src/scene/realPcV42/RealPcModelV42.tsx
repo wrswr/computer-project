@@ -1,3 +1,4 @@
+import { configurePartShadows } from '../realPcShadows';
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useLoader, type ThreeEvent } from '@react-three/fiber';
 import {
@@ -109,6 +110,7 @@ function clonePartMaterials(root: Object3D, clone: MaterialCloner = source => so
     mesh.material = Array.isArray(mesh.material)
       ? mesh.material.map(material => clone(material))
       : clone(mesh.material);
+    configurePartShadows(mesh);
     const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     for (const material of materials) {
       // The thin side glass is visible from either side. Avoid a second transparent pass.

@@ -267,7 +267,7 @@ function WorkshopContactShadow({ hasShadowMap }: { hasShadowMap: boolean }) {
   );
 }
 
-function ModelReadyObserver({ onReady, chassisShadow }: { onReady: () => void; chassisShadow: boolean }) {
+function ModelReadyObserver({ onReady }: { onReady: () => void }) {
   const scene = useThree((state) => state.scene);
   const invalidate = useThree((state) => state.invalidate);
   useEffect(() => {
@@ -282,18 +282,6 @@ function ModelReadyObserver({ onReady, chassisShadow }: { onReady: () => void; c
     });
 
     if (!drawTargets.length) return;
-    const shadowCasters: Array<{ mesh: Mesh; previous: boolean }> = [];
-    if (chassisShadow) {
-      // The chassis stays on the bench throughout assembly and removal.
-      model.getObjectByName('case')?.traverse((object) => {
-        const mesh = object as Mesh;
-        if (!mesh.isMesh) return;
-        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-        if (materials.some((material) => material.transparent)) return;
-        shadowCasters.push({ mesh, previous: mesh.castShadow });
-        mesh.castShadow = true;
-      });
-    }
     let wasDrawn = false;
     const restoreCallbacks = () => {
       for (const { mesh, previous } of drawTargets) {
@@ -312,11 +300,8 @@ function ModelReadyObserver({ onReady, chassisShadow }: { onReady: () => void; c
 
     // The model may finish mounting after the demand canvas has rendered.
     invalidate();
-    return () => {
-      restoreCallbacks();
-      for (const { mesh, previous } of shadowCasters) mesh.castShadow = previous;
-    };
-  }, [chassisShadow, invalidate, onReady, scene]);
+    return restoreCallbacks;
+  }, [invalidate, onReady, scene]);
   return null;
 }
 
@@ -582,7 +567,7 @@ export function RealAssemblyWorkshop({ onClose, renderModel }: RealAssemblyWorks
               <group name="grounded-atx-assembly" position={[0, REAL_PC_MODEL_GROUND_OFFSET, 0]}>
                 <RealPcAssetBoundary fallback={null}>
                   {renderModel(modelProps)}
-                  <ModelReadyObserver onReady={markModelReady} chassisShadow={profile.shadows} />
+                  <ModelReadyObserver onReady={markModelReady} />
                 </RealPcAssetBoundary>
               </group>
             </Canvas>
