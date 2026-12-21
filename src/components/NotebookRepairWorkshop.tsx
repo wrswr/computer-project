@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from 'react';
 import type { NotebookCamera, NotebookView } from '../scene/NotebookRepairScene';
 import { cpuMountStages } from './NotebookCpuMountSteps';
 import { NotebookWorkshopRoute } from './NotebookWorkshopRoute';
+import { NotebookFaultPractice } from './NotebookFaultPractice';
 import './NotebookRepairWorkshop.css';
 
 const RepairScene = lazy(() => import('../scene/NotebookRepairScene').then((module) => ({ default: module.NotebookRepairScene })));
@@ -121,11 +122,11 @@ const exhaustFitStages = [
   { label: '返回后梁开口', note: '黄色点是移位后的第 5 卡扣接收座，紫色点是底盖对应卡舌。样件将两者从 X = −70 mm 处移至 X = −98 mm，为排风口让位。' },
 ];
 const integratedStages = [
-  { label: '移开底盖并查看主板', note: '先看 C 面、替换底盖、后缘排风口和四个 USB-C 侧口。后缘第 5 扣座随替换壳切换，其余扣座沿用底座。', images: ['notebook-base-fit', 'notebook-exhaust-fit'] },
-  { label: '加入散热模组', note: '底盖拉开放在一旁。观察四孔主板、七处机身固定点及板背绝缘托架。板体与支承高度待核对。', images: ['notebook-base-fit', 'notebook-cpu-mount-fit'] },
-  { label: '加入电池与主板端接头', note: '观察冷板、四点固定和热管如何接到鳍片及后缘开口。冷板接触压力、风扇与格栅净空待核对。', images: ['notebook-cooling-fit', 'notebook-exhaust-fit'] },
-  { label: '对齐屏幕总成', note: '观察窄电池、五处固定和主板端详细接头。侧口适配与电池线束按位置展示，插接深度、导线弯折和触控板避让待核对。', images: ['notebook-battery-fit', 'notebook-battery-connector-fit'] },
-  { label: '查看底盖就位示意', note: '两侧铰链沿同一参考轴展示。屏幕以打开姿态观察，底座固定端留在原位，跨轴的 eDP 与天线余段待配。', images: ['notebook-display-fit'] },
+  { label: '观察底座与断电准备', note: '先看 C 面、替换底盖、后缘排风口和四个 USB-C 侧口。内部操作前需关机并隔离外部及内置供电。', images: ['notebook-base-fit', 'notebook-exhaust-fit'] },
+  { label: '定位主板与背托', note: '底盖拉开放在一旁。观察四孔主板、七处机身固定点及板背绝缘托架。板体与支承高度待核对。', images: ['notebook-base-fit', 'notebook-cpu-mount-fit'] },
+  { label: '加入散热模组', note: '观察冷板、四点固定和热管如何接到鳍片及后缘开口。冷板接触压力、风扇与格栅净空待核对。', images: ['notebook-cooling-fit', 'notebook-exhaust-fit'] },
+  { label: '加入电池与主板端接头', note: '观察窄电池、五处固定和主板端详细接头。插接深度、导线弯折和触控板避让待核对。', images: ['notebook-battery-fit', 'notebook-battery-connector-fit'] },
+  { label: '对齐屏幕总成', note: '两侧铰链沿同一参考轴展示。屏幕以打开姿态观察，底座固定端留在原位，跨轴的 eDP 与天线余段待配。', images: ['notebook-display-fit'] },
   { label: '回到机身层', note: '底盖回到候选位置，屏幕保留打开示意。扣合深度、闭合角及实际碰撞仍待实测。', images: ['notebook-base-fit', 'notebook-display-fit'] },
 ];
 const assemblyFlows = {
@@ -222,6 +223,10 @@ export function NotebookRepairWorkshop() {
         <button type="button" onClick={() => updateStep((step + 1) % flow.length)}>{stage.label}</button>
       </div>
     </div>}
+    {view === 'integrated' && <NotebookFaultPractice onObserve={(next) => {
+      setAssemblySteps((previous) => ({ ...previous, integrated: next }));
+      setPreset(next > 0 && next < 4 ? 'bottom' : 'angle');
+    }} />}
     <small>拖动旋转、滚轮缩放；也可用视角按钮。工作台操作用于独立教学，本局装机选件与评分仍在原装配舱调整。</small>
   </section>;
 }
