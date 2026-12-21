@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ClinicAtxPartGuide } from './ClinicAtxPartGuide';
+import { ClinicAtxPhotoCompare } from './ClinicAtxPhotoCompare';
 import './ClinicAtxFindChallenge.css';
 
 const tasks = [
@@ -79,5 +80,6 @@ export function ClinicAtxFindChallenge({ practice }: { practice: ReturnType<type
         </div>
       </>}
     </section>
+    {!round && partId && <ClinicAtxPhotoCompare key={partId} partId={partId} />}
   </div>;
 }
