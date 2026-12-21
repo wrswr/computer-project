@@ -554,7 +554,13 @@ function RealPcLocator({ category, label, anchor, badgeOffset, selected, issue, 
   </group>;
 }
 
-function AssemblyScene({ laptop, parts, passed, submitted, focusedPartId, onFocusPart, inspectingStorage, realView, panelOpen, rear, onTogglePanel }: Pick<BuilderAssemblyPreviewProps, 'laptop' | 'parts' | 'passed' | 'submitted' | 'focusedPartId' | 'onFocusPart'> & { inspectingStorage: boolean; realView: boolean; panelOpen: boolean; rear: boolean; onTogglePanel: () => void }) {
+type RealPartCloseup = 'gpu' | 'memory';
+const realPartCloseupTargets: Record<RealPartCloseup, { target: [number, number, number]; camera: [number, number, number]; zoom: number }> = {
+  gpu: { target: [-0.62, 1.33, -0.05], camera: [-0.15, 1.95, 2.35], zoom: 2.25 },
+  memory: { target: [0.03, 1.97, -0.42], camera: [0.48, 2.42, 1.8], zoom: 2.6 },
+};
+
+function AssemblyScene({ laptop, parts, passed, submitted, focusedPartId, onFocusPart, inspectingStorage, realView, panelOpen, rear, closeupPart, onTogglePanel }: Pick<BuilderAssemblyPreviewProps, 'laptop' | 'parts' | 'passed' | 'submitted' | 'focusedPartId' | 'onFocusPart'> & { inspectingStorage: boolean; realView: boolean; panelOpen: boolean; rear: boolean; closeupPart: RealPartCloseup | null; onTogglePanel: () => void }) {
   const passedColor = submitted ? '#7affcb' : '#3acbb6';
   const realProgress = useMemo(() => {
     const progress: Record<string, number> = { sidePanel: panelOpen ? 0 : 1, backPanel: rear ? 0 : 1 };
@@ -575,8 +581,8 @@ function AssemblyScene({ laptop, parts, passed, submitted, focusedPartId, onFocu
         <pointLight position={[0, 1.8, 2.5]} intensity={8} color="#d3eaff" distance={7} />
       </>}
       <RenderQualityMonitor onDemand={realView} />
-      <AssemblyCameraAim realView={realView} />
-      {realView && <BuilderRealCameraControls rear={rear} />}
+      <AssemblyCameraAim realView={realView} closeupPart={closeupPart} />
+      {realView && <BuilderRealCameraControls rear={rear} closeupPart={closeupPart} />}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.03, 0]} receiveShadow><planeGeometry args={[12, 8]} /><meshStandardMaterial color="#101c26" roughness={0.94} /></mesh>
       {Array.from({ length: 15 }, (_, index) => <mesh key={`grid-x-${index}`} position={[-5.6 + index * 0.8, -0.015, 0]}><boxGeometry args={[0.012, 0.008, 7.2]} /><meshBasicMaterial color="#24424b" transparent opacity={0.56} /></mesh>)}
       {Array.from({ length: 10 }, (_, index) => <mesh key={`grid-z-${index}`} position={[0, -0.014, -3.6 + index * 0.8]}><boxGeometry args={[11.2, 0.008, 0.012]} /><meshBasicMaterial color="#24424b" transparent opacity={0.56} /></mesh>)}
@@ -598,34 +604,40 @@ function AssemblyScene({ laptop, parts, passed, submitted, focusedPartId, onFocu
   );
 }
 
-function AssemblyCameraAim({ realView }: { realView: boolean }) {
+function AssemblyCameraAim({ realView, closeupPart }: { realView: boolean; closeupPart: RealPartCloseup | null }) {
   const camera = useThree((state) => state.camera);
   const width = useThree((state) => state.size.width);
   const height = useThree((state) => state.size.height);
   useEffect(() => {
+    const closeup = realView && closeupPart ? realPartCloseupTargets[closeupPart] : null;
     // oxlint-disable-next-line react/immutability -- R3F camera zoom must follow the desktop stage viewport.
-    camera.zoom = realView ? Math.min(height / 4.15, width / 6.6) : width >= 1100 ? 84 : 66;
-    camera.lookAt(0, realView ? 1.52 : 1.1, 0);
+    camera.zoom = realView ? Math.min(height / 4.15, width / 6.6) * (closeup?.zoom ?? 1) : width >= 1100 ? 84 : 66;
+    const [targetX, targetY, targetZ] = closeup?.target ?? [0, realView ? 1.52 : 1.1, 0];
+    camera.lookAt(targetX, targetY, targetZ);
     camera.updateProjectionMatrix();
-  }, [camera, width, height, realView]);
+  }, [camera, width, height, realView, closeupPart]);
   return null;
 }
 
-function BuilderRealCameraControls({ rear }: { rear: boolean }) {
+function BuilderRealCameraControls({ rear, closeupPart }: { rear: boolean; closeupPart: RealPartCloseup | null }) {
   const camera = useThree((state) => state.camera);
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
   const controls = useRef<OrbitControls | null>(null);
   useEffect(() => {
+    const closeup = closeupPart ? realPartCloseupTargets[closeupPart] : null;
     if (rear) camera.position.set(-1.6, 2.1, -7.7);
+    else if (closeup) camera.position.set(...closeup.camera);
     else camera.position.set(4.6, 3.55, 6.5);
-    camera.lookAt(0, 1.52, 0);
+    const [targetX, targetY, targetZ] = closeup && !rear ? closeup.target : [0, 1.52, 0];
+    const target = new Vector3(targetX, targetY, targetZ);
+    camera.lookAt(target);
     const instance = new OrbitControls(camera, gl.domElement);
-    instance.target.set(0, 1.52, 0);
+    instance.target.copy(target);
     instance.enableDamping = false;
     instance.enablePan = false;
     instance.enableZoom = true;
-    instance.minDistance = 4.7;
+    instance.minDistance = closeup && !rear ? 1.8 : 4.7;
     instance.maxDistance = 11.5;
     instance.minPolarAngle = 0.22;
     instance.maxPolarAngle = Math.PI * 0.78;
@@ -640,7 +652,7 @@ function BuilderRealCameraControls({ rear }: { rear: boolean }) {
       instance.dispose();
       controls.current = null;
     };
-  }, [camera, gl, invalidate, rear]);
+  }, [camera, gl, invalidate, rear, closeupPart]);
   return null;
 }
 
@@ -650,6 +662,7 @@ export function BuilderAssemblyPreview({ laptop, parts, missionTitle, missionBri
   const [realAssemblyOpen, setRealAssemblyOpen] = useState(false);
   const [notebookWorkshopOpen, setNotebookWorkshopOpen] = useState(false);
   const [rearRequested, setRearRequested] = useState(false);
+  const [closeupPart, setCloseupPart] = useState<RealPartCloseup | null>(null);
   const rear = rearRequested && parts.some(part => part.id === 'powerCabling');
   const [preferRealView, setPreferRealView] = useState(true);
   const [panelOverride, setPanelOverride] = useState<{ part: BuildComponentCategory | null; open: boolean } | null>(null);
@@ -664,6 +677,7 @@ export function BuilderAssemblyPreview({ laptop, parts, missionTitle, missionBri
     setPanelOverride({ part: focusedPartId, open: !panelOpen });
   }
   function focusPart(category: BuildComponentCategory) {
+    if (category !== closeupPart) setCloseupPart(null);
     if (category !== 'powerCabling') setRearRequested(false);
     if (realPreviewParts.has(category) && category !== 'case' && category !== 'psu') setPanelOverride({ part: category, open: true });
     onFocusPart(category);
@@ -682,16 +696,30 @@ export function BuilderAssemblyPreview({ laptop, parts, missionTitle, missionBri
         <div className={`assembly-stage-status ${submitted ? 'assembly-status-success' : issueCount ? 'assembly-status-warning' : passed ? 'assembly-status-ready' : ''}`} aria-live="polite" aria-atomic="true">
           <i />{submitted ? 'POST 已通过' : issueCount ? `${issueCount} 个部件位待修复` : emptyCount ? `${emptyCount} 个插槽未选型` : passed ? '整机待交付' : '零件实时装入'}
         </div>
-        {supportsRealView && focusedInRealView && !inspectingStorage && <button type="button" className="assembly-view-toggle" aria-pressed={realView} onClick={() => setPreferRealView(!preferRealView)}>{realView ? '切换示意视图' : '切换真机视图'}</button>}
-        {realView && parts.some(part => part.id === 'powerCabling') && <button type="button" className="assembly-view-toggle assembly-rear-toggle" aria-pressed={rear} onClick={() => setRearRequested(!rear)}>{rear ? '返回正面' : '查看背线'}</button>}
-        {realView && !rear && <button type="button" className="assembly-view-toggle assembly-panel-toggle" aria-pressed={panelOpen} onClick={togglePanel}>{panelOpen ? '合上侧板' : '打开侧板'}</button>}
+        {supportsRealView && focusedInRealView && !inspectingStorage && <button type="button" className="assembly-view-toggle" aria-pressed={realView} onClick={() => { if (realView) setCloseupPart(null); setPreferRealView(!realView); }}>{realView ? '切换示意视图' : '切换真机视图'}</button>}
+        {realView && parts.some(part => part.id === 'powerCabling') && <button type="button" className="assembly-view-toggle assembly-rear-toggle" aria-pressed={rear} onClick={() => { setCloseupPart(null); setRearRequested(!rear); }}>{rear ? '返回正面' : '查看背线'}</button>}
+        {realView && !rear && <button type="button" className="assembly-view-toggle assembly-panel-toggle" aria-pressed={panelOpen} onClick={() => { setCloseupPart(null); togglePanel(); }}>{panelOpen ? '合上侧板' : '打开侧板'}</button>}
+        {supportsRealView && (['gpu', 'memory'] as const).filter((id) => parts.some((part) => part.id === id && part.name)).map((id) => {
+          const active = realView && !rear && closeupPart === id;
+          const name = id === 'gpu' ? '显卡' : '内存';
+          return <button key={`assembly-closeup-${id}`} type="button" className="assembly-view-toggle assembly-part-closeup-toggle" aria-pressed={active} onClick={() => {
+          if (active) setCloseupPart(null);
+          else {
+            setStorageInspectionOpen(false);
+            setRearRequested(false);
+            setPreferRealView(true);
+            focusPart(id);
+            setCloseupPart(id);
+          }
+        }}>{active ? '返回整机视角' : `近看${name}整件`}</button>;
+        })}
         {!laptop && !parts.some((part) => part.compactCase) && <button className="assembly-workshop-launch" type="button" data-open-real-assembly onClick={() => setRealAssemblyOpen(true)} aria-label="打开独立 ATX 真机拆装工坊，不影响本局计分与存档">拆装工坊 <span>↗</span></button>}
         {laptop && !notebookWorkshopOpen && <button className="assembly-workshop-launch" type="button" onClick={() => setNotebookWorkshopOpen(true)}>笔记本维修工作台 <span>↗</span></button>}
       </div>
-      {hasStorageInspection && <button className="secondary-button assembly-inspection-toggle" type="button" aria-pressed={inspectingStorage} onClick={() => setStorageInspectionOpen((open) => !open)}>{inspectingStorage ? '返回整机装配' : '检查 M.2 散热'}</button>}
+      {hasStorageInspection && <button className="secondary-button assembly-inspection-toggle" type="button" aria-pressed={inspectingStorage} onClick={() => { setCloseupPart(null); setStorageInspectionOpen((open) => !open); }}>{inspectingStorage ? '返回整机装配' : '检查 M.2 散热'}</button>}
       {laptop && notebookWorkshopOpen ? <Suspense fallback={<p role="status">正在加载笔记本维修工作台…</p>}><NotebookRepairWorkshop onBack={() => setNotebookWorkshopOpen(false)} /></Suspense> : <div className={`assembly-stage-world${realView ? ' assembly-stage-world-real' : ''}`}>
         <Canvas key={profile.resolved} frameloop={realAssemblyOpen ? 'never' : realView ? 'demand' : 'always'} shadows={profile.shadows ? 'percentage' : false} orthographic camera={{ position: [4.6, 3.55, 6.5], zoom: 66, near: 0.1, far: 100 }} dpr={[1, profile.pixelRatioCap]} gl={{ antialias: profile.antialias, alpha: false, powerPreference: profile.resolved === 'performance' ? 'low-power' : 'high-performance' }}>
-          <AssemblyScene laptop={laptop} parts={parts} passed={passed} submitted={submitted} focusedPartId={focusedPartId} onFocusPart={focusPart} inspectingStorage={inspectingStorage} realView={realView} rear={rear} panelOpen={panelOpen} onTogglePanel={togglePanel} />
+          <AssemblyScene laptop={laptop} parts={parts} passed={passed} submitted={submitted} focusedPartId={focusedPartId} onFocusPart={focusPart} inspectingStorage={inspectingStorage} realView={realView} rear={rear} panelOpen={panelOpen} closeupPart={realView && !rear ? closeupPart : null} onTogglePanel={() => { setCloseupPart(null); togglePanel(); }} />
         </Canvas>
       <div className="assembly-stage-caption"><span>{inspectingStorage ? '左侧 · M.2 固态硬盘' : `安装槽位 ${installedCount}/${parts.length}`}</span><span>{inspectingStorage ? '右侧 · M.2 散热片' : realView && rear ? '已打开背板 · 点选亮起的线束检查接头' : realView ? 'ATX 通用模型 · 拖拽旋转 · 滚轮缩放 · 点选部件' : '点选 3D 部件或下方槽位定位配置'}</span></div>
         <aside className={`assembly-mission-overlay ${missionGap ? 'assembly-mission-overlay-issue' : ''}`} aria-label="本局任务目标">

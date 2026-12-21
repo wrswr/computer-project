@@ -146,6 +146,12 @@
   outline-offset: 2px;
 }
 
+.assembly-part-closeup-toggle {
+  border-color: rgba(231, 123, 102, .58);
+  background: linear-gradient(135deg, #372326, #1d2d34);
+  color: #ffd2c8;
+}
+
 @media (min-width: 1100px) {
   .assembly-stage-world-real {
     height: clamp(360px, 30vw, 430px);
