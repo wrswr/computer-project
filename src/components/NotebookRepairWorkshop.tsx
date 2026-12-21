@@ -148,7 +148,7 @@ function isAssemblyView(view: NotebookView): view is keyof typeof assemblyFlows 
   return Object.hasOwn(assemblyFlows, view);
 }
 
-export function NotebookRepairWorkshop() {
+export function NotebookRepairWorkshop({ onBack }: { onBack?: () => void }) {
   const [view, setView] = useState<NotebookView>('shell');
   const [showModel, setShowModel] = useState(false);
   const [preset, setPreset] = useState<NotebookCamera>('angle');
@@ -197,7 +197,7 @@ export function NotebookRepairWorkshop() {
   }
 
   return <section className="notebook-repair-workshop" aria-label="笔记本维修工作台">
-    <header><h3>笔记本维修工作台</h3><p>Mobile Study 14 · 教学机身结构与独立部件样件</p></header>
+    <header>{onBack && <button type="button" className="secondary-button" onClick={onBack}>← 返回整机装配舱</button>}<h3>笔记本维修工作台</h3><p>Mobile Study 14 · 教学机身结构与独立部件样件</p></header>
     <NotebookWorkshopRoute view={view} onSelect={selectView} />
     <div className="notebook-workshop-tabs" role="group" aria-label="选择观察部件">
       {views.map(({ id, label }) => <button key={id} type="button" aria-pressed={view === id} onClick={() => selectView(id)}>{label}</button>)}

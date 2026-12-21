@@ -1,7 +1,9 @@
-import { useRef, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { campaignChapters, getUnlockedLessonIndex, isCaseUnlocked } from '../content/campaign-core';
 import { lessons } from '../content/lessons';
 import { HardwareAtlas } from './HardwareAtlas';
+
+const NotebookRepairWorkshop = lazy(() => import('./NotebookRepairWorkshop').then((module) => ({ default: module.NotebookRepairWorkshop })));
 
 type LearningPathProps = {
   completedLessonIds: string[];
@@ -25,7 +27,11 @@ export function LearningPath({
   const [selectedAnswerId, setSelectedAnswerId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState('');
   const [showAtlas, setShowAtlas] = useState(false);
+  const [showNotebook, setShowNotebook] = useState(false);
   const atlasLauncherRef = useRef<HTMLButtonElement>(null);
+  const notebookLauncherRef = useRef<HTMLButtonElement>(null);
+  const atlasNotebookLauncherRef = useRef<HTMLDivElement>(null);
+  const notebookBackRef = useRef<HTMLButtonElement>(null);
   const currentIndex = Math.max(0, lessons.findIndex((lesson) => lesson.id === selectedLessonId));
   const lesson = lessons[currentIndex] ?? lessons[0];
   const chapter = campaignChapters[currentIndex];
@@ -63,9 +69,32 @@ export function LearningPath({
     window.requestAnimationFrame(() => atlasLauncherRef.current?.focus({ preventScroll: true }));
   }
 
+  function openNotebook() {
+    setShowNotebook(true);
+    window.requestAnimationFrame(() => notebookBackRef.current?.focus());
+  }
+
+  function closeNotebook() {
+    setShowNotebook(false);
+    window.requestAnimationFrame(() => {
+      if (showAtlas) atlasNotebookLauncherRef.current?.querySelector<HTMLButtonElement>('[data-notebook-launch]')?.focus();
+      else notebookLauncherRef.current?.focus();
+    });
+  }
+
+  const notebook = showNotebook && <section className="learning-atlas-shell" aria-label="笔记本维修工作台" onKeyDown={(event) => {
+    if (event.key === 'Escape' && !event.defaultPrevented) { event.preventDefault(); closeNotebook(); }
+  }}>
+    <div className="learning-atlas-toolbar">
+      <button ref={notebookBackRef} type="button" className="learning-atlas-back" onClick={closeNotebook}>← {showAtlas ? '返回硬件图鉴' : '返回课程'}</button>
+      <div><strong>笔记本维修工作台</strong><span>自由拆装与故障定位 · 不计正式成绩</span></div>
+    </div>
+    <Suspense fallback={<p role="status">正在读取笔记本工作台…</p>}><NotebookRepairWorkshop /></Suspense>
+  </section>;
+
   if (showAtlas) {
-    return (
-      <section className="learning-atlas-shell" aria-label="可选硬件情报图鉴" onKeyDown={(event) => {
+    return (<>
+      <section style={showNotebook ? { display: 'none' } : undefined} className="learning-atlas-shell" aria-label="可选硬件情报图鉴" onKeyDown={(event) => {
         if (event.key === 'Escape' && !event.defaultPrevented) {
           event.preventDefault();
           closeAtlas();
@@ -75,10 +104,13 @@ export function LearningPath({
           <button type="button" className="learning-atlas-back" onClick={closeAtlas}><span aria-hidden="true">←</span> 返回课程</button>
           <div><strong>自由查阅 · 不记课程成绩</strong><span>顶部「冒险世界」导航始终可用</span></div>
         </div>
-        <HardwareAtlas completedCaseIds={completedCaseIds} onStartCase={onStartCase} />
+        <div ref={atlasNotebookLauncherRef}><HardwareAtlas completedCaseIds={completedCaseIds} onStartCase={onStartCase} onOpenNotebook={openNotebook} /></div>
       </section>
-    );
+      {notebook}
+    </>);
   }
+
+  if (notebook) return notebook;
 
   return (
     <section className="learning-layout" aria-label="硬件知识主线">
@@ -88,6 +120,9 @@ export function LearningPath({
         <p>这里收录硬件情报与交互任务。课程进度独立记录；冒险地图可以直接开始，不需要先修课程。</p>
         <button ref={atlasLauncherRef} type="button" className="lesson-atlas-launch" onClick={() => setShowAtlas(true)}>
           <span aria-hidden="true">◈</span><span><strong>打开硬件情报图鉴</strong><small>搜症状 · 点选部件 · 进入可玩实战</small></span><i aria-hidden="true">→</i>
+        </button>
+        <button ref={notebookLauncherRef} type="button" className="lesson-atlas-launch" onClick={openNotebook}>
+          <span aria-hidden="true">▣</span><span><strong>笔记本维修工作台</strong><small>拆装观察 · 证据定位 · 维修复测</small></span><i aria-hidden="true">→</i>
         </button>
         <div className="learning-progress"><div><span>知识主线</span><strong>{completedLessonIds.filter((id) => lessons.some((lessonItem) => lessonItem.id === id)).length} / {lessons.length}</strong></div><i><b style={{ width: `${completedLessonIds.filter((id) => lessons.some((lessonItem) => lessonItem.id === id)).length / lessons.length * 100}%` }} /></i></div>
         <nav className="lesson-list" aria-label="课程章节">

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState, type CSSProperties } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { campaignChapters, campaignCaseIds, getNextUnlockedCaseId, isCaseUnlocked } from '../content/campaign-core';
 import { hardwareAtlasParts } from './HardwareAtlasData';
 import './HardwareAtlas.css';
@@ -10,18 +10,16 @@ import { AtlasPhotoBench, hasAtlasPhotoBench } from './AtlasPhotoBench';
 import { ClinicPcieRetention } from './ClinicPcieRetention';
 import { ClinicFanWiringInspection } from './ClinicFanWiringInspection';
 
-const NotebookRepairWorkshop = lazy(() => import('./NotebookRepairWorkshop').then((module) => ({ default: module.NotebookRepairWorkshop })));
-
 type HardwareAtlasProps = {
   completedCaseIds: string[];
   onStartCase: (caseId: string) => void;
+  onOpenNotebook: () => void;
 };
 
-export function HardwareAtlas({ completedCaseIds, onStartCase }: HardwareAtlasProps) {
+export function HardwareAtlas({ completedCaseIds, onStartCase, onOpenNotebook }: HardwareAtlasProps) {
   const [query, setQuery] = useState('');
   const [selectedPartId, setSelectedPartId] = useState(hardwareAtlasParts[0].id);
   const [sceneView, setSceneView] = useState<'map' | 'photos'>('map');
-  const [notebookOpen, setNotebookOpen] = useState(false);
   const selectedPart = hardwareAtlasParts.find((part) => part.id === selectedPartId) ?? hardwareAtlasParts[0];
   const filteredParts = useMemo(() => {
     const terms = query.trim().toLocaleLowerCase();
@@ -53,10 +51,10 @@ export function HardwareAtlas({ completedCaseIds, onStartCase }: HardwareAtlasPr
   return (
     <div className="hardware-atlas" aria-label="可搜索的硬件情报图鉴">
       <HardwareDispatch />
-      <details className="atlas-notebook-entry" onToggle={(event) => setNotebookOpen(event.currentTarget.open)}>
-        <summary>笔记本维修工作台</summary>
-        {notebookOpen && <Suspense fallback={<p role="status">正在读取笔记本工作台…</p>}><NotebookRepairWorkshop /></Suspense>}
-      </details>
+      <div className="atlas-notebook-entry">
+        <button type="button" data-notebook-launch className="secondary-button" onClick={onOpenNotebook}>进入笔记本维修工作台 →</button>
+        <small>查看拆装结构与故障定位练习</small>
+      </div>
       <section className="hardware-atlas-intro">
         <div className="atlas-intro-copy">
           <span className="atlas-kicker"><i /> FIELD INTEL · 可选情报</span>
