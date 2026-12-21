@@ -1,0 +1,8 @@
+.audio-workstation-practice { display: grid; gap: 10px; margin: 12px 0; padding: 14px; border: 1px solid #496974; border-radius: 8px; background: #172b34; color: #d6e9e9; }
+.audio-workstation-practice summary { cursor: pointer; font-weight: 700; color: #a9e8d4; }
+.audio-workstation-practice p { margin: 4px 0; }
+.audio-workstation-practice__parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 8px; }
+.audio-workstation-practice label { display: grid; gap: 4px; min-width: 0; }
+.audio-workstation-practice select, .audio-workstation-practice button { min-height: 44px; max-width: 100%; padding: 6px 10px; border: 1px solid #527681; border-radius: 6px; background: #254047; color: #e0f1eb; font: inherit; }
+.audio-workstation-practice button { justify-self: start; cursor: pointer; }
+.audio-workstation-practice :focus-visible { outline: 2px solid #9de5ce; outline-offset: 2px; }

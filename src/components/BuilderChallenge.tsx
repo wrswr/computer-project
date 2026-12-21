@@ -30,6 +30,7 @@ import { playGameSfx } from '../audio/game-sfx';
 import { BuildHardwareComparison } from './BuildHardwareComparison';
 import { BuildGraphicsPrediction } from './BuildGraphicsPrediction';
 import { BuildPlatformPrediction } from './BuildPlatformPrediction';
+import { AudioWorkstationPractice } from './AudioWorkstationPractice';
 import { BuildPowerCoolingPrediction } from './BuildPowerCoolingPrediction';
 import { BuildPostSequence } from './BuildPostSequence';
 import { BuildStoragePrediction } from './BuildStoragePrediction';
@@ -416,6 +417,7 @@ export function BuilderChallenge({
       <aside className="builder-brief">
         <div className="eyebrow"><span className="eyebrow-line" /> BUILD CHALLENGE</div>
         {!isLaptopChallenge && <BuildHardwareComparison challenge={challenge} selection={draftSelection} />}
+        {graduationUnlocked && isGraduation && <AudioWorkstationPractice />}
         {!isLaptopChallenge && <BuildGraphicsPrediction />}
         {!isLaptopChallenge && <BuildPlatformPrediction key={challenge.id} challenge={challenge} selection={draftSelection} />}
         {!isLaptopChallenge && <BuildPowerCoolingPrediction key={challenge.id} challenge={challenge} selection={draftSelection} />}

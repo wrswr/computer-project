@@ -2,6 +2,9 @@ import { ADVENTURE_RULES_VERSION } from './adventure-rules';
 import { isComputerSnapshot, normalizeSimulationCommand, normalizeWorldMissionReplays, type WorldMissionReplay } from './mission-replay';
 import {
   PRECISION_RULES_VERSION,
+  BUILTIN_PRECISION_CONTENT_VERSION,
+  createPrecisionChallenge,
+  parsePrecisionScenarioDocument,
   verifyPrecisionRun,
   type PrecisionChallenge,
   type PrecisionRunAction,
@@ -165,9 +168,37 @@ export function createTowerDefenseReplayEnvelope(replay: TowerDefenseReplay, rec
   });
 }
 
+// Rebuild from the recorded content and simulation version, never the current
+// catalog. The stored initial state must agree before any actions are replayed.
+function restorePrecisionReplayChallenge(value: unknown, contentVersion: unknown): PrecisionChallenge | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const challenge = value as Partial<PrecisionChallenge>;
+  if (challenge.rulesVersion !== PRECISION_RULES_VERSION || typeof challenge.scenarioId !== 'string' ||
+      typeof challenge.targetPercent !== 'number' || typeof challenge.seed !== 'number' ||
+      !isComputerSnapshot(challenge.initialState)) return null;
+  if (contentVersion !== null && !validVersion(contentVersion)) return null;
+  const builtin = (contentVersion ?? BUILTIN_PRECISION_CONTENT_VERSION) === BUILTIN_PRECISION_CONTENT_VERSION;
+  if (builtin === Boolean(challenge.scenarioSnapshot)) return null;
+  const rulesVersion = challenge.initialState.rulesVersion;
+  const snapshot = challenge.scenarioSnapshot === undefined ? undefined : parsePrecisionScenarioDocument({
+    schemaVersion: 1, worldId: 'arena-' + challenge.scenarioId, scenario: challenge.scenarioSnapshot,
+  }, 'arena-' + challenge.scenarioId, rulesVersion);
+  if (snapshot === null) return null;
+  try {
+    const restored = createPrecisionChallenge(challenge.scenarioId, challenge.targetPercent, challenge.seed, snapshot, rulesVersion);
+    if (restored.maxActions !== challenge.maxActions ||
+        !fingerprintStringsMatch(simulationFingerprint(restored.initialState), simulationFingerprint(challenge.initialState))) return null;
+    return restored;
+  } catch {
+    return null;
+  }
+}
+
 export function createPrecisionReplayEnvelope(input: PrecisionReplayPayload, recordedAt = Date.now()): ReplayEnvelope | null {
+  const challenge = restorePrecisionReplayChallenge(input.challenge, input.contentVersion);
+  if (!challenge) return null;
   const verified = verifyPrecisionRun({
-    challenge: input.challenge,
+    challenge,
     actions: input.actions,
     prediction: input.prediction,
     finalTick: input.finalTick,
@@ -280,9 +311,10 @@ export function normalizeReplayEnvelope(value: unknown): ReplayEnvelope | null {
         !payload.challenge || !Array.isArray(payload.actions) || typeof payload.prediction !== 'string' ||
         !Number.isSafeInteger(payload.finalTick) || typeof payload.passed !== 'boolean' ||
         typeof payload.score !== 'number' || !validFingerprint(payload.finalFingerprint)) return null;
-    const challenge = payload.challenge;
-    const verified = verifyPrecisionRun({ challenge, actions: payload.actions, prediction: payload.prediction, finalTick: payload.finalTick });
     const contentVersion = payload.contentVersion ?? null;
+    const challenge = restorePrecisionReplayChallenge(payload.challenge, contentVersion);
+    if (!challenge) return null;
+    const verified = verifyPrecisionRun({ challenge, actions: payload.actions, prediction: payload.prediction, finalTick: payload.finalTick });
     if (!verified.valid || !verified.finalFingerprint || !fingerprintStringsMatch(verified.finalFingerprint, payload.finalFingerprint) ||
         verified.passed !== payload.passed || verified.score !== payload.score ||
         raw.rulesVersion !== PRECISION_RULES_VERSION || raw.verificationMode !== 'deterministic' ||
@@ -296,7 +328,7 @@ export function normalizeReplayEnvelope(value: unknown): ReplayEnvelope | null {
           initialFingerprint: simulationFingerprint(challenge.initialState),
           finalFingerprint: verified.finalFingerprint,
         }) || raw.score !== verified.score) return null;
-    return { ...raw, mode: 'precision-arena', payload: { ...payload, contentVersion } } as ReplayEnvelope;
+    return { ...raw, mode: 'precision-arena', payload: { ...payload, challenge, contentVersion } } as ReplayEnvelope;
   }
 
   const payload = raw.payload as FreeLabReplayPayload | null;

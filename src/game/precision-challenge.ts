@@ -200,33 +200,45 @@ function validatePrecisionArenaCheckpoint(value: unknown): { checkpoint: Precisi
       !precisionComponents.has(entry.selectedPart as SimulationComponentId) || typeof entry.computerFingerprint !== 'string' ||
       entry.computerFingerprint.length < 16 || entry.computerFingerprint.length > 100_000 || !entry.variable || typeof entry.variable !== 'object' || Array.isArray(entry.variable)) return null;
 
-  const scenario = entry.scenarioSnapshot === undefined
-    ? getPrecisionScenario(entry.scenarioId)
-    : parsePrecisionScenarioDocument({ schemaVersion: 1, worldId: 'arena-' + entry.scenarioId, scenario: entry.scenarioSnapshot }, 'arena-' + entry.scenarioId);
   const usesBuiltinContent = (entry.contentVersion ?? BUILTIN_PRECISION_CONTENT_VERSION) === BUILTIN_PRECISION_CONTENT_VERSION;
-  if (!scenario || scenario.id !== entry.scenarioId ||
-      usesBuiltinContent === Boolean(entry.scenarioSnapshot) ||
+  if (usesBuiltinContent === Boolean(entry.scenarioSnapshot) ||
       (entry.contentVersion === null && Boolean(entry.scenarioSnapshot))) return null;
-  let challenge: PrecisionChallenge;
-  try {
-    challenge = createPrecisionChallenge(entry.scenarioId, entry.targetPercent, entry.seed, entry.scenarioSnapshot ? scenario : undefined);
-  } catch {
-    return null;
-  }
-  if (entry.actions.length > challenge.maxActions || (entry.prediction && !precisionScenarios.some(({ rootLabel }) => rootLabel === entry.prediction)) ||
+  if ((entry.prediction && !precisionScenarios.some(({ rootLabel }) => rootLabel === entry.prediction)) ||
       (entry.predictionLocked && !entry.prediction) || (!entry.predictionLocked && entry.actions.length > 0)) return null;
 
-  let computer = challenge.initialState;
-  const actions: PrecisionRunAction[] = [];
-  for (const raw of entry.actions) {
-    const action = normalizePrecisionAction(raw, challenge.initialState.tick);
-    if (!action) return null;
-    const applied = applySimulationCommand(computer, action.command);
-    if (!applied.accepted) return null;
-    computer = applied.state;
-    actions.push(action);
+  // Older checkpoints did not record a simulation version. Rebuild with each
+  // supported engine and accept only an exact fingerprint match after replay.
+  let restoredRun: { challenge: PrecisionChallenge; computer: ComputerState; actions: PrecisionRunAction[]; scenario: PrecisionScenario } | null = null;
+  for (const rulesVersion of [SIMULATION_RULES_VERSION, LEGACY_SIMULATION_RULES_VERSION] as const) {
+    const scenario = entry.scenarioSnapshot === undefined
+      ? getPrecisionScenario(entry.scenarioId)
+      : parsePrecisionScenarioDocument({ schemaVersion: 1, worldId: 'arena-' + entry.scenarioId, scenario: entry.scenarioSnapshot }, 'arena-' + entry.scenarioId, rulesVersion);
+    if (!scenario || scenario.id !== entry.scenarioId) continue;
+    let challenge: PrecisionChallenge;
+    try {
+      challenge = createPrecisionChallenge(entry.scenarioId, entry.targetPercent, entry.seed, entry.scenarioSnapshot ? scenario : undefined, rulesVersion);
+    } catch {
+      continue;
+    }
+    if (entry.actions.length > challenge.maxActions) continue;
+    let computer = challenge.initialState;
+    const actions: PrecisionRunAction[] = [];
+    let valid = true;
+    for (const raw of entry.actions) {
+      const action = normalizePrecisionAction(raw, challenge.initialState.tick);
+      if (!action) { valid = false; break; }
+      const applied = applySimulationCommand(computer, action.command);
+      if (!applied.accepted) { valid = false; break; }
+      computer = applied.state;
+      actions.push(action);
+    }
+    if (valid && fingerprintStringsMatch(simulationFingerprint(computer), entry.computerFingerprint)) {
+      restoredRun = { challenge, computer, actions, scenario };
+      break;
+    }
   }
-  if (!fingerprintStringsMatch(simulationFingerprint(computer), entry.computerFingerprint)) return null;
+  if (!restoredRun) return null;
+  const { challenge, computer, actions, scenario } = restoredRun;
 
   const variable = entry.variable as Record<string, unknown>;
   if (Object.keys(variable).length !== 2 || !precisionVariables.has(variable.name as ExperimentVariable) ||
