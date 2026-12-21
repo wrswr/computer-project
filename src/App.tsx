@@ -1768,7 +1768,7 @@ function GameApp() {
             </div>
             {!['PC-138', 'PC-139', 'PC-152', 'PC-163'].includes(gameCase.id) && (
               <Suspense fallback={null}>
-                <ClinicFirstLookPractice key={gameCase.id} gameCase={gameCase} />
+                <ClinicFirstLookPractice key={gameCase.id} gameCase={gameCase} completedCaseIds={progress.completedCaseIds} loadCase={loadClinicCase} />
               </Suspense>
             )}
             {progress.completedCaseIds.includes('PC-152') && progress.completedCaseIds.includes('PC-163') && (
