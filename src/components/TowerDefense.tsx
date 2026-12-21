@@ -24,6 +24,7 @@ import {
 } from '../simulation/tower-defense';
 import { DefenseMapScene } from '../scene/GameStages';
 import { DefenseChainReview, defaultDefenseReviewLane } from './DefenseChainReview';
+import { DefenseTacticalPlan, type DefensePlanAction } from './DefenseTacticalPlan';
 import type { DefenseActionCue } from '../scene/DefenseFeedback';
 import { playGameSfx } from '../audio/game-sfx';
 import { towerDefenseWorldDocumentSchema } from '../../apps/api/tower-defense-content.mjs';
@@ -121,6 +122,7 @@ export function TowerDefense({ bestScore, wins, bestReplay, checkpoint, autoPlay
     cueTimer.current = window.setTimeout(() => { setActionCue(null); cueTimer.current = null; }, 700);
   }
   const [maintenanceMenuOpen, setMaintenanceMenuOpen] = useState(false);
+  const [plan, setPlan] = useState<{ slot: number; waveIndex: number; action: DefensePlanAction } | null>(null);
   const maintenanceMenuRef = useRef<HTMLDivElement>(null);
   const battlefieldRef = useRef<HTMLDivElement>(null);
   const resolveButtonRef = useRef<HTMLButtonElement>(null);
@@ -195,6 +197,8 @@ export function TowerDefense({ bestScore, wins, bestReplay, checkpoint, autoPlay
   const displayedIntegrity = reviewedOutcome?.integrity ?? viewGame.integrity;
   const maintenanceMenuVisible = maintenanceMenuOpen && viewGame === game && game.waveIndex > 0 && !game.finished && !engaged;
   const selectedNode = game.nodes[slot];
+  const visiblePlan = plan && plan.slot === slot && plan.waveIndex === game.waveIndex &&
+    !engaged && !game.finished && viewGame === game ? plan : null;
 
   useLayoutEffect(() => {
     if (!maintenanceMenuVisible) return;
@@ -230,8 +234,39 @@ export function TowerDefense({ bestScore, wins, bestReplay, checkpoint, autoPlay
     window.requestAnimationFrame(() => battlefieldRef.current?.querySelector<HTMLButtonElement>(`[data-tower-slot="${slotIndex}"]`)?.focus({ preventScroll: true }));
   }
 
+  function selectSlot(nextSlot: number) {
+    setPlan(null);
+    setSlot(nextSlot);
+    if (game.waveIndex > 0 && !game.finished && !engaged && !replayPreview) setMaintenanceMenuOpen(true);
+  }
+
+  function propose(action: DefensePlanAction) {
+    if (engaged || game.finished || replayPreview) return;
+    setPlan({ slot, waveIndex: game.waveIndex, action });
+    setMaintenanceMenuOpen(false);
+  }
+
+  function cancelPlan() {
+    setPlan(null);
+    if (game.waveIndex > 0) setMaintenanceMenuOpen(true);
+    else focusSlotNavigation(slot);
+  }
+
+  function confirmPlan() {
+    if (!visiblePlan) return;
+    const { action, slot: plannedSlot } = visiblePlan;
+    setPlan(null);
+    if (action.type === 'deploy') {
+      deploy(plannedSlot, action.lane);
+      focusSlotNavigation(plannedSlot);
+    }
+    else if (action.type === 'upgrade') adjust(plannedSlot, action);
+    else adjust(plannedSlot, { type: 'replace', lane: action.lane });
+  }
+
   function deployCoachOpening() {
     if (waveTimer.current !== null) return;
+    setPlan(null);
     setReplayPreview(null);
     setResumedThisVisit(false);
     setGame(createCoachOpeningState(game.release));
@@ -293,6 +328,7 @@ export function TowerDefense({ bestScore, wins, bestReplay, checkpoint, autoPlay
       setFeedback(result.reason ?? '无法推进当前波次。');
       return;
     }
+    setPlan(null);
     setMaintenanceMenuOpen(false);
     setBattleOutcome(result.state.outcomes.at(-1) ?? null);
     setEngaged(true);
@@ -399,6 +435,7 @@ export function TowerDefense({ bestScore, wins, bestReplay, checkpoint, autoPlay
   }, [autoPlaySavedReplay, bestReplay, onAutoReplayStarted, playReplay]);
 
   function restart() {
+    setPlan(null);
     if (waveTimer.current !== null) window.clearTimeout(waveTimer.current);
     waveTimer.current = null;
     setEngaged(false);
@@ -559,7 +596,7 @@ export function TowerDefense({ bestScore, wins, bestReplay, checkpoint, autoPlay
         <main className="tower-main">
           <section className="tower-card">
             <div className="tower-battlefield" ref={battlefieldRef}>
-              <DefenseMapScene nodes={(viewGame.finished ? latestOutcome?.nodes : undefined) ?? reviewedOutcome?.nodes ?? viewGame.nodes} loads={(engaged ? battleOutcome?.loads : viewGame.finished ? latestOutcome?.loads : reviewedOutcome?.loads) ?? wave?.loads ?? {}} residual={engaged ? battleOutcome?.residual ?? {} : viewGame.finished ? latestOutcome?.residual ?? {} : {}} reviewLane={reviewLane} selectedSlot={slot} focusedSlot={focusedSlot} actionCue={actionCue} engaged={engaged} integrity={displayedIntegrity} impact={engaged && (battleOutcome?.damage ?? 0) > 0} showBoss={bossVisible} bossAttacking={engaged && bossVisible} onSelectSlot={(nextSlot) => { setSlot(nextSlot); if (game.waveIndex > 0 && !game.finished && !engaged && !replayPreview) setMaintenanceMenuOpen(true); }} />
+              <DefenseMapScene nodes={(viewGame.finished ? latestOutcome?.nodes : undefined) ?? reviewedOutcome?.nodes ?? viewGame.nodes} loads={(engaged ? battleOutcome?.loads : viewGame.finished ? latestOutcome?.loads : reviewedOutcome?.loads) ?? wave?.loads ?? {}} residual={engaged ? battleOutcome?.residual ?? {} : viewGame.finished ? latestOutcome?.residual ?? {} : {}} reviewLane={reviewLane} selectedSlot={slot} focusedSlot={focusedSlot} actionCue={actionCue} engaged={engaged} integrity={displayedIntegrity} impact={engaged && (battleOutcome?.damage ?? 0) > 0} showBoss={bossVisible} bossAttacking={engaged && bossVisible} onSelectSlot={selectSlot} />
               {reviewLane && latestOutcome && <div className="tower-review-scene-caption" role="status">复盘定位 · {defenseLaneLabels[reviewLane]} · {latestOutcome.nodes.some(node => node?.lane === reviewLane) ? `机位 ${latestOutcome.nodes.findIndex(node => node?.lane === reviewLane) + 1}` : '未部署对应节点'}</div>}
               {bossVisible && <span className="sr-only" role="img" aria-label="功率尖峰首领：硬件巨兽，三维战场模型" />}
               <div className={'tower-battlefield-hud' + (engaged && (battleOutcome?.damage ?? 0) > 0 ? ' tower-battlefield-hud-danger' : '')} aria-live="polite"><span>{engaged ? (viewGame.finished ? '正在回放' : '正在迎击') : viewGame.finished ? '行动结束' : wave ? '来袭：' + wave.name : '等待指令'}</span><strong>{viewGame.finished ? (viewGame.won ? '核心守住' : '核心失守') : wave?.alert ?? '完成部署以启动防线'}</strong></div>
@@ -571,7 +608,7 @@ export function TowerDefense({ bestScore, wins, bestReplay, checkpoint, autoPlay
               <div className={'tower-core-health' + (displayedIntegrity <= 35 ? ' tower-core-health-critical' : '') + (viewGame.finished || reviewWave !== null ? ' tower-core-health-settled' : '')} aria-label={'核心完整度 ' + displayedIntegrity + '%'}><span>核心完整度</span><strong>{displayedIntegrity}%</strong><i><b style={{ width: displayedIntegrity + '%' }} /></i></div>
               <div className="tower-map-slot-nav">
                 {(reviewedOutcome?.nodes ?? viewGame.nodes).map((node, index) => (
-                  <button type="button" key={index} data-tower-slot={index} aria-pressed={slot === index} onFocus={() => setFocusedSlot(index)} onBlur={() => setFocusedSlot(null)} className={slot === index ? 'tower-map-slot tower-map-slot-active' : 'tower-map-slot'} onClick={() => { setSlot(index); if (game.waveIndex > 0 && !game.finished && !engaged && !replayPreview) setMaintenanceMenuOpen(true); }}>
+                  <button type="button" key={index} data-tower-slot={index} aria-pressed={slot === index} onFocus={() => setFocusedSlot(index)} onBlur={() => setFocusedSlot(null)} className={slot === index ? 'tower-map-slot tower-map-slot-active' : 'tower-map-slot'} onClick={() => selectSlot(index)}>
                     <span>0{index + 1}</span><strong>{node ? defenseLaneLabels[node.lane] : '空机位'}</strong><small>{node ? '容量 ' + (node.level === 2 ? 5 : 3) : '点击部署'}</small>
                   </button>
                 ))}
@@ -589,7 +626,7 @@ export function TowerDefense({ bestScore, wins, bestReplay, checkpoint, autoPlay
                     <strong>机位 0{slot + 1} · {selectedNode ? defenseLaneLabels[selectedNode.lane] : '空机位'}</strong>
                     <span>{game.adjustmentUsed ? '本波维护已用' : '本波仅能调整一次'}</span>
                   </div>
-                  <button type="button" className="tower-slot-upgrade" disabled={game.adjustmentUsed || !selectedNode || selectedNode.level === 2} onClick={() => adjust(slot, { type: 'upgrade' })}>
+                  <button type="button" className="tower-slot-upgrade" disabled={game.adjustmentUsed || !selectedNode || selectedNode.level === 2} onClick={() => propose({ type: 'upgrade' })}>
                     <b>升级节点</b><small>{selectedNode?.level === 2 ? '已达最高等级' : '容量 3 → 5'}</small>
                   </button>
                   <span className="tower-slot-replace-label">快速改装</span>
@@ -597,7 +634,7 @@ export function TowerDefense({ bestScore, wins, bestReplay, checkpoint, autoPlay
                     {defenseLanes.map((lane) => {
                       const occupied = game.nodes.some((node, index) => index !== slot && node?.lane === lane);
                       const current = selectedNode?.lane === lane;
-                      return <button key={lane} type="button" disabled={game.adjustmentUsed || occupied || current} aria-label={`将机位 0${slot + 1} 改装为${defenseLaneLabels[lane]}`} onClick={() => adjust(slot, { type: 'replace', lane })}>
+                      return <button key={lane} type="button" disabled={game.adjustmentUsed || occupied || current} aria-label={`预览机位 0${slot + 1} 改装为${defenseLaneLabels[lane]}`} onClick={() => propose({ type: 'replace', lane })}>
                         {defenseLaneLabels[lane].replace(/ (缓冲|队列|调度|渲染|风道|余量)$/, '')}
                       </button>;
                     })}
@@ -609,12 +646,12 @@ export function TowerDefense({ bestScore, wins, bestReplay, checkpoint, autoPlay
             <p className="tower-scene-hint">点选机位底座，或用 Tab 聚焦机位并按 Enter。部署后底座亮起，迎击时观察拦截火花与核心受击。</p>
             {viewGame.waveIndex === 0 && !viewGame.finished && !engaged && (
               <div className="tower-deploy-control">
-                <strong>部署机位 0{slot + 1}</strong>
+                <strong>部署机位 0{slot + 1} · 选择节点查看战术预览</strong>
                 <div className="tower-deploy-roster" role="group" aria-label="选择防御节点">
                   {defenseLanes.map((lane) => (
                     <button key={lane} type="button" className="secondary-button" aria-pressed={game.nodes[slot]?.lane === lane}
                       disabled={game.nodes.some((node, index) => index !== slot && node?.lane === lane)}
-                      onClick={() => deploy(slot, lane)}>{defenseLaneLabels[lane]}</button>
+                      onClick={() => propose({ type: 'deploy', lane })}>{defenseLaneLabels[lane]}</button>
                   ))}
                 </div>
                 {game.nodes.every((node) => node === null) && <div className="tower-coach-opening">
@@ -626,10 +663,15 @@ export function TowerDefense({ bestScore, wins, bestReplay, checkpoint, autoPlay
             {viewGame.waveIndex > 0 && !viewGame.finished && !engaged && (
               <div className="tower-maintenance-prompt" aria-live="polite">
                 <strong>波间维护 · {game.adjustmentUsed ? '机会已用' : '行动机会 1'}</strong>
-                <span>{game.adjustmentUsed ? '本波配置锁定，继续迎击下一波。' : '点击战场上的机位底座，升级节点或快速改装。'}</span>
-                {!maintenanceMenuOpen && !game.adjustmentUsed && <button type="button" className="secondary-button" onClick={() => setMaintenanceMenuOpen(true)}>打开机位菜单</button>}
+                <span>{game.adjustmentUsed ? '本波配置锁定，继续迎击下一波。' : '点击机位，预览升级或改装的取舍，确认后才消耗维护机会。'}</span>
+                {!maintenanceMenuOpen && !visiblePlan && !game.adjustmentUsed && <button type="button" className="secondary-button" onClick={() => setMaintenanceMenuOpen(true)}>打开机位菜单</button>}
               </div>
             )}
+            {visiblePlan && wave && <DefenseTacticalPlan
+              key={`${visiblePlan.waveIndex}-${visiblePlan.slot}-${visiblePlan.action.type}-${'lane' in visiblePlan.action ? visiblePlan.action.lane : ''}`}
+              slot={slot} node={selectedNode} action={visiblePlan.action} wave={wave}
+              onConfirm={confirmPlan} onCancel={cancelPlan}
+            />}
             {!game.finished && <button ref={resolveButtonRef} className="primary-button tower-resolve" onClick={resolveWave} disabled={!setupComplete || engaged}>
               {engaged ? '交锋中…' : setupComplete ? '迎击第 ' + (game.waveIndex + 1) + ' 波' : '部署三座塔后开战'}
             </button>}

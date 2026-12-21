@@ -1,0 +1,23 @@
+.defense-tactical-plan {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0;
+  padding: 16px;
+  border: 1px solid #668f89;
+  border-left: 4px solid #72d6bd;
+  border-radius: 8px;
+  background: linear-gradient(125deg, #203638, #17262d);
+  color: #e3eee8;
+}
+.defense-tactical-plan h3, .defense-tactical-plan p { margin: 0; }
+.defense-tactical-plan header, .defense-plan-comparison > div { display: grid; gap: 4px; }
+.defense-tactical-plan small, .defense-plan-comparison span { color: #b3c8c3; }
+.defense-tactical-plan p { line-height: 1.55; }
+.defense-plan-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.defense-plan-comparison > div { padding: 10px; border: 1px solid #42605e; border-radius: 6px; background: #192a30; }
+.defense-tactical-plan footer { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.defense-tactical-plan button { min-height: 44px; }
+.defense-tactical-plan :focus-visible { outline: 2px solid #ffe0a0; outline-offset: 3px; }
+@media (max-width: 600px) {
+  .defense-tactical-plan { padding: 10px; }
+}
