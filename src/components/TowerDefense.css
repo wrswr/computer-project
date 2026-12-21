@@ -44,3 +44,22 @@
 @media (prefers-reduced-motion: reduce) {
   .tower-boss-brief, .tower-boss-brief-attacking { animation: none !important; transition: none !important; }
 }
+.tower-scene-hint {
+  margin: 9px 0;
+  color: #b9cdc8;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.tower-slot-cancel {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid #718784;
+  border-radius: 5px;
+  color: #e0e9df;
+  background: #23383b;
+  cursor: pointer;
+}
+.tower-slot-cancel:focus-visible, .tower-map-slot:focus-visible {
+  outline: 2px solid #fff0a8;
+  outline-offset: 2px;
+}

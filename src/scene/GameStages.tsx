@@ -8,6 +8,7 @@ import { scanBeaconPosition, type RepairApproach } from '../game/adventure-rules
 import { adventureBusEdgeKey, getAdventureBusPulsePhase, hardwareBusLinks } from '../game/adventure-bus';
 import { useRenderProfile } from './render-quality';
 import { RenderQualityMonitor } from './RenderQualityMonitor';
+import { DefenseFeedback, useDefenseReducedMotion, type DefenseActionCue } from './DefenseFeedback';
 import type { SimulationComponentId } from '../simulation/engine';
 
 const adventureWorlds = [
@@ -889,6 +890,8 @@ type DefenseSceneProps = {
   loads: Partial<Record<DefenseLane, number>>;
   residual: Partial<Record<DefenseLane, number>>;
   selectedSlot: number;
+  focusedSlot?: number | null;
+  actionCue?: DefenseActionCue | null;
   engaged: boolean;
   integrity: number;
   impact: boolean;
@@ -967,15 +970,19 @@ function DefenseNodeModel({ lane, color, height }: { lane: DefenseLane; color: s
   </group>;
 }
 
-function DefenseTower({ x, node, selected, onSelect }: { x: number; node: { lane: DefenseLane; level: number } | null; selected: boolean; onSelect: () => void }) {
+function DefenseTower({ x, node, selected, focused, onSelect }: { x: number; node: { lane: DefenseLane; level: number } | null; selected: boolean; focused: boolean; onSelect: () => void }) {
+  const [hovered, setHovered] = useState(false);
+  const canvas = useThree((state) => state.gl.domElement);
+  useEffect(() => () => { if (hovered) canvas.style.removeProperty('cursor'); }, [canvas, hovered]);
   const towerColor: Record<string, string> = { memory: '#5de0c5', storage: '#ffd369', cpu: '#ff9b61', gpu: '#a194ff', cooling: '#71dbff', psu: '#ff7887' };
   const color = node ? towerColor[node.lane] ?? '#75e3ce' : '#4d7380';
   const height = node?.level === 2 ? 0.92 : 0.65;
   return (
-    <group position={[x, 0, 1.25]} onClick={(event) => { event.stopPropagation(); onSelect(); }}>
+    <group position={[x, 0, 1.25]} onPointerOver={(event) => { event.stopPropagation(); setHovered(true); canvas.style.cursor = 'pointer'; }} onPointerOut={() => { setHovered(false); canvas.style.removeProperty('cursor'); }} onClick={(event) => { event.stopPropagation(); onSelect(); }}>
       <mesh position={[0, 0.04, 0]}><cylinderGeometry args={[0.9, 1.05, 0.2, 8]} /><meshStandardMaterial color={selected ? '#756d4b' : '#315a62'} /></mesh>
       {node ? <DefenseNodeModel lane={node.lane} color={color} height={height} /> : <mesh position={[0, 0.24, 0]}><torusGeometry args={[0.3, 0.045, 5, 8]} /><meshBasicMaterial color="#9ac4bb" /></mesh>}
       <mesh position={[0, 0.014, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.75, 0.87, 8]} /><meshBasicMaterial color={selected ? '#fff0a0' : color} /></mesh>
+      {(focused || hovered) && <mesh position={[0, 0.17, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.95, 1.02, 12]} /><meshBasicMaterial color="#fff2b7" toneMapped={false} depthWrite={false} /></mesh>}
       {node?.level === 2 && <mesh position={[0, 0.82, 0]}><torusGeometry args={[0.65, 0.035, 5, 10]} /><meshBasicMaterial color="#fff0a0" /></mesh>}
     </group>
   );
@@ -999,11 +1006,12 @@ const defenseLaneRouteZ: Record<DefenseLane, number> = {
   psu: 0.2,
 };
 
-function IncomingPackets({ active, nodes, loads, residual }: {
+function IncomingPackets({ active, nodes, loads, residual, reduced }: {
   active: boolean;
   nodes: Array<{ lane: DefenseLane; level: number } | null>;
   loads: Partial<Record<DefenseLane, number>>;
   residual: Partial<Record<DefenseLane, number>>;
+  reduced: boolean;
 }) {
   const packets = useMemo(() => defenseLanes.flatMap((lane, laneIndex) => {
     const pressure = Math.max(loads[lane] ?? 0, residual[lane] ?? 0);
@@ -1023,7 +1031,7 @@ function IncomingPackets({ active, nodes, loads, residual }: {
     packets.forEach((packet, index) => {
       const mesh = refs.current[index];
       if (!mesh) return;
-      const t = (clock.elapsedTime * 0.55 + packet.delay) % 1;
+      const t = reduced ? Math.min(0.85, 0.2 + packet.delay) : (clock.elapsedTime * 0.55 + packet.delay) % 1;
       const interceptorX = [-4.4, 0, 4.4][packet.slotIndex] ?? 7.05;
       const pathDistance = t * 15.75;
       const interceptAt = (interceptorX + 7.1) / 15.75;
@@ -1045,11 +1053,12 @@ function IncomingPackets({ active, nodes, loads, residual }: {
   </mesh>)}</>;
 }
 
-function DefenseBolts({ nodes, active, loads, residual }: {
+function DefenseBolts({ nodes, active, loads, residual, reduced }: {
   nodes: Array<{ lane: DefenseLane; level: number } | null>;
   active: boolean;
   loads: Partial<Record<DefenseLane, number>>;
   residual: Partial<Record<DefenseLane, number>>;
+  reduced: boolean;
 }) {
   const bolts = useRef<Array<THREE.Mesh | null>>([null, null, null]);
   const starts = [-4.4, 0, 4.4];
@@ -1059,7 +1068,7 @@ function DefenseBolts({ nodes, active, loads, residual }: {
       const node = nodes[index];
       if (!node) { bolt.visible = false; return; }
       const pressure = Math.max(loads[node.lane] ?? 0, residual[node.lane] ?? 0);
-      const t = (clock.elapsedTime * (node.level === 2 ? 1.45 : 1.12) + index * 0.29) % 1;
+      const t = reduced ? 0.65 : (clock.elapsedTime * (node.level === 2 ? 1.45 : 1.12) + index * 0.29) % 1;
       bolt.visible = active && pressure > 0;
       bolt.position.set(starts[index], 0.58 + Math.sin(t * Math.PI * 2) * 0.08, 1.12 + (defenseLaneRouteZ[node.lane] - 1.12) * t);
       bolt.rotation.set(0.7, t * 5, t * 3);
@@ -1076,19 +1085,19 @@ function DefenseBolts({ nodes, active, loads, residual }: {
   })}</>;
 }
 
-function DefenseCore({ integrity, impact }: { integrity: number; impact: boolean }) {
+function DefenseCore({ integrity, impact, reduced }: { integrity: number; impact: boolean; reduced: boolean }) {
   const shield = useRef<THREE.Mesh>(null);
   const ring = useRef<THREE.Mesh>(null);
   useFrame(({ clock }) => {
     const safeRatio = Math.max(0, Math.min(100, integrity)) / 100;
-    const pulse = 1 + Math.sin(clock.elapsedTime * (integrity < 45 ? 4.2 : 2.1)) * 0.045;
+    const pulse = reduced ? 1 : 1 + Math.sin(clock.elapsedTime * (integrity < 45 ? 4.2 : 2.1)) * 0.045;
     if (shield.current) {
       shield.current.scale.setScalar(pulse * (0.78 + safeRatio * 0.1));
       const material = shield.current.material as THREE.MeshStandardMaterial;
       material.color.set(impact || integrity < 45 ? '#ff7880' : '#7af2d2');
-      material.opacity = integrity < 45 ? 0.08 + Math.abs(Math.sin(clock.elapsedTime * 4.2)) * 0.13 : 0.13 + safeRatio * 0.08;
+      material.opacity = integrity < 45 && !reduced ? 0.08 + Math.abs(Math.sin(clock.elapsedTime * 4.2)) * 0.13 : 0.13 + safeRatio * 0.08;
     }
-    if (ring.current) ring.current.rotation.y = clock.elapsedTime * 0.7;
+    if (ring.current) ring.current.rotation.y = reduced ? 0 : clock.elapsedTime * 0.7;
   });
   return <group position={[7.2, 0.31, -1.35]}>
     <mesh position={[0, 0.03, 0]}><cylinderGeometry args={[0.52, 0.68, 0.62, 6]} /><meshStandardMaterial color={impact || integrity < 45 ? '#ec5968' : '#4fd9b6'} emissive={impact || integrity < 45 ? '#e4425c' : '#39cfa9'} emissiveIntensity={impact ? 0.72 : 0.32} /></mesh>
@@ -1151,10 +1160,11 @@ function FitDefenseCamera() {
   return null;
 }
 
-export function DefenseMapScene({ nodes, loads, residual, selectedSlot, engaged, integrity, impact, showBoss = false, bossAttacking = false, onSelectSlot, maintenanceMenu }: DefenseSceneProps) {
+export function DefenseMapScene({ nodes, loads, residual, selectedSlot, focusedSlot, actionCue, engaged, integrity, impact, showBoss = false, bossAttacking = false, onSelectSlot, maintenanceMenu }: DefenseSceneProps) {
   const profile = useRenderProfile();
+  const reduced = useDefenseReducedMotion();
   return (
-    <Canvas key={profile.resolved} shadows={profile.shadows ? 'percentage' : false} orthographic camera={{ position: [0, 11, 12], zoom: 41, near: 0.1, far: 80 }} dpr={[1, profile.pixelRatioCap]} gl={{ antialias: profile.antialias, alpha: true, powerPreference: profile.resolved === 'performance' ? 'low-power' : 'high-performance' }}>
+    <Canvas key={profile.resolved} frameloop={reduced || profile.resolved === 'performance' ? 'demand' : 'always'} shadows={profile.shadows ? 'percentage' : false} orthographic camera={{ position: [0, 11, 12], zoom: 41, near: 0.1, far: 80 }} dpr={[1, profile.pixelRatioCap]} gl={{ antialias: profile.antialias, alpha: true, powerPreference: profile.resolved === 'performance' ? 'low-power' : 'high-performance' }}>
       <RenderQualityMonitor />
       <FitDefenseCamera />
       <ambientLight intensity={1.35} />
@@ -1168,11 +1178,12 @@ export function DefenseMapScene({ nodes, loads, residual, selectedSlot, engaged,
       <DefenseVent position={[4.65, 0, 3.85]} color="#ffd27a" />
       <DefenseCitadel />
       <Suspense fallback={null}>{showBoss && <DefenseLeviathan attacking={bossAttacking} />}</Suspense>
-      {nodes.map((node, index) => <DefenseTower key={index} x={[-4.4, 0, 4.4][index]} node={node} selected={selectedSlot === index} onSelect={() => onSelectSlot(index)} />)}
+      {nodes.map((node, index) => <DefenseTower key={index} x={[-4.4, 0, 4.4][index]} node={node} selected={selectedSlot === index} focused={focusedSlot === index} onSelect={() => onSelectSlot(index)} />)}
       {maintenanceMenu && <DefenseSlotMenuAnchor slot={selectedSlot} target={maintenanceMenu} />}
-      <IncomingPackets active={engaged} nodes={nodes} loads={loads} residual={residual} />
-      <DefenseBolts nodes={nodes} active={engaged} loads={loads} residual={residual} />
-      <DefenseCore integrity={integrity} impact={impact} />
+      <IncomingPackets active={engaged} nodes={nodes} loads={loads} residual={residual} reduced={reduced} />
+      <DefenseBolts nodes={nodes} active={engaged} loads={loads} residual={residual} reduced={reduced} />
+      <DefenseCore integrity={integrity} impact={impact} reduced={reduced} />
+      <DefenseFeedback nodes={nodes} loads={loads} residual={residual} engaged={engaged} cue={actionCue} reduced={reduced} />
     </Canvas>
   );
 }
