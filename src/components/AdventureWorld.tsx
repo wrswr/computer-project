@@ -232,6 +232,17 @@ function failureIntelHeadline(intel: string | null): string {
   return headline ? headline + (/[。！？.!?]$/u.test(headline) ? '' : '。') : '本次行动未能守住目标节点。';
 }
 
+function failureNextStep(intel: string | null): string {
+  if (intel?.startsWith('侦察路线超出时间预算') || intel?.startsWith('行动窗口已耗尽')) {
+    return '沿必扫信标直走，先为判断和维修复测留出时间。';
+  }
+  if (intel?.startsWith('突入判断偏离')) return '重扫必需信标，对照已采集读数后再锁定故障。';
+  if (intel?.startsWith('根因判断正确')) return '保持判断路线，减少绕行，为维修和固定工况复测留出时间。';
+  if (intel?.startsWith('修复复测仍有异常信号')) return '复查异常证据与维修目标，修复后再做固定工况复测。';
+  if (intel?.startsWith('异常信号已清除')) return '展开完整失守原因，对照通关契约的当前值与目标值。';
+  return '重新扫描必需信标，核对证据后再判断和维修。';
+}
+
 function attemptComparisonReason(previous: MissionAttemptSummary, current: MissionAttemptSummary): string {
   if (previous.score === null || current.score === null) {
     if (previous.failureIntel) return `上局失败线索：${failureIntelHeadline(previous.failureIntel)}`;
@@ -570,6 +581,7 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
   const [scanNotice, setScanNotice] = useState('');
   const tacticalAnswersRef = useRef<HTMLDivElement>(null);
   const mapLabels = useRef<Partial<Record<Mission['world'], HTMLButtonElement>>>({});
+  const mapShell = useRef<HTMLElement>(null);
   const previousKeyboardStage = useRef('briefing');
   const keyboardInput = useRef(false);
   const pendingCrossCheckFocus = useRef(false);
@@ -1258,7 +1270,7 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
       {checkpointRestored && <div className="adventure-save-status" role="status">战役进度已恢复 · {missionTitle} · 已找回当前设备状态、侦察记录与行动判断。</div>}
       {staleCheckpointDiscarded && <div className="adventure-save-status" role="status">整机状态已在其他玩法更新 · 旧战役断点已清除，当前设备状态保留。重新部署可从这台虚拟电脑继续。</div>}
 
-      <section className={'adventure-map-shell' + (returnedRoute ? ' adventure-settlement-map-return' : '')} aria-label={missionFailed ? `主板群岛战役地图，${missionTitle}岛屿行动失败，已出现红色断流告警。` : "主板群岛战役地图"}>
+      <section ref={mapShell} tabIndex={-1} className={'adventure-map-shell' + (returnedRoute ? ' adventure-settlement-map-return' : '')} aria-label={missionFailed ? `主板群岛战役地图，${missionTitle}岛屿行动失败，已出现红色断流告警。` : "主板群岛战役地图"}>
         {missionFailed && <span className="sr-only" role="status">{missionTitle}岛屿上局失守；地图已标出故障线路。立即复仇后故障标记清除。</span>}
         <div className={"adventure-map-toolbar" + (encounterActive ? " adventure-map-toolbar-encounter" : "")}>
           <div><span>PC WORLD · 主板群岛</span><strong>{completedMissionIds.length} / {missions.length} 个岛屿已夺回</strong></div>
@@ -1318,6 +1330,7 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
           {missionFailed && <div className="adventure-revenge-brief" aria-label="失败情报与复仇目标">
             <div className="adventure-revenge-heading"><span>DEFEAT INTEL · 失败复盘</span><b>{bestMissionScore > 0 ? '最佳 ' + bestMissionScore + ' 分' : '首战行动'}</b></div>
             <p>{failureIntelHeadline(failureIntel)}</p>
+            <p><strong>下局先做</strong> · {failureNextStep(failureIntel)}</p>
             {failureIntel && <details className="adventure-failure-detail"><summary>查看完整失守原因</summary><p>{failureIntel}</p></details>}
             <div className="adventure-revenge-target"><span>下一局目标</span><strong>{bestMissionScore >= 100 ? '守住 100 分 S 级' : bestMissionScore > 0 ? '冲击 ' + nextRankTarget + ' 分 · ' + rankForScore(nextRankTarget) + ' 级' : '拿下 60 分 · 获得 B 级'}</strong></div>
             <small>{bestMissionScore > 0 ? '改变一项关键配置，再回来打破自己的纪录。' : '带着这条情报立即返场，先完成第一次突围。'}</small>
@@ -1338,7 +1351,8 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
             {!prepared && rankedStatus && <small className="adventure-ranked-status" role="status">{rankedStatus}</small>}
             {!prepared && savedReplay && <button type="button" className="adventure-replay-trigger adventure-replay-trigger-idle" onClick={() => { setReplayTick(savedReplay.initialState.tick); setReplayOpen(true); setReplayPlaying(false); }}>回放最佳成绩 <span>▶</span></button>}
 
-            {missionFailed && <button className="primary-button adventure-redeploy" onClick={restartMission}>立即复仇 <span aria-hidden="true">↻</span></button>}
+            {missionFailed && <button className="primary-button adventure-redeploy" onClick={restartMission}>重开本区 · 再次扫描 <span aria-hidden="true">↻</span></button>}
+            {missionFailed && <button type="button" className="text-button" onClick={() => mapShell.current?.focus()}>查看地图 · 选择已解锁战区</button>}
             {repairComplete ? (
               <>
                 <div className="adventure-clear-scroll">
