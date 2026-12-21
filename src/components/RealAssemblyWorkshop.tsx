@@ -369,14 +369,14 @@ function findAvailablePrerequisites(
   return available;
 }
 
-const previewPartLabels: Record<RealPcPreviewPart, string> = { cpu: 'CPU', gpu: '显卡', motherboard: '主板', memory: 'DDR5 内存', storage: 'M.2 SSD' };
+const previewPartLabels: Record<RealPcPreviewPart, string> = { cpu: 'CPU', gpu: '显卡', motherboard: '主板', memory: 'DDR5 内存', storage: 'M.2 SSD', psu: '电源 PSU' };
 
 export function RealAssemblyWorkshop(props: RealAssemblyWorkshopProps) {
   return <RealPcPreviewProvider><RealAssemblyWorkshopContent {...props} /></RealPcPreviewProvider>;
 }
 
 function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorkshopProps) {
-  const { selection: previewSelection, resourceKey, select: selectPreview, reset: resetPreview } = useRealPcPreview();
+  const { selection: previewSelection, display: previewDisplay, resourceKey, select: selectPreview, reset: resetPreview } = useRealPcPreview();
   const previewAvailable = import.meta.env.VITE_REAL_PC_MODEL_VERSION !== 'v41';
   const profile = useRenderProfile();
   const isPerformance = profile.resolved === 'performance';
@@ -610,6 +610,9 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
             <legend>{previewPartLabels[part]}</legend>
             <button type="button" aria-pressed={previewSelection[part] === 'standard'} onClick={() => { if (previewSelection[part] !== 'standard') { setModelReadyForProfile(null); selectPreview(part, 'standard'); } }}>标准</button>
             <button type="button" aria-pressed={previewSelection[part] === 'candidate'} onClick={() => { if (previewSelection[part] !== 'candidate') { setModelReadyForProfile(null); selectPreview(part, 'candidate'); } }}>候选</button>
+            <small>{!previewDisplay ? '加载中' : previewDisplay[part] === 'standard-fallback' ? '候选失败 · 已回退标准' :
+              previewDisplay[part] === 'legacy' ? '基础模型' : previewDisplay[part] === 'unavailable' ? '模型不可用' :
+                previewDisplay[part] === 'candidate' ? '候选已加载' : '标准已加载'}</small>
           </fieldset>)}
           <button type="button" disabled={realPcPreviewParts.every(part => previewSelection[part] === 'standard')} onClick={() => { setModelReadyForProfile(null); resetPreview(); }}>恢复标准</button>
         </div>}

@@ -111,6 +111,15 @@ export function createModelAttempt(key: string) {
     read(kind: ResourceKind, urls: string[]): GLTF[] {
       return unwrap(entryFor(kind, urls));
     },
+    variantFallbacks() {
+      return {
+        motherboard: entries.get('boardCandidate')?.state === 'failed',
+        gpu: entries.get('gpuCandidate')?.state === 'failed',
+        cpu: entries.get('cpuCandidate')?.state === 'failed',
+        memory: entries.get('memoryCandidate')?.state === 'failed',
+        storage: entries.get('storageCandidate')?.state === 'failed',
+      };
+    },
     readVariants(urls: { shared: string[]; board: string; gpu: string; cpu: string; memory: string; storage: string; boardCandidate?: string; gpuCandidate?: string; cpuCandidate?: string; memoryCandidate?: string; storageCandidate?: string }): GLTF[] {
       const shared = entryFor('shared', urls.shared);
       let board = urls.boardCandidate ? entryFor('boardCandidate', [urls.boardCandidate]) : entryFor('board', [urls.board]);

@@ -4,7 +4,7 @@ import { RealPcModelFromAssets as CurrentModel, REAL_PC_MODEL_URL, type RealPcMo
 import { RealPcModelFromAssets as LegacyModel, REAL_PC_BOARD_URL } from './LegacyRealPcModel';
 import { createModelAttempt, type ModelAttempt } from './modelResource';
 import { RealPcAssetBoundary, useModelOwner } from './RealPcAssetBoundary';
-import { useOptionalRealPcPreview } from '../../components/real-pc-preview-context';
+import { realPcPreviewParts, useOptionalRealPcPreview, type RealPcPreviewDisplay } from '../../components/real-pc-preview-context';
 
 const parts = ['cpu','memory','storage','cooler','gpu','psu','case','sidePanel','backPanel','powerCabling'];
 const defaultBase = '/models/real-pc-v42-staging';
@@ -13,6 +13,23 @@ const candidateGpu = '/models/real-pc-gpu-candidate/gpu.glb';
 const candidateCpu = '/models/real-pc-cpu-candidate/cpu.glb';
 const candidateMemory = '/models/real-pc-dimm-candidate/memory.glb';
 const candidateStorage = '/models/real-pc-nvme-candidate/storage.glb';
+
+// Report only from committed model branches. Suspended or abandoned loads never
+// publish a display state, and the provider rejects obsolete resource keys.
+function useReportPreview(mode: 'current' | 'variants' | 'legacy' | 'unavailable', fallbackMask = '', enabled = true) {
+  const preview = useOptionalRealPcPreview();
+  const report = preview?.reportDisplay;
+  const key = preview?.resourceKey;
+  const selection = preview?.selection;
+  useEffect(() => {
+    if (!enabled || !report || !key || !selection) return;
+    const display = Object.fromEntries(realPcPreviewParts.map(part => [part,
+      mode === 'legacy' || mode === 'unavailable' ? mode : selection[part] === 'standard' ? 'standard' :
+        mode === 'current' || fallbackMask.includes(part) ? 'standard-fallback' : 'candidate',
+    ])) as RealPcPreviewDisplay;
+    report(key, display);
+  }, [enabled, report, key, selection, mode, fallbackMask]);
+}
 
 class ModelBoundary extends Component<{ children: ReactNode; fallback: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -23,6 +40,7 @@ class ModelBoundary extends Component<{ children: ReactNode; fallback: ReactNode
 // The R3F renderer owns the scene. Attach the accessible notice to its canvas host.
 function RecoveryNotice({ retry, unavailable = false }: { retry: () => void; unavailable?: boolean }) {
   const canvas = useThree(state => state.gl.domElement);
+  useReportPreview('unavailable', '', unavailable);
   useEffect(() => {
     const host = canvas.parentElement;
     if (!host) return;
@@ -49,7 +67,9 @@ function Current({ resource, ...props }: RealPcModelProps & { resource: ModelAtt
   const base = props.assetBase ?? defaultBase;
   const urls = props.boardRevision === 'v2' ? [REAL_PC_MODEL_URL]
     : ['motherboard', ...parts].map(id => `${base}/${id}.glb`);
-  return <CurrentModel {...props} loaded={resource.read('current', urls)} cloneMaterial={resource.cloneMaterial} />;
+  const loaded = resource.read('current', urls);
+  useReportPreview('current');
+  return <CurrentModel {...props} loaded={loaded} cloneMaterial={resource.cloneMaterial} />;
 }
 
 function CandidateCurrent({ resource, vrmCandidate, gpuCandidate, cpuCandidate, memoryCandidate, storageCandidate, ...props }: RealPcModelProps & {
@@ -69,21 +89,30 @@ function CandidateCurrent({ resource, vrmCandidate, gpuCandidate, cpuCandidate, 
   });
   let index = 0;
   const loaded = [board, ...parts.map(id => id === 'gpu' ? gpu : id === 'cpu' ? cpu : id === 'memory' ? memory : id === 'storage' ? storage : shared[index++])];
+  const fallbacks = resource.variantFallbacks();
+  useReportPreview('variants', realPcPreviewParts.filter(part => fallbacks[part]).join('|'));
   return <CurrentModel {...props} loaded={loaded} cloneMaterial={resource.cloneMaterial} />;
 }
 
 function Legacy({ resource, ...props }: RealPcModelProps & { resource: ModelAttempt }) {
   const urls = props.boardRevision === 'v2' ? [REAL_PC_MODEL_URL]
     : [REAL_PC_BOARD_URL, ...parts.map(id => `/models/real-pc/blender-parts/v4.1/${id}.glb`)];
-  return <LegacyModel {...props} loaded={resource.read('legacy', urls)} cloneMaterial={resource.cloneMaterial} />;
+  const loaded = resource.read('legacy', urls);
+  useReportPreview('legacy');
+  return <LegacyModel {...props} loaded={loaded} cloneMaterial={resource.cloneMaterial} />;
 }
 
 function OwnedModel(props: RealPcModelProps) {
   const owner = useModelOwner()!;
   const preview = useOptionalRealPcPreview();
+  const clearDisplay = preview?.clearDisplay;
+  const previewKey = preview?.resourceKey;
   const [attempt, setAttempt] = useState(0);
   const key = JSON.stringify([props.assetBase ?? defaultBase, props.boardRevision ?? 'blender', preview?.resourceKey ?? 'environment', attempt]);
-  const retry = useCallback(() => setAttempt(value => value + 1), []);
+  const retry = useCallback(() => {
+    if (previewKey) clearDisplay?.(previewKey);
+    setAttempt(value => value + 1);
+  }, [clearDisplay, previewKey]);
   const resource = owner.attempt(key, () => createModelAttempt(key));
   const standardSet = (props.boardRevision ?? 'blender') === 'blender' && (props.assetBase ?? defaultBase) === defaultBase;
   const useVrmCandidate = standardSet && (preview ? preview.selection.motherboard === 'candidate' : import.meta.env.VITE_REAL_PC_VRM_CANDIDATE === 'true');

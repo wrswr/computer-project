@@ -30,7 +30,8 @@
 .real-assembly-preview-options { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 18px; border-block: 1px solid #35514f; background: #142a30; }
 .real-assembly-preview-options > div { display: grid; gap: 2px; }
 .real-assembly-preview-options small { color: #a8c4bd; font-size: 12px; }
-.real-assembly-preview-options fieldset { display: flex; gap: 4px; margin: 0; padding: 3px 5px; border: 1px solid #46665f; border-radius: 7px; }
+.real-assembly-preview-options fieldset { display: grid; grid-template-columns: repeat(2, auto); gap: 4px; margin: 0; padding: 3px 5px; border: 1px solid #46665f; border-radius: 7px; }
+.real-assembly-preview-options fieldset small { grid-column: 1 / -1; }
 .real-assembly-preview-options legend { color: #bfd9cf; font-size: 11px; }
 .real-assembly-preview-options button[aria-pressed="true"] { border-color: #83dfbd; background: #27574b; }
 
