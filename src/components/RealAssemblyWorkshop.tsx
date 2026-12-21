@@ -3,9 +3,10 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { GameCanvas as Canvas } from '../scene/GameCanvas';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RenderQualityMonitor } from '../scene/RenderQualityMonitor';
 import { useRenderProfile } from '../scene/render-quality';
-import type { Mesh } from 'three';
+import { NeutralToneMapping, PMREMGenerator, type Mesh } from 'three';
 import {
   REAL_PC_PART_IDS,
   advanceRealPcWorkshop,
@@ -50,6 +51,12 @@ const WORKSHOP_CAMERA_POSITIONS: Record<WorkshopView, [number, number, number]> 
   front: [6.8, 1.9, 0],
   rear: [-6.8, 1.9, 0],
   cables: [0, 2.1, -6.8],
+};
+const WORKSHOP_FILL_POSITIONS: Record<WorkshopView, [number, number, number]> = {
+  perspective: [3.0, 3.2, 6.0],
+  front: [6.0, 3.2, 1.3],
+  rear: [-6.0, 3.2, 1.6],
+  cables: [1.4, 3.2, -6.0],
 };
 
 function WorkshopCamera({ reducedMotion, viewRequest, progress, selected }: {
@@ -207,7 +214,69 @@ function AdaptiveWorkshopResolution({ pixelRatioCap, interactionScale }: {
   return null;
 }
 
-function ModelReadyObserver({ onReady }: { onReady: () => void }) {
+function WorkshopReflections({ size }: { size: number }) {
+  const gl = useThree((state) => state.gl);
+  const scene = useThree((state) => state.scene);
+  const invalidate = useThree((state) => state.invalidate);
+
+  useEffect(() => {
+    const room = new RoomEnvironment();
+    const generator = new PMREMGenerator(gl);
+    const previousEnvironment = scene.environment;
+    const previousIntensity = scene.environmentIntensity;
+    let reflection;
+    try {
+      reflection = generator.fromScene(room, 0.04, 0.1, 100, { size });
+    } catch {
+      // The direct lights can render the workshop if environment generation fails.
+      return;
+    } finally {
+      generator.dispose();
+      room.dispose();
+    }
+
+    scene.environment = reflection.texture;
+    scene.environmentIntensity = 0.65;
+    invalidate();
+    return () => {
+      if (scene.environment === reflection.texture) {
+        scene.environment = previousEnvironment;
+        scene.environmentIntensity = previousIntensity;
+      }
+      reflection.dispose();
+    };
+  }, [gl, invalidate, scene, size]);
+
+  return null;
+}
+
+function WorkshopContactShadow({ hasShadowMap }: { hasShadowMap: boolean }) {
+  return (
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.037, 0]}>
+      <planeGeometry args={[3.5, 2.25]} />
+      <shaderMaterial transparent depthWrite={false} toneMapped={false}
+        uniforms={{ strength: { value: hasShadowMap ? 0.20 : 0.42 } }}
+        vertexShader={`
+          varying vec2 footprintUv;
+          void main() {
+            footprintUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `}
+        fragmentShader={`
+          varying vec2 footprintUv;
+          uniform float strength;
+          void main() {
+            vec2 edge = max(abs(footprintUv - 0.5) - vec2(0.31, 0.22), 0.0);
+            float opacity = strength * (1.0 - smoothstep(0.0, 0.18, length(edge)));
+            gl_FragColor = vec4(0.0, 0.0, 0.0, opacity);
+          }
+        `} />
+    </mesh>
+  );
+}
+
+function ModelReadyObserver({ onReady, chassisShadow }: { onReady: () => void; chassisShadow: boolean }) {
   const scene = useThree((state) => state.scene);
   const invalidate = useThree((state) => state.invalidate);
   useEffect(() => {
@@ -222,6 +291,18 @@ function ModelReadyObserver({ onReady }: { onReady: () => void }) {
     });
 
     if (!drawTargets.length) return;
+    const shadowCasters: Array<{ mesh: Mesh; previous: boolean }> = [];
+    if (chassisShadow) {
+      // The chassis stays on the bench throughout assembly and removal.
+      model.getObjectByName('case')?.traverse((object) => {
+        const mesh = object as Mesh;
+        if (!mesh.isMesh) return;
+        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        if (materials.some((material) => material.transparent)) return;
+        shadowCasters.push({ mesh, previous: mesh.castShadow });
+        mesh.castShadow = true;
+      });
+    }
     let wasDrawn = false;
     const restoreCallbacks = () => {
       for (const { mesh, previous } of drawTargets) {
@@ -242,8 +323,9 @@ function ModelReadyObserver({ onReady }: { onReady: () => void }) {
     invalidate();
     return () => {
       restoreCallbacks();
+      for (const { mesh, previous } of shadowCasters) mesh.castShadow = previous;
     };
-  }, [invalidate, onReady, scene]);
+  }, [chassisShadow, invalidate, onReady, scene]);
   return null;
 }
 
@@ -253,6 +335,8 @@ function getMotionDuration(reducedMotion: boolean) {
 
 export function RealAssemblyWorkshop({ onClose, renderModel }: RealAssemblyWorkshopProps) {
   const profile = useRenderProfile();
+  const isPerformance = profile.resolved === 'performance';
+  const shadowSize = profile.resolved === 'cinematic' ? 1024 : 512;
   const [workshop, setWorkshop] = useState<RealPcWorkshopState>(() => createRealPcWorkshopState(true));
   const [reducedMotion, setReducedMotion] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [viewRequest, setViewRequest] = useState<{ view: WorkshopView; revision: number }>({ view: 'perspective', revision: 0 });
@@ -379,31 +463,29 @@ export function RealAssemblyWorkshop({ onClose, renderModel }: RealAssemblyWorks
 
         <div className="real-assembly-main">
           <div className="real-assembly-scene-wrap" data-real-pc-model-ready={modelReady ? 'true' : 'false'} data-real-pc-model-state={modelReady ? 'drawn' : 'loading'} data-render-profile={profile.resolved} data-render-pixel-ratio-cap={profile.pixelRatioCap} data-render-shadows={profile.shadows ? 'true' : 'false'} data-render-antialias={profile.antialias ? 'true' : 'false'}>
-            <Canvas key={profile.resolved} frameloop="demand" shadows={profile.shadows ? 'percentage' : false} camera={{ position: DEFAULT_CAMERA_POSITION, fov: 36, near: 0.1, far: 50 }} dpr={[0.5, profile.pixelRatioCap]} gl={{ antialias: profile.antialias, alpha: false, powerPreference: profile.resolved === 'performance' ? 'low-power' : 'high-performance', toneMappingExposure: 1.12 }}>
+            <Canvas key={profile.resolved} frameloop="demand" shadows={profile.shadows ? 'percentage' : false} camera={{ position: DEFAULT_CAMERA_POSITION, fov: 36, near: 0.1, far: 50 }} dpr={[0.5, profile.pixelRatioCap]} gl={{ antialias: profile.antialias, alpha: false, powerPreference: isPerformance ? 'low-power' : 'high-performance', toneMapping: NeutralToneMapping, toneMappingExposure: 1 }}>
               <RenderQualityMonitor onDemand />
               <AdaptiveWorkshopResolution pixelRatioCap={profile.pixelRatioCap} interactionScale={profile.resolved === 'performance' ? 0.5 : profile.resolved === 'balanced' ? 0.68 : 0.78} />
-              <color attach="background" args={['#10202c']} />
-              <hemisphereLight args={['#c7e6ff', '#405565', 2]} />
-              <ambientLight intensity={profile.resolved === 'performance' ? 1.15 : 1.35} color="#d8e8f5" />
-              <directionalLight position={[-4, 7, 5]} intensity={profile.resolved === 'performance' ? 2.4 : 3.1} color="#ffe6c7" castShadow={profile.shadows} shadow-mapSize-width={1024} shadow-mapSize-height={1024} />
-              {(viewRequest.view === 'cables' || viewRequest.view === 'rear' || viewRequest.view === 'front') &&
-                <directionalLight position={viewRequest.view === 'cables' ? [1, 4, -6] : viewRequest.view === 'rear' ? [-6, 4, 1] : [6, 4, 1]} intensity={3.2} color="#d8edff" />}
-              {profile.resolved !== 'performance' && <directionalLight position={[4, 3.6, 7]} intensity={3.4} color="#d8f0ff" />}
-              <pointLight position={[0.1, 1.05, 0.35]} intensity={2.8} color="#e3f1ff" distance={3.2} decay={1.5} />
-              {profile.resolved !== 'performance' && <>
-                <pointLight position={[2.4, 3.2, 5]} intensity={2} color="#70e6dd" distance={14} />
-                <pointLight position={[-4, 3.5, -2.5]} intensity={1.4} color="#789cff" distance={13} />
-                <pointLight position={[-0.5, 1.55, 2.2]} intensity={2.8} color="#c8f4ff" distance={6} decay={1.6} />
-              </>}
+              <color attach="background" args={['#282b30']} />
+              {!isPerformance && <WorkshopReflections size={profile.resolved === 'cinematic' ? 128 : 64} />}
+              <hemisphereLight args={['#f2f3f6', '#716d66', isPerformance ? 1.05 : 0.48]} />
+              <directionalLight position={[-3.5, 6, 4.0]} intensity={isPerformance ? 2.5 : 2.25} color="#fffbf5"
+                castShadow={profile.shadows} shadow-mapSize-width={shadowSize} shadow-mapSize-height={shadowSize}
+                shadow-camera-left={-3.6} shadow-camera-right={3.6} shadow-camera-top={3.6} shadow-camera-bottom={-3.6}
+                shadow-camera-near={0.5} shadow-camera-far={16} shadow-bias={-0.00015}
+                shadow-normalBias={0.025} shadow-intensity={0.65} />
+              <directionalLight position={WORKSHOP_FILL_POSITIONS[viewRequest.view]} intensity={viewRequest.view === 'perspective' ? 0.75 : 1.05} color="#f3f5fa" />
+              {!isPerformance && <directionalLight position={[3.8, 4.8, -4.2]} intensity={1.0} color="#f5f6f8" />}
               <WorkshopCamera reducedMotion={reducedMotion} viewRequest={viewRequest} progress={workshop.progress} selected={workshop.selected} />
-              <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.04, 0]} receiveShadow>
-                <planeGeometry args={[10, 8]} />
-                <meshStandardMaterial color="#172a35" roughness={0.86} />
+              <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.04, 0]} receiveShadow={profile.shadows}>
+                <planeGeometry args={[20, 20]} />
+                <meshStandardMaterial color="#37393d" roughness={0.92} metalness={0} />
               </mesh>
+              <WorkshopContactShadow hasShadowMap={profile.shadows} />
               <group name="grounded-atx-assembly" position={[0, REAL_PC_MODEL_GROUND_OFFSET, 0]}>
                 <RealPcAssetBoundary fallback={null}>
                   {renderModel(modelProps)}
-                  <ModelReadyObserver onReady={markModelReady} />
+                  <ModelReadyObserver onReady={markModelReady} chassisShadow={profile.shadows} />
                 </RealPcAssetBoundary>
               </group>
             </Canvas>
