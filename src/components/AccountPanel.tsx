@@ -70,6 +70,10 @@ const friendlyError = (error: unknown) => {
 
 const syncPreferenceKey = (userId: string) => `pcw-cloud-sync-enabled:${userId}`;
 const activeSyncAccountKey = 'pcw-cloud-sync-active-account';
+const authChangeKey = 'pcw-auth-context-change';
+function announceAuthChange() {
+  try { window.localStorage.setItem(authChangeKey, `${Date.now()}:${Math.random()}`); } catch { /* Server context checks remain active. */ }
+}
 function hasCloudSyncPreference(userId: string): boolean {
   try { return window.localStorage.getItem(syncPreferenceKey(userId)) === 'yes'; }
   catch { return false; }
@@ -111,6 +115,15 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
   const dialogRef = useDialogFocus(open, onClose);
   const initialAuthParams = new URLSearchParams(window.location.search);
   const [account, setAccount] = useState<AccountUser | null>(null);
+  const accountIdRef = useRef<string | null>(null);
+  const accountGeneration = useRef(0);
+  const adoptAccount = useCallback((user: AccountUser | null) => {
+    if (accountIdRef.current !== (user?.id ?? null)) accountGeneration.current += 1;
+    accountIdRef.current = user?.id ?? null;
+    setAccount(user);
+  }, []);
+  const isCurrentAccount = useCallback((id: string, generation: number) =>
+    accountIdRef.current === id && accountGeneration.current === generation, []);
   const [cloudState, setCloudState] = useState<CloudState>('loading');
   const [remoteProgress, setRemoteProgress] = useState<PlayerProgress | null>(null);
   const [damagedCloudBackup, setDamagedCloudBackup] = useState<unknown>(null);
@@ -186,12 +199,16 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
   }, []);
 
   const refreshConflict = useCallback(async (userId: string, attempted?: PlayerProgress) => {
+    const generation = accountGeneration.current;
+    if (!isCurrentAccount(userId, generation)) return;
     try {
       const latest = await getCloudSave(userId);
+      if (!isCurrentAccount(userId, generation)) return;
       setRemoteProgress(latest?.progress ?? null);
       setRevision(latest?.revision ?? 0);
       if (latest && attempted && stableJson(latest.progress) === stableJson(attempted)) {
         await rememberCloudCommit(userId, latest.revision, latest.progress);
+        if (!isCurrentAccount(userId, generation)) return;
         lastSyncedJson.current = stableJson(attempted);
         setSyncEnabled(true);
         setCloudSyncPreference(userId, true);
@@ -202,6 +219,7 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
         return;
       }
     } catch (error) {
+      if (!isCurrentAccount(userId, generation)) return;
       if (handleDamagedCloud(error, userId)) return;
       setRemoteProgress(null);
       setError(friendlyError(error));
@@ -211,9 +229,11 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
         setCloudState(isCloudVersionError(error) ? 'version' : 'offline');
       }
     }
-  }, [handleDamagedCloud, rememberCloudCommit]);
+  }, [handleDamagedCloud, isCurrentAccount, rememberCloudCommit]);
 
   const inspectCloud = useCallback(async (user: AccountUser) => {
+    const generation = accountGeneration.current;
+    if (!isCurrentAccount(user.id, generation)) return;
     setCloudState('loading');
     setError('');
     try {
@@ -221,6 +241,7 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
         getCloudSave(user.id),
         loadCloudSyncCheckpoint(user.id),
       ]);
+      if (!isCurrentAccount(user.id, generation)) return;
       setRemoteProgress(save?.progress ?? null);
       setRevision(save?.revision ?? 0);
       const local = latestProgress.current;
@@ -239,18 +260,27 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
           return;
         }
         if (localChanged && !remoteChanged) {
+          if (syncInFlight.current) {
+            setSyncEnabled(false);
+            setCloudState('choose');
+            setNotice('上一笔同步仍在结束，请重新读取云档后选择。');
+            return;
+          }
           syncInFlight.current = true;
           setSyncEnabled(true);
           setCloudState('syncing');
           try {
             const uploaded = await putCloudSave(user.id, local, save?.revision ?? 0);
+            if (!isCurrentAccount(user.id, generation)) return;
             await rememberCloudCommit(user.id, uploaded.revision, local);
+            if (!isCurrentAccount(user.id, generation)) return;
             setRevision(uploaded.revision);
             setRemoteProgress(local);
             lastSyncedJson.current = localSnapshot;
             setCloudState('synced');
             setNotice('已续传这台设备尚未同步的进度。');
           } catch (syncError) {
+            if (!isCurrentAccount(user.id, generation)) return;
             const conflict = syncError instanceof ApiError && syncError.status === 409 && !isAccountContextChanged(syncError);
             if (conflict) setConflictRefreshing(true);
             if (isAccountContextChanged(syncError) || isCloudVersionError(syncError) || isCloudSizeError(syncError)) {
@@ -273,12 +303,14 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
           return;
         }
         if (save) await rememberCloudCommit(user.id, save.revision, save.progress);
+        if (!isCurrentAccount(user.id, generation)) return;
         lastSyncedJson.current = localSnapshot;
         setSyncEnabled(true);
         setCloudState('synced');
         setNotice('已恢复此账号的自动同步；本机与云端进度一致。');
       } else if (optedIn && activeDeviceAccount && save && stableJson(save.progress) === localSnapshot) {
         await rememberCloudCommit(user.id, save.revision, save.progress);
+        if (!isCurrentAccount(user.id, generation)) return;
         lastSyncedJson.current = localSnapshot;
         setSyncEnabled(true);
         setCloudState('synced');
@@ -292,6 +324,7 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
           : '此浏览器最近同步过另一个账号。为避免本机进度串到错误账号，请先比较两份存档并重新选择。');
       }
     } catch (loadError) {
+      if (!isCurrentAccount(user.id, generation)) return;
       if (handleDamagedCloud(loadError, user.id)) return;
       setCloudState(isCloudVersionError(loadError) ? 'version' : 'offline');
       if (isAccountContextChanged(loadError) || isCloudVersionError(loadError) || isCloudDamagedError(loadError)) {
@@ -300,11 +333,12 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
       }
       setError(friendlyError(loadError));
     }
-  }, [handleDamagedCloud, refreshConflict, rememberCloudCommit]);
+  }, [handleDamagedCloud, isCurrentAccount, refreshConflict, rememberCloudCommit]);
 
   useEffect(() => {
     if (!progressReady) return;
     let active = true;
+    const generation = accountGeneration.current;
     const params = new URLSearchParams(window.location.search);
     const verificationToken = params.get('email_verify');
     const passwordToken = params.get('password_reset');
@@ -316,8 +350,9 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
       if (verificationToken) {
         confirmAccountEmail(verificationToken)
           .then(async (user) => {
-            if (!active) return;
-            setAccount(user);
+            if (!active || accountGeneration.current !== generation) return;
+            adoptAccount(user);
+            announceAuthChange();
             setNotice('邮箱验证成功，账号已登录。');
             await inspectCloud(user);
           })
@@ -327,18 +362,44 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
     }
     getCurrentAccount()
       .then(async (user) => {
-        if (!active) return;
-        setAccount(user);
+        if (!active || accountGeneration.current !== generation) return;
+        adoptAccount(user);
         if (user) await inspectCloud(user);
         else setCloudState('guest');
       })
       .catch((loadError) => {
-        if (!active) return;
+        if (!active || accountGeneration.current !== generation) return;
         setCloudState('offline');
         setError(friendlyError(loadError));
       });
     return () => { active = false; };
-  }, [inspectCloud, progressReady]);
+  }, [adoptAccount, inspectCloud, progressReady]);
+
+  useEffect(() => {
+    const onAuthChange = (event: StorageEvent) => {
+      if (event.key !== authChangeKey) return;
+      accountGeneration.current += 1;
+      adoptAccount(null);
+      setSyncEnabled(false);
+      setRemoteProgress(null);
+      setRevision(0);
+      lastSyncedJson.current = '';
+      setCloudState('loading');
+      const generation = accountGeneration.current;
+      getCurrentAccount().then(async user => {
+        if (accountGeneration.current !== generation) return;
+        adoptAccount(user);
+        if (user) await inspectCloud(user);
+        else setCloudState('guest');
+      }).catch(loadError => {
+        if (accountGeneration.current !== generation) return;
+        setCloudState('offline');
+        setError(friendlyError(loadError));
+      });
+    };
+    window.addEventListener('storage', onAuthChange);
+    return () => window.removeEventListener('storage', onAuthChange);
+  }, [adoptAccount, inspectCloud]);
 
   useEffect(() => {
     if (cloudState !== 'offline') return;
@@ -353,13 +414,16 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
       } else if (account) {
         void inspectCloud(account);
       } else {
+        const generation = accountGeneration.current;
         getCurrentAccount()
           .then(async (user) => {
-            setAccount(user);
+            if (accountGeneration.current !== generation) return;
+            adoptAccount(user);
             if (user) await inspectCloud(user);
             else setCloudState('guest');
           })
           .catch((loadError) => {
+            if (accountGeneration.current !== generation) return;
             setCloudState('offline');
             setError(friendlyError(loadError));
           });
@@ -367,12 +431,14 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
     };
     window.addEventListener('online', retryWhenOnline);
     return () => window.removeEventListener('online', retryWhenOnline);
-  }, [account, cloudState, inspectCloud, syncEnabled]);
+  }, [account, adoptAccount, cloudState, inspectCloud, syncEnabled]);
 
   useEffect(() => {
     if (!account || !syncEnabled || cloudState === 'conflict') return;
     if (localJson === lastSyncedJson.current) return;
     const timer = window.setTimeout(() => {
+      const generation = accountGeneration.current;
+      if (!isCurrentAccount(account.id, generation)) return;
       if (syncInFlight.current) {
         retryAfterSync.current = true;
         return;
@@ -381,7 +447,9 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
       setCloudState('syncing');
       putCloudSave(account.id, progress, revision)
         .then(async (save) => {
+          if (!isCurrentAccount(account.id, generation)) return;
           await rememberCloudCommit(account.id, save.revision, progress);
+          if (!isCurrentAccount(account.id, generation)) return;
           lastSyncedJson.current = localJson;
           setRevision(save.revision);
           setRemoteProgress(progress);
@@ -389,6 +457,7 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
           setError('');
         })
         .catch(async (saveError) => {
+          if (!isCurrentAccount(account.id, generation)) return;
           const conflict = saveError instanceof ApiError && saveError.status === 409 && !isAccountContextChanged(saveError);
           if (conflict) setConflictRefreshing(true);
           if (isAccountContextChanged(saveError) || isCloudVersionError(saveError) || isCloudSizeError(saveError)) {
@@ -401,7 +470,7 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
         })
         .finally(() => {
           syncInFlight.current = false;
-          setConflictRefreshing(false);
+          if (isCurrentAccount(account.id, generation)) setConflictRefreshing(false);
           if (retryAfterSync.current) {
             retryAfterSync.current = false;
             setRetryNonce((value) => value + 1);
@@ -409,7 +478,7 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
         });
     }, 650);
     return () => window.clearTimeout(timer);
-  }, [account, cloudState, localJson, progress, refreshConflict, rememberCloudCommit, retryNonce, revision, syncEnabled]);
+  }, [account, cloudState, isCurrentAccount, localJson, progress, refreshConflict, rememberCloudCommit, retryNonce, revision, syncEnabled]);
 
   async function submitCredentials(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -428,7 +497,8 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
         setNotice('验证邮件已发送。点击邮件中的链接后即可登录并同步存档。');
         return;
       }
-      setAccount(user);
+      adoptAccount(user);
+      announceAuthChange();
       setPassword('');
       setSyncEnabled(false);
       await inspectCloud(user);
@@ -488,13 +558,16 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
 
   async function uploadLocal() {
     if (!account || syncInFlight.current) return;
+    const generation = accountGeneration.current;
     syncInFlight.current = true;
     setBusy(true);
     setCloudState('syncing');
     setError('');
     try {
       const save = await putCloudSave(account.id, progress, revision);
+      if (!isCurrentAccount(account.id, generation)) return;
       await rememberCloudCommit(account.id, save.revision, progress);
+      if (!isCurrentAccount(account.id, generation)) return;
       setRevision(save.revision);
       lastSyncedJson.current = stableJson(progress);
       setRemoteProgress(progress);
@@ -504,6 +577,7 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
       setCloudState('synced');
       setNotice('本机游戏进度已上传。之后的战役与挑战记录会自动同步，并用版本号保护不同设备的更新。');
     } catch (uploadError) {
+      if (!isCurrentAccount(account.id, generation)) return;
       const conflict = uploadError instanceof ApiError && uploadError.status === 409 && !isAccountContextChanged(uploadError);
       if (isAccountContextChanged(uploadError) || isCloudVersionError(uploadError) || isCloudSizeError(uploadError)) {
         setSyncEnabled(false);
@@ -569,12 +643,15 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
 
   async function restoreCloud() {
     if (!remoteProgress || !account) return;
+    const generation = accountGeneration.current;
     try {
       await saveCloudSyncCheckpoint(account.id, { revision, progress: remoteProgress });
     } catch (checkpointError) {
+      if (!isCurrentAccount(account.id, generation)) return;
       setError(friendlyError(checkpointError));
       return;
     }
+    if (!isCurrentAccount(account.id, generation)) return;
     onRestore(remoteProgress);
     lastSyncedJson.current = stableJson(remoteProgress);
     setSyncEnabled(true);
@@ -587,6 +664,7 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
 
   async function resolveCloudConflict(source: 'local' | 'cloud') {
     if (!account || syncInFlight.current) return;
+    const generation = accountGeneration.current;
     syncInFlight.current = true;
     setBusy(true);
     setCloudState('syncing');
@@ -595,6 +673,7 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
     try {
       if (source === 'cloud') {
         const latest = await getCloudSave(account.id);
+        if (!isCurrentAccount(account.id, generation)) return;
         setRemoteProgress(latest?.progress ?? null);
         setRevision(latest?.revision ?? 0);
         if (!latest) {
@@ -604,6 +683,7 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
           return;
         }
         await saveCloudSyncCheckpoint(account.id, { revision: latest.revision, progress: latest.progress });
+        if (!isCurrentAccount(account.id, generation)) return;
         onRestore(latest.progress);
         lastSyncedJson.current = stableJson(latest.progress);
         setSyncEnabled(true);
@@ -614,7 +694,9 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
         return;
       }
       const save = await putCloudSave(account.id, progress, revision);
+      if (!isCurrentAccount(account.id, generation)) return;
       await rememberCloudCommit(account.id, save.revision, progress);
+      if (!isCurrentAccount(account.id, generation)) return;
       const snapshot = stableJson(progress);
       setRevision(save.revision);
       setRemoteProgress(progress);
@@ -625,6 +707,7 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
       setCloudState('synced');
       setNotice('本机存档已写入最新云端修订，之后此设备的进度会自动同步。');
     } catch (resolutionError) {
+      if (!isCurrentAccount(account.id, generation)) return;
       if (handleDamagedCloud(resolutionError, account.id)) return;
       const conflict = resolutionError instanceof ApiError && resolutionError.status === 409 && !isAccountContextChanged(resolutionError);
       if (isAccountContextChanged(resolutionError) || isCloudVersionError(resolutionError) || isCloudSizeError(resolutionError)) {
@@ -641,14 +724,21 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
   }
 
   async function logout() {
+    const previousAccount = account;
+    accountGeneration.current += 1;
+    const generation = accountGeneration.current;
+    accountIdRef.current = null;
+    setSyncEnabled(false);
     setBusy(true);
     try {
       await logoutAccount();
+      announceAuthChange();
+      if (accountGeneration.current !== generation) return;
       if (account) {
         setCloudSyncPreference(account.id, false);
         clearActiveSyncAccount(account.id);
       }
-      setAccount(null);
+      adoptAccount(null);
       setRegistering(false);
       setVerificationPending(false);
       setEmail('');
@@ -659,6 +749,11 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
       setCloudState('guest');
       setNotice('已退出账号。本机存档仍保留。');
     } catch (logoutError) {
+      if (accountGeneration.current !== generation) return;
+      if (previousAccount && accountIdRef.current === null) {
+        adoptAccount(previousAccount);
+        await inspectCloud(previousAccount);
+      }
       setError(friendlyError(logoutError));
     } finally {
       setBusy(false);
@@ -668,11 +763,16 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
   async function removeAccount() {
     if (!account || deleteConfirmation !== '删除 PC WORLD 账号' || !deletePassword || busy) return;
     const previousSyncState = syncEnabled;
+    accountGeneration.current += 1;
+    const generation = accountGeneration.current;
+    accountIdRef.current = null;
     setSyncEnabled(false);
     setBusy(true);
     setError('');
     try {
       await deletePlayerAccount(deletePassword);
+      announceAuthChange();
+      if (accountGeneration.current !== generation) return;
       if (account) {
         setCloudSyncPreference(account.id, false);
         clearActiveSyncAccount(account.id);
@@ -681,7 +781,7 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
       }
       try { window.localStorage.removeItem('pcw-account-panel-initialized'); }
       catch { /* Account deletion still succeeds if browser storage is unavailable. */ }
-      setAccount(null);
+      adoptAccount(null);
       setEmail('');
       setPassword('');
       setDeletePassword('');
@@ -694,6 +794,8 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
       setNotice('账号及云端资料已删除。本机游戏存档仍保留，可继续单机游玩。');
       lastSyncedJson.current = '';
     } catch (deleteError) {
+      if (accountGeneration.current !== generation) return;
+      if (account && accountIdRef.current === null) adoptAccount(account);
       setSyncEnabled(previousSyncState);
       setError(deleteError instanceof ApiError && deleteError.code === 'invalid_credentials' ? '当前密码不正确，账号未删除。' : friendlyError(deleteError));
     } finally {
@@ -703,12 +805,15 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
 
   async function toggleLeaderboardPublic(value: boolean) {
     if (!account) return;
+    const generation = accountGeneration.current;
     setBusy(true);
     try {
       const updated = await updateAccountProfile({ leaderboardPublic: value });
-      setAccount({ ...account, ...updated });
+      if (!isCurrentAccount(account.id, generation) || updated.id !== account.id) return;
+      adoptAccount({ ...account, ...updated });
       setNotice(value ? '成绩展示已开启；排行榜只收录服务端验证过的正式对局。' : '成绩展示已关闭。');
     } catch (profileError) {
+      if (!isCurrentAccount(account.id, generation)) return;
       setError(friendlyError(profileError));
     } finally {
       setBusy(false);
