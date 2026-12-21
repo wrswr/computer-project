@@ -5663,3 +5663,42 @@ a.builder-part-data-note { color: #88c9b7; text-decoration: underline; text-deco
 .mode-return-button {
   font-size: max(12px, 1em);
 }
+
+/* Desktop workshop and clinic share the root's available-width tiers. */
+@container pc-desktop-root (min-width: 1200px) {
+  .app-shell:not(.app-shell-adventure) .game-mode-nav button {
+    font-size: var(--pc-reading-size);
+    min-height: 44px;
+  }
+  .app-shell:not(.app-shell-adventure) .workspace .case-panel h1,
+  .app-shell:not(.app-shell-adventure) .workspace .diagnosis-panel h2 {
+    font-size: calc(var(--pc-reading-size) * 1.7);
+  }
+  .app-shell:not(.app-shell-adventure) .workspace {
+    grid-template-columns: var(--pc-side-width) minmax(0, 1fr) var(--pc-action-width);
+    gap: var(--pc-panel-gap);
+    padding: var(--pc-panel-gap);
+  }
+  .app-shell:not(.app-shell-adventure) .workspace .case-panel { display: block; }
+  .app-shell:not(.app-shell-adventure) .workspace .scene-stage {
+    min-height: var(--pc-clinic-stage-height);
+  }
+  .app-shell:not(.app-shell-adventure) .builder-layout {
+    grid-template-columns: var(--pc-side-width) minmax(0, 1fr) var(--pc-action-width);
+    gap: var(--pc-panel-gap);
+    padding: var(--pc-panel-gap);
+  }
+  .app-shell:not(.app-shell-adventure) .builder-layout .assembly-stage-world {
+    height: var(--pc-stage-height);
+  }
+  .app-shell:not(.app-shell-adventure) .workspace .diagnosis-instruction,
+  .app-shell:not(.app-shell-adventure) .workspace .case-summary,
+  .app-shell:not(.app-shell-adventure) .builder-layout .builder-description {
+    font-size: var(--pc-reading-size);
+    line-height: 1.6;
+  }
+  .app-shell:not(.app-shell-adventure) .workspace .diagnosis-panel button,
+  .app-shell:not(.app-shell-adventure) .builder-layout .builder-report-panel button {
+    min-height: 44px;
+  }
+}

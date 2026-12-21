@@ -1,5 +1,4 @@
 /* Desktop layout tokens: container width chooses a tier; viewport height can step it back. */
-#root { container-name: pc-desktop-root; container-type: inline-size; }
 
 @container pc-desktop-root (min-width: 1200px) {
   .app-shell:not(.app-shell-adventure) {
@@ -50,4 +49,44 @@
 
 @media (max-width: 900px) {
   #root { container-type: normal; }
+}
+
+/* Desktop stages use container width and available height independently. */
+@container pc-desktop-root (min-width: 1200px) {
+  .app-shell:not(.app-shell-adventure) {
+    --pc-stage-height: clamp(300px, 39vh, 420px);
+    --pc-clinic-stage-height: clamp(440px, 65vh, 680px);
+    --pc-side-width: 250px;
+    --pc-action-width: 320px;
+    --pc-panel-gap: 14px;
+    --pc-reading-size: 14px;
+  }
+}
+@container pc-desktop-root (min-width: 1800px) {
+  .app-shell:not(.app-shell-adventure) {
+    --pc-stage-height: clamp(360px, 42vh, 570px);
+    --pc-clinic-stage-height: clamp(520px, 67vh, 850px);
+    --pc-side-width: 310px;
+    --pc-action-width: 390px;
+    --pc-panel-gap: 20px;
+    --pc-reading-size: 16px;
+  }
+}
+@container pc-desktop-root (min-width: 2400px) {
+  .app-shell:not(.app-shell-adventure) {
+    --pc-stage-height: clamp(440px, 44vh, 740px);
+    --pc-clinic-stage-height: clamp(620px, 68vh, 1080px);
+    --pc-side-width: 380px;
+    --pc-action-width: 460px;
+    --pc-panel-gap: 26px;
+    --pc-reading-size: 18px;
+  }
+}
+@media (max-height: 850px) {
+  @container pc-desktop-root (min-width: 1200px) {
+    .app-shell:not(.app-shell-adventure) {
+      --pc-stage-height: clamp(270px, 38vh, 340px);
+      --pc-clinic-stage-height: clamp(390px, 62vh, 510px);
+    }
+  }
 }
