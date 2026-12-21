@@ -314,6 +314,25 @@ export function FreeLab({ computer, checkpoint, onComputerChange, onCheckpointCh
     markChanged();
   }
 
+  function startNetworkDistanceExperiment() {
+    const workload = applySimulationCommand(localComputer, { type: 'set-workload', workload: 'network-lab' });
+    if (!workload.accepted) return;
+    const distant = applySimulationCommand(workload.state, { type: 'set-variable', variable: 'network-distance-km', value: 5000 });
+    if (!distant.accepted) return;
+    playGameSfx('ui');
+    setLocalComputer(distant.state);
+    onComputerChange(distant.state);
+    setExperimentBase(distant.state);
+    setExperimentCommands([]);
+    setExperimentSeconds(0);
+    setComparison(null);
+    setLockedPrediction(null);
+    setPredictionResult(null);
+    setBaseline(null);
+    setPrediction('网络');
+    markChanged();
+  }
+
   function clearExperimentBase() {
     setExperimentBase(null);
     setExperimentCommands([]);
@@ -367,6 +386,10 @@ export function FreeLab({ computer, checkpoint, onComputerChange, onCheckpointCh
     ['稳定性', comparison.control.metrics.stabilityScore, comparison.candidate.metrics.stabilityScore, ''],
     ['CPU 温度', comparison.control.metrics.cpuTemperature, comparison.candidate.metrics.cpuTemperature, '°C'],
     ['内存占用', comparison.control.metrics.memoryUtilization, comparison.candidate.metrics.memoryUtilization, '%'],
+    ...(comparison.control.workloadId === 'network-lab' || comparison.candidate.workloadId === 'network-lab' ? [
+      ['网络时延', comparison.control.metrics.networkLatencyMs, comparison.candidate.metrics.networkLatencyMs, ' ms'] as const,
+      ['丢包率', comparison.control.metrics.packetLossPercent, comparison.candidate.metrics.packetLossPercent, '%'] as const,
+    ] : []),
     ...(comparison.control.metrics.cpuCacheHitRatePercent !== undefined || comparison.candidate.metrics.cpuCacheHitRatePercent !== undefined ? [
       ['缓存命中率', comparison.control.metrics.cpuCacheHitRatePercent ?? 0, comparison.candidate.metrics.cpuCacheHitRatePercent ?? 0, '%'] as const,
       ['平均访存延迟', comparison.control.metrics.cpuCacheAverageAccessNs ?? 95, comparison.candidate.metrics.cpuCacheAverageAccessNs ?? 95, ' ns'] as const,
@@ -400,6 +423,11 @@ export function FreeLab({ computer, checkpoint, onComputerChange, onCheckpointCh
     experimentBase.cpuCache.workingSetMb === 512 &&
     experimentBase.cpuCache.accessPattern === 'random',
   );
+  const networkExperimentStarted = experimentBase?.workloadId === 'network-lab' &&
+    experimentBase.variables.networkDistanceKm === 5000;
+  const networkExperimentReady = networkExperimentStarted && experimentCommands.length === 1 &&
+    experimentCommands[0].type === 'set-variable' && experimentCommands[0].variable === 'network-distance-km' &&
+    experimentCommands[0].value === 100;
 
   return (
     <section className="free-lab-page" aria-labelledby="free-lab-title">
@@ -416,6 +444,7 @@ export function FreeLab({ computer, checkpoint, onComputerChange, onCheckpointCh
 
       <nav className="lab-quick-nav" aria-label="实验室快捷导航">
         <a href="#lab-cache-hunt">缓存挑战</a>
+        <a href="#lab-network-distance">网络延迟</a>
         <a href="#lab-process-scheduler">进程调度</a>
         <a href="#lab-run">运行模拟</a>
         <a href="#lab-comparison">A/B 对照</a>
@@ -488,6 +517,25 @@ export function FreeLab({ computer, checkpoint, onComputerChange, onCheckpointCh
               <label htmlFor="lab-memory">{variableLabels['working-set-gb']} <strong>{localComputer.variables.workingSetGb ?? '自动'}{localComputer.variables.workingSetGb ? ' GB' : ''}</strong></label>
               <input id="lab-memory" type="range" min="1" max="64" step="1" value={localComputer.variables.workingSetGb ?? (localComputer.workloadId === 'creator-4k' ? 28 : 12)} onChange={(event) => changeVariable('working-set-gb', Number(event.target.value))} disabled={controlsLocked} />
             </div>
+            <section id="lab-network-distance" tabIndex={-1} className="lab-cache-experiment" aria-label="网络链路距离实验">
+              <div className="lab-cache-heading"><div><span>NETWORK · LATENCY</span><strong>远端延迟对照</strong></div></div>
+              <p>保持网络负载和机器配置，比较远近链路。距离影响模拟时延，缩短距离不代表带宽或丢包一定改善。</p>
+              <button type="button" className="secondary-button" onClick={startNetworkDistanceExperiment} disabled={controlsLocked}>
+                设为 5000 km 并记录 A
+              </button>
+              {networkExperimentStarted && <div className="lab-cache-idle">
+                <span>A 已记录 · 网络负载 / 5000 km</span>
+                <button type="button" className="secondary-button" onClick={() => changeVariable('network-distance-km', 100)}
+                  disabled={controlsLocked || experimentCommands.length > 0}>
+                  B · 只改为 100 km
+                </button>
+                <small>随后运行一秒，在 A/B 对照查看网络时延与丢包率。</small>
+              </div>}
+              {networkExperimentReady && comparison && <p role="status">
+                同时长对照 · 时延 {comparison.control.metrics.networkLatencyMs} → {comparison.candidate.metrics.networkLatencyMs} ms ·
+                丢包 {comparison.control.metrics.packetLossPercent} → {comparison.candidate.metrics.packetLossPercent}%
+              </p>}
+            </section>
             <section className="lab-cache-experiment" aria-label="CPU 缓存命中实验">
               <div className="lab-cache-heading"><div><span>CPU WORLD · MEMORY HIERARCHY</span><strong>缓存命中实验</strong></div><button className="text-button" onClick={() => updateCpuCache({ enabled: !localComputer.cpuCache?.enabled })} disabled={controlsLocked}>{localComputer.cpuCache?.enabled ? '关闭模型' : '启动模型'}</button></div>
               <p>调整工作集、缓存容量和访问规律，观察“命中缓存”与“等待内存”的差异。该单级模型用于教学，不代表真实 CPU 基准测试。</p>
@@ -612,8 +660,9 @@ export function FreeLab({ computer, checkpoint, onComputerChange, onCheckpointCh
                 <div className="lab-ab-row lab-ab-row-head" role="row"><span>观测指标</span><span>A 基线</span><span>B 方案</span><span>变化</span></div>
                 {comparisonMetrics.map(([label, a, b, unit]) => {
                   const delta = Math.round((b - a) * 10) / 10;
-                  const goodDirection = label === '队列等待' ? delta < 0 : delta > 0;
-                  const badDirection = label === '队列等待' ? delta > 0 : delta < 0;
+                  const lowerIsBetter = label === '队列等待' || label === '网络时延' || label === '丢包率';
+                  const goodDirection = lowerIsBetter ? delta < 0 : delta > 0;
+                  const badDirection = lowerIsBetter ? delta > 0 : delta < 0;
                   return <div className="lab-ab-row" role="row" key={label}><span>{label}</span><strong>{a}{unit}</strong><strong>{b}{unit}</strong><b className={goodDirection ? 'lab-delta-good' : badDirection ? 'lab-delta-bad' : ''}>{delta > 0 ? '+' : ''}{delta}{unit}</b></div>;
                 })}
               </div>

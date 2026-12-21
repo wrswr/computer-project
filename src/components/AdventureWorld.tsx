@@ -82,7 +82,7 @@ function approachDescription(mission: Mission, approach: RepairApproach): string
   if (mission.cpuCache) return approach === 'full' ? '2 秒 · 提高热点复用并保留完整画质 · 不扣分' : '1 秒 · 缩小热点工作集快速提速 · −8 分';
   if (mission.world === 'gpu') return approach === 'full' ? '2 秒 · 维持 1.0×画质 · 不扣分' : '1 秒 · 降至 0.85×画质 · -8 分';
   if (mission.world === 'memory') return approach === 'full' ? '2 秒 · 工作集压至 12 GB · 不扣分' : '1 秒 · 快速收缩至 8 GB · -8 分';
-  if (mission.world === 'storage') return approach === 'full' ? '2 秒 · 恢复存储后继续游戏负载' : '1 秒 · 暂停创作负载 · -8 分';
+  if (mission.world === 'storage') return approach === 'full' ? '2 秒 · 修复存储并切换游戏负载 · 不扣分' : '1 秒 · 切回桌面负载 · 保留磨损 · −8 分';
   if (mission.world === 'network' && approach === 'field-patch') return '1 秒 · 临时接管链路 · 保留 5% 磨损 · -8 分';
   if (mission.world === 'case' && approach === 'field-patch') return '1 秒 · 清理风道并保留 5% 结构磨损 · -8 分';
   if (approach === 'full') return '2 秒 · 节点恢复至 100%';
@@ -93,7 +93,7 @@ function approachOutcome(mission: Mission, approach: RepairApproach): string {
   if (mission.cpuCache) return approach === 'full' ? '提高热点数据复用，保留完整工作集与画质' : '缩小热点工作集，以空间换响应速度';
   if (mission.world === 'gpu') return approach === 'full' ? '维持标准画质' : '降低渲染画质抢回帧率';
   if (mission.world === 'memory') return approach === 'full' ? '释放至 12 GB 工作集' : '紧急裁切至 8 GB 工作集';
-  if (mission.world === 'storage') return approach === 'full' ? '更换存储后恢复游戏负载' : '退回桌面负载并保留存储磨损';
+  if (mission.world === 'storage') return approach === 'full' ? '修复存储并切换游戏负载' : '切回桌面负载并保留存储磨损';
   if (mission.world === 'case' && approach === 'field-patch') return '清理堵塞风道并保留 5% 结构磨损';
   if (approach === 'full') return '核心节点完全修复';
   return '核心节点临时修复，保留 ' + (mission.patchWear ?? 15) + '% 磨损';
@@ -1385,14 +1385,15 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
             {predictionResult !== null && <div key={observationCount} className={predictionCorrect ? 'adventure-combat-feedback adventure-combat-feedback-good' : 'adventure-combat-feedback'} role="status">
               {predictionCorrect ? `✓ 目标锁定：${componentNames[predictionResult as SimulationComponentId] ?? predictionResult}` : `判断不匹配 · 模拟结果指向 ${componentNames[predictionResult as SimulationComponentId] ?? predictionResult}`}
             </div>}
-            {predictionCorrect && <div className="adventure-repair-plans" role="group" aria-label="选择本区维修方案">
-              <span>选择维修方案</span>
+                {predictionCorrect && <div className="adventure-repair-plans" role="group" aria-label="选择本区维修方案">
+                  <span>{mission.world === 'storage' ? '补给调度 · 选择恢复方式' : '选择维修方案'}</span>
+                  {mission.world === 'storage' && <p>当前存储活动度 {computer.metrics.storageActivity}% · 通关要求 ≤ 80%。完整恢复切换到游戏负载，紧急卸载则回到桌面并保留存储磨损。</p>}
               <div>
                 <button type="button" aria-pressed={repairApproach === 'full'} className={repairApproach === 'full' ? 'adventure-repair-plan adventure-repair-plan-active' : 'adventure-repair-plan'} onPointerEnter={() => setRepairPreviewApproach('full')} onPointerLeave={() => setRepairPreviewApproach(null)} onFocus={() => setRepairPreviewApproach('full')} onBlur={() => setRepairPreviewApproach(null)} onClick={() => { setRepairApproach('full'); setRepairPreviewApproach(null); }}>
-                  标准维修 <small>{approachDescription(mission, 'full')}</small>
+                    {mission.world === 'storage' ? '恢复游戏航线' : '标准维修'} <small>{approachDescription(mission, 'full')}</small>
                 </button>
                 <button type="button" aria-pressed={repairApproach === 'field-patch'} className={repairApproach === 'field-patch' ? 'adventure-repair-plan adventure-repair-plan-active' : 'adventure-repair-plan'} onPointerEnter={() => setRepairPreviewApproach('field-patch')} onPointerLeave={() => setRepairPreviewApproach(null)} onFocus={() => setRepairPreviewApproach('field-patch')} onBlur={() => setRepairPreviewApproach(null)} onClick={() => { setRepairApproach('field-patch'); setRepairPreviewApproach(null); }}>
-                  快速维修 <small>{approachDescription(mission, 'field-patch')}</small>
+                    {mission.world === 'storage' ? '紧急卸载补给' : '快速维修'} <small>{approachDescription(mission, 'field-patch')}</small>
                 </button>
               </div>
             </div>}
@@ -1412,6 +1413,15 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
           <div className="card-kicker">WORLD MISSION · {selectedWorld.toUpperCase()}</div>
           <h2>{missionTitle}</h2>
           <p>{missionObjective}</p>
+            {mission.world === 'storage' && !prepared && <section className="adventure-cross-check" aria-label="存储补给简报">
+              <span>战术简报 · 存储补给</span><strong>恢复航线还是紧急卸载</strong>
+              <p>先完成信标扫描，定位队列压力。恢复游戏航线需要 2 秒；紧急卸载用 1 秒切回桌面负载，保留磨损并扣 8 分。</p>
+            </section>}
+            {mission.world === 'storage' && repairComplete && <section className="adventure-cross-check" aria-label="存储补给复测">
+              <span>补给复测</span><strong>{repairApproach === 'full' ? '游戏航线恢复' : '桌面负载接管'}</strong>
+              <p>存储活动度 {computer.metrics.storageActivity}% · 目标 ≤ 80% · 存储健康 {computer.components.storage.health}%。
+                {repairApproach === 'field-patch' ? ' 紧急方案保留磨损，复测使用较轻负载。' : ' 标准方案修复存储并恢复游戏负载。'}</p>
+            </section>}
           <div className="adventure-mission-facts">
             <div><span>本区部件</span><strong>{componentNames[mission.component]}</strong></div>
             <div><span>当前工作负载</span><strong>{mission.workload}</strong></div>
