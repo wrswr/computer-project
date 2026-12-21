@@ -4,7 +4,7 @@ import { GameCanvas as Canvas } from './GameCanvas';
 import { StudioEnvironment } from './StudioEnvironment';
 import * as THREE from 'three';
 import { defenseLanes, type DefenseLane } from '../simulation/tower-defense';
-import type { RepairApproach } from '../game/adventure-rules';
+import { scanBeaconPosition, type RepairApproach } from '../game/adventure-rules';
 import { adventureBusEdgeKey, getAdventureBusPulsePhase, hardwareBusLinks } from '../game/adventure-bus';
 import { useRenderProfile } from './render-quality';
 import { RenderQualityMonitor } from './RenderQualityMonitor';
@@ -29,7 +29,7 @@ const adventureWorlds = [
 const DefenseLeviathan = lazy(() => import('./DefenseLeviathan'));
 
 type WorldId = typeof adventureWorlds[number]['id'];
-type AdventureMapProps = { selected: WorldId; completed: string[]; unlockedWorlds: readonly WorldId[]; nextUnlockWorld: WorldId | null; failedWorld: WorldId | null; repairApproach: RepairApproach; onSelect: (world: WorldId) => void; focus: boolean; dronePosition: readonly [number, number]; droneFlightPath?: readonly (readonly [number, number])[]; beaconPosition: readonly [number, number]; scanPulseId: number; clearPulseId: number; clearPulseWorld: WorldId | null; scannedBeaconPosition?: readonly [number, number]; labels: RefObject<Partial<Record<WorldId, HTMLButtonElement>>>; onScanBeacon?: () => void; busXray: boolean; traceComponents: readonly WorldId[]; traceRevealed: boolean; traceCompleted: boolean; ghostDronePosition?: readonly [number, number] | null; ghostDronePath?: readonly (readonly [number, number])[] };
+type AdventureMapProps = { selected: WorldId; completed: string[]; unlockedWorlds: readonly WorldId[]; nextUnlockWorld: WorldId | null; failedWorld: WorldId | null; repairApproach: RepairApproach; onSelect: (world: WorldId) => void; focus: boolean; dronePosition: readonly [number, number]; droneFlightPath?: readonly (readonly [number, number])[]; beaconPosition: readonly [number, number]; scanPulseId: number; clearPulseId: number; clearPulseWorld: WorldId | null; scannedBeaconPosition?: readonly [number, number]; labels: RefObject<Partial<Record<WorldId, HTMLButtonElement>>>; onScanBeacon?: () => void; busXray: boolean; traceComponents: readonly WorldId[]; traceRevealed: boolean; traceCompleted: boolean; observedComponents?: readonly SimulationComponentId[]; judgmentPulseId?: number; judgmentAccepted?: boolean; ghostDronePosition?: readonly [number, number] | null; ghostDronePath?: readonly (readonly [number, number])[] };
 
 function AdventureBusXray({ traceComponents, traceRevealed, traceCompleted }: Pick<AdventureMapProps, 'traceComponents' | 'traceRevealed' | 'traceCompleted'>) {
   const pulses = useRef<Array<THREE.Mesh | null>>([]);
@@ -535,9 +535,61 @@ function Landmark({ world, color, failed, completed, highDetail }: { world: Worl
   return <DigitalLandmark world={world} color={color} failed={failed} completed={completed} highDetail={highDetail} />;
 }
 
-function MissionBeacon({ position, color, dronePosition, scanPulseId, scannedPosition = position, onScan }: { position: readonly [number, number]; color: string; dronePosition: readonly [number, number]; scanPulseId: number; scannedPosition?: readonly [number, number]; onScan?: () => void }) {
+function EvidenceJudgmentTrace({ components, pulseId, accepted, highDetail }: { components: readonly SimulationComponentId[]; pulseId: number; accepted: boolean; highDetail: boolean }) {
+  const invalidate = useThree((state) => state.invalidate);
+  const onDemand = useThree((state) => state.frameloop === 'demand');
+  const reducedMotion = useRef(typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const seenPulse = useRef(pulseId);
+  const startedAt = useRef<number | null>(null);
+  const packet = useRef<THREE.Mesh>(null);
+  const points = useMemo(() => components.map((component) => {
+    const [x, z] = scanBeaconPosition(component);
+    return new THREE.Vector3(x, 0.47, z);
+  }), [components]);
+  const curve = useMemo(() => points.length > 1 ? new THREE.CatmullRomCurve3(points) : null, [points]);
+  useEffect(() => {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => { reducedMotion.current = preference.matches; invalidate(); };
+    sync();
+    preference.addEventListener('change', sync);
+    return () => preference.removeEventListener('change', sync);
+  }, [invalidate]);
+  useEffect(() => { invalidate(); }, [pulseId, accepted, points, invalidate]);
+  useFrame(({ clock }) => {
+    if (pulseId !== seenPulse.current) {
+      seenPulse.current = pulseId;
+      startedAt.current = clock.elapsedTime;
+    }
+    const progress = startedAt.current === null ? 1 : (clock.elapsedTime - startedAt.current) / 0.7;
+    const active = Boolean(curve) && pulseId > 0 && !reducedMotion.current && progress >= 0 && progress < 1;
+    if (packet.current) {
+      packet.current.visible = active;
+      if (active && curve) curve.getPointAt(progress, packet.current.position);
+    }
+    if (onDemand && active) invalidate();
+  });
+  if (!pulseId || points.length === 0) return null;
+  const color = accepted ? '#78ffc1' : '#ff9a69';
+  return <group>
+    {points.map((point, index) => <mesh key={index} position={[point.x, point.y, point.z]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.17, 0.2, highDetail ? 12 : 8]} /><meshBasicMaterial color={color} toneMapped={false} depthWrite={false} /></mesh>)}
+    {curve && <mesh><tubeGeometry args={[curve, highDetail ? 20 : 8, 0.024, highDetail ? 5 : 3, false]} /><meshBasicMaterial color={color} transparent opacity={0.88} toneMapped={false} depthWrite={false} /></mesh>}
+    <mesh ref={packet} visible={false}><octahedronGeometry args={[0.065, 0]} /><meshBasicMaterial color={color} toneMapped={false} /></mesh>
+  </group>;
+}
+
+function MissionBeacon({ position, color, dronePosition, scanPulseId, scannedPosition, onScan }: { position: readonly [number, number]; color: string; dronePosition: readonly [number, number]; scanPulseId: number; scannedPosition?: readonly [number, number]; onScan?: () => void }) {
   const canvas = useThree((state) => state.gl.domElement);
   const onDemand = useThree((state) => state.frameloop === 'demand');
+  const invalidate = useThree((state) => state.invalidate);
+  const reducedMotion = useRef(typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  useEffect(() => {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => { reducedMotion.current = preference.matches; invalidate(); };
+    sync();
+    preference.addEventListener('change', sync);
+    return () => preference.removeEventListener('change', sync);
+  }, [invalidate]);
+  useEffect(() => { invalidate(); }, [scanPulseId, invalidate]);
   const canScan = Boolean(onScan);
   useEffect(() => () => { canvas.style.removeProperty('cursor'); }, [canvas, canScan]);
   const beacon = useRef<THREE.Group>(null);
@@ -545,16 +597,18 @@ function MissionBeacon({ position, color, dronePosition, scanPulseId, scannedPos
   const scanWaveMaterial = useRef<THREE.MeshBasicMaterial>(null);
   const scanBeam = useRef<THREE.Mesh>(null);
   const scanBeamMaterial = useRef<THREE.MeshBasicMaterial>(null);
+  const returnPacket = useRef<THREE.Mesh>(null);
   const seenPulseId = useRef(scanPulseId);
   const pulseStartedAt = useRef<number | null>(null);
   const beamStart = new THREE.Vector3(dronePosition[0], 0.65, dronePosition[1]);
-  const beamEnd = new THREE.Vector3(scannedPosition[0], 0.5, scannedPosition[1]);
+  const lastScan = scannedPosition ?? position;
+  const beamEnd = new THREE.Vector3(lastScan[0], 0.5, lastScan[1]);
   const beamVector = beamEnd.clone().sub(beamStart);
   const beamLength = beamVector.length();
   const beamPosition = beamStart.clone().add(beamEnd).multiplyScalar(0.5);
   const beamQuaternion = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), beamVector.normalize());
   useFrame(({ clock }) => {
-    if (beacon.current) {
+    if (beacon.current && !reducedMotion.current) {
       beacon.current.rotation.y = clock.elapsedTime * 0.7;
       beacon.current.scale.setScalar(0.92 + Math.sin(clock.elapsedTime * 4) * 0.08);
     }
@@ -563,7 +617,12 @@ function MissionBeacon({ position, color, dronePosition, scanPulseId, scannedPos
       pulseStartedAt.current = clock.elapsedTime;
     }
     const progress = pulseStartedAt.current === null ? 1 : (clock.elapsedTime - pulseStartedAt.current) / 0.82;
-    const pulseActive = !onDemand && progress >= 0 && progress < 1;
+    const pulseActive = Boolean(scannedPosition) && !reducedMotion.current && progress >= 0 && progress < 1;
+    if (onDemand && pulseActive) invalidate();
+    if (returnPacket.current) {
+      returnPacket.current.visible = pulseActive;
+      returnPacket.current.position.copy(beamEnd).lerp(beamStart, Math.min(1, Math.max(0, progress)));
+    }
     if (scanWave.current) {
       scanWave.current.visible = pulseActive;
       scanWave.current.scale.setScalar(1 + Math.max(0, progress) * 2.8);
@@ -585,8 +644,10 @@ function MissionBeacon({ position, color, dronePosition, scanPulseId, scannedPos
     <mesh position={[0, 0.34, 0]}><cylinderGeometry args={[0.012, 0.035, 0.3, 6, 1, true]} /><meshBasicMaterial color={color} transparent opacity={0.34} side={THREE.DoubleSide} /></mesh>
     <pointLight position={[0, 0.2, 0]} color={color} intensity={0.8} distance={1.8} />
     </group>
-    <mesh ref={scanWave} position={[scannedPosition[0], 0.45, scannedPosition[1]]} rotation={[-Math.PI / 2, 0, 0]} visible={false}><ringGeometry args={[0.17, 0.23, 16]} /><meshBasicMaterial ref={scanWaveMaterial} color="#d9ffff" transparent opacity={0} toneMapped={false} depthWrite={false} /></mesh>
+    {scannedPosition && <mesh position={[lastScan[0], 0.44, lastScan[1]]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.12, 0.16, 12]} /><meshBasicMaterial color="#86f4c5" toneMapped={false} depthWrite={false} /></mesh>}
+    <mesh ref={scanWave} position={[lastScan[0], 0.45, lastScan[1]]} rotation={[-Math.PI / 2, 0, 0]} visible={false}><ringGeometry args={[0.17, 0.23, 16]} /><meshBasicMaterial ref={scanWaveMaterial} color="#d9ffff" transparent opacity={0} toneMapped={false} depthWrite={false} /></mesh>
     <mesh ref={scanBeam} position={beamPosition} quaternion={beamQuaternion} scale={[1, Math.max(0.001, beamLength), 1]} visible={false}><cylinderGeometry args={[0.012, 0.055, 1, 7, 1, true]} /><meshBasicMaterial ref={scanBeamMaterial} color="#93ffff" transparent opacity={0} toneMapped={false} depthWrite={false} /></mesh>
+    <mesh ref={returnPacket} visible={false}><octahedronGeometry args={[0.07, 0]} /><meshBasicMaterial color="#b8ffe2" toneMapped={false} /></mesh>
   </group>;
 }
 
@@ -640,7 +701,7 @@ function GhostDrone({ position }: { position: readonly [number, number] }) {
   </group>;
 }
 
-function WorldIsland({ world, x, z, color, selected, spotlight, completed, available, nextUnlock, failed, repairApproach, highDetail, onSelect, dronePosition, droneFlightPath, beaconPosition, scanPulseId = 0, clearPulseId = 0, scannedBeaconPosition, onScanBeacon, ghostDronePosition, ghostDronePath }: { world: WorldId; x: number; z: number; color: string; selected: boolean; spotlight: boolean; completed: boolean; available: boolean; nextUnlock: boolean; failed: boolean; repairApproach: RepairApproach; highDetail: boolean; onSelect?: () => void; dronePosition?: readonly [number, number]; droneFlightPath?: readonly (readonly [number, number])[]; beaconPosition?: readonly [number, number]; scanPulseId?: number; clearPulseId?: number; scannedBeaconPosition?: readonly [number, number]; onScanBeacon?: () => void; ghostDronePosition?: readonly [number, number] | null; ghostDronePath?: readonly (readonly [number, number])[] }) {
+function WorldIsland({ world, x, z, color, selected, spotlight, completed, available, nextUnlock, failed, repairApproach, highDetail, onSelect, dronePosition, droneFlightPath, beaconPosition, scanPulseId = 0, clearPulseId = 0, scannedBeaconPosition, onScanBeacon, observedComponents, judgmentPulseId = 0, judgmentAccepted = false, ghostDronePosition, ghostDronePath }: { world: WorldId; x: number; z: number; color: string; selected: boolean; spotlight: boolean; completed: boolean; available: boolean; nextUnlock: boolean; failed: boolean; repairApproach: RepairApproach; highDetail: boolean; onSelect?: () => void; dronePosition?: readonly [number, number]; droneFlightPath?: readonly (readonly [number, number])[]; beaconPosition?: readonly [number, number]; scanPulseId?: number; clearPulseId?: number; scannedBeaconPosition?: readonly [number, number]; onScanBeacon?: () => void; observedComponents?: readonly SimulationComponentId[]; judgmentPulseId?: number; judgmentAccepted?: boolean; ghostDronePosition?: readonly [number, number] | null; ghostDronePath?: readonly (readonly [number, number])[] }) {
   const onDemand = useThree((state) => state.frameloop === 'demand');
   const island = useRef<THREE.Group>(null);
   const failurePulse = useRef<THREE.Group>(null);
@@ -751,6 +812,7 @@ function WorldIsland({ world, x, z, color, selected, spotlight, completed, avail
       {(spotlight || selected) && <RepairDrone color={color} active={spotlight || selected} repairApproach={repairApproach} position={dronePosition ? [dronePosition[0], 0.48, dronePosition[1]] : undefined} flightPath={droneFlightPath} />}
       {spotlight && ghostDronePosition && <GhostDrone position={ghostDronePosition} />}
       {spotlight && beaconPosition && <MissionBeacon position={beaconPosition} color={color} dronePosition={dronePosition ?? [0, 0]} scanPulseId={scanPulseId} scannedPosition={scannedBeaconPosition} onScan={onScanBeacon} />}
+      {spotlight && observedComponents && <EvidenceJudgmentTrace components={observedComponents} pulseId={judgmentPulseId} accepted={judgmentAccepted} highDetail={highDetail} />}
       {(available || completed || selected) && <group position={[0, 0.22, 0]} scale={1.12}><Landmark world={world} color={color} failed={failed} completed={completed} highDetail={highDetail} /></group>}
       {highDetail && !dormant && [-1, 1].map((side) => <mesh key={side} position={[side * 0.54, 0.34, 0.31]}><sphereGeometry args={[0.075, 7, 5]} /><meshStandardMaterial color={color} emissive={color} emissiveIntensity={selected ? 0.75 : completed ? 0.45 : 0.24} /></mesh>)}
       {!dormant && <mesh position={[0, 0.84, 0]}><sphereGeometry args={[failed ? 0.115 : selected ? 0.105 : 0.08, 8, 6]} /><meshBasicMaterial color={failed ? '#ff667d' : completed ? '#a9ffda' : color} /></mesh>}
@@ -777,7 +839,7 @@ function SignalRunner({ active }: { active: boolean }) {
   return <mesh ref={orb} visible={active}><sphereGeometry args={[0.11, 8, 6]} /><meshBasicMaterial color="#fff2a6" /></mesh>;
 }
 
-export function AdventureMapScene({ selected, completed, unlockedWorlds, nextUnlockWorld, failedWorld, repairApproach, onSelect, focus, dronePosition, droneFlightPath, beaconPosition, scanPulseId, clearPulseId, clearPulseWorld, scannedBeaconPosition, labels, onScanBeacon, busXray, traceComponents, traceRevealed, traceCompleted, ghostDronePosition, ghostDronePath }: AdventureMapProps) {
+export function AdventureMapScene({ selected, completed, unlockedWorlds, nextUnlockWorld, failedWorld, repairApproach, onSelect, focus, dronePosition, droneFlightPath, beaconPosition, scanPulseId, clearPulseId, clearPulseWorld, scannedBeaconPosition, labels, onScanBeacon, busXray, traceComponents, traceRevealed, traceCompleted, observedComponents, judgmentPulseId, judgmentAccepted, ghostDronePosition, ghostDronePath }: AdventureMapProps) {
   const profile = useRenderProfile();
   const [reducedMotion, setReducedMotion] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   useEffect(() => {
@@ -815,7 +877,7 @@ export function AdventureMapScene({ selected, completed, unlockedWorlds, nextUnl
       <DriftCloud position={[-7.4, 2.5, 4.4]} delay={0.4} />
       <DriftCloud position={[7.1, 2.8, -3.8]} delay={1.8} />
       {focus
-        ? <WorldIsland world={focusWorld.id} x={focusWorld.x} z={focusWorld.z} color={focusWorld.color} selected={true} spotlight={true} completed={completedSet.has(focusWorld.id)} available={unlockedSet.has(focusWorld.id)} nextUnlock={nextUnlockWorld === focusWorld.id} failed={failedWorld === focusWorld.id} repairApproach={repairApproach} highDetail={profile.resolved !== 'performance'} dronePosition={dronePosition} droneFlightPath={droneFlightPath} beaconPosition={beaconPosition} scanPulseId={scanPulseId} clearPulseId={clearPulseWorld === focusWorld.id ? clearPulseId : 0} scannedBeaconPosition={scannedBeaconPosition} onScanBeacon={onScanBeacon} ghostDronePosition={ghostDronePosition} ghostDronePath={ghostDronePath} />
+        ? <WorldIsland world={focusWorld.id} x={focusWorld.x} z={focusWorld.z} color={focusWorld.color} selected={true} spotlight={true} completed={completedSet.has(focusWorld.id)} available={unlockedSet.has(focusWorld.id)} nextUnlock={nextUnlockWorld === focusWorld.id} failed={failedWorld === focusWorld.id} repairApproach={repairApproach} highDetail={profile.resolved !== 'performance'} dronePosition={dronePosition} droneFlightPath={droneFlightPath} beaconPosition={beaconPosition} scanPulseId={scanPulseId} clearPulseId={clearPulseWorld === focusWorld.id ? clearPulseId : 0} scannedBeaconPosition={scannedBeaconPosition} onScanBeacon={onScanBeacon} observedComponents={observedComponents} judgmentPulseId={judgmentPulseId} judgmentAccepted={judgmentAccepted} ghostDronePosition={ghostDronePosition} ghostDronePath={ghostDronePath} />
         : adventureWorlds.map((item) => <WorldIsland key={item.id} world={item.id} x={item.x} z={item.z} color={selected === item.id || completedSet.has(item.id) ? item.color : unlockedSet.has(item.id) ? '#6e8987' : '#47565c'} selected={selected === item.id} spotlight={selected === item.id} completed={completedSet.has(item.id)} available={unlockedSet.has(item.id)} nextUnlock={nextUnlockWorld === item.id} failed={failedWorld === item.id} repairApproach={repairApproach} highDetail={profile.resolved !== 'performance'} onSelect={unlockedSet.has(item.id) ? () => onSelect(item.id) : undefined} dronePosition={dronePosition} droneFlightPath={droneFlightPath} beaconPosition={beaconPosition} scanPulseId={scanPulseId} clearPulseId={clearPulseWorld === item.id ? clearPulseId : 0} scannedBeaconPosition={scannedBeaconPosition} onScanBeacon={selected === item.id ? onScanBeacon : undefined} />)}
       <mesh position={[7.3, 0.02, -3.2]}><torusGeometry args={[0.48, 0.07, 5, 8]} /><meshBasicMaterial color="#83e9cf" /></mesh>
     </Canvas>
