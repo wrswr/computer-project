@@ -31,6 +31,7 @@ import { BuildHardwareComparison } from './BuildHardwareComparison';
 import { BuildGraphicsPrediction } from './BuildGraphicsPrediction';
 import { BuildPlatformPrediction } from './BuildPlatformPrediction';
 import { BuildPowerCoolingPrediction } from './BuildPowerCoolingPrediction';
+import { BuildPostSequence } from './BuildPostSequence';
 import { BuildStoragePrediction } from './BuildStoragePrediction';
 import './BuilderChallenge.css';
 
@@ -620,6 +621,7 @@ export function BuilderChallenge({
             <div><strong>{submitted || completed ? '这台电脑可以交付' : '配置满足任务条件'}</strong><small>{challenge.scenario}的性能门槛与硬性兼容要求均达标。</small></div>
           </div>
         )}
+        {!isLaptopChallenge && submitted && report.passed && <BuildPostSequence key={`${challenge.id}:${JSON.stringify(draftSelection)}`} selection={draftSelection} report={report} />}
         {completed && isGraduation && (
           <div className="graduation-victory" role="status">
             <span className="graduation-victory-badge">毕业</span>
