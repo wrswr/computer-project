@@ -9,3 +9,12 @@
 - Preserve Chinese UX copy. Make the world map, mission HUD, arena, defense field, and escape-room scenes colorful and inviting; reserve the diagnostic-console look for the clinic and free-lab modes.
 - Lead with exploration, objectives, tactical choices, score feedback, and unlock progression. Hardware explanations support the play loop and remain available in optional field-guide/replay surfaces.
 - Do not add backend requirements to the single-player slice. The optional backend Compose profile is for later API and PostgreSQL work.
+
+## Docker 资源管理
+
+- Docker Desktop 默认保持关闭。只有当前任务确实需要容器构建、运行或容器验证时才启动。
+- PC WORLD 的其他会话先向 CTO 主会话申请 Docker 使用协调，说明用途、所需 Compose profile/服务和预计时长。获准后仅启动必要服务。
+- 启动前查看当前容器和已有使用任务。不要中断其他会话仍在使用的已获准任务。多个任务共用 Docker 时由 CTO 统一协调。
+- 当前任务结束后立即停止该任务启动的 Compose 服务。确认没有其他已获准使用者后退出 Docker Desktop，并确认相关进程已退出。
+- 如果 Docker Desktop 无响应，先确认容器已停止且没有获准任务，再结束残留进程。
+- 游戏测试与 QA 维持暂停状态，直到用户明确恢复。
