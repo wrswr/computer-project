@@ -32,12 +32,38 @@
 .notebook-display-lab-body button:disabled { opacity: .5; cursor: not-allowed; }
 .notebook-display-lab-body fieldset { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; border: 1px solid #31524f; border-radius: 8px; }
 .notebook-display-lab-body fieldset small { flex-basis: 100%; }
-.display-lab-memory, .display-lab-path { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.display-lab-memory > div, .display-lab-path li { display: grid; gap: 4px; padding: 10px; border: 1px solid #31524f; border-radius: 8px; }
-.display-lab-memory > div[data-active="true"], .display-lab-path li[aria-current="step"] { border-color: #90e4cb; background: #1b3938; }
-.display-lab-path { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0; margin: 0; list-style: none; }
+.display-lab-path { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 0; margin: 0; list-style: none; }
+.display-lab-path li { display: grid; gap: 4px; padding: 10px; border: 1px solid #31524f; border-radius: 8px; }
+.display-lab-path li[aria-current="step"] { border-color: #90e4cb; background: #1b3938; }
 .display-lab-path li > span { color: #90e4cb; font-variant-numeric: tabular-nums; }
 .display-lab-note { color: #a8c0b8; font-size: .9em; }
+.display-lab-diagram {
+  overflow-x: auto;
+  border: 1px solid #31524f;
+  border-radius: 10px;
+  background: #0b1b20;
+}
+.display-lab-diagram svg { display: block; width: 100%; min-width: 440px; }
+.display-lab-diagram svg text {
+  fill: #e3f3ed;
+  font-size: 17px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+.display-diagram-node rect { fill: #19343a; stroke: #49786f; stroke-width: 2; }
+.display-diagram-node[data-active="true"] rect { fill: #254b45; stroke: #90e4cb; stroke-width: 3; }
+.display-diagram-memory rect { fill: #24323d; stroke: #789cb2; stroke-width: 2; }
+.display-diagram-memory path { fill: none; stroke: #789cb2; stroke-width: 2; stroke-dasharray: 5 4; }
+.display-diagram-memory polygon { fill: #789cb2; }
+.display-diagram-link path { fill: none; stroke: #49786f; stroke-width: 3; }
+.display-diagram-link polygon { fill: #49786f; }
+.display-diagram-link[data-transfer="true"] path { stroke-dasharray: 6 4; }
+.display-diagram-link[data-reached="true"] path { stroke: #90e4cb; }
+.display-diagram-link[data-reached="true"] polygon { fill: #90e4cb; }
+.display-lab-diagram svg .display-diagram-sub,
+.display-lab-diagram svg .display-diagram-caption { fill: #a8c0b8; font-size: 13px; font-weight: 400; }
+.display-lab-diagram svg .display-diagram-caption { font-size: 12px; }
+.display-lab-diagram svg .display-diagram-link text { font-size: 12px; }
 .display-lab-controls { display: flex; flex-wrap: wrap; gap: 8px; }
 .notebook-display-lab :focus-visible { outline: 2px solid #90e4cb; outline-offset: 2px; }
 @media (max-width: 640px) {

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import './NotebookDisplayPathLab.css';
 
 type Renderer = 'igpu' | 'dgpu';
@@ -17,6 +17,7 @@ const routeLabels: Record<Route, string> = {
 const routes = Object.keys(routeLabels) as Route[];
 
 export function NotebookDisplayPathLab() {
+  const diagramId = useId();
   const [platform, setPlatform] = useState<Platform>('mux');
   const [renderer, setRenderer] = useState<Renderer>('dgpu');
   const [route, setRoute] = useState<Route>('hybrid');
@@ -61,9 +62,44 @@ export function NotebookDisplayPathLab() {
           onClick={() => { setRoute(id); setStep(0); }}>{routeLabels[id]}</button>)}
         <small>灰色线路在当前示意平台或渲染设备下不可用。切换平台或渲染设备使线路失效时，自动回到内屏混合路径。</small>
       </fieldset>
-      <div className="display-lab-memory" aria-label="图形内存位置">
-        <div data-active={renderer === 'igpu'}><strong>系统内存</strong><small>CPU 与集显共享</small></div>
-        <div data-active={renderer === 'dgpu'}><strong>独立显存</strong><small>独显本地资源</small></div>
+      <div className="display-lab-diagram">
+        <svg viewBox="0 0 640 224" role="img" aria-labelledby={diagramId + '-title ' + diagramId + '-desc'}>
+          <title id={diagramId + '-title'}>当前帧显示线路</title>
+          <desc id={diagramId + '-desc'}>{renderer === 'dgpu' ? '独显使用独立显存' : '集显使用共享系统内存'}，{transfer ? '帧从独显传递到集显' : '渲染与输出使用同一 GPU'}，经{output === 'igpu' ? '集显' : '独显'}输出至{destination}。</desc>
+          <g className="display-diagram-memory">
+            <rect x="16" y="12" width="150" height="58" rx="8" />
+            <text x="91" y="35">{renderer === 'igpu' ? '系统内存' : '独立显存'}</text>
+            <text className="display-diagram-sub" x="91" y="55">{renderer === 'igpu' ? 'CPU / 集显共享' : '独显本地资源'}</text>
+            <path d="M91 70 V112" />
+            <polygon points="86,105 96,105 91,113" />
+          </g>
+          <g className="display-diagram-link" data-transfer={transfer} data-reached={step >= 1}>
+            <path d="M166 153 H247" />
+            <polygon points="239,147 239,159 248,153" />
+            <text x="207" y="139">{transfer ? '跨 GPU' : '本地'}</text>
+          </g>
+          <g className="display-diagram-link" data-reached={step >= 2}>
+            <path d="M397 153 H480" />
+            <polygon points="472,147 472,159 481,153" />
+            <text x="438" y="139">输出</text>
+          </g>
+          <g className="display-diagram-node" data-active={step === 0}>
+            <rect x="16" y="113" width="150" height="80" rx="10" />
+            <text x="91" y="145">{renderer === 'igpu' ? '集显' : '独显'}</text>
+            <text className="display-diagram-sub" x="91" y="170">渲染帧</text>
+          </g>
+          <g className="display-diagram-node" data-active={step === 1}>
+            <rect x="247" y="113" width="150" height="80" rx="10" />
+            <text x="322" y="145">{output === 'igpu' ? '集显' : '独显'}</text>
+            <text className="display-diagram-sub" x="322" y="170">显示引擎</text>
+          </g>
+          <g className="display-diagram-node" data-active={step === 2}>
+            <rect x="480" y="113" width="144" height="80" rx="10" />
+            <text x="552" y="145">{destination}</text>
+            <text className="display-diagram-sub" x="552" y="170">屏幕显示</text>
+          </g>
+          <text className="display-diagram-caption" x="320" y="216">结构示意 · 高亮表示当前追踪步骤</text>
+        </svg>
       </div>
       <ol className="display-lab-path" aria-label="帧传递步骤">
         {stages.map((stage, i) => <li key={stage.title} aria-current={step === i ? 'step' : undefined}>
