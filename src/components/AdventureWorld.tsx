@@ -185,7 +185,7 @@ function missionLearningNote(world: Mission['world'], cpuCache = false): string 
     firmware: 'POST 是固件对硬件的自检与初始化。自检通过后，固件按启动配置选择设备并运行引导程序。引导程序随后装载操作系统内核，并把控制权交给内核。',
     operatingSystem: '固件通过后才会载入操作系统映像；启动失败要区分“硬件自检失败”和“系统文件无法载入”。',
     driver: '驱动让操作系统能够与设备通信。诊断时先核对设备初始化状态，再比较显示输出能力。显示器刷新率属于输出设备限制，需要与驱动初始化状态分别检查。',
-    display: 'FPS 是显卡每秒生成的画面数，刷新率是显示器每秒更新上限；提高 FPS 不会突破屏幕刷新上限。',
+    display: 'GPU 渲染帧率描述每秒生成的画面数，屏幕刷新率描述每秒更新的上限。本局模拟有效帧率同时受到渲染能力与输出上限约束。结合驱动初始化状态，可以区分显示输出限制和驱动故障。',
   };
   return notes[world];
 }
@@ -1190,6 +1190,7 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
               ? '扫描主板、固件和存储信标，判断启动链停在哪一段。'
               : '扫描线索 → 判断根因 → 修复复测'}</b></div>
             {mission.world === 'firmware' && !prepared && <p>先核对 POST 硬件自检，再查固件能否选择启动设备并运行引导程序。操作系统由引导程序接手载入。</p>}
+            {mission.world === 'display' && !prepared && <p>扫描 GPU 与显示器，比较画面生成速度和输出刷新上限。有余量时可检查驱动信标，完成最后一座导航塔的修复。</p>}
             <div className="adventure-objective-meta"><span>个人纪录 {bestMissionScore ? bestMissionScore + ' · ' + rankForScore(bestMissionScore) + '级' : '暂无'}</span></div>
           {missionFailed && <div className="adventure-revenge-brief" aria-label="失败情报与复仇目标">
             <div className="adventure-revenge-heading"><span>DEFEAT INTEL · 失败复盘</span><b>{bestMissionScore > 0 ? '最佳 ' + bestMissionScore + ' 分' : '首战行动'}</b></div>
@@ -1265,6 +1266,15 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
                         <strong>{baseline ? `${baseline.metrics.bootStatus} → ` : ''}{computer.metrics.bootStatus}</strong>
                         {bootChainRecovery && <p>{bootChainRecovery.message}</p>}
                         {mission.world === 'driver' && baseline && <p>驱动健康度 {baseline.components.driver.health}% → {computer.components.driver.health}% · 显示器健康度 {baseline.components.display.health}% → {computer.components.display.health}%</p>}
+                      </div>}
+                      {mission.world === 'display' && baseline && <div>
+                        <span>显示链路 · 本局模拟复测</span>
+                        <strong>有效帧率 {baseline.metrics.fps} → {computer.metrics.fps} FPS</strong>
+                        {baseline.metrics.gpuRenderFps !== undefined && computer.metrics.gpuRenderFps !== undefined &&
+                          <p>GPU 渲染 {baseline.metrics.gpuRenderFps} → {computer.metrics.gpuRenderFps} FPS</p>}
+                        {baseline.metrics.displayRefreshHz !== undefined && computer.metrics.displayRefreshHz !== undefined &&
+                          <p>有效刷新上限 {baseline.metrics.displayRefreshHz} → {computer.metrics.displayRefreshHz} Hz</p>}
+                        <p>显示器健康 {baseline.components.display.health}% → {computer.components.display.health}% · 启动状态 {baseline.metrics.bootStatus} → {computer.metrics.bootStatus}</p>
                       </div>}
                       <div><span>你捕捉到的情报</span><strong>{scanReceipts.map((receipt) => componentNames[receipt.component] + '：' + receipt.reading).join(' · ')}</strong></div>
                       <div><span>本局战术与结果</span><strong>{approachOutcome(mission, repairApproach)} · {missionContract.title}达成（{missionContract.current}）</strong></div>
@@ -1390,6 +1400,13 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
               </div>
               <div className={"adventure-console-column adventure-console-right" + (!scansComplete ? " adventure-console-right-hidden" : "")}>
             {scansComplete && !predictionCorrect && mission.world === 'driver' && <p>先比较系统载入与设备驱动的扫描读数。有余量时可扫描显示信标，核对输出链路和刷新上限，再锁定异常环节。</p>}
+            {scansComplete && !predictionCorrect && mission.world === 'display' && <div>
+              <p>模拟读数 · 有效帧率 {computer.metrics.fps} FPS
+                {computer.metrics.gpuRenderFps !== undefined && <> · GPU 渲染 {computer.metrics.gpuRenderFps} FPS</>}
+                {computer.metrics.displayRefreshHz !== undefined && <> · 输出上限 {computer.metrics.displayRefreshHz} Hz</>}
+              </p>
+              <p>显示信标标注的是面板额定上限 {computer.profile.displayRefreshHz} Hz。对照 GPU 渲染速度与当前有效上限，再结合启动状态 {computer.metrics.bootStatus} 判断。有余量时可扫描驱动信标补充证据。</p>
+            </div>}
             {scansComplete && !predictionCorrect && (
               <div ref={tacticalAnswersRef} className="adventure-combat-options" role="group" aria-label="选择故障部件">
               {tacticalChoices.map((answer) => (

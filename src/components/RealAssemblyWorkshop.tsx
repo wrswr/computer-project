@@ -360,6 +360,7 @@ export function RealAssemblyWorkshop({ onClose, renderModel }: RealAssemblyWorks
   const isPerformance = profile.resolved === 'performance';
   const shadowSize = profile.resolved === 'cinematic' ? 1024 : 512;
   const [workshop, setWorkshop] = useState<RealPcWorkshopState>(() => createRealPcWorkshopState(true));
+  const [memoryChallengeStart, setMemoryChallengeStart] = useState<number | null>(null);
   const [reducedMotion, setReducedMotion] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [viewRequest, setViewRequest] = useState<{ view: WorkshopView; revision: number }>({ view: 'perspective', revision: 0 });
   const requestView = (view: WorkshopView) => setViewRequest((current) => ({ view, revision: current.revision + 1 }));
@@ -455,6 +456,20 @@ export function RealAssemblyWorkshop({ onClose, renderModel }: RealAssemblyWorks
     : [];
   const allInstalled = !activePart && Object.values(workshop.progress).every((progress) => progress >= 0.999);
   const allRemoved = !activePart && Object.values(workshop.progress).every((progress) => progress <= 0.001);
+  const memoryChallengeActive = memoryChallengeStart !== null;
+  const challengeActions = memoryChallengeStart === null ? [] : workshop.history.slice(memoryChallengeStart);
+  const memoryRemovalIndex = challengeActions.findIndex((action) =>
+    action.partId === 'memory' && action.direction === 'remove' && action.from >= 0.999 && action.to <= 0.001);
+  const memoryReinstalled = memoryRemovalIndex >= 0 && challengeActions.slice(memoryRemovalIndex + 1).some((action) =>
+    action.partId === 'memory' && action.direction === 'install' && action.from <= 0.001 && action.to >= 0.999);
+  const memoryChallengeComplete = memoryChallengeActive && memoryReinstalled && allInstalled;
+  const memoryChallengeHint = memoryChallengeComplete
+    ? '挑战完成！内存已完整拆下并复装，整机十件均已就位。'
+    : activePart ? `完成当前${getRealPcPartLabel(activePart)}的动作后继续。`
+    : !workshop.externalPowerDisconnected ? '先关机并拔下外接电源线。'
+    : memoryRemovalIndex < 0 ? '选中内存，按前置提示拆开相关零件，再将内存完整取下。'
+    : !memoryReinstalled || workshop.progress.memory < 0.999 ? '从托盘选中内存，按正确顺序装回。'
+    : '按前置提示装回其余零件，直至全部就位。';
   const settledInstalledCount = REAL_PC_PART_IDS.filter((partId) => partId !== activePart && workshop.progress[partId] >= 0.999).length;
   const modelProps: RealAssemblyModelProps = {
     progress: workshop.progress,
@@ -537,6 +552,30 @@ export function RealAssemblyWorkshop({ onClose, renderModel }: RealAssemblyWorks
           </div>
 
           <aside className="real-assembly-console" aria-label="拆装操作台">
+            <section className={`real-assembly-memory-challenge${memoryChallengeComplete ? ' is-complete' : ''}`}
+              aria-label="手动内存拆装挑战" data-memory-challenge={memoryChallengeComplete ? 'complete' : memoryChallengeActive ? 'active' : 'idle'}>
+              <strong>内存拆装挑战</strong>
+              {memoryChallengeActive ? (
+                <>
+                  <ol aria-label="挑战进度">
+                    <li className={memoryRemovalIndex >= 0 ? 'is-done' : ''}>{memoryRemovalIndex >= 0 ? '✓' : '○'} 安全取下内存</li>
+                    <li className={memoryReinstalled ? 'is-done' : ''}>{memoryReinstalled ? '✓' : '○'} 手动装回内存</li>
+                    <li className={memoryChallengeComplete ? 'is-done' : ''}>{memoryChallengeComplete ? '✓' : '○'} 复原整机</li>
+                  </ol>
+                  <p role="status">{memoryChallengeHint}</p>
+                  <button type="button" data-action="end-memory-challenge" onClick={() => setMemoryChallengeStart(null)}>
+                    {memoryChallengeComplete ? '完成并返回自由拆装' : '退出挑战'}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p>从完整机箱出发，安全拆下内存，再手动复装整机。</p>
+                  <button type="button" data-action="start-memory-challenge" disabled={!allInstalled || workshop.mode !== 'manual'}
+                    onClick={() => setMemoryChallengeStart(workshop.history.length)}>开始手动挑战</button>
+                  {!allInstalled && <small>先恢复整机，便可开始挑战。</small>}
+                </>
+              )}
+            </section>
             <div className={`real-assembly-power ${workshop.externalPowerDisconnected ? 'is-disconnected' : 'is-connected'}`}>
               <span><i />{workshop.externalPowerDisconnected ? '已断电 · 可安全拆装' : '外接电源已连接 · 拆装锁定'}</span>
               {workshop.externalPowerDisconnected
@@ -545,8 +584,8 @@ export function RealAssemblyWorkshop({ onClose, renderModel }: RealAssemblyWorks
             </div>
 
             <div className="real-assembly-auto-actions">
-              <button type="button" data-action="auto-remove" onClick={() => update((state) => startRealPcAutoplay(state, 'remove', getMotionDuration(reducedMotion)))} disabled={allRemoved || Boolean(activePart)}>一键拆机 <span>反向依赖顺序</span></button>
-              <button type="button" data-action="auto-install" onClick={() => update((state) => startRealPcAutoplay(state, 'install', getMotionDuration(reducedMotion)))} disabled={allInstalled || Boolean(activePart)}>一键装机 <span>按安装顺序</span></button>
+              <button type="button" data-action="auto-remove" onClick={() => update((state) => startRealPcAutoplay(state, 'remove', getMotionDuration(reducedMotion)))} disabled={memoryChallengeActive || allRemoved || Boolean(activePart)}>一键拆机 <span>{memoryChallengeActive ? '挑战期间使用手动拆装' : '反向依赖顺序'}</span></button>
+              <button type="button" data-action="auto-install" onClick={() => update((state) => startRealPcAutoplay(state, 'install', getMotionDuration(reducedMotion)))} disabled={memoryChallengeActive || allInstalled || Boolean(activePart)}>一键装机 <span>{memoryChallengeActive ? '挑战期间使用手动拆装' : '按安装顺序'}</span></button>
             </div>
 
             <div className="real-assembly-playback" aria-label="自动流程控制">
@@ -555,8 +594,8 @@ export function RealAssemblyWorkshop({ onClose, renderModel }: RealAssemblyWorks
                 : <button type="button" data-action="resume" onClick={() => update(resumeRealPcWorkshop)} disabled={!activePart}>继续当前件</button>}
               <button type="button" data-action="takeover" onClick={() => update(takeOverRealPcWorkshop)} disabled={workshop.mode !== 'auto' || !activePart}>接管操作</button>
               <button type="button" data-action="reverse" onClick={() => update((state) => reverseActiveRealPcAction(state, getMotionDuration(reducedMotion)))} disabled={!activePart}>反向当前件</button>
-              <button type="button" data-action="undo" onClick={() => update((state) => undoRealPcWorkshop(state, getMotionDuration(reducedMotion)))} disabled={!workshop.history.length || Boolean(activePart)}>撤销一步</button>
-              <button type="button" data-action="reset" onClick={() => { setWorkshop(resetRealPcWorkshop()); requestView('perspective'); }}>复位</button>
+              <button type="button" data-action="undo" onClick={() => update((state) => undoRealPcWorkshop(state, getMotionDuration(reducedMotion)))} disabled={workshop.history.length <= (memoryChallengeStart ?? 0) || Boolean(activePart) || (memoryChallengeActive && !workshop.externalPowerDisconnected)}>撤销一步</button>
+              <button type="button" data-action="reset" onClick={() => { setMemoryChallengeStart(null); setWorkshop(resetRealPcWorkshop()); requestView('perspective'); }}>复位</button>
             </div>
 
             <div className="real-assembly-parts" role="group" aria-label="选择一个零件">

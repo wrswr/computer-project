@@ -197,6 +197,45 @@
   scrollbar-width: thin;
 }
 
+.real-assembly-memory-challenge {
+  display: grid;
+  gap: 7px;
+  padding: 10px 11px;
+  border: 1px solid rgba(105, 186, 180, 0.32);
+  border-radius: 12px;
+  background: rgba(16, 36, 42, 0.8);
+  color: #d8ece7;
+  font-size: 12px;
+}
+
+.real-assembly-memory-challenge.is-complete {
+  border-color: #79dcbf;
+  background: rgba(29, 78, 66, 0.48);
+}
+
+.real-assembly-memory-challenge > p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.real-assembly-memory-challenge > ol {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #b2c8cb;
+}
+
+.real-assembly-memory-challenge .is-done {
+  color: #8ce5cc;
+}
+
+.real-assembly-memory-challenge > button {
+  min-height: 44px;
+  padding: 6px 10px;
+}
+
 .real-assembly-power {
   display: flex;
   align-items: center;
