@@ -1,6 +1,6 @@
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { GameCanvas as Canvas } from './GameCanvas';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
@@ -9,6 +9,8 @@ import type { ClinicComponentId } from '../game/types';
 import { useRenderProfile } from './render-quality';
 import { RenderQualityMonitor } from './RenderQualityMonitor';
 import { StudioEnvironment } from './StudioEnvironment';
+import { ClinicAtxReference } from './ClinicAtxReference';
+import './ClinicAtxReference.css';
 
 export type ComputerSceneControls = {
   zoomIn: () => void;
@@ -774,6 +776,9 @@ function ComputerScene({
   powerMode,
   powerRatio,
   onSelect,
+  showAtxReference,
+  onReferenceStatus,
+  onReferenceFailure,
 }: {
   selected: ClinicComponentId;
   repairedComponents: ClinicComponentId[];
@@ -784,6 +789,9 @@ function ComputerScene({
   powerMode?: 'battery' | 'adapter';
   powerRatio?: number;
   onSelect: (id: ClinicComponentId) => void;
+  showAtxReference: boolean;
+  onReferenceStatus: (status: 'loading' | 'ready') => void;
+  onReferenceFailure: () => void;
 }) {
   const fanComponentId: ClinicComponentId = availableComponents.includes('fan') ? 'fan' : 'cooling';
   const motherboardAssembly = useRef<THREE.Group>(null);
@@ -805,6 +813,22 @@ function ComputerScene({
     ]),
     24, 0.028, 7, false,
   ), []);
+
+  if (showAtxReference && deviceFormFactor === 'desktop') {
+    return <>
+      <StudioEnvironment />
+      <color attach="background" args={['#111922']} />
+      <fog attach="fog" args={['#111922', 11, 22]} />
+      <ambientLight intensity={1.5} />
+      <directionalLight position={[4, 8, 7]} intensity={2.1} color="#e4f4ff" castShadow />
+      <pointLight position={[-3, 2.5, 3]} intensity={5} color="#1ed8b1" />
+      <ClinicAtxReference onStatus={onReferenceStatus} onFailure={onReferenceFailure} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.82, 0]} receiveShadow>
+        <planeGeometry args={[200, 200]} />
+        <meshStandardMaterial color="#111922" roughness={0.92} />
+      </mesh>
+    </>;
+  }
 
   if (deviceFormFactor === 'laptop') {
     return (
@@ -1521,8 +1545,32 @@ type ComputerCanvasProps = {
 
 export default function ComputerCanvas({ selected, repairedComponents, removedComponents, availableComponents, installedPart, onSelect, deviceFormFactor, powerMode, powerRatio, controlHandle }: ComputerCanvasProps & { controlHandle: { current: ComputerSceneControls | null } }) {
   const profile = useRenderProfile();
+  const [showAtxReference, setShowAtxReference] = useState(false);
+  const [referenceStatus, setReferenceStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const referenceFailure = useCallback(() => {
+    setReferenceStatus('failed');
+    setShowAtxReference(false);
+  }, []);
+  const canShowAtxReference = deviceFormFactor === 'desktop' && profile.resolved !== 'performance';
+  useEffect(() => {
+    if (!canShowAtxReference) setShowAtxReference(false);
+  }, [canShowAtxReference]);
+  useEffect(() => {
+    if (!showAtxReference || !canShowAtxReference || referenceStatus !== 'loading') return;
+    const timeout = window.setTimeout(referenceFailure, 15000);
+    return () => window.clearTimeout(timeout);
+  }, [showAtxReference, canShowAtxReference, referenceStatus, referenceFailure]);
 
-  return (
+  return <div className="clinic-computer-canvas-frame">
+    {deviceFormFactor === 'desktop' && <div className="clinic-atx-reference-control">
+      <button type="button" aria-pressed={showAtxReference && canShowAtxReference} disabled={!canShowAtxReference} onClick={() => { setReferenceStatus('loading'); setShowAtxReference((open) => !open); }}>
+        {showAtxReference && canShowAtxReference ? '返回诊断视图' : '查看通用 ATX 结构'}
+      </button>
+      {showAtxReference && canShowAtxReference && <span role="note">通用结构参考，不代表当前病例实机</span>}
+      {showAtxReference && referenceStatus === 'loading' && <span role="status">正在载入 ATX 参考模型…</span>}
+      {referenceStatus === 'failed' && <span role="alert">参考模型载入失败，已返回诊断视图。可再次尝试。</span>}
+      {!canShowAtxReference && <span role="note">性能档沿用原诊断视图</span>}
+    </div>}
     <Canvas
       key={profile.resolved}
       camera={{ position: [6.3, 4.2, 8], fov: 34 }}
@@ -1532,7 +1580,7 @@ export default function ComputerCanvas({ selected, repairedComponents, removedCo
     >
       <RenderQualityMonitor />
       <SceneCameraControls controlHandleRef={controlHandle} />
-      <ComputerScene selected={selected} repairedComponents={repairedComponents} removedComponents={removedComponents} availableComponents={availableComponents} installedPart={installedPart} deviceFormFactor={deviceFormFactor} powerMode={powerMode} powerRatio={powerRatio} onSelect={onSelect} />
+      <ComputerScene selected={selected} repairedComponents={repairedComponents} removedComponents={removedComponents} availableComponents={availableComponents} installedPart={installedPart} deviceFormFactor={deviceFormFactor} powerMode={powerMode} powerRatio={powerRatio} onSelect={onSelect} showAtxReference={showAtxReference && canShowAtxReference} onReferenceStatus={setReferenceStatus} onReferenceFailure={referenceFailure} />
     </Canvas>
-  );
+  </div>;
 }
