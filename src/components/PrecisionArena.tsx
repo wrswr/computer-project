@@ -12,6 +12,7 @@ import {
 } from '../simulation/engine';
 import { ArenaScene, type ArenaSceneCue } from '../scene/GameStages';
 import { ArenaPlanReview } from './ArenaPlanReview';
+import { ArenaTacticalConsole } from './ArenaTacticalConsole';
 import './PrecisionArenaFeedback.css';
 import { playGameSfx, type GameSfxCue } from '../audio/game-sfx';
 import {
@@ -156,11 +157,8 @@ export function PrecisionArena({ initialScenarioId, checkpoint, onCheckpointChan
   const [arenaFeedback, setArenaFeedback] = useState<ArenaSceneCue>({ id: 0, kind: 'lock', target: null });
   const [replayMatches, setReplayMatches] = useState<boolean | null>(null);
   const [selectedPart, setSelectedPart] = useState<SimulationComponentId>(restoredPractice?.selectedPart ?? 'cpu');
-  const [variable, setVariable] = useState<{ name: 'resolution-scale' | 'working-set-gb' | 'texture-workset-gb' | 'storage-free-space-gb' | 'fan-curve' | 'network-distance-km'; value: number }>(restoredPractice?.variable ?? { name: 'fan-curve', value: 90 });
+  const [variable, setVariable] = useState<{ name: ExperimentVariable; value: number }>(restoredPractice?.variable ?? { name: 'fan-curve', value: 90 });
   const [variableDraft, setVariableDraft] = useState(() => String(restoredPractice?.variable.value ?? 90));
-  const [variableMin, variableMax] = simulationVariableBounds[variable.name];
-  const draftValue = Number(variableDraft);
-  const variableValid = variableDraft.trim() !== '' && Number.isFinite(draftValue) && draftValue >= variableMin && draftValue <= variableMax;
   const [rankedRun, setRankedRun] = useState<RankedPrecisionRun | null>(null);
   const [rankedRound, setRankedRound] = useState(false);
   const [rankedBusy, setRankedBusy] = useState(false);
@@ -647,25 +645,23 @@ export function PrecisionArena({ initialScenarioId, checkpoint, onCheckpointChan
                 return <span key={component} className={inspected ? 'arena-evidence-done' : ''}>{inspected ? '✓' : '○'} 扫描{componentLabel(component)}</span>;
               })}
             </div>}
-            <div className="arena-adjustment">
-              <label>战术参数<select value={variable.name} onChange={(event) => {
-                const name = event.target.value as ExperimentVariable;
+            <ArenaTacticalConsole name={variable.name} draft={variableDraft} computer={computer}
+              scanned={actions.flatMap(({ command }) => command.type === 'inspect' ? [command.component] : [])}
+              disabled={!predictionLocked || Boolean(result) || actionsRemaining <= 0}
+              onSelect={name => {
                 setVariable({ name, value: tacticalDefaults[name] });
                 setVariableDraft(String(tacticalDefaults[name]));
-              }} disabled={!predictionLocked || Boolean(result) || actionsRemaining <= 0}>
-                <option value="fan-curve">风扇曲线</option><option value="resolution-scale">分辨率倍率</option><option value="working-set-gb">工作集大小</option><option value="texture-workset-gb">纹理工作集</option><option value="storage-free-space-gb">系统盘余量</option><option value="network-distance-km">链路距离</option>
-              </select></label>
-              <input aria-label="战术参数数值" aria-invalid={!variableValid} aria-describedby="arena-variable-range" type="number" step="any" min={variableMin} max={variableMax} value={variableDraft} onChange={(event) => {
-                const draft = event.target.value;
-                const value = Number(draft);
+              }}
+              onDraft={draft => {
                 setVariableDraft(draft);
-                if (draft.trim() && Number.isFinite(value) && value >= variableMin && value <= variableMax) {
-                  setVariable((current) => ({ ...current, value }));
+                const value = Number(draft);
+                const [min, max] = simulationVariableBounds[variable.name];
+                if (draft.trim() && Number.isFinite(value) && value >= min && value <= max) {
+                  setVariable(current => ({ ...current, value }));
                 }
-              }} disabled={!predictionLocked || Boolean(result) || actionsRemaining <= 0} />
-              <small id="arena-variable-range">范围 {variableMin}–{variableMax}{!variableValid && ' · 请调整数值'}</small>
-              <button className="secondary-button" onClick={() => recordAction({ type: 'set-variable', variable: variable.name, value: variable.value })} disabled={!variableValid || !predictionLocked || Boolean(result) || actionsRemaining <= 0}>应用战术</button>
-            </div>
+              }}
+              onConfirm={value => recordAction({ type: 'set-variable', variable: variable.name, value })}
+            />
             <div className="arena-action-list" aria-live="polite" aria-relevant="additions">{actions.length ? actions.map((action, index) => <span key={`${index}-${action.command.type}`}>{String(index + 1).padStart(2, '0')} · {actionLabel(action.command)}</span>) : <span>扫描、维修和战术参数修改都会消耗行动。高强度目标留给你的容错更少。</span>}</div>
             {result ? (
               <div role="status" aria-live="polite" className={`${result.passed ? 'arena-result arena-result-pass' : 'arena-result'}${recoveryDespiteWrongDiagnosis ? ' arena-result-recovery' : ''}`}>

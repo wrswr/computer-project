@@ -1,0 +1,15 @@
+.arena-tactical-console { display: grid; gap: 10px; padding: 14px; margin-top: 12px; border: 1px solid #4c706e; border-radius: 8px; background: #182a30; }
+.arena-tactical-console h3, .arena-tactical-console p { margin: 0; }
+.arena-tactical-console header { display: grid; gap: 3px; }
+.arena-tactical-console small, .arena-tactical-console label { color: #bdd0c9; }
+.arena-tactical-console p { line-height: 1.55; }
+.arena-tactical-options, .arena-tactical-presets { display: flex; gap: 6px; flex-wrap: wrap; }
+.arena-tactical-options button, .arena-tactical-presets button { min-height: 44px; padding: 6px 12px; color: #dceae3; border: 1px solid #50706e; border-radius: 5px; background: #21363b; cursor: pointer; }
+.arena-tactical-options button[aria-pressed="true"], .arena-tactical-presets button[aria-pressed="true"] { border-color: #e9c47b; color: #ffe6b4; background: #3b382e; }
+.arena-tactical-console label { display: grid; gap: 6px; }
+.arena-tactical-console input[type="range"] { width: 100%; min-height: 36px; accent-color: #72d6bd; }
+.arena-tactical-console input[type="number"] { width: min(100%, 220px); min-height: 44px; }
+.arena-tactical-console .arena-tactical-reading { padding: 9px; color: #a9e1d0; background: #20383b; border-left: 3px solid #72d6bd; }
+.arena-tactical-console > button { justify-self: start; min-height: 44px; }
+.arena-tactical-console :focus-visible { outline: 2px solid #ffe0a1; outline-offset: 3px; }
+.arena-tactical-console button:disabled { cursor: not-allowed; opacity: .6; }
