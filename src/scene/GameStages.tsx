@@ -126,7 +126,7 @@ function projectIslandLabels(camera: THREE.Camera, width: number, height: number
   }
 }
 
-function FitAdventureCamera({ selected, focus, labels, nextUnlockWorld }: Pick<AdventureMapProps, 'selected' | 'focus' | 'labels' | 'nextUnlockWorld'>) {
+function FitAdventureCamera({ selected, focus, labels, nextUnlockWorld, onDemand }: Pick<AdventureMapProps, 'selected' | 'focus' | 'labels' | 'nextUnlockWorld'> & { onDemand: boolean }) {
   const { camera, size } = useThree();
   const points = useMemo(() => adventureWorlds.map(() => new THREE.Vector3()), []);
   const desiredPosition = useRef(new THREE.Vector3(0, 14, 14));
@@ -152,7 +152,7 @@ function FitAdventureCamera({ selected, focus, labels, nextUnlockWorld }: Pick<A
     // can otherwise leave every marker at the browser's default (-48, -39).
     // The map overview is static, so fit it and project the DOM hit targets
     // during the same layout commit that makes those buttons visible.
-    if (!focus) {
+    if (!focus || onDemand) {
       camera.position.copy(desiredPosition.current);
       currentTarget.current.copy(desiredTarget.current);
       // oxlint-disable-next-line react/immutability -- R3F owns the mutable camera instance.
@@ -162,16 +162,16 @@ function FitAdventureCamera({ selected, focus, labels, nextUnlockWorld }: Pick<A
       camera.updateMatrixWorld(true);
       projectIslandLabels(camera, size.width, size.height, points, labels, selected, nextUnlockWorld);
     }
-  }, [camera, selected, focus, labels, nextUnlockWorld, size.width, size.height, points]);
+  }, [camera, selected, focus, labels, nextUnlockWorld, size.width, size.height, points, onDemand]);
   useFrame(({ gl }, delta) => {
     if (!(camera instanceof THREE.OrthographicCamera)) return;
     // The overview must be fitted before the HTML island controls are projected.
     // Battle close-ups still ease in, while returning to the map is immediate.
-    const blend = focus ? 1 - Math.exp(-delta * 4.2) : 1;
+    const blend = focus && !onDemand ? 1 - Math.exp(-delta * 4.2) : 1;
     camera.position.lerp(desiredPosition.current, blend);
     currentTarget.current.lerp(desiredTarget.current, blend);
     camera.lookAt(currentTarget.current);
-    const zoom = focus ? THREE.MathUtils.damp(camera.zoom, desiredZoom.current, 5.5, delta) : desiredZoom.current;
+    const zoom = focus && !onDemand ? THREE.MathUtils.damp(camera.zoom, desiredZoom.current, 5.5, delta) : desiredZoom.current;
     if (Math.abs(camera.zoom - zoom) > 0.001) {
       // Three.js camera properties are mutable runtime state owned by R3F.
       // oxlint-disable-next-line react/immutability
@@ -251,6 +251,7 @@ function CircuitVent({ position, scale = 1 }: { position: [number, number, numbe
 }
 
 function RepairDrone({ color, active, repairApproach, position = [-0.47, 0.48, 0.4], flightPath = [] }: { color: string; active: boolean; repairApproach: RepairApproach; position?: [number, number, number]; flightPath?: readonly (readonly [number, number])[] }) {
+  const onDemand = useThree((state) => state.frameloop === 'demand');
   const drone = useRef<THREE.Group>(null);
   const aura = useRef<THREE.Group>(null);
   const leftRotor = useRef<THREE.Group>(null);
@@ -281,7 +282,11 @@ function RepairDrone({ color, active, repairApproach, position = [-0.47, 0.48, 0
     const motionScale = reducedMotion.current ? 0 : 1;
     if (drone.current) {
       const currentFlight = flight.current;
-      if (currentFlight && motionScale > 0) {
+      if (onDemand) {
+        flight.current = null;
+        drone.current.position.x = position[0];
+        drone.current.position.z = position[2];
+      } else if (currentFlight && motionScale > 0) {
         const segmentDuration = 0.18;
         const elapsed = Math.max(0, (performance.now() - currentFlight.startedAt) / 1000);
         const segment = Math.min(currentFlight.points.length - 1, Math.floor(elapsed / segmentDuration));
@@ -357,7 +362,7 @@ function DriftCloud({ position, delay = 0 }: { position: [number, number, number
   </group>;
 }
 
-function CircuitLink({ from, to, completed, active, failed }: { from: readonly [number, number]; to: readonly [number, number]; completed: boolean; active: boolean; failed: boolean }) {
+function CircuitLink({ from, to, completed, active, frontier, failed, animate }: { from: readonly [number, number]; to: readonly [number, number]; completed: boolean; active: boolean; frontier: boolean; failed: boolean; animate: boolean }) {
   const curve = useMemo(() => {
     const dx = to[0] - from[0];
     const dz = to[1] - from[1];
@@ -379,19 +384,19 @@ function CircuitLink({ from, to, completed, active, failed }: { from: readonly [
   const pulse = useRef<THREE.Mesh>(null);
   const pulsePosition = useMemo(() => new THREE.Vector3(), []);
   useFrame(({ clock }) => {
-    if ((!active && !failed) || !pulse.current) return;
+    if (!animate || (!active && !failed) || !pulse.current) return;
     curve.getPointAt((clock.elapsedTime * (failed ? 0.56 : 0.42)) % 1, pulsePosition);
     pulse.current.position.copy(pulsePosition);
   });
-  const color = failed ? '#ff5d75' : active ? '#ffe08b' : completed ? '#4de4cf' : '#59aeb0';
+  const color = failed ? '#ff5d75' : active ? '#ffe08b' : frontier ? '#8cf5db' : completed ? '#4de4cf' : '#59aeb0';
   return <>
     <mesh geometry={bedGeometry}>
-      <meshBasicMaterial color={failed ? '#571e32' : '#14363d'} transparent opacity={failed ? 0.48 : active ? 0.4 : 0.18} depthWrite={false} />
+      <meshBasicMaterial color={failed ? '#571e32' : '#14363d'} transparent opacity={failed ? 0.48 : active || frontier ? 0.4 : 0.18} depthWrite={false} />
     </mesh>
     <mesh geometry={traceGeometry}>
-      <meshBasicMaterial color={color} transparent opacity={failed ? 0.98 : active ? 0.96 : completed ? 0.82 : 0.28} depthWrite={false} toneMapped={false} />
+      <meshBasicMaterial color={color} transparent opacity={failed ? 0.98 : active ? 0.96 : frontier ? 0.9 : completed ? 0.82 : 0.28} depthWrite={false} toneMapped={false} />
     </mesh>
-    <mesh ref={pulse} visible={active || failed} position={[0, -0.22, 0]}>
+    <mesh ref={pulse} visible={animate && (active || failed)} position={[0, -0.22, 0]}>
       <sphereGeometry args={[0.075, 8, 6]} />
       <meshBasicMaterial color={failed ? '#ff9cac' : '#fff0a6'} toneMapped={false} />
     </mesh>
@@ -412,6 +417,7 @@ function Landmark({ world, color }: { world: WorldId; color: string }) {
 
 function MissionBeacon({ position, color, dronePosition, scanPulseId, scannedPosition = position, onScan }: { position: readonly [number, number]; color: string; dronePosition: readonly [number, number]; scanPulseId: number; scannedPosition?: readonly [number, number]; onScan?: () => void }) {
   const canvas = useThree((state) => state.gl.domElement);
+  const onDemand = useThree((state) => state.frameloop === 'demand');
   const canScan = Boolean(onScan);
   useEffect(() => () => { canvas.style.removeProperty('cursor'); }, [canvas, canScan]);
   const beacon = useRef<THREE.Group>(null);
@@ -437,7 +443,7 @@ function MissionBeacon({ position, color, dronePosition, scanPulseId, scannedPos
       pulseStartedAt.current = clock.elapsedTime;
     }
     const progress = pulseStartedAt.current === null ? 1 : (clock.elapsedTime - pulseStartedAt.current) / 0.82;
-    const pulseActive = progress >= 0 && progress < 1;
+    const pulseActive = !onDemand && progress >= 0 && progress < 1;
     if (scanWave.current) {
       scanWave.current.visible = pulseActive;
       scanWave.current.scale.setScalar(1 + Math.max(0, progress) * 2.8);
@@ -515,6 +521,7 @@ function GhostDrone({ position }: { position: readonly [number, number] }) {
 }
 
 function WorldIsland({ world, x, z, color, selected, spotlight, completed, available, nextUnlock, failed, repairApproach, highDetail, onSelect, dronePosition, droneFlightPath, beaconPosition, scanPulseId = 0, clearPulseId = 0, scannedBeaconPosition, onScanBeacon, ghostDronePosition, ghostDronePath }: { world: WorldId; x: number; z: number; color: string; selected: boolean; spotlight: boolean; completed: boolean; available: boolean; nextUnlock: boolean; failed: boolean; repairApproach: RepairApproach; highDetail: boolean; onSelect?: () => void; dronePosition?: readonly [number, number]; droneFlightPath?: readonly (readonly [number, number])[]; beaconPosition?: readonly [number, number]; scanPulseId?: number; clearPulseId?: number; scannedBeaconPosition?: readonly [number, number]; onScanBeacon?: () => void; ghostDronePosition?: readonly [number, number] | null; ghostDronePath?: readonly (readonly [number, number])[] }) {
+  const onDemand = useThree((state) => state.frameloop === 'demand');
   const island = useRef<THREE.Group>(null);
   const failurePulse = useRef<THREE.Group>(null);
   const selectedPulse = useRef<THREE.Mesh>(null);
@@ -567,7 +574,7 @@ function WorldIsland({ world, x, z, color, selected, spotlight, completed, avail
       clearPulseStartedAt.current = clock.elapsedTime;
     }
     const clearProgress = clearPulseStartedAt.current === null ? 1 : (clock.elapsedTime - clearPulseStartedAt.current) / 0.82;
-    const clearActive = !reduceMotion.current && clearProgress >= 0 && clearProgress < 1;
+    const clearActive = !onDemand && !reduceMotion.current && clearProgress >= 0 && clearProgress < 1;
     if (clearWave.current) {
       clearWave.current.visible = clearActive;
       clearWave.current.scale.setScalar(0.9 + Math.max(0, clearProgress) * 4.6);
@@ -624,7 +631,7 @@ function WorldIsland({ world, x, z, color, selected, spotlight, completed, avail
       {(spotlight || selected) && <RepairDrone color={color} active={spotlight || selected} repairApproach={repairApproach} position={dronePosition ? [dronePosition[0], 0.48, dronePosition[1]] : undefined} flightPath={droneFlightPath} />}
       {spotlight && ghostDronePosition && <GhostDrone position={ghostDronePosition} />}
       {spotlight && beaconPosition && <MissionBeacon position={beaconPosition} color={color} dronePosition={dronePosition ?? [0, 0]} scanPulseId={scanPulseId} scannedPosition={scannedBeaconPosition} onScan={onScanBeacon} />}
-      {(available || completed || nextUnlock || selected) && <group position={[0, 0.22, 0]} scale={1.12}><Landmark world={world} color={color} /></group>}
+      {(available || completed || selected) && <group position={[0, 0.22, 0]} scale={1.12}><Landmark world={world} color={color} /></group>}
       {highDetail && !dormant && [-1, 1].map((side) => <mesh key={side} position={[side * 0.54, 0.34, 0.31]}><sphereGeometry args={[0.075, 7, 5]} /><meshStandardMaterial color={color} emissive={color} emissiveIntensity={selected ? 0.75 : completed ? 0.45 : 0.24} /></mesh>)}
       {!dormant && <mesh position={[0, 0.84, 0]}><sphereGeometry args={[failed ? 0.115 : selected ? 0.105 : 0.08, 8, 6]} /><meshBasicMaterial color={failed ? '#ff667d' : completed ? '#a9ffda' : color} /></mesh>}
       {failed && <group ref={failurePulse} position={[0, 1.08, 0]}>
@@ -652,14 +659,24 @@ function SignalRunner({ active }: { active: boolean }) {
 
 export function AdventureMapScene({ selected, completed, unlockedWorlds, nextUnlockWorld, failedWorld, repairApproach, onSelect, focus, dronePosition, droneFlightPath, beaconPosition, scanPulseId, clearPulseId, clearPulseWorld, scannedBeaconPosition, labels, onScanBeacon, busXray, traceComponents, traceRevealed, traceCompleted, ghostDronePosition, ghostDronePath }: AdventureMapProps) {
   const profile = useRenderProfile();
+  const [reducedMotion, setReducedMotion] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  useEffect(() => {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => setReducedMotion(preference.matches);
+    sync();
+    preference.addEventListener('change', sync);
+    return () => preference.removeEventListener('change', sync);
+  }, []);
+  const animateRoutes = profile.resolved !== 'performance' && !reducedMotion;
+  const onDemand = profile.resolved === 'performance' || reducedMotion;
   const completedSet = new Set(completed);
   const unlockedSet = new Set(unlockedWorlds);
   const focusWorld = adventureWorlds.find((item) => item.id === selected) ?? adventureWorlds[0];
   return (
-    <Canvas key={profile.resolved} shadows={profile.shadows ? 'percentage' : false} orthographic camera={{ position: [0, 14, 14], zoom: 43, near: 0.1, far: 80 }} dpr={[1, profile.pixelRatioCap]} gl={{ antialias: profile.antialias, alpha: true, powerPreference: profile.resolved === 'performance' ? 'low-power' : 'high-performance' }}>
-      <RenderQualityMonitor />
+    <Canvas key={profile.resolved} frameloop={onDemand ? 'demand' : 'always'} shadows={profile.shadows ? 'percentage' : false} orthographic camera={{ position: [0, 14, 14], zoom: 43, near: 0.1, far: 80 }} dpr={[1, profile.pixelRatioCap]} gl={{ antialias: profile.antialias, alpha: true, powerPreference: profile.resolved === 'performance' ? 'low-power' : 'high-performance' }}>
+      <RenderQualityMonitor onDemand={onDemand} />
       <StudioEnvironment />
-      <FitAdventureCamera selected={selected} focus={focus} labels={labels} nextUnlockWorld={nextUnlockWorld} />
+      <FitAdventureCamera selected={selected} focus={focus} labels={labels} nextUnlockWorld={nextUnlockWorld} onDemand={onDemand} />
       <ambientLight intensity={0.82} color="#a8c6d2" />
       <directionalLight castShadow position={[-5, 10, 6]} intensity={1.55} color="#ffe0bd" shadow-mapSize-width={1024} shadow-mapSize-height={1024} />
       <pointLight position={[-5, 3, 2]} intensity={1.2} color="#23dbe8" distance={18} />
@@ -668,9 +685,13 @@ export function AdventureMapScene({ selected, completed, unlockedWorlds, nextUnl
       {!focus && busXray && <AdventureBusXray traceComponents={traceComponents} traceRevealed={traceRevealed} traceCompleted={traceCompleted} />}
       {!focus && adventureWorlds.slice(0, -1).map((item, index) => {
         const next = adventureWorlds[index + 1];
-        return <CircuitLink key={item.id} from={[item.x, item.z]} to={[next.x, next.z]} completed={completedSet.has(item.id)} active={selected === item.id && !completedSet.has(next.id)} failed={failedWorld === item.id || failedWorld === next.id} />;
+        const restored = completedSet.has(item.id) && completedSet.has(next.id);
+        const connected = unlockedSet.has(next.id) && !completedSet.has(next.id);
+        const active = selected === item.id && connected;
+        const frontier = completedSet.has(item.id) && connected && !active;
+        return <CircuitLink key={item.id} from={[item.x, item.z]} to={[next.x, next.z]} completed={restored} active={active} frontier={frontier} failed={failedWorld === item.id || failedWorld === next.id} animate={animateRoutes} />;
       })}
-      {!focus && <SignalRunner active={completed.length > 0} />}
+      {!focus && animateRoutes && <SignalRunner active={completed.length > 0} />}
       <DriftCloud position={[-7.4, 2.5, 4.4]} delay={0.4} />
       <DriftCloud position={[7.1, 2.8, -3.8]} delay={1.8} />
       {focus
