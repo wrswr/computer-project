@@ -410,8 +410,8 @@ export function FreeLab({ computer, checkpoint, onComputerChange, onCheckpointCh
     ['CPU 温度', comparison.control.metrics.cpuTemperature, comparison.candidate.metrics.cpuTemperature, '°C'],
     ['内存占用', comparison.control.metrics.memoryUtilization, comparison.candidate.metrics.memoryUtilization, '%'],
     ...(comparison.control.metrics.memoryBandwidthCapacityGbps !== undefined && comparison.candidate.metrics.memoryBandwidthCapacityGbps !== undefined ? [
-      ['通道带宽上限', comparison.control.metrics.memoryBandwidthCapacityGbps, comparison.candidate.metrics.memoryBandwidthCapacityGbps, ' Gbps'] as const,
-      ['带宽需求', comparison.control.metrics.memoryBandwidthDemandGbps ?? 0, comparison.candidate.metrics.memoryBandwidthDemandGbps ?? 0, ' Gbps'] as const,
+      ['通道带宽上限', comparison.control.metrics.memoryBandwidthCapacityGbps, comparison.candidate.metrics.memoryBandwidthCapacityGbps, ' GB/s'] as const,
+      ['带宽需求', comparison.control.metrics.memoryBandwidthDemandGbps ?? 0, comparison.candidate.metrics.memoryBandwidthDemandGbps ?? 0, ' GB/s'] as const,
     ] : []),
     ...(comparison.control.workloadId === 'network-lab' || comparison.candidate.workloadId === 'network-lab' ? [
       ['网络时延', comparison.control.metrics.networkLatencyMs, comparison.candidate.metrics.networkLatencyMs, ' ms'] as const,
@@ -566,8 +566,8 @@ export function FreeLab({ computer, checkpoint, onComputerChange, onCheckpointCh
               </div>}
               {memoryExperimentReady && comparison && <p role="status">
                 占用 {comparison.control.metrics.memoryUtilization}% → {comparison.candidate.metrics.memoryUtilization}%。
-                两案仍为单通道，带宽上限 {comparison.candidate.metrics.memoryBandwidthCapacityGbps} Gbps，
-                需求 {comparison.candidate.metrics.memoryBandwidthDemandGbps} Gbps。工作集缩小不会启用第二通道。
+                两案仍为单通道，带宽上限 {comparison.candidate.metrics.memoryBandwidthCapacityGbps} GB/s，
+                需求 {comparison.candidate.metrics.memoryBandwidthDemandGbps} GB/s。工作集缩小不会启用第二通道。
               </p>}
               <small>模型以固定需求简化通道限制，无法模拟具体主板插槽、训练过程或真实带宽跑分。通道数需按设备规格与训练结果判断。</small>
             </section>
