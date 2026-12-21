@@ -1,5 +1,5 @@
 import type { PublicReplayMode } from '../game/public-match-replay';
-import { caseCoolingBuildCategory, captureCardBuildCategory, getBuildHardwarePart, hardwareCategories, laptopBuildCategories, monitorBuildCategory, networkAdapterBuildCategory, networkAntennaBuildCategory, powerCablingBuildCategory, secondaryStorageBuildCategory, ssdCoolingBuildCategory, videoCableBuildCategory, type HardwareCatalogVersion } from '../content/hardware';
+import { caseCoolingBuildCategory, captureCardBuildCategory, getBuildHardwarePart, hardwareCategories, isHardwareCatalogVersion, laptopBuildCategories, monitorBuildCategory, networkAdapterBuildCategory, networkAntennaBuildCategory, powerCablingBuildCategory, secondaryStorageBuildCategory, ssdCoolingBuildCategory, videoCableBuildCategory } from '../content/hardware';
 
 export const MAX_PUBLIC_REPLAY_ROWS = 200;
 
@@ -64,7 +64,7 @@ export function publicReplayRows(mode: string, payloadValue: unknown, { includeB
   if (mode === 'build') {
     const selection = asReplayRecord(payload.selection) ?? {};
     const version = payload.hardwareCatalogVersion;
-    const catalog = typeof version === 'number' && Number.isInteger(version) && version >= 1 && version <= 12 ? version as HardwareCatalogVersion : undefined;
+    const catalog = isHardwareCatalogVersion(version) ? version : undefined;
     const categories = asReplayRecord(payload.challenge)?.deviceFormFactor === 'laptop' ? laptopBuildCategories
       : [...hardwareCategories, caseCoolingBuildCategory, powerCablingBuildCategory, ssdCoolingBuildCategory, monitorBuildCategory, videoCableBuildCategory, captureCardBuildCategory, secondaryStorageBuildCategory, networkAdapterBuildCategory, networkAntennaBuildCategory];
     const rows = categories.flatMap(({ id, label }) => {

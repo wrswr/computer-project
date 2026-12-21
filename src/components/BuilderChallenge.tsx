@@ -34,6 +34,7 @@ import { AudioWorkstationPractice } from './AudioWorkstationPractice';
 import { BuildPowerCoolingPrediction } from './BuildPowerCoolingPrediction';
 import { BuildPostSequence } from './BuildPostSequence';
 import { BuildStoragePrediction } from './BuildStoragePrediction';
+import { ProcessorGraphicsInfo } from './ProcessorGraphicsInfo';
 import './BuilderChallenge.css';
 
 type BuilderChallengeProps = {
@@ -557,6 +558,10 @@ export function BuilderChallenge({
                 </select>
                 <div className="builder-part-summary">{selectedPart?.summary}</div>
                 <p>{selectedPart?.detail || hint}</p>
+                {id === 'cpu' && selectedPart?.category === 'cpu' && <ProcessorGraphicsInfo
+                  processor={selectedPart}
+                  requiresDiscreteGpu={challenge.minGpuTier > 0 || challenge.minVramGb > 0}
+                />}
                 {selectedPart && 'specSourceUrl' in selectedPart && selectedPart.specSourceUrl
                   ? <a className="builder-part-data-note" href={selectedPart.specSourceUrl} target="_blank" rel="noreferrer">厂商规格 · {selectedPart.specCheckedAt ?? '未注明'} 核对 · 游戏性能等级为相对模型 ↗</a>
                   : <span className="builder-part-data-note">教学模拟参数 · 非特定商品</span>}

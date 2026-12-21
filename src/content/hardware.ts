@@ -31,8 +31,12 @@ export type HardwarePartBase<C extends HardwareCategory | DisplayCategory> = {
   specCheckedAt?: string;
 };
 
-export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
-export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 12;
+export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13;
+export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 13;
+
+export function isHardwareCatalogVersion(value: unknown): value is HardwareCatalogVersion {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= CURRENT_HARDWARE_CATALOG_VERSION;
+}
 
 export type CpuPart = HardwarePartBase<'cpu'> & {
   socket: string;
@@ -42,6 +46,8 @@ export type CpuPart = HardwarePartBase<'cpu'> & {
   memoryGenerations: Array<'DDR4' | 'DDR5'>;
   memoryChannels: number;
   maxMemoryGb: number;
+  /** Undefined means unverified, null means confirmed no integrated graphics. */
+  integratedGraphics?: { name: string; unitCount?: number; unitType?: 'EU' | 'CU'; sourceUrl?: string } | null;
 };
 export type MotherboardPart = HardwarePartBase<'motherboard'> & {
   socket: string;
@@ -390,6 +396,7 @@ export const hardwareCatalog = {
       summary: 'LGA1700 · 6 核 · 65 W · 性能等级 2',
       detail: '适合主流游戏与日常多任务；内存控制器最多双通道、128 GB，具体 DDR4/DDR5 取决于主板。', socket: 'LGA1700', tier: 2, cores: 6, tdpW: 65,
       memoryGenerations: ['DDR4', 'DDR5'], memoryChannels: 2, maxMemoryGb: 128,
+      integratedGraphics: null,
       specSourceUrl: 'https://www.intel.com/content/www/us/en/products/sku/134587/intel-core-i512400f-processor-18m-cache-up-to-4-40-ghz/specifications.html',
       specCheckedAt: '2026-12-04',
     },
@@ -398,8 +405,61 @@ export const hardwareCatalog = {
       summary: 'AM5 · 6 核 · 65 W · 性能等级 3',
       detail: '新平台的主流游戏处理器；内存控制器最多双通道、128 GB，只支持 DDR5。', socket: 'AM5', tier: 3, cores: 6, tdpW: 65,
       memoryGenerations: ['DDR5'], memoryChannels: 2, maxMemoryGb: 128,
+      integratedGraphics: null,
       specSourceUrl: 'https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-5-7500f.html',
       specCheckedAt: '2026-12-04',
+    },
+    {
+      id: 'cpu-i5-12400', category: 'cpu', name: 'Core i5-12400',
+      summary: 'LGA1700 · 6 核 12 线程 · 65 W · UHD 730',
+      detail: '第 12 代，支持 DDR4 或 DDR5，取决于主板。65 W 为处理器基础功耗，最大睿频功耗为 117 W。性能等级为游戏教学值。',
+      socket: 'LGA1700', tier: 2, cores: 6, tdpW: 65,
+      memoryGenerations: ['DDR4', 'DDR5'], memoryChannels: 2, maxMemoryGb: 128,
+      integratedGraphics: {
+        name: 'Intel UHD Graphics 730', unitCount: 24, unitType: 'EU',
+        sourceUrl: 'https://www.intel.com/content/www/us/en/products/sku/134586/intel-core-i512400-processor-18m-cache-up-to-4-40-ghz/specifications.html',
+      },
+      specSourceUrl: 'https://www.intel.com/content/www/us/en/products/sku/134586/intel-core-i512400-processor-18m-cache-up-to-4-40-ghz/specifications.html',
+      specCheckedAt: '2026-12-20',
+    },
+    {
+      id: 'cpu-i5-13600k', category: 'cpu', name: 'Core i5-13600K',
+      summary: 'LGA1700 · 14 核 20 线程 · 125 W · UHD 770',
+      detail: '第 13 代，6 个性能核与 8 个能效核。基础功耗 125 W，最大睿频功耗 181 W。主板可能需要更新固件，且内存类型取决于主板。性能等级为教学值。',
+      socket: 'LGA1700', tier: 4, cores: 14, tdpW: 125,
+      memoryGenerations: ['DDR4', 'DDR5'], memoryChannels: 2, maxMemoryGb: 192,
+      integratedGraphics: {
+        name: 'Intel UHD Graphics 770', unitCount: 32, unitType: 'EU',
+        sourceUrl: 'https://www.intel.com/content/www/us/en/products/sku/230493/intel-core-i513600k-processor-24m-cache-up-to-5-10-ghz/specifications.html',
+      },
+      specSourceUrl: 'https://www.intel.com/content/www/us/en/products/sku/230493/intel-core-i513600k-processor-24m-cache-up-to-5-10-ghz/specifications.html',
+      specCheckedAt: '2026-12-20',
+    },
+    {
+      id: 'cpu-r5-8600g', category: 'cpu', name: 'Ryzen 5 8600G',
+      summary: 'AM5 · 6 核 12 线程 · 65 W · Radeon 760M',
+      detail: 'Zen 4 桌面处理器，支持双通道 DDR5。65 W 为默认 TDP，游戏性能等级为教学值。',
+      socket: 'AM5', tier: 3, cores: 6, tdpW: 65,
+      memoryGenerations: ['DDR5'], memoryChannels: 2, maxMemoryGb: 256,
+      integratedGraphics: {
+        name: 'AMD Radeon 760M', unitCount: 8, unitType: 'CU',
+        sourceUrl: 'https://www.amd.com/en/products/processors/desktops/ryzen/8000-series/amd-ryzen-5-8600g.html',
+      },
+      specSourceUrl: 'https://www.amd.com/en/products/processors/desktops/ryzen/8000-series/amd-ryzen-5-8600g.html',
+      specCheckedAt: '2026-12-20',
+    },
+    {
+      id: 'cpu-r7-8700g', category: 'cpu', name: 'Ryzen 7 8700G',
+      summary: 'AM5 · 8 核 16 线程 · 65 W · Radeon 780M',
+      detail: 'Zen 4 桌面处理器，支持双通道 DDR5。65 W 为默认 TDP，游戏性能等级为教学值。',
+      socket: 'AM5', tier: 4, cores: 8, tdpW: 65,
+      memoryGenerations: ['DDR5'], memoryChannels: 2, maxMemoryGb: 256,
+      integratedGraphics: {
+        name: 'AMD Radeon 780M', unitCount: 12, unitType: 'CU',
+        sourceUrl: 'https://www.amd.com/en/products/processors/desktops/ryzen/8000-series/amd-ryzen-7-8700g.html',
+      },
+      specSourceUrl: 'https://www.amd.com/en/products/processors/desktops/ryzen/8000-series/amd-ryzen-7-8700g.html',
+      specCheckedAt: '2026-12-20',
     },
   ] satisfies CpuPart[],
   motherboard: [
@@ -1004,6 +1064,12 @@ export function getHardwarePart<C extends HardwareCategory>(
 ): PartOf<C> | undefined {
   const part = hardwareCatalog[category].find((item) => item.id === id);
   if (!part) return undefined;
+  if (category === 'cpu' && catalogVersion < 13) {
+    if (['cpu-i5-12400', 'cpu-i5-13600k', 'cpu-r5-8600g', 'cpu-r7-8700g'].includes(id)) return undefined;
+    // Keep historical catalog objects free of V13-only metadata.
+    const { integratedGraphics: _graphics, ...legacyCpu } = part as CpuPart;
+    return legacyCpu as PartOf<C>;
+  }
   if (catalogVersion < 11 && ['board-training-b650m-storage-shared', 'board-training-b650m-storage-independent', 'board-training-x870-storage-independent'].includes(id)) return undefined;
   if (catalogVersion < 9 && ['board-training-b650m-vrm-heatsink', 'board-training-x870-vrm-atx'].includes(id)) return undefined;
   if (catalogVersion < 10 && ['board-training-b650m-pcie-shared', 'board-training-x870-pcie-independent'].includes(id)) return undefined;

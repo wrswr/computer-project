@@ -1735,8 +1735,8 @@ app.post('/api/adventure-runs/:runId/complete', {
   }
 });
 
-const BUILTIN_BUILD_CONTENT_VERSION = 'builtin-build-v12';
-const BUILD_RULES_VERSION = 'pcw-build-v12';
+const BUILTIN_BUILD_CONTENT_VERSION = 'builtin-build-v13';
+const BUILD_RULES_VERSION = 'pcw-build-v13';
 
 async function rankedBuildChallenge(challengeId) {
   const builtin = buildChallenges.find((challenge) => challenge.id === challengeId);
@@ -2799,7 +2799,8 @@ app.get('/api/matches/:matchId/replay', async (request, reply) => {
                   : match.rules_version === 'pcw-build-v9' ? 9
                     : match.rules_version === 'pcw-build-v10' ? 10
                       : match.rules_version === 'pcw-build-v11' ? 11
-                        : match.rules_version === 'pcw-build-v12' ? 12 : null;
+                        : match.rules_version === 'pcw-build-v12' ? 12
+                          : match.rules_version === 'pcw-build-v13' ? 13 : null;
     const hardwareCatalogVersion = data?.hardwareCatalogVersion ?? rulesCatalogVersion;
     const rejectBuildReplay = () => reply.code(409).send({ error: 'replay_verification_failed' });
     const storedChallenge = match.initial_state_json?.challenge;

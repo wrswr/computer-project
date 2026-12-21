@@ -2,7 +2,7 @@ import { CURRENT_SAVE_SCHEMA_VERSION } from './save-version';
 import type { GameCase } from '../game/types';
 import { createEmptyProgress } from './initial-progress';
 export { createEmptyProgress } from './initial-progress';
-import { buildChallenges, normalizeBuildSelection, type BuildSelection, type BuildSubmission } from '../content/hardware';
+import { buildChallenges, isHardwareCatalogVersion, normalizeBuildSelection, type BuildSelection, type BuildSubmission } from '../content/hardware';
 import { evaluateBuild } from '../simulation/build-compatibility';
 import { getCompletedChapterIds } from '../content/campaign-core';
 import { isComputerSnapshot, normalizeWorldMissionReplays, type WorldMissionReplay } from '../game/mission-replay';
@@ -273,11 +273,12 @@ export function normalizePlayerProgress(value: unknown): PlayerProgress | null {
       const contentVersion = schemaVersion >= 17 && typeof result.contentVersion === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]{2,99}$/.test(result.contentVersion)
         ? result.contentVersion
         : 'builtin-build-v1';
-      const savedCatalogVersion = result.hardwareCatalogVersion === 1 || result.hardwareCatalogVersion === 2 || result.hardwareCatalogVersion === 3 || result.hardwareCatalogVersion === 4 || result.hardwareCatalogVersion === 5 || result.hardwareCatalogVersion === 6 || result.hardwareCatalogVersion === 7 || result.hardwareCatalogVersion === 8 || result.hardwareCatalogVersion === 9 || result.hardwareCatalogVersion === 10 || result.hardwareCatalogVersion === 11 || result.hardwareCatalogVersion === 12
+      const legacyVersion = typeof result.contentVersion === 'string'
+        ? Number(result.contentVersion.match(/(?:-hw(1[0-3]|[23456789])|builtin-build-v(1[0-3]|[23456789]))$/)?.slice(1).find(Boolean))
+        : NaN;
+      const savedCatalogVersion = isHardwareCatalogVersion(result.hardwareCatalogVersion)
         ? result.hardwareCatalogVersion
-        : typeof result.contentVersion === 'string' && /(?:-hw(1[0-2]|[23456789])|builtin-build-v(1[0-2]|[23456789]))$/.test(result.contentVersion)
-          ? Number(result.contentVersion.match(/(?:-hw(1[0-2]|[23456789])|builtin-build-v(1[0-2]|[23456789]))$/)?.slice(1).find(Boolean)) as 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12
-          : 1;
+        : isHardwareCatalogVersion(legacyVersion) ? legacyVersion : 1;
       const evaluation = evaluateBuild(selection, challenge, savedCatalogVersion);
       builderResults[challengeId] = {
         selection,
