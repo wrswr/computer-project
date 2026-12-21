@@ -3,6 +3,7 @@ import { campaignChapters, campaignCaseIds, getNextUnlockedCaseId, isCaseUnlocke
 import { hardwareAtlasParts } from './HardwareAtlasData';
 import './HardwareAtlas.css';
 import { HardwareDispatch } from './HardwareDispatch';
+import { AtlasModelComparison } from './AtlasModelComparison';
 import { FrontIoInspection } from './FrontIoInspection';
 import { DimmSlotInspection } from './DimmSlotInspection';
 import { SataDriveIoInspection } from './SataDriveIoInspection';
@@ -63,6 +64,8 @@ export function HardwareAtlas({ completedCaseIds, onStartCase, onOpenNotebook }:
         </div>
         <div className="atlas-intro-stat"><strong>{hardwareAtlasParts.length}</strong><span>条部件情报</span><i>仅供游戏内学习</i></div>
       </section>
+
+      <AtlasModelComparison />
 
       <div className="hardware-atlas-grid">
         <aside className="atlas-index-panel" aria-label="部件与症状索引">

@@ -1,0 +1,30 @@
+.atlas-model-compare {
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid #375851;
+  border-radius: 12px;
+  background: #152b30;
+  color: #dce9df;
+}
+.atlas-model-compare summary { cursor: pointer; font-weight: 700; }
+.atlas-model-compare p, .atlas-model-compare small { color: #adc6ba; line-height: 1.55; }
+.atlas-model-categories, .atlas-model-pair { display: flex; flex-wrap: wrap; gap: 10px; }
+.atlas-model-compare button, .atlas-model-compare select {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #50746a;
+  border-radius: 7px;
+  color: #e3efe4;
+  background: #203b3b;
+}
+.atlas-model-compare button { cursor: pointer; }
+.atlas-model-compare button[aria-pressed="true"] { border-color: #87dfbd; background: #28574a; }
+.atlas-model-pair { margin-top: 12px; }
+.atlas-model-pair section { flex: 1 1 280px; min-width: 0; display: grid; gap: 8px; align-content: start; padding: 12px; border: 1px solid #38574f; border-radius: 8px; }
+.atlas-model-pair label { display: grid; gap: 5px; }
+.atlas-model-pair select { width: 100%; }
+.atlas-model-pair dl { margin: 0; }
+.atlas-model-pair dl div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid #345048; }
+.atlas-model-pair dd { margin: 0; text-align: right; }
+.atlas-model-pair a { color: #92e3c4; }
+.atlas-model-lesson { border-left: 3px solid #76c7a6; padding-left: 10px; }
