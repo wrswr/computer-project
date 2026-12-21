@@ -26,6 +26,8 @@ export type RealPcPartId =
 
 export interface RealPcModelProps {
   gpuModelId?: string;
+  /** Optional catalog identity for a model-specific memory kit. */
+  memoryModelId?: string;
   storageModelId?: string;
   /** Hide the physical card when the builder uses CPU graphics. */
   hidePhysicalGpu?: boolean;

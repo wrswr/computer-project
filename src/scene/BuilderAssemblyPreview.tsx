@@ -457,10 +457,10 @@ function HarnessLight({ root, warning }: { root: React.RefObject<Group | null>; 
   return null;
 }
 
-function RealPcPreviewModel({ progress, selected, issue, rear, cableIssue, onPick, gpuModelId, storageModelId }: { gpuModelId?: string; storageModelId?: string; rear: boolean; cableIssue: boolean; progress: Record<string, number>; selected: BuildComponentCategory | null; issue: boolean; onPick: (id: string) => void }) {
+function RealPcPreviewModel({ progress, selected, issue, rear, cableIssue, onPick, gpuModelId, memoryModelId, storageModelId }: { gpuModelId?: string; memoryModelId?: string; storageModelId?: string; rear: boolean; cableIssue: boolean; progress: Record<string, number>; selected: BuildComponentCategory | null; issue: boolean; onPick: (id: string) => void }) {
   const root = useRef<Group>(null);
   return <group ref={root} position={[0, 1.52, 0]}>
-    <RealPcModel progress={progress} selected={selected} onPick={onPick} gpuModelId={gpuModelId} storageModelId={storageModelId} hidePhysicalGpu={gpuModelId === 'gpu-integrated'} />
+    <RealPcModel progress={progress} selected={selected} onPick={onPick} gpuModelId={gpuModelId} memoryModelId={memoryModelId} storageModelId={storageModelId} hidePhysicalGpu={gpuModelId === 'gpu-integrated'} />
     {progress.cpu >= 1 && <RealPcLocator category="cpu" label="CPU" anchor={[-0.62, 0.54, 0.1]} badgeOffset={[0.4, 0.28, 0]} selected={selected === 'cpu'} issue={issue && selected === 'cpu'} onPick={onPick} />}
     {storageModelId === 'storage-samsung-870-evo-1tb'
       ? <StorageModelLocator installed={progress.storage >= 1} selected={selected === 'storage'} issue={issue && selected === 'storage'} onPick={onPick} />
@@ -584,7 +584,7 @@ function AssemblyScene({ laptop, parts, passed, submitted, focusedPartId, onFocu
         ? <StorageInspection parts={parts} focusedPartId={focusedPartId} onFocusPart={onFocusPart} />
         : laptop ? <LaptopAssembly parts={parts} focusedPartId={focusedPartId} onFocusPart={onFocusPart} /> : realView ?
           <RealPcAssetBoundary fallback={<PcAssembly parts={parts} focusedPartId={focusedPartId} onFocusPart={onFocusPart} />}>
-              <RealPcPreviewModel gpuModelId={parts.find(part => part.id === 'gpu')?.selectedId} storageModelId={parts.find(part => part.id === 'storage')?.selectedId} rear={rear} cableIssue={Boolean(parts.find(part => part.id === 'powerCabling')?.issue)} progress={realProgress} selected={focusedPartId} issue={Boolean(parts.find((part) => part.id === focusedPartId)?.issue)} onPick={(id) => {
+              <RealPcPreviewModel gpuModelId={parts.find(part => part.id === 'gpu')?.selectedId} memoryModelId={parts.find(part => part.id === 'memory')?.selectedId} storageModelId={parts.find(part => part.id === 'storage')?.selectedId} rear={rear} cableIssue={Boolean(parts.find(part => part.id === 'powerCabling')?.issue)} progress={realProgress} selected={focusedPartId} issue={Boolean(parts.find((part) => part.id === focusedPartId)?.issue)} onPick={(id) => {
                 if (id === 'sidePanel') { onTogglePanel(); return; }
                 const category = id === 'backPanel' ? 'case' : id as BuildComponentCategory;
                 if (realPreviewParts.has(category) && parts.some((part) => part.id === category)) onFocusPart(category);

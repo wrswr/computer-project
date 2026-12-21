@@ -36,3 +36,7 @@ deploy/secrets/
 !deploy/.env.production.example
 /backups/
 /tmp/
+
+# Blender exports are copied into the corresponding public/models directories.
+/docs/art/samsung-870-evo/870-evo.glb
+/docs/art/corsair-vengeance-ddr5/vengeance-ddr5.glb
