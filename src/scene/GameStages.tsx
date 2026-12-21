@@ -12,6 +12,7 @@ import { DefenseFeedback, useDefenseReducedMotion, type DefenseActionCue } from 
 import type { SimulationComponentId } from '../simulation/engine';
 import { ArenaHardwareModel } from './ArenaHardwareModel';
 import { MotherboardTerrain } from './MotherboardTerrain';
+import { CoreHardwareLandmark } from './CoreHardwareLandmarks';
 
 const adventureWorlds = [
   { id: 'cpu', x: -6, z: 3, color: '#ff985f' },
@@ -444,14 +445,7 @@ function HardwareLandmark({ world, color, failed, completed, highDetail }: {
     {highDetail && [-0.25, -0.08, 0.09].map((x) => <mesh key={x} position={[x, 0.285, 0.19]}><boxGeometry args={[0.055, 0.025, 0.045]} /><meshBasicMaterial color="#66d6c4" toneMapped={false} /></mesh>)}
     {indicator}
   </group>;
-  if (world === 'gpu') return <group>
-    <mesh position={[0, 0.13, 0]}><boxGeometry args={[0.84, 0.09, 0.5]} /><meshStandardMaterial color="#24584c" metalness={0.22} roughness={0.62} /></mesh>
-    <mesh position={[0, 0.22, 0]}><boxGeometry args={[0.8, 0.13, 0.47]} /><meshStandardMaterial color="#35404b" metalness={0.48} roughness={0.42} /></mesh>
-    {[-0.21, 0.21].map((x) => <group key={x} position={[x, 0.3, 0]} rotation={[-Math.PI / 2, 0, 0]}><LandmarkFan radius={0.17} highDetail={highDetail} /></group>)}
-    <mesh position={[0, 0.13, 0.27]}><boxGeometry args={[0.54, 0.055, 0.055]} /><meshStandardMaterial color="#d7aa60" metalness={0.65} roughness={0.35} /></mesh>
-    <mesh position={[-0.43, 0.2, 0]}><boxGeometry args={[0.045, 0.25, 0.54]} />{metal}</mesh>
-    {indicator}
-  </group>;
+  if (world === 'gpu') return <group><CoreHardwareLandmark world="gpu" highDetail={highDetail} />{indicator}</group>;
   if (world === 'cooling') return <group>
     <mesh position={[0, 0.1, 0]}><boxGeometry args={[0.5, 0.12, 0.48]} />{metal}</mesh>
     {[-0.18, 0.18].map((x) => <mesh key={x} position={[x, 0.32, -0.05]}><cylinderGeometry args={[0.038, 0.038, 0.44, 8]} /><meshStandardMaterial color="#c78352" metalness={0.68} roughness={0.34} /></mesh>)}
@@ -466,24 +460,7 @@ function HardwareLandmark({ world, color, failed, completed, highDetail }: {
     {highDetail && [-0.27, -0.16, -0.05].map((x) => <mesh key={x} position={[x, 0.2, 0.309]}><boxGeometry args={[0.055, 0.16, 0.022]} /><meshStandardMaterial color="#18252b" roughness={0.7} /></mesh>)}
     {indicator}
   </group>;
-  if (world === 'cpu') return <group>
-    {board}
-    <mesh position={[0, 0.2, 0]}><boxGeometry args={[0.57, 0.13, 0.57]} /><meshStandardMaterial color="#34433f" metalness={0.4} roughness={0.5} /></mesh>
-    <mesh position={[0, 0.29, 0]}>{/* Integrated heat spreader */}<boxGeometry args={[0.43, 0.08, 0.43]} />{metal}</mesh>
-    <mesh position={[0, 0.337, 0]}><boxGeometry args={[0.22, 0.012, 0.22]} /><meshStandardMaterial color={color} metalness={0.35} roughness={0.4} emissive={color} emissiveIntensity={0.16} /></mesh>
-    {highDetail && [-0.18, -0.06, 0.06, 0.18].flatMap((v) => [-1, 1].map((side) => <mesh key={`${v}:${side}`} position={[v, 0.2, side * 0.29]}><boxGeometry args={[0.045, 0.045, 0.07]} /><meshStandardMaterial color="#d7a75e" metalness={0.65} roughness={0.34} /></mesh>))}
-    {indicator}
-  </group>;
-  if (world === 'memory') return <group>
-    {board}
-    {[-0.2, 0.12].map((z, index) => <group key={z} position={[0, 0.14, z]}>
-      <mesh position={[0, 0.035, 0]}><boxGeometry args={[0.7, 0.07, 0.12]} /><meshStandardMaterial color="#263239" roughness={0.62} /></mesh>
-      <mesh position={[0, 0.22, 0]}><boxGeometry args={[0.63, 0.35, 0.065]} /><meshStandardMaterial color="#287b65" metalness={0.18} roughness={0.58} /></mesh>
-      {(highDetail ? [-0.21, 0, 0.21] : [0]).map((x) => <mesh key={x} position={[x, 0.24, 0.041]}><boxGeometry args={[highDetail ? 0.14 : 0.46, 0.16, 0.035]} /><meshStandardMaterial color="#202d34" roughness={0.7} /></mesh>)}
-      <mesh position={[index === 0 ? -0.34 : 0.34, 0.19, 0]}><boxGeometry args={[0.055, 0.16, 0.11]} /><meshStandardMaterial color="#c6d8cd" roughness={0.5} /></mesh>
-    </group>)}
-    {indicator}
-  </group>;
+  if (world === 'cpu' || world === 'memory') return <group><CoreHardwareLandmark world={world} highDetail={highDetail} />{indicator}</group>;
   return <group>
     {board}
     <mesh position={[0, 0.2, 0]}><boxGeometry args={[0.71, 0.15, 0.52]} />{metal}</mesh>
