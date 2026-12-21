@@ -83,6 +83,13 @@ export function normalizeFreeLabCheckpoint(value: unknown): FreeLabCheckpoint | 
       raw.baseline !== null && !isComputerSnapshot(raw.baseline) ||
       raw.experimentBase !== null && !isComputerSnapshot(raw.experimentBase)) return null;
 
+  // A/B and prediction baselines belong to the same simulation as the
+  // checkpoint. Mixing versions would dispatch each branch to different rules.
+  const baseline = raw.baseline as ComputerState | null;
+  const experimentBase = raw.experimentBase as ComputerState | null;
+  if ((baseline && baseline.rulesVersion !== raw.rulesVersion) ||
+      (experimentBase && experimentBase.rulesVersion !== raw.rulesVersion)) return null;
+
   const lockedPrediction = raw.lockedPrediction as FreeLabPrediction | null;
   const predictionResult = raw.predictionResult as FreeLabPrediction | null;
   if ((lockedPrediction === null && (raw.baseline !== null || predictionResult !== null)) ||

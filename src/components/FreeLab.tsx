@@ -5,6 +5,9 @@ import {
   createComputerState,
   configureComputerState,
   fingerprintStringsMatch,
+  LEGACY_SIMULATION_RULES_VERSION,
+  SIMULATION_RULES_VERSION,
+  upgradeComputerState,
   simulationFingerprint,
   type ComputerState,
   type CpuCacheAccessPattern,
@@ -33,6 +36,12 @@ import { ProcessSchedulerQueue } from './ProcessSchedulerQueue';
 
 const seed = 51029;
 type NetworkPrediction = 'latency' | 'loss' | 'both' | 'neither';
+type StoragePrediction = 'space' | 'speed' | 'neither';
+const storagePredictions: Array<{ id: StoragePrediction; label: string }> = [
+  { id: 'space', label: '解除空间不足导致的写入失败' },
+  { id: 'speed', label: '提高设备本身的额定读取速度' },
+  { id: 'neither', label: '两项都不会改变' },
+];
 const networkPredictions: Array<{ id: NetworkPrediction; label: string }> = [
   { id: 'latency', label: '时延下降，丢包基本不变' },
   { id: 'loss', label: '丢包下降，时延基本不变' },
@@ -136,7 +145,11 @@ type FreeLabProps = {
 export function FreeLab({ computer, checkpoint, onComputerChange, onCheckpointChange, onReplayComplete }: FreeLabProps) {
   const [{ restoredCheckpoint, staleCheckpoint }] = useState(() => {
     const restored = restoreFreeLabCheckpoint(checkpoint);
-    const isStale = Boolean(restored && !fingerprintStringsMatch(simulationFingerprint(restored.computer), simulationFingerprint(computer)));
+    // Save loading upgrades the shared machine for new play. Compare its
+    // upgraded projection while retaining the original checkpoint for replay.
+    const comparable = restored && restored.computer.rulesVersion === LEGACY_SIMULATION_RULES_VERSION &&
+      computer.rulesVersion === SIMULATION_RULES_VERSION ? upgradeComputerState(restored.computer) : restored?.computer;
+    const isStale = Boolean(comparable && !fingerprintStringsMatch(simulationFingerprint(comparable), simulationFingerprint(computer)));
     return { restoredCheckpoint: isStale ? null : restored, staleCheckpoint: isStale };
   });
   const [localComputer, setLocalComputer] = useState(() => restoredCheckpoint?.computer ?? computer);
@@ -153,6 +166,8 @@ export function FreeLab({ computer, checkpoint, onComputerChange, onCheckpointCh
   const [comparison, setComparison] = useState<FreeLabExperimentComparison | null>(() => restoredCheckpoint?.comparison ?? null);
   const [networkPrediction, setNetworkPrediction] = useState<NetworkPrediction | null>(null);
   const [networkPredictionLock, setNetworkPredictionLock] = useState<{ base: ComputerState; answer: NetworkPrediction } | null>(null);
+  const [storagePrediction, setStoragePrediction] = useState<StoragePrediction | null>(null);
+  const [storagePredictionLock, setStoragePredictionLock] = useState<{ base: ComputerState; answer: StoragePrediction } | null>(null);
   const [faultComponent, setFaultComponent] = useState<SimulationComponentId>(() => restoredCheckpoint?.faultComponent ?? 'cooling');
   const [dirty, setDirty] = useState(Boolean(restoredCheckpoint));
   const [resumed, setResumed] = useState(Boolean(restoredCheckpoint));
@@ -345,6 +360,26 @@ export function FreeLab({ computer, checkpoint, onComputerChange, onCheckpointCh
     markChanged();
   }
 
+  function startStorageSpaceExperiment() {
+    const machine = createComputerState(seed, 'creator-4k');
+    const full = applySimulationCommand(machine, { type: 'set-variable', variable: 'storage-free-space-gb', value: 2 });
+    if (!full.accepted) return;
+    playGameSfx('ui');
+    setLocalComputer(full.state);
+    onComputerChange(full.state);
+    setExperimentBase(full.state);
+    setExperimentCommands([]);
+    setExperimentSeconds(0);
+    setComparison(null);
+    setLockedPrediction(null);
+    setPredictionResult(null);
+    setBaseline(null);
+    setPrediction('存储');
+    setStoragePrediction(null);
+    setStoragePredictionLock(null);
+    markChanged();
+  }
+
   function startMemoryBandwidthExperiment() {
     const prepared = configureComputerState(localComputer, {
       memoryChannelLink: { activeChannels: 1, bandwidthPerChannelGbps: 24, transferDemandGbps: 36 },
@@ -467,6 +502,12 @@ export function FreeLab({ computer, checkpoint, onComputerChange, onCheckpointCh
     experimentCommands[0].type === 'set-variable' && experimentCommands[0].variable === 'network-distance-km' &&
     experimentCommands[0].value === 100;
   const networkPredictionActive = networkPredictionLock !== null && networkPredictionLock.base === experimentBase;
+  const storageExperimentStarted = experimentBase?.seed === seed && experimentBase.workloadId === 'creator-4k' &&
+    experimentBase.variables.storageFreeSpaceGb === 2;
+  const storageExperimentReady = storageExperimentStarted && experimentCommands.length === 1 &&
+    experimentCommands[0].type === 'set-variable' && experimentCommands[0].variable === 'storage-free-space-gb' &&
+    experimentCommands[0].value === 20;
+  const storagePredictionActive = storagePredictionLock !== null && storagePredictionLock.base === experimentBase;
   const memoryExperimentStarted = experimentBase?.memoryChannelLink?.activeChannels === 1 &&
     experimentBase.memoryChannelLink.bandwidthPerChannelGbps === 24 &&
     experimentBase.memoryChannelLink.transferDemandGbps === 36 &&
@@ -491,6 +532,7 @@ export function FreeLab({ computer, checkpoint, onComputerChange, onCheckpointCh
       <nav className="lab-quick-nav" aria-label="实验室快捷导航">
         <a href="#lab-cache-hunt">缓存挑战</a>
         <a href="#lab-network-distance">网络延迟</a>
+        <a href="#lab-storage-space">存储空间</a>
         <a href="#lab-memory-bandwidth">内存带宽</a>
         <a href="#lab-process-scheduler">进程调度</a>
         <a href="#lab-run">运行模拟</a>
@@ -672,6 +714,39 @@ export function FreeLab({ computer, checkpoint, onComputerChange, onCheckpointCh
               <label htmlFor="lab-storage-free">{variableLabels['storage-free-space-gb']} <strong>{localComputer.variables.storageFreeSpaceGb} GB</strong></label>
               <input id="lab-storage-free" type="range" min="0" max="100" step="1" value={Math.min(localComputer.variables.storageFreeSpaceGb, 100)} onChange={(event) => changeVariable('storage-free-space-gb', Number(event.target.value))} disabled={controlsLocked} />
             </div>
+            <section id="lab-storage-space" tabIndex={-1} className="lab-cache-experiment" aria-label="存储空间压力对照">
+              <div className="lab-cache-heading"><div><span>STORAGE · WRITE PRESSURE</span><strong>创作时系统盘写入失败</strong></div></div>
+              <p>创作负载下系统盘空间不足。只释放空间，预测写入状态与设备额定读速的区别。</p>
+              <button type="button" className="secondary-button" onClick={startStorageSpaceExperiment} disabled={controlsLocked}>
+                载入固定教学机并记录 A
+              </button>
+              <small>开始会替换当前虚拟电脑状态。A 保留 2 GB 可用空间。</small>
+              {storageExperimentStarted && <div className="lab-cache-idle">
+                <span>A · 创作负载 / 2 GB / seed {experimentBase?.seed}</span>
+                {!storagePredictionActive && !storageExperimentReady && <>
+                  <label htmlFor="lab-storage-prediction">预测释放空间后的变化</label>
+                  <select id="lab-storage-prediction" value={storagePrediction ?? ''} onChange={event => setStoragePrediction(event.target.value as StoragePrediction)}>
+                    <option value="" disabled>选择预测</option>
+                    {storagePredictions.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
+                  </select>
+                  <button type="button" className="secondary-button" disabled={!storagePrediction || controlsLocked}
+                    onClick={() => { if (experimentBase && storagePrediction) setStoragePredictionLock({ base: experimentBase, answer: storagePrediction }); }}>
+                    锁定预测
+                  </button>
+                </>}
+                {storagePredictionActive && <span>预测已锁定 · {storagePredictions.find(option => option.id === storagePredictionLock?.answer)?.label}</span>}
+                <button type="button" className="secondary-button" disabled={controlsLocked || !storagePredictionActive || experimentCommands.length > 0}
+                  onClick={() => changeVariable('storage-free-space-gb', 20)}>B · 仅释放空间至 20 GB</button>
+                {storageExperimentReady && <button type="button" className="secondary-button" disabled={timeLimitReached} onClick={runOneSecond}>运行 1 秒对照</button>}
+                <small>两组使用同一基线和 seed，运行相同时长。操作与结果可在 A/B 面板重放。</small>
+              </div>}
+              {storageExperimentReady && comparison && <div role="status" className="lab-cache-idle">
+                <strong>{storagePredictionActive ? storagePredictionLock?.answer === 'space' ? '预测吻合' : '对照结果与预测不同' : '对照结果'}</strong>
+                <span>可用空间 {comparison.control.metrics.storageFreeSpaceGb} → {comparison.candidate.metrics.storageFreeSpaceGb} GB · 写入 {comparison.control.metrics.writeFailure ? '失败' : '允许'} → {comparison.candidate.metrics.writeFailure ? '失败' : '允许'}</span>
+                <span>存储活动 {comparison.control.metrics.storageActivity}% → {comparison.candidate.metrics.storageActivity}%</span>
+                <small>模型中空间不足会触发写入失败和额外存储压力。释放空间不会提高设备额定读取速度，也无法修复只读挂载或权限问题。</small>
+              </div>}
+            </section>
             <div className="lab-slider-row">
               <label htmlFor="lab-fan">{variableLabels['fan-curve']} <strong>{localComputer.variables.fanCurve}%</strong></label>
               <input id="lab-fan" type="range" min="0" max="100" step="1" value={localComputer.variables.fanCurve} onChange={(event) => changeVariable('fan-curve', Number(event.target.value))} disabled={controlsLocked} />

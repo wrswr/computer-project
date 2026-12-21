@@ -473,6 +473,10 @@ export function getDamagedSaveSections(value: unknown, progress: PlayerProgress)
       normalizeReplayEnvelope(record.replayLibrary['tower-defense'])?.mode !== 'tower-defense') {
     damaged.push('硬件防线回放库');
   }
+  if (version >= 26 && isRecord(record.replayLibrary) && record.replayLibrary['free-lab'] != null &&
+      normalizeReplayEnvelope(record.replayLibrary['free-lab'])?.mode !== 'free-lab') {
+    damaged.push('自由实验回放库');
+  }
   return damaged;
 }
 
