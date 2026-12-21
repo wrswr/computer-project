@@ -80,7 +80,7 @@ function start(urls: string[], deadlineMs: number): Entry {
 }
 
 export type ModelAttempt = ReturnType<typeof createModelAttempt>;
-type ResourceKind = 'current' | 'legacy' | 'shared' | 'board' | 'gpu' | 'cpu' | 'memory' | 'storage' | 'psu' | 'cooler' | 'boardCandidate' | 'gpuCandidate' | 'cpuCandidate' | 'memoryCandidate' | 'storageCandidate' | 'psuCandidate' | 'coolerCandidate';
+type ResourceKind = 'current' | 'legacy' | 'shared' | 'board' | 'gpu' | 'cpu' | 'memory' | 'storage' | 'psu' | 'cooler' | 'case' | 'boardCandidate' | 'gpuCandidate' | 'cpuCandidate' | 'memoryCandidate' | 'storageCandidate' | 'psuCandidate' | 'coolerCandidate' | 'caseCandidate';
 
 export function createModelAttempt(key: string) {
   const entries = new Map<ResourceKind, Entry>();
@@ -120,9 +120,10 @@ export function createModelAttempt(key: string) {
         storage: entries.get('storageCandidate')?.state === 'failed',
         psu: entries.get('psuCandidate')?.state === 'failed',
         cooler: entries.get('coolerCandidate')?.state === 'failed',
+        case: entries.get('caseCandidate')?.state === 'failed',
       };
     },
-    readVariants(urls: { shared: string[]; board: string; gpu: string; cpu: string; memory: string; storage: string; psu: string; cooler: string; boardCandidate?: string; gpuCandidate?: string; cpuCandidate?: string; memoryCandidate?: string; storageCandidate?: string; psuCandidate?: string; coolerCandidate?: string }): GLTF[] {
+    readVariants(urls: { shared: string[]; board: string; gpu: string; cpu: string; memory: string; storage: string; psu: string; cooler: string; case: string; boardCandidate?: string; gpuCandidate?: string; cpuCandidate?: string; memoryCandidate?: string; storageCandidate?: string; psuCandidate?: string; coolerCandidate?: string; caseCandidate?: string }): GLTF[] {
       const shared = entryFor('shared', urls.shared);
       let board = urls.boardCandidate ? entryFor('boardCandidate', [urls.boardCandidate]) : entryFor('board', [urls.board]);
       let gpu = urls.gpuCandidate ? entryFor('gpuCandidate', [urls.gpuCandidate]) : entryFor('gpu', [urls.gpu]);
@@ -131,6 +132,7 @@ export function createModelAttempt(key: string) {
       let storage = urls.storageCandidate ? entryFor('storageCandidate', [urls.storageCandidate]) : entryFor('storage', [urls.storage]);
       let psu = urls.psuCandidate ? entryFor('psuCandidate', [urls.psuCandidate]) : entryFor('psu', [urls.psu]);
       let cooler = urls.coolerCandidate ? entryFor('coolerCandidate', [urls.coolerCandidate]) : entryFor('cooler', [urls.cooler]);
+      let chassis = urls.caseCandidate ? entryFor('caseCandidate', [urls.caseCandidate]) : entryFor('case', [urls.case]);
       // Retry only the failed asset. The other candidate and shared parts remain owned.
       if (board.state === 'failed' && urls.boardCandidate) board = entryFor('board', [urls.board]);
       if (gpu.state === 'failed' && urls.gpuCandidate) gpu = entryFor('gpu', [urls.gpu]);
@@ -139,12 +141,13 @@ export function createModelAttempt(key: string) {
       if (storage.state === 'failed' && urls.storageCandidate) storage = entryFor('storage', [urls.storage]);
       if (psu.state === 'failed' && urls.psuCandidate) psu = entryFor('psu', [urls.psu]);
       if (cooler.state === 'failed' && urls.coolerCandidate) cooler = entryFor('cooler', [urls.cooler]);
-      const all = [board, gpu, cpu, memory, storage, psu, cooler, shared];
+      if (chassis.state === 'failed' && urls.caseCandidate) chassis = entryFor('case', [urls.case]);
+      const all = [board, gpu, cpu, memory, storage, psu, cooler, chassis, shared];
       const failed = all.find(entry => entry.state === 'failed');
       if (failed) throw failed.error;
       const pending = all.filter(entry => entry.state === 'pending');
       if (pending.length) throw Promise.all(pending.map(entry => entry.promise));
-      return [...unwrap(board), ...unwrap(gpu), ...unwrap(cpu), ...unwrap(memory), ...unwrap(storage), ...unwrap(psu), ...unwrap(cooler), ...unwrap(shared)];
+      return [...unwrap(board), ...unwrap(gpu), ...unwrap(cpu), ...unwrap(memory), ...unwrap(storage), ...unwrap(psu), ...unwrap(cooler), ...unwrap(chassis), ...unwrap(shared)];
     },
     dispose() {
       if (disposed) return;

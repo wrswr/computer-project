@@ -369,7 +369,7 @@ function findAvailablePrerequisites(
   return available;
 }
 
-const previewPartLabels: Record<RealPcPreviewPart, string> = { cpu: 'CPU', gpu: '显卡', motherboard: '主板', memory: 'DDR5 内存', storage: 'M.2 SSD', psu: '电源 PSU', cooler: 'CPU 散热器' };
+const previewPartLabels: Record<RealPcPreviewPart, string> = { cpu: 'CPU', gpu: '显卡', motherboard: '主板', memory: 'DDR5 内存', storage: 'M.2 SSD', psu: '电源 PSU', cooler: 'CPU 散热器', case: '机箱机架' };
 
 export function RealAssemblyWorkshop(props: RealAssemblyWorkshopProps) {
   return <RealPcPreviewProvider><RealAssemblyWorkshopContent {...props} /></RealPcPreviewProvider>;
