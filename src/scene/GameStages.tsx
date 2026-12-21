@@ -412,12 +412,35 @@ function LandmarkFan({ radius, highDetail }: { radius: number; highDetail: boole
 }
 
 function HardwareLandmark({ world, color, failed, completed, highDetail }: {
-  world: 'cpu' | 'memory' | 'storage' | 'gpu' | 'cooling' | 'psu'; color: string; failed: boolean; completed: boolean; highDetail: boolean;
+  world: 'cpu' | 'memory' | 'storage' | 'gpu' | 'cooling' | 'psu' | 'motherboard' | 'case' | 'network'; color: string; failed: boolean; completed: boolean; highDetail: boolean;
 }) {
   const signal = failed ? '#ff6475' : completed ? '#87f4c5' : '#ffc178';
   const metal = <meshStandardMaterial color="#aebfc2" metalness={0.65} roughness={0.34} />;
   const board = <mesh position={[0, 0.08, 0]}><boxGeometry args={[0.82, 0.12, 0.66]} /><meshStandardMaterial color="#21483e" roughness={0.68} metalness={0.2} /></mesh>;
-  const indicator = <mesh position={world === 'cooling' ? [0.19, 0.17, 0.2] : world === 'psu' ? [-0.28, 0.2, 0.32] : world === 'gpu' ? [0.34, 0.22, 0.25] : [0.34, 0.2, 0.25]}><boxGeometry args={[0.1, 0.045, 0.065]} /><meshBasicMaterial color={signal} toneMapped={false} /></mesh>;
+  const indicator = <mesh position={world === 'cooling' ? [0.19, 0.17, 0.2] : world === 'psu' ? [-0.28, 0.2, 0.32] : world === 'gpu' ? [0.34, 0.22, 0.25] : world === 'case' ? [0.34, 0.14, 0.28] : world === 'network' ? [0.34, 0.23, 0.29] : [0.34, 0.2, 0.25]}><boxGeometry args={[0.1, 0.045, 0.065]} /><meshBasicMaterial color={signal} toneMapped={false} /></mesh>;
+  if (world === 'motherboard') return <group>
+    {board}
+    <mesh position={[-0.13, 0.18, -0.1]}><boxGeometry args={[0.31, 0.09, 0.31]} /><meshStandardMaterial color="#a8b6ad" metalness={0.5} roughness={0.4} /></mesh>
+    <mesh position={[-0.13, 0.23, -0.1]}><boxGeometry args={[0.21, 0.025, 0.21]} /><meshStandardMaterial color="#394a49" roughness={0.65} /></mesh>
+    {[0.15, 0.27].map((x) => <mesh key={x} position={[x, 0.19, -0.06]}><boxGeometry args={[0.065, 0.09, 0.42]} /><meshStandardMaterial color="#25323a" roughness={0.6} /></mesh>)}
+    <mesh position={[-0.06, 0.18, 0.2]}><boxGeometry args={[0.51, 0.07, 0.065]} /><meshStandardMaterial color="#d4a862" metalness={0.55} roughness={0.4} /></mesh>
+    {highDetail && [-0.25, -0.13, -0.01].map((x) => <mesh key={x} position={[x, 0.19, -0.29]}><boxGeometry args={[0.09, 0.1, 0.09]} /><meshStandardMaterial color="#657e80" metalness={0.6} roughness={0.4} /></mesh>)}
+    {indicator}
+  </group>;
+  if (world === 'case') return <group>
+    <mesh position={[0, 0.08, 0]}><boxGeometry args={[0.75, 0.1, 0.54]} /><meshStandardMaterial color="#394b58" metalness={0.55} roughness={0.48} /></mesh>
+    {[-0.32, 0.32].flatMap((x) => [-0.22, 0.22].map((z) => <mesh key={`${x}:${z}`} position={[x, 0.33, z]}><boxGeometry args={[0.055, 0.46, 0.055]} /><meshStandardMaterial color="#8299a3" metalness={0.62} roughness={0.38} /></mesh>))}
+    {[-0.22, 0.22].map((z) => <mesh key={z} position={[0, 0.55, z]}><boxGeometry args={[0.69, 0.055, 0.055]} /><meshStandardMaterial color="#8299a3" metalness={0.62} roughness={0.38} /></mesh>)}
+    <group position={[0, 0.32, 0.24]}><LandmarkFan radius={0.17} highDetail={highDetail} /></group>
+    {indicator}
+  </group>;
+  if (world === 'network') return <group>
+    <mesh position={[0, 0.15, 0]}><boxGeometry args={[0.8, 0.23, 0.52]} /><meshStandardMaterial color="#324955" metalness={0.38} roughness={0.48} /></mesh>
+    {(highDetail ? [-0.27, -0.09, 0.09, 0.27] : [-0.25, 0, 0.25]).map((x) => <mesh key={x} position={[x, 0.16, 0.27]}><boxGeometry args={[0.13, 0.13, 0.035]} /><meshStandardMaterial color="#13262e" roughness={0.75} /></mesh>)}
+    {[-0.3, 0.3].map((x) => <mesh key={x} position={[x, 0.4, -0.18]} rotation={[0, 0, x * 0.4]}><cylinderGeometry args={[0.025, 0.035, 0.32, 7]} /><meshStandardMaterial color="#6b8791" metalness={0.4} roughness={0.42} /></mesh>)}
+    {highDetail && [-0.25, -0.08, 0.09].map((x) => <mesh key={x} position={[x, 0.285, 0.19]}><boxGeometry args={[0.055, 0.025, 0.045]} /><meshBasicMaterial color="#66d6c4" toneMapped={false} /></mesh>)}
+    {indicator}
+  </group>;
   if (world === 'gpu') return <group>
     <mesh position={[0, 0.13, 0]}><boxGeometry args={[0.84, 0.09, 0.5]} /><meshStandardMaterial color="#24584c" metalness={0.22} roughness={0.62} /></mesh>
     <mesh position={[0, 0.22, 0]}><boxGeometry args={[0.8, 0.13, 0.47]} /><meshStandardMaterial color="#35404b" metalness={0.48} roughness={0.42} /></mesh>
@@ -469,10 +492,9 @@ function HardwareLandmark({ world, color, failed, completed, highDetail }: {
 }
 
 function Landmark({ world, color, failed, completed, highDetail }: { world: WorldId; color: string; failed: boolean; completed: boolean; highDetail: boolean }) {
-  if (world === 'cpu' || world === 'memory' || world === 'storage' || world === 'gpu' || world === 'cooling' || world === 'psu') return <HardwareLandmark world={world} color={color} failed={failed} completed={completed} highDetail={highDetail} />;
+  if (world === 'cpu' || world === 'memory' || world === 'storage' || world === 'gpu' || world === 'cooling' || world === 'psu' || world === 'motherboard' || world === 'case' || world === 'network') return <HardwareLandmark world={world} color={color} failed={failed} completed={completed} highDetail={highDetail} />;
   const base = <mesh position={[0, 0.18, 0]}><boxGeometry args={[0.72, 0.36, 0.56]} /><meshStandardMaterial color={color} roughness={0.5} metalness={0.28} /></mesh>;
   if (world === 'display') return <group><mesh position={[0, 0.42, 0]}><boxGeometry args={[0.56, 0.42, 0.07]} /><meshStandardMaterial color="#b5f2ff" emissive="#39c5f5" emissiveIntensity={0.3} /></mesh><mesh position={[0, 0.19, 0]}><boxGeometry args={[0.12, 0.1, 0.12]} /><meshStandardMaterial color="#647f90" /></mesh></group>;
-  if (world === 'network') return <group>{base}{[-0.22, 0, 0.22].map((x) => <mesh key={x} position={[x, 0.54, 0]}><sphereGeometry args={[0.08, 7, 5]} /><meshStandardMaterial color="#a4f6ff" emissive="#54e4ff" emissiveIntensity={0.6} /></mesh>)}</group>;
   if (world === 'firmware' || world === 'operatingSystem' || world === 'driver') return <group>{base}<mesh position={[0, 0.47, 0]}><octahedronGeometry args={[0.23, 0]} /><meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.22} /></mesh></group>;
   return <group>{base}<mesh position={[0, 0.45, 0]}><boxGeometry args={[0.34, 0.14, 0.34]} /><meshStandardMaterial color="#e0e5d3" metalness={0.35} /></mesh>{[-0.2, 0.2].flatMap((x) => [-0.2, 0.2].map((z) => <mesh key={x + ':' + z} position={[x, 0.38, z]}><boxGeometry args={[0.06, 0.14, 0.06]} /><meshStandardMaterial color="#f3c66a" /></mesh>))}</group>;
 }
