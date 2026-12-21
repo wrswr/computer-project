@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { getCurrentAccount } from '../storage/cloud-progress';
 
 type RoomPlayer = { side: number; nickname: string; connected: boolean };
@@ -95,6 +95,11 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
   const activeRoomIdRef = useRef('');
   const activeScenarioIdRef = useRef('');
   const replayRequestIdRef = useRef('');
+  const pendingRoundRef = useRef<{ key: string; type: 'submit_action' | 'audience_vote' } | null>(null);
+  const [roundPending, setRoundPending] = useState(false);
+  const [roomReady, setRoomReady] = useState(false);
+  const [restoreError, setRestoreError] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
   const [connection, setConnection] = useState<'checking' | 'unauthenticated' | 'connecting' | 'connected' | 'reconnecting' | 'offline'>('checking');
   const [roomCode, setRoomCode] = useState('');
   const [room, setRoom] = useState<RoomState | null>(null);
@@ -106,6 +111,21 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
   const [replayData, setReplayData] = useState<Record<string, unknown> | null>(null);
   const [replayLoading, setReplayLoading] = useState(false);
   const [replayError, setReplayError] = useState('');
+
+  const clearRoomView = useCallback(() => {
+    activeRoomIdRef.current = '';
+    activeScenarioIdRef.current = '';
+    replayRequestIdRef.current = '';
+    pendingRoundRef.current = null;
+    setRoundPending(false);
+    setRoomReady(false);
+    setSelectedComponent('');
+    setSelectedActionId('');
+    setReplayData(null);
+    setReplayError('');
+    setReplayLoading(false);
+    setRoom(null);
+  }, []);
 
   useEffect(() => {
     let stopped = false;
@@ -126,13 +146,18 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
         const url = new URL('/realtime', window.location.href);
         url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
         socket = new WebSocket(url);
+        let restoringRoom: { roomCode: string; role: 'player' | 'spectator' } | null = null;
         socketRef.current = socket;
         socket.onopen = () => {
+          if (stopped) return;
+          setRoomReady(false);
+          setRestoreError(false);
           reconnectAttempt = 0;
           setConnection('connected');
           setNotice('');
           const remembered = readRememberedRoom();
           if (remembered) {
+            restoringRoom = remembered;
             setRoomCode(remembered.roomCode);
             socket?.send(JSON.stringify({
               type: remembered.role === 'spectator' ? 'watch_room' : 'join_room',
@@ -141,6 +166,7 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
           }
         };
         socket.onmessage = (event) => {
+          if (stopped) return;
           let payload: Record<string, unknown>;
           try {
             payload = JSON.parse(String(event.data)) as Record<string, unknown>;
@@ -153,6 +179,8 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
             return;
           }
           if (payload.type === 'room_joined' && typeof payload.roomCode === 'string') {
+            restoringRoom = null;
+            setRestoreError(false);
             const role = payload.role === 'spectator' ? 'spectator' : 'player';
             localStorage.setItem('pc-world-multiplayer-room', JSON.stringify({ roomCode: payload.roomCode, role }));
             setRoomCode(payload.roomCode);
@@ -161,7 +189,16 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
           }
           if (payload.type === 'room_state' && payload.room && typeof payload.room === 'object') {
             const nextRoom = payload.room as RoomState;
-            const nextScenarioId = nextRoom.scenario?.id ?? '';
+            const pending = pendingRoundRef.current;
+            const nextKey = nextRoom.matchId + ':' + nextRoom.roundIndex;
+            if (pending && (pending.key !== nextKey || nextRoom.status !== 'running' ||
+                (pending.type === 'submit_action' && nextRoom.side && nextRoom.submitted[nextRoom.side as 1 | 2]))) {
+              pendingRoundRef.current = null;
+              setRoundPending(false);
+            }
+            setRoomReady(true);
+            setNow(Date.now());
+            const nextScenarioId = nextRoom.matchId + ':' + nextRoom.roundIndex + ':' + (nextRoom.scenario?.id ?? '');
             if (activeScenarioIdRef.current !== nextScenarioId) {
               activeScenarioIdRef.current = nextScenarioId;
               setSelectedComponent('');
@@ -179,33 +216,67 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
             return;
           }
           if (payload.type === 'error') {
+            const pending = pendingRoundRef.current;
             const code = typeof payload.code === 'string' ? payload.code : 'server_error';
+            if (restoringRoom) {
+              if (code === 'room_not_found' || code === 'room_closed') {
+                if (readRememberedRoom()?.roomCode === restoringRoom.roomCode) {
+                  localStorage.removeItem('pc-world-multiplayer-room');
+                }
+                restoringRoom = null;
+                clearRoomView();
+                setRoomCode('');
+                setRestoreError(false);
+                setNotice('记忆房间已失效，已返回房间列表。');
+                return;
+              }
+              if (code === 'players_should_rejoin' && restoringRoom.role === 'spectator') {
+                restoringRoom = { ...restoringRoom, role: 'player' };
+                socket?.send(JSON.stringify({ type: 'join_room', roomCode: restoringRoom.roomCode }));
+                return;
+              }
+              setRestoreError(true);
+            }
+            if (pending) {
+              if (code === 'vote_already_cast' && pending.type === 'audience_vote') setVotedRounds(current => [...current, pending.key]);
+              pendingRoundRef.current = null;
+              setRoundPending(false);
+            }
             setNotice(errorLabels[code] ?? '服务端暂时无法处理该操作。');
             return;
           }
           if (payload.type === 'room_left') {
             localStorage.removeItem('pc-world-multiplayer-room');
-            activeRoomIdRef.current = '';
-            replayRequestIdRef.current = '';
-            setSelectedComponent('');
-            setSelectedActionId('');
-            setReplayData(null);
-            setReplayError('');
-            setReplayLoading(false);
-            setRoom(null);
+            clearRoomView();
             setNotice('已离开房间。');
             return;
           }
           if (payload.type === 'action_received') setNotice('本轮操作已由服务器收录，等待另一方提交。');
-          if (payload.type === 'vote_received') setNotice('观众投票已记录。');
+          if (payload.type === 'vote_received') {
+            const pending = pendingRoundRef.current;
+            if (pending?.type === 'audience_vote') {
+              setVotedRounds(current => [...current, pending.key]);
+              pendingRoundRef.current = null;
+              setRoundPending(false);
+            }
+            setNotice('观众投票已记录。');
+          }
           if (payload.type === 'match_started') setNotice('比赛已开始，双方答案会在提交前互相隐藏。');
         };
         socket.onerror = () => {
           if (!stopped) setNotice('连接异常。请检查账号会话与本机 API 服务。');
         };
-        socket.onclose = () => {
-          socketRef.current = null;
+        socket.onclose = (event) => {
           if (stopped) return;
+          if (socketRef.current === socket) socketRef.current = null;
+          setRoomReady(false);
+          pendingRoundRef.current = null;
+          setRoundPending(false);
+          if (event.code === 4001) {
+            setConnection('offline');
+            setNotice('此账号已在其他窗口连接。需要在此窗口继续时，可手动重连。');
+            return;
+          }
           reconnectAttempt += 1;
           setConnection('reconnecting');
           retryTimer = window.setTimeout(connect, Math.min(8_000, 600 * (2 ** Math.min(reconnectAttempt, 4))));
@@ -221,16 +292,27 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
     void connect();
     return () => {
       stopped = true;
+      setRoomReady(false);
+      pendingRoundRef.current = null;
+      setRoundPending(false);
       if (retryTimer !== undefined) window.clearTimeout(retryTimer);
       socket?.close(1000, 'mode changed');
       socketRef.current = null;
     };
-  }, [connectNonce]);
+  }, [connectNonce, clearRoomView]);
 
   const selectedAction = room?.scenario?.actionOptions.some((action) => action.id === selectedActionId)
     ? selectedActionId
     : room?.scenario?.actionOptions[0]?.id ?? '';
   const completedMatchId = room?.status === 'completed' ? room.matchId : '';
+  const roundDeadline = room?.status === 'running' && room.roundDeadlineAt ? Date.parse(room.roundDeadlineAt) : NaN;
+  useEffect(() => {
+    if (!Number.isFinite(roundDeadline)) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 250);
+    return () => window.clearInterval(timer);
+  }, [roundDeadline]);
+  const secondsLeft = Number.isFinite(roundDeadline) ? Math.max(0, Math.ceil((roundDeadline - now) / 1000)) : null;
+  const canSubmitRound = connection === 'connected' && roomReady && !roundPending && secondsLeft !== null && secondsLeft > 0;
   useEffect(() => {
     if (!completedMatchId || replayRequestIdRef.current === completedMatchId) return;
     replayRequestIdRef.current = completedMatchId;
@@ -254,9 +336,30 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
     const socket = socketRef.current;
     if (!socket || socket.readyState !== WebSocket.OPEN) {
       setNotice('实时连接尚未就绪。');
+      return false;
+    }
+    try {
+      socket.send(JSON.stringify(payload));
+      return true;
+    } catch {
+      setNotice('实时操作未能发送，请等待重连。');
+      return false;
+    }
+  }
+
+  function sendRoundMessage(type: 'submit_action' | 'audience_vote', fields: Record<string, unknown>) {
+    if (!room || room.status !== 'running' || !canSubmitRound || pendingRoundRef.current ||
+        !Number.isFinite(roundDeadline) || Date.now() >= roundDeadline) {
+      setNotice('连接或本轮状态尚未就绪，请等待服务器更新。');
       return;
     }
-    socket.send(JSON.stringify(payload));
+    const key = room.matchId + ':' + room.roundIndex;
+    pendingRoundRef.current = { key, type };
+    setRoundPending(true);
+    if (!sendMessage({ type, roundIndex: room.roundIndex, ...fields })) {
+      pendingRoundRef.current = null;
+      setRoundPending(false);
+    }
   }
 
   function requestRoom(type: 'join_room' | 'watch_room') {
@@ -287,7 +390,7 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
         </div>
         <div className="multiplayer-connect-actions">
           <span className={'multiplayer-connection multiplayer-connection-' + connection}>{connectionLabel[connection]}</span>
-          {(connection === 'offline' || connection === 'reconnecting') && <button className="secondary-button" onClick={() => setConnectNonce((value) => value + 1)}>立即重连</button>}
+          {(connection === 'offline' || connection === 'reconnecting' || restoreError) && <button className="secondary-button" onClick={() => setConnectNonce((value) => value + 1)}>立即重连</button>}
         </div>
       </header>
 
@@ -333,7 +436,7 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
             <section className="multiplayer-card multiplayer-room-card">
               <div className="multiplayer-room-top">
                 <div><span className="card-kicker">ROOM CODE</span><strong className="multiplayer-room-code">{room.roomCode}</strong></div>
-                <button className="text-button" onClick={() => sendMessage({ type: 'leave_room' })}>{room.quickMatch && room.status === 'waiting' ? '取消匹配' : '离开房间'}</button>
+                <button className="text-button" disabled={connection !== 'connected' || !roomReady || roundPending} onClick={() => sendMessage({ type: 'leave_room' })}>{room.quickMatch && room.status === 'waiting' ? '取消匹配' : '离开房间'}</button>
               </div>
               <div className="multiplayer-players">
                 {[1, 2].map((side) => {
@@ -344,7 +447,7 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
               <div className="multiplayer-match-meta"><span>{room.spectatorCount} 名观众</span><span>规则 {room.rulesVersion}</span><span>本局 {room.history.length} / {room.totalRounds} 轮</span></div>
               {room.status === 'waiting' && room.quickMatch && <p className="multiplayer-waiting multiplayer-queue-status" role="status">{room.players.length < 2 ? '正在寻找在线对手，匹配成功后自动开始。' : '已找到对手，正在建立战局。'}</p>}
               {room.status === 'waiting' && room.host && (!room.quickMatch || room.players.length === 2) && (
-                <button className="primary-button multiplayer-start" onClick={() => sendMessage({ type: 'start_match' })} disabled={room.players.length < 2 || room.players.some((player) => !player.connected)}>开始比赛 <span>→</span></button>
+                <button className="primary-button multiplayer-start" onClick={() => sendMessage({ type: 'start_match' })} disabled={connection !== 'connected' || !roomReady || room.players.length < 2 || room.players.some((player) => !player.connected)}>开始比赛 <span>→</span></button>
               )}
               {room.status === 'waiting' && !room.host && !room.quickMatch && <p className="multiplayer-waiting">房主开始后进入首轮。请保持当前页面连接。</p>}
               {room.status === 'abandoned' && <p className="multiplayer-waiting">房间已过期或被房主关闭。</p>}
@@ -354,11 +457,14 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
             {room.status === 'running' && room.scenario && (
               <section className="multiplayer-card multiplayer-scenario-card">
                 <div className="multiplayer-round-top"><span className="card-kicker">ROUND {String(room.roundIndex + 1).padStart(2, '0')} / {room.totalRounds}</span><span className="multiplayer-role-badge">{roleLabel(room)}</span></div>
+                <p className="multiplayer-round-clock" aria-live="off">{!roomReady || connection !== 'connected'
+                  ? '等待重连并同步房间状态'
+                  : secondsLeft === null || secondsLeft === 0 ? '本轮时间已到，等待服务器裁决' : `本轮剩余约 ${secondsLeft} 秒 · 以服务器裁决为准`}</p>
                 <h2>{room.scenario.title}</h2>
                 <div className="multiplayer-clue"><span>共同病例线索</span><p>{room.scenario.clue}</p></div>
                 {room.role === 'player' && !ownSubmitted ? (
                   <>
-                    <fieldset className="multiplayer-choice-fieldset">
+                    <fieldset className="multiplayer-choice-fieldset" disabled={!canSubmitRound}>
                       <legend>{room.currentRole === 'engineer' ? '你认为最上游的病根是？' : '独立审核：你认为病根是？'}</legend>
                       <div className="multiplayer-choice-grid">
                         {room.scenario.choices.map((choice) => (
@@ -368,17 +474,15 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
                     </fieldset>
                     {room.currentRole === 'engineer' && (
                     <label className="multiplayer-action-select">处置动作
-                        <select value={selectedAction} onChange={(event) => setSelectedActionId(event.target.value)}>
+                        <select value={selectedAction} disabled={!canSubmitRound} onChange={(event) => setSelectedActionId(event.target.value)}>
                           {room.scenario.actionOptions.map((action) => <option value={action.id} key={action.id}>{action.label}</option>)}
                         </select>
                       </label>
                     )}
-                    <button className="primary-button multiplayer-submit" onClick={() => sendMessage({
-                      type: 'submit_action',
-                      roundIndex: room.roundIndex,
+                    <button className="primary-button multiplayer-submit" onClick={() => sendRoundMessage('submit_action', {
                       component: selectedComponent,
                       ...(room.currentRole === 'engineer' ? { repairActionId: selectedAction } : {}),
-                    })} disabled={!selectedComponent || (room.currentRole === 'engineer' && !selectedAction)}>提交本轮判断 <span>→</span></button>
+                    })} disabled={!canSubmitRound || !selectedComponent || (room.currentRole === 'engineer' && !selectedAction)}>{roundPending ? '等待服务器确认…' : '提交本轮判断'} <span>→</span></button>
                   </>
                 ) : room.role === 'player' ? (
                   <div className="multiplayer-submitted"><strong>本轮答案已锁定</strong><span>等待另一位玩家提交。服务器不会提前泄露任何一方的选择。</span></div>
@@ -386,12 +490,10 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
                   <div className="multiplayer-audience-vote">
                     <strong>观众投票 · 哪一方本轮表现更好？</strong>
                     <div><button onClick={() => {
-                      sendMessage({ type: 'audience_vote', roundIndex: room.roundIndex, side: 1 });
-                      setVotedRounds((current) => [...current, currentVoteKey]);
-                    }} disabled={alreadyVoted}>支持阵营 1 · {room.voteCounts[1] ?? 0}</button><button onClick={() => {
-                      sendMessage({ type: 'audience_vote', roundIndex: room.roundIndex, side: 2 });
-                      setVotedRounds((current) => [...current, currentVoteKey]);
-                    }} disabled={alreadyVoted}>支持阵营 2 · {room.voteCounts[2] ?? 0}</button></div>
+                      sendRoundMessage('audience_vote', { side: 1 });
+                    }} disabled={alreadyVoted || !canSubmitRound}>支持阵营 1 · {room.voteCounts[1] ?? 0}</button><button onClick={() => {
+                      sendRoundMessage('audience_vote', { side: 2 });
+                    }} disabled={alreadyVoted || !canSubmitRound}>支持阵营 2 · {room.voteCounts[2] ?? 0}</button></div>
                     <small>每个账号每轮一票，投票不改变裁判分数。</small>
                   </div>
                 )}
