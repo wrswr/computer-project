@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { GameCanvas as Canvas } from './GameCanvas';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { CanvasTexture, CatmullRomCurve3, SRGBColorSpace, Vector3, type Group, type Mesh, type MeshStandardMaterial } from 'three';
+import { CanvasTexture, CatmullRomCurve3, SRGBColorSpace, Vector3, type Group, type Mesh, type MeshStandardMaterial, type Object3D } from 'three';
 import type { BuildComponentCategory, GpuPart } from '../content/hardware';
 import { BuildPartTrial, type BuildPartTrialResult } from '../components/BuildPartTrial';
 import { BuildCoolingPowerCloseup } from '../components/BuildCoolingPowerCloseup';
@@ -457,15 +457,51 @@ function HarnessLight({ root, warning }: { root: React.RefObject<Group | null>; 
   return null;
 }
 
-function RealPcPreviewModel({ progress, selected, issue, rear, cableIssue, onPick, gpuModelId }: { gpuModelId?: string; rear: boolean; cableIssue: boolean; progress: Record<string, number>; selected: BuildComponentCategory | null; issue: boolean; onPick: (id: string) => void }) {
+function RealPcPreviewModel({ progress, selected, issue, rear, cableIssue, onPick, gpuModelId, storageModelId }: { gpuModelId?: string; storageModelId?: string; rear: boolean; cableIssue: boolean; progress: Record<string, number>; selected: BuildComponentCategory | null; issue: boolean; onPick: (id: string) => void }) {
   const root = useRef<Group>(null);
   return <group ref={root} position={[0, 1.52, 0]}>
-    <RealPcModel progress={progress} selected={selected} onPick={onPick} gpuModelId={gpuModelId} hidePhysicalGpu={gpuModelId === 'gpu-integrated'} />
+    <RealPcModel progress={progress} selected={selected} onPick={onPick} gpuModelId={gpuModelId} storageModelId={storageModelId} hidePhysicalGpu={gpuModelId === 'gpu-integrated'} />
     {progress.cpu >= 1 && <RealPcLocator category="cpu" label="CPU" anchor={[-0.62, 0.54, 0.1]} badgeOffset={[0.4, 0.28, 0]} selected={selected === 'cpu'} issue={issue && selected === 'cpu'} onPick={onPick} />}
-    {progress.storage >= 1 && <RealPcLocator category="storage" label="M.2" anchor={[-0.53, 0.07, 0.12]} badgeOffset={[0.8, 0.23, 0]} selected={selected === 'storage'} issue={issue && selected === 'storage'} onPick={onPick} />}
+    {storageModelId === 'storage-samsung-870-evo-1tb'
+      ? <StorageModelLocator installed={progress.storage >= 1} selected={selected === 'storage'} issue={issue && selected === 'storage'} onPick={onPick} />
+      : progress.storage >= 1 && <RealPcLocator category="storage" label="M.2" anchor={[-0.53, 0.07, 0.12]} badgeOffset={[0.8, 0.23, 0]} selected={selected === 'storage'} issue={issue && selected === 'storage'} onPick={onPick} />}
     {(rear || selected === 'powerCabling') && <HarnessLight root={root} warning={cableIssue} />}
     <AssemblyPartMarker partId={selected} conflict={issue} />
   </group>;
+}
+
+// Follow the actual loaded model, including its detached tray position.
+// A failed SATA load returns to the original fixed M.2 locator.
+function StorageModelLocator({ installed, selected, issue, onPick }: {
+  installed: boolean; selected: boolean; issue: boolean; onPick: (id: string) => void;
+}) {
+  const scene = useThree(state => state.scene);
+  const group = useRef<Group>(null);
+  const target = useRef<Object3D | null>(null);
+  const point = useMemo(() => new Vector3(), []);
+  const [sata, setSata] = useState(false);
+  const lastSata = useRef(false);
+  useFrame(() => {
+    let object = target.current;
+    let ancestor = object;
+    while (ancestor && ancestor !== scene) ancestor = ancestor.parent;
+    if (!ancestor) object = null;
+    if (!object) object = scene.getObjectByName('assembly-part-storage') ?? null;
+    target.current = object;
+    const isSata = object?.userData.sataStorage === true;
+    if (isSata !== lastSata.current) {
+      lastSata.current = isSata;
+      setSata(isSata);
+    }
+    if (group.current?.parent && object && isSata) {
+      object.getWorldPosition(point);
+      group.current.parent.worldToLocal(point);
+      group.current.position.copy(point);
+    }
+  });
+  return sata
+    ? <group ref={group}><RealPcLocator category="storage" label="SATA" anchor={[0, 0, 0.05]} badgeOffset={[0.28, 0.23, 0]} selected={selected} issue={issue} onPick={onPick} /></group>
+    : installed && <RealPcLocator category="storage" label="M.2" anchor={[-0.53, 0.07, 0.12]} badgeOffset={[0.8, 0.23, 0]} selected={selected} issue={issue} onPick={onPick} />;
 }
 
 function RealPcLocator({ category, label, anchor, badgeOffset, selected, issue, onPick }: {
@@ -548,7 +584,7 @@ function AssemblyScene({ laptop, parts, passed, submitted, focusedPartId, onFocu
         ? <StorageInspection parts={parts} focusedPartId={focusedPartId} onFocusPart={onFocusPart} />
         : laptop ? <LaptopAssembly parts={parts} focusedPartId={focusedPartId} onFocusPart={onFocusPart} /> : realView ?
           <RealPcAssetBoundary fallback={<PcAssembly parts={parts} focusedPartId={focusedPartId} onFocusPart={onFocusPart} />}>
-              <RealPcPreviewModel gpuModelId={parts.find(part => part.id === 'gpu')?.selectedId} rear={rear} cableIssue={Boolean(parts.find(part => part.id === 'powerCabling')?.issue)} progress={realProgress} selected={focusedPartId} issue={Boolean(parts.find((part) => part.id === focusedPartId)?.issue)} onPick={(id) => {
+              <RealPcPreviewModel gpuModelId={parts.find(part => part.id === 'gpu')?.selectedId} storageModelId={parts.find(part => part.id === 'storage')?.selectedId} rear={rear} cableIssue={Boolean(parts.find(part => part.id === 'powerCabling')?.issue)} progress={realProgress} selected={focusedPartId} issue={Boolean(parts.find((part) => part.id === focusedPartId)?.issue)} onPick={(id) => {
                 if (id === 'sidePanel') { onTogglePanel(); return; }
                 const category = id === 'backPanel' ? 'case' : id as BuildComponentCategory;
                 if (realPreviewParts.has(category) && parts.some((part) => part.id === category)) onFocusPart(category);

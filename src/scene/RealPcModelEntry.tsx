@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import type { RealPcModelProps } from './realPc/RealPcModel';
+import type { RealPcModelProps } from './realPcV42/RealPcModelV42';
 
 const CurrentModel = lazy(() => import('./realPcV42/ResilientRealPcModel').then((module) => ({ default: module.RealPcModel })));
 const LegacyModel = lazy(() => import('./realPc/RealPcModel').then((module) => ({ default: module.RealPcModel })));

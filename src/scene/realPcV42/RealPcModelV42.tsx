@@ -26,6 +26,7 @@ export type RealPcPartId =
 
 export interface RealPcModelProps {
   gpuModelId?: string;
+  storageModelId?: string;
   /** Hide the physical card when the builder uses CPU graphics. */
   hidePhysicalGpu?: boolean;
   /** 0 = detached, 1 = installed. Missing component values are treated as installed. */
@@ -98,6 +99,18 @@ const partDefinitions: PartDefinition[] = [
   { id: 'powerCabling', detached: [0.06, -0.5, -1.35], control: [0.08, -0.34, -0.85] },
 ];
 
+// Approximate side-loading 2.5-inch bay. Offsets are relative to the installed
+// centre, in scene units. The last segment seats the drive toward the backplate.
+// Cable insertion, screw fastening and physical clearances are not simulated.
+const sataStoragePath = {
+  detached: [2.15, -0.72, 1.25] as [number, number, number],
+  waypoints: [
+    { t: 0.25, offset: [0.65, 0, 1.30] },
+    { t: 0.60, offset: [0, 0, 1.15] },
+    { t: 0.85, offset: [0, 0, 0.10] },
+  ],
+};
+
 interface PartObject {
   object: Object3D;
   installedPosition: Vector3;
@@ -129,6 +142,7 @@ function RealPcMovingPart({
   selected,
   onPick,
   candidate,
+  sataStorage,
 }: {
   id: RealPcPartId;
   part: PartObject;
@@ -136,6 +150,7 @@ function RealPcMovingPart({
   selected: string | null;
   onPick: (id: string) => void;
   candidate: boolean;
+  sataStorage: boolean;
 }) {
   const wrapper = useRef<Group>(null);
   const detachedPosition = useMemo(() => new Vector3(...part.definition.detached), [part.definition]);
@@ -210,7 +225,7 @@ function RealPcMovingPart({
     <group
       ref={wrapper}
       name={`assembly-part-${id}`}
-      userData={{ partId: id, selected: selected === id }}
+      userData={{ partId: id, selected: selected === id, sataStorage }}
       onClick={(event) => {
         event.stopPropagation();
         onPick(id);
@@ -233,7 +248,7 @@ export function RealPcModel({ progress, selected, onPick, hidePhysicalGpu, board
   return <RealPcModelFromAssets progress={progress} selected={selected} onPick={onPick} hidePhysicalGpu={hidePhysicalGpu} boardRevision={boardRevision} assetBase={assetBase} loaded={loaded} />;
 }
 
-export function RealPcModelFromAssets({ progress, selected, onPick, hidePhysicalGpu = false, boardRevision = 'blender', loaded, cloneMaterial }: RealPcModelProps & { loaded: GLTF[]; cloneMaterial?: MaterialCloner }) {
+export function RealPcModelFromAssets({ progress, selected, onPick, storageModelId, hidePhysicalGpu = false, boardRevision = 'blender', loaded, cloneMaterial }: RealPcModelProps & { loaded: GLTF[]; cloneMaterial?: MaterialCloner }) {
   const [gltf, ...blenderParts] = loaded;
   const { fixed, parts } = useMemo(() => {
     let scene: Object3D;
@@ -251,7 +266,9 @@ export function RealPcModelFromAssets({ progress, selected, onPick, hidePhysical
         if (!asset) throw new Error(`Missing Blender part: ${id}`);
         const part = new Group();
         part.name = id;
-        part.position.copy(revisedPositions[id]);
+        // Approximate 2.5-inch case bay, separate from the motherboard M.2 mount.
+        if (id === 'storage' && storageModelId === 'storage-samsung-870-evo-1tb') part.position.set(0.90, -1.08, -0.25);
+        else part.position.copy(revisedPositions[id]);
         part.add(asset.scene.clone(true));
         scene.add(part);
       }
@@ -270,7 +287,9 @@ export function RealPcModelFromAssets({ progress, selected, onPick, hidePhysical
       const delta = installedPosition.clone().sub(
         boardRevision === 'blender' ? legacyMounts[definition.id] ?? installedPosition : installedPosition);
       const override = boardRevision === 'blender' ? candidatePaths[definition.id] : undefined;
-      const adjustedDefinition: PartDefinition = {
+      const adjustedDefinition: PartDefinition = definition.id === 'storage' && storageModelId === 'storage-samsung-870-evo-1tb'
+        ? { ...definition, ...sataStoragePath }
+        : {
         ...definition,
         detached: override?.detached ? new Vector3().fromArray(override.detached).toArray() : definition.detached,
         control: override?.control ? new Vector3().fromArray(override.control).toArray()
@@ -292,7 +311,7 @@ export function RealPcModelFromAssets({ progress, selected, onPick, hidePhysical
 
     const allParts = new Map(partObjects);
     return { fixed: caseObject, parts: allParts };
-  }, [loaded, gltf.scene, boardRevision, cloneMaterial]);
+  }, [loaded, gltf.scene, boardRevision, cloneMaterial, storageModelId]);
 
   useEffect(() => {
     for (const [id, part] of parts) {
@@ -328,6 +347,7 @@ export function RealPcModelFromAssets({ progress, selected, onPick, hidePhysical
           selected={selected}
           onPick={onPick}
           candidate={boardRevision === 'blender'}
+          sataStorage={id === 'storage' && storageModelId === 'storage-samsung-870-evo-1tb'}
         />
       ))}
     </group>

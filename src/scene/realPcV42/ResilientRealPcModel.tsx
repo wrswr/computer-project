@@ -47,6 +47,23 @@ function fitArcToStandard(candidate: Group, standard: Group): Group {
 const candidateCpu = '/models/real-pc-cpu-pbr-candidate/cpu.glb';
 const candidateMemory = '/models/real-pc-dimm-pbr-candidate/memory.glb';
 const candidateStorage = '/models/real-pc-nvme-pbr-candidate/storage.glb';
+const samsungStorage = '/models/samsung-870-evo-preview/storage.glb';
+const samsungStorageId = 'storage-samsung-870-evo-1tb';
+const sataScenes = new WeakMap<Group, Group>();
+function sataInScene(source: Group): Group {
+  const cached = sataScenes.get(source);
+  if (cached) return cached;
+  // glTF +Y is the label face, +X is the connector. Lay the drive flat
+  // with the connector towards the rear of the case, in V4.2 scene units.
+  const root = new Group();
+  root.rotation.order = 'ZYX';
+  root.rotation.x = Math.PI / 2;
+  root.rotation.z = Math.PI;
+  root.scale.setScalar(6.35);
+  root.add(source.clone(true));
+  sataScenes.set(source, root);
+  return root;
+}
 const candidatePsu = '/models/real-pc-psu-pbr-candidate/psu.glb';
 const candidateCooler = '/models/real-pc-cooler-pbr-candidate/cooler.glb';
 const candidateCase = '/models/real-pc-case-pbr-candidate/case.glb';
@@ -93,7 +110,7 @@ function RecoveryNotice({ retry, unavailable = false, message }: { retry: () => 
     const button = document.createElement('button');
     button.type = 'button';
     button.dataset.realPcRetry = '';
-    button.textContent = message ? '重试 A380 候选' : '重试高清模型';
+    button.textContent = message ? '重试候选模型' : '重试高清模型';
     button.style.cssText = 'margin-top:6px;min-height:44px;padding:6px 12px;color:#fff;background:#304454;border:1px solid #8296a6;border-radius:6px;cursor:pointer;font:inherit';
     button.addEventListener('click', retry);
     notice.append(status, button);
@@ -109,7 +126,7 @@ function Current({ resource, ...props }: RealPcModelProps & { resource: ModelAtt
     : ['motherboard', ...parts].map(id => `${base}/${id}.glb`);
   const loaded = resource.read('current', urls);
   useReportPreview('current');
-  return <CurrentModel {...props} loaded={loaded} cloneMaterial={resource.cloneMaterial} />;
+  return <CurrentModel {...props} storageModelId={undefined} loaded={loaded} cloneMaterial={resource.cloneMaterial} />;
 }
 
 function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuCandidate, cpuCandidate, memoryCandidate, storageCandidate, psuCandidate, coolerCandidate, caseCandidate, sideCandidate, backCandidate, cablingCandidate, ...props }: RealPcModelProps & {
@@ -128,7 +145,7 @@ function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuC
     gpuCandidate: gpuCandidate ? (props.gpuModelId === 'gpu-arc-a380-cli' ? arcGpu : candidateGpu) : undefined,
     cpuCandidate: cpuCandidate ? candidateCpu : undefined,
     memoryCandidate: memoryCandidate ? candidateMemory : undefined,
-    storageCandidate: storageCandidate ? candidateStorage : undefined,
+    storageCandidate: storageCandidate ? (props.storageModelId === samsungStorageId ? samsungStorage : candidateStorage) : undefined,
     psuCandidate: psuCandidate ? candidatePsu : undefined,
     coolerCandidate: coolerCandidate ? candidateCooler : undefined,
     caseCandidate: caseCandidate ? candidateCase : undefined,
@@ -141,11 +158,14 @@ function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuC
     const standard = resource.read('gpu', [`${base}/gpu.glb`])[0];
     displayGpu = { ...gpu, scene: fitArcToStandard(gpu.scene, standard.scene) } as GLTF;
   }
-  const loaded = [board, ...parts.map(id => id === 'gpu' ? displayGpu : id === 'cpu' ? cpu : id === 'memory' ? memory : id === 'storage' ? storage : id === 'psu' ? psu : id === 'cooler' ? cooler : id === 'case' ? chassis : id === 'sidePanel' ? side : id === 'backPanel' ? back : cabling)];
   const fallbacks = resource.variantFallbacks();
+  const useSata = storageCandidate && props.storageModelId === samsungStorageId && !fallbacks.storage;
+  const displayStorage = useSata ? { ...storage, scene: sataInScene(storage.scene) } as GLTF : storage;
+  const loaded = [board, ...parts.map(id => id === 'gpu' ? displayGpu : id === 'cpu' ? cpu : id === 'memory' ? memory : id === 'storage' ? displayStorage : id === 'psu' ? psu : id === 'cooler' ? cooler : id === 'case' ? chassis : id === 'sidePanel' ? side : id === 'backPanel' ? back : cabling)];
   useReportPreview('variants', realPcPreviewParts.filter(part => fallbacks[part]).join('|'));
   return <>{fallbacks.gpu && props.gpuModelId === 'gpu-arc-a380-cli' && <RecoveryNotice retry={retryArc} message="A380 候选加载失败，已使用标准显卡。" />}
-    <CurrentModel {...props} loaded={loaded} cloneMaterial={resource.cloneMaterial} /></>;
+    {fallbacks.storage && props.storageModelId === samsungStorageId && <RecoveryNotice retry={retryArc} message="870 EVO 候选加载失败，已使用标准存储模型。" />}
+    <CurrentModel {...props} storageModelId={useSata ? samsungStorageId : undefined} loaded={loaded} cloneMaterial={resource.cloneMaterial} /></>;
 }
 
 function Legacy({ resource, ...props }: RealPcModelProps & { resource: ModelAttempt }) {
@@ -162,7 +182,7 @@ function OwnedModel(props: RealPcModelProps) {
   const clearDisplay = preview?.clearDisplay;
   const previewKey = preview?.resourceKey;
   const [attempt, setAttempt] = useState(0);
-  const key = JSON.stringify([props.assetBase ?? defaultBase, props.boardRevision ?? 'blender', props.gpuModelId === 'gpu-arc-a380-cli' ? 'arc' : '', preview?.resourceKey ?? 'environment', attempt]);
+  const key = JSON.stringify([props.assetBase ?? defaultBase, props.boardRevision ?? 'blender', props.gpuModelId === 'gpu-arc-a380-cli' ? 'arc' : '', props.storageModelId === samsungStorageId ? 'sata' : '', preview?.resourceKey ?? 'environment', attempt]);
   const retry = useCallback(() => {
     if (previewKey) clearDisplay?.(previewKey);
     setAttempt(value => value + 1);
@@ -176,7 +196,7 @@ function OwnedModel(props: RealPcModelProps) {
   const useGpuCandidate = standardSet && (props.gpuModelId === 'gpu-arc-a380-cli' || (preview ? preview.selection.gpu === 'candidate' : import.meta.env.VITE_REAL_PC_GPU_CANDIDATE === 'true'));
   const useCpuCandidate = standardSet && (preview ? preview.selection.cpu === 'candidate' : import.meta.env.VITE_REAL_PC_CPU_CANDIDATE === 'true');
   const useMemoryCandidate = standardSet && (preview ? preview.selection.memory === 'candidate' : import.meta.env.VITE_REAL_PC_DIMM_CANDIDATE === 'true');
-  const useStorageCandidate = standardSet && (preview ? preview.selection.storage === 'candidate' : import.meta.env.VITE_REAL_PC_NVME_CANDIDATE === 'true');
+  const useStorageCandidate = standardSet && (props.storageModelId === samsungStorageId || (preview ? preview.selection.storage === 'candidate' : import.meta.env.VITE_REAL_PC_NVME_CANDIDATE === 'true'));
   const usePsuCandidate = standardSet && (preview
     ? 'psu' in preview.selection && preview.selection.psu === 'candidate'
     : import.meta.env.VITE_REAL_PC_PSU_CANDIDATE === 'true');
