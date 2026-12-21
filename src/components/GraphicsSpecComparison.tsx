@@ -49,6 +49,83 @@ const references: Reference[] = [
     source: 'https://www.amd.com/en/products/graphics/desktops/radeon/7000-series/amd-radeon-rx-7600.html' },
 ];
 
+type Cause = 'no-igpu' | 'wrong-port' | 'no-board-output' | 'input';
+const causes: Record<Cause, string> = {
+  'no-igpu': '处理器没有核显',
+  'wrong-port': '线缆接到了未启用的输出路径',
+  'no-board-output': '主板没有可用的视频输出口',
+  input: '显示器选择了其他输入源',
+};
+const causeChecks: Record<Cause, string> = {
+  'no-igpu': '这个判断需要处理器规格显示无图形功能。',
+  'wrong-port': '这个判断需要确认线缆接在当前未启用的输出路径。',
+  'no-board-output': '这个判断需要主板规格确认没有可用的视频输出。',
+  input: '这个判断需要显示器选中的输入源与线缆连接不一致。',
+};
+const noPictureCases: Array<{
+  cpu: string; clues: string[]; cause: Cause; explanation: string; hint: string;
+}> = [
+  {
+    cpu: '12400f',
+    clues: ['没有安装独立显卡，显示器接在主板 HDMI。', '显示器与线缆已用其他设备确认正常，输入源也已选 HDMI。'],
+    cause: 'no-igpu',
+    explanation: 'i5-12400F 没有可用的处理器图形。主板 HDMI 无法自行生成画面，需要安装独显并连接显卡输出。',
+    hint: '先查看处理器的图形规格，再确认主板接口是否有信号来源。',
+  },
+  {
+    cpu: '12400',
+    clues: ['独显已安装，固件中核显输出已关闭。', '显示器接主板 HDMI，独显的视频口尚未连接；显示器输入源正确。'],
+    cause: 'wrong-port',
+    explanation: '处理器有核显，当前配置却关闭了这条输出路径。将显示器接到独显的对应视频口，或按设备说明启用核显输出。',
+    hint: '核对核显启用状态和线缆实际连接位置。',
+  },
+  {
+    cpu: '7600cpu',
+    clues: ['处理器带 Radeon Graphics，系统未安装独显。', '主板规格明确没有 HDMI、DP 或其他可用视频输出，显示器尚无信号连接。'],
+    cause: 'no-board-output',
+    explanation: 'Ryzen 5 7600 带图形功能，但这块示意主板没有引出可用视频口。需核对主板输出能力，选用支持视频输出的兼容主板或独显。',
+    hint: '有核显之后，还要检查主板是否实际提供视频接口。',
+  },
+  {
+    cpu: '12500',
+    clues: ['核显已启用，主板 HDMI 与线缆连接正常。', '显示器接 HDMI 1，屏幕菜单却选在 DP；该设备无独显。'],
+    cause: 'input',
+    explanation: '显示器正在等待 DP 信号。将输入源切到 HDMI 1 后再观察画面，核显和主板 HDMI 已有对应路径。',
+    hint: '沿视频线检查到显示器，核对当前选中的输入源。',
+  },
+];
+
+function NoPicturePractice() {
+  const [index, setIndex] = useState(0);
+  const [answer, setAnswer] = useState<Cause | null>(null);
+  const current = noPictureCases[index];
+  const cpu = references.find(p => p.id === current.cpu)!;
+  const correct = answer === current.cause;
+  function next() {
+    setIndex(i => (i + 1) % noPictureCases.length);
+    setAnswer(null);
+  }
+  return <section className="graphics-no-picture" aria-label="桌面无画面诊断练习">
+    <header><strong>无画面诊断</strong><small>情境 {index + 1} / {noPictureCases.length}</small></header>
+    <p>训练情境 · 处理器 {cpu.name}。根据已确认的线索，选择下一步应核对的原因。</p>
+    <ul>{current.clues.map(clue => <li key={clue}>{clue}</li>)}</ul>
+    <a href={cpu.source} target="_blank" rel="noreferrer">查看处理器官方规格 ↗</a>
+    <fieldset><legend>最符合线索的原因</legend>
+      {(Object.keys(causes) as Cause[]).map(id => <button type="button" key={id} aria-pressed={answer === id}
+        onClick={() => setAnswer(id)}>{causes[id]}</button>)}
+    </fieldset>
+    {answer && <div className="graphics-no-picture-feedback" role="status">
+      <strong>{correct ? '与线索一致' : '继续核对线索'}</strong>
+      <p>{correct ? current.explanation : causeChecks[answer] + ' ' + current.hint}</p>
+    </div>}
+    <div className="graphics-no-picture-actions">
+      <button type="button" onClick={() => setAnswer(null)} disabled={!answer}>重试本题</button>
+      <button type="button" onClick={next} disabled={!correct}>{index === noPictureCases.length - 1 ? '重新开始' : '下一题'}</button>
+    </div>
+    <small>仅模拟桌面显示链路。接线前先按设备说明关机断电，实际接口和固件选项以整机手册为准。</small>
+  </section>;
+}
+
 function ReferenceCard({ id, onChange, label }: { id: string; onChange: (id: string) => void; label: string }) {
   const item = references.find(p => p.id === id)!;
   return <section className="graphics-spec-card">
@@ -81,6 +158,7 @@ export function GraphicsSpecComparison() {
       <p>Intel 这些桌面 F 型号需要独显；AMD 7500F 同样需要独显。型号后缀含义应查对应厂商规格。Ryzen 5 7600 即使没有 G 后缀也带图形功能。</p>
       <p>核显通常使用系统内存，系统显示的共享额度不等于显卡板载显存。这里列出的独显带独立显存。显存容量和核心数量无法单独推算游戏帧率。</p>
     </div>
+    <NoPicturePractice />
     <a href="https://www.intel.com/content/www/us/en/support/articles/000057824/graphics.html" target="_blank" rel="noreferrer">Intel 核显与独显说明 ↗</a>
     <span aria-hidden="true"> · </span>
     <a href="https://www.amd.com/en/resources/support-articles/faqs/pa-280.html" target="_blank" rel="noreferrer">AMD 共享内存说明 ↗</a>

@@ -21,6 +21,15 @@
 .graphics-spec-lesson { margin: 12px 0; padding: 0 10px; border-left: 3px solid #76c7a6; }
 .graphics-spec-compare a { color: #92e3c4; overflow-wrap: anywhere; }
 .graphics-spec-compare :focus-visible { outline: 2px solid #87dfbd; outline-offset: 2px; }
+.graphics-no-picture { display: grid; gap: 10px; margin: 16px 0; padding: 12px; border: 1px solid #50746a; border-radius: 8px; }
+.graphics-no-picture header, .graphics-no-picture-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.graphics-no-picture header { justify-content: space-between; }
+.graphics-no-picture ul { margin: 0; padding-left: 22px; }
+.graphics-no-picture fieldset { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; border: 1px solid #38574f; border-radius: 7px; }
+.graphics-no-picture button { min-height: 44px; padding: 8px 12px; border: 1px solid #50746a; border-radius: 7px; color: #e3efe4; background: #203b3b; cursor: pointer; }
+.graphics-no-picture button[aria-pressed="true"] { border-color: #87dfbd; background: #28574a; }
+.graphics-no-picture button:disabled { opacity: .5; cursor: not-allowed; }
+.graphics-no-picture-feedback { padding: 10px; border-left: 3px solid #76c7a6; background: #203b3b; }
 @media (max-width: 800px) {
   .graphics-spec-pair { grid-template-columns: 1fr; }
 }
