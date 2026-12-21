@@ -1,0 +1,25 @@
+.app-shell-adventure .adventure-first-run-guide {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-left: 3px solid #ffc17b;
+  padding: 7px 9px;
+  background: #102933;
+  color: #e4f7f4;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.app-shell-adventure .adventure-first-run-guide strong { color: #ffc17b; }
+.app-shell-adventure .adventure-first-run-guide p { margin: 3px 0 0; font: inherit; color: inherit; }
+.app-shell-adventure .adventure-first-run-guide button {
+  flex: none;
+  padding: 0 6px;
+  min-height: 44px;
+  border: 1px solid #618e91;
+  border-radius: 6px;
+  background: transparent;
+  color: #bcfff0;
+  font: inherit;
+  cursor: pointer;
+}
+.app-shell-adventure .adventure-first-run-guide button:focus-visible { outline: 2px solid #ffc17b; }

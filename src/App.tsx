@@ -1862,6 +1862,13 @@ function GameApp() {
         }>
           <AdventureWorld
             saveReady={saveReady}
+            firstRunEligible={!progress.tutorialCompleted && !progress.builderCompleted &&
+              !progress.completedCaseIds.length && !progress.completedLessonIds.length &&
+              !progress.towerDefenseCheckpoint && !progress.bootEscapeCheckpoint &&
+              !progress.freeLabCheckpoint && !progress.precisionArenaCheckpoint && !progress.clinicCheckpoint &&
+              !progress.bootEscapeRuns.length && !progress.clinicCaseRecords.length &&
+              !Object.keys(progress.bestScores).length && !Object.keys(progress.completionCounts).length &&
+              !Object.values(progress.replayLibrary).some(Boolean)}
             checkpoint={progress.adventureCheckpoint}
             onCheckpointChange={(checkpoint: AdventureCheckpoint | null) => updateProgress((current) =>
               JSON.stringify(current.adventureCheckpoint) === JSON.stringify(checkpoint)

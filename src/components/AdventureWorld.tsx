@@ -25,6 +25,7 @@ import { adventureDispatch, chapterForWorld } from '../game/adventure-story';
 import { playGameSfx } from '../audio/game-sfx';
 import './AdventureCombatDesktop.css';
 import './AdventureSettlement.css';
+import './AdventureFirstRunGuide.css';
 import {
   adventureTacticalGoals,
   adventureCrossCheck,
@@ -252,6 +253,7 @@ function attemptComparisonReason(previous: MissionAttemptSummary, current: Missi
 
 type AdventureWorldProps = {
   saveReady: boolean;
+  firstRunEligible: boolean;
   checkpoint: AdventureCheckpoint | null;
   onCheckpointChange: (checkpoint: AdventureCheckpoint | null) => void;
   computer: ComputerState;
@@ -270,7 +272,7 @@ type AdventureWorldProps = {
   onOpenRelatedMode: (followUp: AdventureFollowUp) => void;
 };
 
-export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, computer: campaignComputer, completedMissionIds: savedCompletedMissionIds, bestScores, completionCounts, worldMissionReplays, replayMissionTarget, onReplayMissionOpened, unlockedClinicWorldIds, unlockedBuilderWorldIds, onComputerChange: onCampaignComputerChange, onMissionComplete, onRequireLogin, onOpenBuilder, onOpenRelatedMode }: AdventureWorldProps) {
+export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onCheckpointChange, computer: campaignComputer, completedMissionIds: savedCompletedMissionIds, bestScores, completionCounts, worldMissionReplays, replayMissionTarget, onReplayMissionOpened, unlockedClinicWorldIds, unlockedBuilderWorldIds, onComputerChange: onCampaignComputerChange, onMissionComplete, onRequireLogin, onOpenBuilder, onOpenRelatedMode }: AdventureWorldProps) {
   const [locallyCompletedMissionIds, setLocallyCompletedMissionIds] = useState<string[]>([]);
   const completedMissionIds = useMemo(
     () => [...new Set([...savedCompletedMissionIds, ...locallyCompletedMissionIds])],
@@ -351,6 +353,10 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
   const [staleCheckpointDiscarded, setStaleCheckpointDiscarded] = useState(false);
   const [checkpointHydrated, setCheckpointHydrated] = useState(false);
   const checkpointRestoreAttempted = useRef(false);
+  const freshAdventureSave = useRef<boolean | null>(null);
+  const firstRunGuideStarted = useRef(false);
+  const busXrayManuallyChanged = useRef(false);
+  const [firstRunGuideOpen, setFirstRunGuideOpen] = useState(false);
   const [hasPendingRankedReplay, setHasPendingRankedReplay] = useState(false);
   const pendingRankedReplay = useRef<WorldMissionReplay | null>(null);
   const replayCommands = useRef<TimedSimulationCommand[]>([]);
@@ -404,6 +410,13 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
     }
     startTransition(() => setCheckpointHydrated(true));
   }, [checkpoint, computer, onCheckpointChange, onComputerChange, saveReady]);
+
+  useEffect(() => {
+    if (!saveReady || !checkpointHydrated || freshAdventureSave.current !== null) return;
+    freshAdventureSave.current = firstRunEligible && completedMissionIds.length === 0 &&
+      Object.keys(worldMissionReplays).length === 0 && checkpoint === null && !checkpointRestored &&
+      campaignComputer.activeWorld === 'overview' && campaignComputer.tick === 0;
+  }, [firstRunEligible, campaignComputer.activeWorld, campaignComputer.tick, checkpoint, checkpointHydrated, checkpointRestored, completedMissionIds.length, saveReady, worldMissionReplays]);
 
   useEffect(() => {
     if (!saveReady || !checkpointHydrated || rankedSession.current) return;
@@ -560,6 +573,30 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
       event.tick > baseline.tick && event.kind === 'recovered' && event.code === 'boot-chain-failure')
     : undefined;
   const scansComplete = scanReceipts.length >= scanRoute.length;
+  function dismissFirstRunGuide() {
+    setFirstRunGuideOpen(false);
+    if (firstRunGuideOpen && !busXrayManuallyChanged.current) setBusXrayEnabled(false);
+  }
+
+  function renderFirstRunGuide() {
+    if (!firstRunGuideOpen || rankedRunId || replayOpen || missionFailed || !prepared) return null;
+    const step = repairComplete ? 3 : predictionCorrect ? 2 : scansComplete ? 1 : 0;
+    const estimate = (approach: RepairApproach) =>
+      scoreAdventureMission(approach, wrongPredictionCount, observationCount, Math.max(0, scanReceipts.length - scanRoute.length));
+    const tip = [
+      `还需扫描 ${remainingRequiredScans} 处，每次耗时 ${simulationStepTicks / 10} 秒。沿剩余路线自动飞行另需约 ${(scanPathSteps * droneMoveTicks / 10).toFixed(1)} 秒。总线透视不耗时。`,
+      `当前预计 ${projectedScore} 分。先比对读数再锁定部件，误判、重复推演和额外扫描都会影响得分。`,
+      `标准维修耗时 ${fullRepairTicks / 10} 秒，预计 ${estimate('full')} 分。快速维修耗时 ${fieldPatchTicks / 10} 秒，预计 ${estimate('field-patch')} 分。先看复测条件再选。`,
+      savedReplay ? '点“回放最佳成绩”，看看飞行和扫描怎样消耗时间。正式排位另由服务器复算。' : '保存最佳成绩后，可回放操作，比较飞行和扫描的用时。',
+    ][step];
+    return <section className="adventure-first-run-guide" aria-label="首局远征简报">
+      <div aria-live="polite" aria-atomic="true">
+        <strong>{step + 1} / 4 · {['侦察预算', '判断根因', '维修取舍', '战报回放'][step]}</strong>
+        <p>{tip}</p>
+      </div>
+      <button type="button" onClick={dismissFirstRunGuide}>{step === 3 ? '完成简报' : '跳过引导'}</button>
+    </section>;
+  }
   const encounterActive = prepared && !missionFailed && !repairComplete;
   const keyboardStage = replayOpen ? 'replay'
     : repairComplete ? 'clear'
@@ -710,6 +747,7 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
           ? '侦察路线超出时间预算：还需扫描 ' + scansStillNeeded + ' 个信标并移动 ' + movesStillNeeded + ' 段，至少需要 ' + minimumSeconds + ' 秒；移动后只剩 ' + remainingSeconds + ' 秒。复仇时沿信标航线直走，扫描完再锁定。'
           : '行动窗口已耗尽：移动后只剩 ' + remainingSeconds + ' 秒，不足以完成判断与复测。复仇时少绕路，并为突入和复测留出时间。';
         setFailureIntel(intel);
+        dismissFirstRunGuide();
         setMissionFailed(true);
         recordMissionAttempt(false, null, intel, false);
       }
@@ -717,6 +755,7 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
   }, [canMoveDrone, dronePosition, computer, onComputerChange, baseline, scanRoute, remainingScanRoute, missionWindowTicks, scanReceipts.length, recordMissionAttempt]);
 
   function selectWorld(world: Mission['world']) {
+    dismissFirstRunGuide();
     setCheckpointRestored(false);
     setReplayOpen(false);
     setReplayPlaying(false);
@@ -796,15 +835,22 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
     setRankedVerified(false);
     pendingRankedReplay.current = null;
     setHasPendingRankedReplay(false);
+    if (freshAdventureSave.current && !firstRunGuideStarted.current) {
+      firstRunGuideStarted.current = true;
+      setFirstRunGuideOpen(true);
+      if (!busXrayManuallyChanged.current) setBusXrayEnabled(true);
+    }
     setMissionBase(campaignComputer);
     startMission(campaignComputer);
   }
 
   async function prepareRankedMission() {
+    dismissFirstRunGuide();
     setRankedStatus('正在向赛季服务器申请正式挑战…');
     try {
       const run = await createAdventureRun(selectedWorld);
       if (run.worldId !== selectedWorld || run.mission.world !== selectedWorld) throw new Error('服务器挑战区域与当前航线不一致');
+      freshAdventureSave.current = false;
       const base = createComputerState(run.seed, 'game-1080p');
       rankedSession.current = true;
       setRankedComputer(base);
@@ -853,6 +899,7 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
   }
 
   function restartMission() {
+    dismissFirstRunGuide();
     const source = missionBase ?? computer;
     onComputerChange(source);
     startMission(source, activeMission ?? mission, activeContentVersion.current);
@@ -935,12 +982,14 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
       if (ticksRemainingAfterScan < simulationStepTicks * 2) {
         const intel = '突入判断偏离：你锁定了 ' + prediction + '，但现场信号指向 ' + cause + '；窗口只剩 ' + Math.max(0, Math.ceil(ticksRemainingAfterScan / 10)) + ' 秒，不足以继续修复。复仇时先对照已扫描证据，再锁定目标。';
         setFailureIntel(intel);
+        dismissFirstRunGuide();
         setMissionFailed(true);
         recordMissionAttempt(false, null, intel, false, wrongPredictionCount + 1);
       }
     } else if (ticksRemainingAfterScan < fieldPatchTicks) {
       const intel = '根因判断正确，但只剩 ' + Math.max(0, Math.ceil(ticksRemainingAfterScan / 10)) + ' 秒，连抢时维修和固定工况复测都无法完成。复仇时少推进一步，为修复留足时间。';
       setFailureIntel(intel);
+      dismissFirstRunGuide();
       setMissionFailed(true);
       recordMissionAttempt(false, null, intel, false);
     }
@@ -969,11 +1018,13 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
         ? '修复复测仍有异常信号：' + identifyMissionCause(next) + '。复仇时先排除这条根因，再执行复测。'
         : '异常信号已清除，但通关契约“' + contractAfterRepair.title + '”未达成：当前 ' + contractAfterRepair.current + '，目标 ' + contractAfterRepair.target + '。复仇时先盯住契约读数再修复。';
       setFailureIntel(intel);
+      dismissFirstRunGuide();
       setMissionFailed(true);
       recordMissionAttempt(false, null, intel, true);
       return;
     }
     playGameSfx('repair');
+    if (firstRunGuideOpen && !busXrayManuallyChanged.current) setBusXrayEnabled(false);
     const score = scoreAdventureMission(repairApproach, wrongPredictionCount, observationCount, scanReceipts.length - scanRoute.length);
     setClearPulseWorld(selectedWorld);
     setClearPulseId((pulseId) => pulseId + 1);
@@ -1003,6 +1054,7 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
   }
 
   function resetComputer() {
+    dismissFirstRunGuide();
     setCheckpointRestored(false);
     leaveRankedComputer();
     onCampaignComputerChange(createComputerState(51029, 'game-1080p'));
@@ -1159,7 +1211,7 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
           <div><span>PC WORLD · 主板群岛</span><strong>{completedMissionIds.length} / {missions.length} 个岛屿已夺回</strong></div>
           <div className="adventure-map-progress"><i style={{ width: (completedMissionIds.length / missions.length * 100) + '%' }} /></div>
           <span className="adventure-map-chapter">第 {currentChapter.number} 章 · {currentChapter.title}</span>
-          <button type="button" className="adventure-map-xray" aria-pressed={busXrayEnabled} onClick={() => setBusXrayEnabled((enabled) => !enabled)} title={predictionCorrect || repairComplete ? '已锁定本局侦察路线；修复后线路会恢复为绿色' : '显示整机的数据、供电、启动和散热连接；锁定正确病因后高亮本局线路'}>
+          <button type="button" className="adventure-map-xray" aria-pressed={busXrayEnabled} onClick={() => { busXrayManuallyChanged.current = true; setBusXrayEnabled((enabled) => !enabled); }} title={predictionCorrect || repairComplete ? '已锁定本局侦察路线；修复后线路会恢复为绿色' : '显示整机的数据、供电、启动和散热连接；锁定正确病因后高亮本局线路'}>
             <span aria-hidden="true">◎</span> 总线透视 <b>{busXrayEnabled ? 'ON' : 'OFF'}</b>
           </button>
         </div>
@@ -1235,6 +1287,7 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
             {repairComplete ? (
               <>
                 <div className="adventure-clear-scroll">
+                {renderFirstRunGuide()}
                   {isCampaignFinale && <section className="adventure-campaign-finale" aria-label="主板群岛战役终章">
                     <div className="adventure-campaign-finale-copy">
                       <span>CAMPAIGN CLEAR · 13 / 13</span>
@@ -1357,6 +1410,7 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
             </section>}
             <div className="adventure-console-columns">
               <div className="adventure-console-column adventure-console-left">
+                {renderFirstRunGuide()}
                 <div className={"adventure-combat-window" + (remainingTicks <= simulationStepTicks * 2 ? " adventure-combat-window-urgent" : "")} aria-label={`剩余行动预算 ${Math.ceil(remainingTicks / 10)} 秒；初始预算 ${Math.ceil(missionWindowTicks / 10)} 秒；按操作消耗模拟工时，阅读线索不计时`}>
                   <div><span>预算剩余</span><strong data-testid="adventure-remaining-time" aria-live="off">{Math.ceil(remainingTicks / 10)}<small> 秒</small></strong></div>
                   <i role="progressbar" aria-label="行动窗口剩余进度" aria-valuemin={0} aria-valuemax={missionWindowTicks} aria-valuenow={remainingTicks}><b style={{ width: (remainingTicks / missionWindowTicks * 100) + '%' }} /></i>
