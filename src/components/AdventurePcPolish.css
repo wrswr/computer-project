@@ -1,0 +1,20 @@
+/* Q3: desktop header, map toolbar and overflow menu copy. */
+.app-shell .topbar { grid-template-columns: auto minmax(0, 1fr) auto; }
+.app-shell .topbar-center { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-shell .topbar-actions { min-width: 0; flex-wrap: nowrap; }
+.app-shell .topbar-actions > button,
+.app-shell .topbar-actions > .mode-pill { flex: 0 0 auto; white-space: nowrap; }
+.game-mode-more-panel { width: min(320px, calc(100vw - 24px)); max-width: calc(100vw - 24px); }
+.game-mode-more-panel > button { min-width: 0; }
+.game-mode-more-panel .game-mode-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (min-width: 901px) {
+  .app-shell-adventure .adventure-map-toolbar { grid-template-columns: minmax(190px, 1fr) minmax(120px, 180px) auto auto; width: min(560px, calc(100% - 32px)); }
+  .app-shell-adventure .adventure-map-toolbar > div:first-child,
+  .app-shell-adventure .adventure-map-toolbar .adventure-map-chapter { white-space: nowrap; }
+}
+@media (min-width: 901px) and (max-width: 1280px) {
+  .app-shell .topbar-actions > .mode-pill { display: none; }
+  .app-shell-adventure .adventure-map-toolbar { grid-template-columns: minmax(160px, 1fr) minmax(100px, 150px) auto; }
+  .app-shell-adventure .adventure-map-toolbar .adventure-map-xray { grid-column: 3; }
+}
