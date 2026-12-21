@@ -1,0 +1,11 @@
+.build-graphics-prediction { display: grid; gap: 10px; margin: 12px 0; padding: 14px; border: 1px solid #385b60; border-radius: 8px; background: #14272e; color: #c9ded8; font-size: 13px; line-height: 1.55; }
+.build-graphics-prediction summary { color: #a9ead5; cursor: pointer; font-weight: 700; }
+.build-graphics-prediction p { margin: 5px 0; }
+.build-graphics-prediction fieldset { display: grid; gap: 8px; min-width: 0; border: 1px solid #385b60; border-radius: 6px; }
+.build-graphics-prediction label { display: block; }
+.build-graphics-prediction button, .build-graphics-prediction select { min-height: 40px; max-width: 100%; padding: 6px 10px; border: 1px solid #52776e; border-radius: 6px; background: #213b3a; color: #d9f1e6; font: inherit; }
+.build-graphics-prediction button { cursor: pointer; }
+.build-graphics-prediction button:disabled { opacity: .55; cursor: not-allowed; }
+.build-graphics-prediction :focus-visible { outline: 2px solid #9ce9ce; outline-offset: 2px; }
+.build-graphics-prediction dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; }
+.build-graphics-prediction dd { margin: 0; }

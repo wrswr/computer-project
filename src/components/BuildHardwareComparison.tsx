@@ -39,6 +39,7 @@ const samples = {
 } satisfies Record<string, Sample[]>;
 
 type Category = keyof typeof samples;
+export const graphicsComparisonSamples: readonly Sample[] = samples.gpu;
 const labels: Record<Category, string> = { memory: '内存', storage: '存储', cpu: 'CPU', gpu: '显卡' };
 
 function readCatalogCandidate(category: Category, id: string): Sample | undefined {

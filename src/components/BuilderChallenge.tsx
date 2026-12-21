@@ -28,6 +28,7 @@ import { evaluateBuild, hasBuildResultForRules } from '../simulation/build-compa
 import { ApiError, submitBuildLeaderboardResult } from '../storage/cloud-progress';
 import { playGameSfx } from '../audio/game-sfx';
 import { BuildHardwareComparison } from './BuildHardwareComparison';
+import { BuildGraphicsPrediction } from './BuildGraphicsPrediction';
 import './BuilderChallenge.css';
 
 type BuilderChallengeProps = {
@@ -411,6 +412,7 @@ export function BuilderChallenge({
       <aside className="builder-brief">
         <div className="eyebrow"><span className="eyebrow-line" /> BUILD CHALLENGE</div>
         {!isLaptopChallenge && <BuildHardwareComparison challenge={challenge} selection={draftSelection} />}
+        {!isLaptopChallenge && <BuildGraphicsPrediction />}
         <div className="builder-challenge-switch" role="group" aria-label="选择装机任务">
           {challenges.map((item) => {
             const locked = item.id === vramChallenge.id
