@@ -19,4 +19,4 @@ CPU SHA-256 `85d99890289c838514d16255c0aa6bc63b493f7c92b0078eb158758c932d2669`�
 
 运行 `maps.py` 生成贴图。Blender 5.2.6 两线程加载 `../cpu-detail-refinement/cpu-detail-candidate.blend` 执行 `build.py`，再加载 `cpu-socket.blend` 执行 `export.py` 和 `render_socket.py`。
 
-CPU 导出沿用原 V4.2 的旋转及 6.35 比例。现有加载层与 UI 保持不变。游戏内贴合、拾取及性能尚未验证，未运行游戏测试、构建、浏览器或 Docker。
+CPU 导出沿用原 V4.2 的旋转及 6.35 比例。CPU 现已接入默认关闭的候选入口，失败回退标准 CPU。插座仅作独立参考。游戏内贴合、拾取及性能尚未验证，未运行游戏测试、构建、浏览器或 Docker。

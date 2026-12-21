@@ -18,4 +18,4 @@ SHA-256 `a8d533bd56d7853f553e0d84d0795277d235533c0bc9012450ef32dbb50d6e87`。保
 
 Blender 5.2.6 两线程加载 `../gpu-detail-refinement/gpu-detail-candidate.blend` 后执行 `build.py`，再加载生成的 `gpu-geometry.blend` 执行 `export.py`。背面图由 `render_back.py` 生成。复用 `../gpu-pbr-pilot/` 的原创粗糙度图。
 
-仅归档独立候选，未改加载层或 UI。游戏测试、构建、浏览器和 Docker 未运行。
+GPU v2 现已接入默认关闭的候选入口，失败回退标准显卡。游戏测试、构建、浏览器和 Docker 未运行。

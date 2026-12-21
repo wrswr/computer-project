@@ -18,4 +18,4 @@ SHA-256 `0400f1efd5cfa2aaebf75d5803662e85abe83420cebceb0ed4a6393ffef56f1f`。
 
 运行 `maps.py` 生成 512² 贴图。Blender 5.2.6 两线程加载 `../dimm-detail-refinement/dimm-candidate.blend` 后执行 `build.py`，再加载 `dimm-pbr.blend` 执行 `export.py`。导出沿用原旋转、原点和 6.35 比例。
 
-仅归档独立候选。未修改 UI 或加载层，游戏内插槽贴合、拾取及性能尚未实测。游戏测试、构建、浏览器和 Docker 未运行。
+候选现已通过 memory 候选入口接入，默认关闭，失败回退标准内存。游戏内插槽贴合、拾取及性能尚未实测。游戏测试、构建、浏览器和 Docker 未运行。
