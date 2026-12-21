@@ -1,0 +1,36 @@
+.battery-lab {
+  margin: 12px 0;
+  border: 1px solid #31524f;
+  border-radius: 10px;
+  background: #10252a;
+  color: #d5e8e2;
+  scroll-margin-top: 16px;
+}
+.battery-lab > summary { min-height: 48px; padding: 0 14px; align-content: center; color: #90e4cb; cursor: pointer; font-weight: 700; }
+.battery-lab-body { display: grid; gap: 12px; padding: 0 14px 14px; line-height: 1.5; }
+.battery-lab-body p, .battery-lab-body h4 { margin: 0; }
+.battery-lab-selects, .battery-lab-compare, .battery-lab-cells { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.battery-lab-selects label { display: grid; gap: 4px; }
+.battery-lab-body button, .battery-lab-body select {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid #49786f;
+  border-radius: 6px;
+  background: #19343a;
+  color: #e3f3ed;
+  font: inherit;
+}
+.battery-lab-body button { cursor: pointer; }
+.battery-lab-body button[aria-pressed="true"] { border-color: #90e4cb; background: #254b45; }
+.battery-lab-body button:disabled { opacity: .5; cursor: not-allowed; }
+.battery-lab-body fieldset { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; border: 1px solid #31524f; border-radius: 8px; }
+.battery-lab-compare section, .battery-lab-cells > div, .battery-lab-feedback { padding: 10px; border: 1px solid #31524f; border-radius: 8px; }
+.battery-lab-compare section { display: grid; align-content: start; gap: 8px; }
+.battery-lab-readings { display: grid; gap: 8px; }
+.battery-lab-cells > div { display: grid; gap: 2px; font-size: .9em; }
+.battery-lab-feedback { border-color: #69aa96; background: #1b3938; }
+.battery-lab-boundary { color: #a8c0b8; font-size: .9em; }
+.battery-lab :focus-visible { outline: 2px solid #90e4cb; outline-offset: 2px; }
+@media (max-width: 720px) {
+  .battery-lab-compare { grid-template-columns: 1fr; }
+}

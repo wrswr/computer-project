@@ -11,6 +11,7 @@ import { AtlasPhotoBench, hasAtlasPhotoBench } from './AtlasPhotoBench';
 import { ClinicPcieRetention } from './ClinicPcieRetention';
 import { ClinicFanWiringInspection } from './ClinicFanWiringInspection';
 import { NotebookDisplayPathLab } from './NotebookDisplayPathLab';
+import { BatteryEvidenceLab } from './BatteryEvidenceLab';
 
 type HardwareAtlasProps = {
   completedCaseIds: string[];
@@ -158,12 +159,14 @@ export function HardwareAtlas({ completedCaseIds, onStartCase, onOpenNotebook }:
             <ol>{selectedPart.checks.map((item, index) => <li key={item}><b>{String(index + 1).padStart(2, '0')}</b><span>{item}</span></li>)}</ol>
           </div>
           <div className="atlas-dossier-guard"><span aria-hidden="true">◈</span> 多条原因都可能出现相似症状；先取证、再用对照验证。</div>
+          {selectedPart.id === 'battery' && <a href="#battery-evidence-lab">打开电池证据台 →</a>}
           <div className="atlas-practice-link">
             <div><span>MISSION ACCESS</span><strong>{isRelatedPractice ? '沿本区情报进入实战' : '情报不等于答案'}</strong><small>{practicalCaseId ? `将进入已开放的游戏内维修任务${isRelatedPractice ? '' : '；本区专属维修支线尚未解锁'}。` : '完成冒险进度后，相关维修支线会逐步开放。'}</small></div>
             {practicalCaseId && <button type="button" onClick={() => onStartCase(practicalCaseId)}>{practiceLabel}<span aria-hidden="true">→</span></button>}
           </div>
         </article>
       </div>
+      {selectedPart.id === 'battery' && <BatteryEvidenceLab />}
       <p className="atlas-game-boundary">图鉴查询和退出不计课程进度；屏幕上方的游戏模式导航随时可回到冒险世界。所有读数仅为游戏教学模型，不读取真实设备。</p>
     </div>
   );
