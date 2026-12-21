@@ -88,6 +88,28 @@
   line-height: 1.5;
 }
 
+.build-gpu-memory-map {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #31524f;
+  border-radius: 8px;
+  background: #0b181d;
+}
+.build-gpu-memory-map-title { grid-column: 1 / -1; color: #90e4cb; font-weight: 700; }
+.build-gpu-memory-node { display: grid; gap: 4px; min-width: 0; padding: 10px; border: 1px solid #49786f; border-radius: 7px; background: #19343a; }
+.build-gpu-memory-node span { color: #90e4cb; }
+.build-gpu-memory-node b { font-size: 12px; }
+.build-gpu-memory-node.is-shared { border-style: dashed; }
+.build-gpu-memory-arrow { color: #90e4cb; font-size: 20px; }
+.build-gpu-memory-map > p { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 560px) {
+  .build-gpu-memory-map { grid-template-columns: 1fr; }
+  .build-gpu-memory-arrow { transform: rotate(90deg); justify-self: center; }
+}
+
 .builder-layout > * {
   box-sizing: border-box;
   min-width: 0;

@@ -197,7 +197,7 @@
   scrollbar-width: thin;
 }
 
-.real-assembly-memory-challenge {
+.real-assembly-challenge {
   display: grid;
   gap: 7px;
   padding: 10px 11px;
@@ -208,17 +208,17 @@
   font-size: 12px;
 }
 
-.real-assembly-memory-challenge.is-complete {
+.real-assembly-challenge.is-complete {
   border-color: #79dcbf;
   background: rgba(29, 78, 66, 0.48);
 }
 
-.real-assembly-memory-challenge > p {
+.real-assembly-challenge > p {
   margin: 0;
   line-height: 1.5;
 }
 
-.real-assembly-memory-challenge > ol {
+.real-assembly-challenge > ol {
   display: grid;
   gap: 3px;
   margin: 0;
@@ -227,11 +227,11 @@
   color: #b2c8cb;
 }
 
-.real-assembly-memory-challenge .is-done {
+.real-assembly-challenge .is-done {
   color: #8ce5cc;
 }
 
-.real-assembly-memory-challenge > button {
+.real-assembly-challenge > button {
   min-height: 44px;
   padding: 6px 10px;
 }

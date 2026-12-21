@@ -5,6 +5,8 @@ type Sample = {
   name: string;
   values: [number, number];
   platform?: string;
+  graphicsMemory?: 'shared' | 'dedicated';
+  memoryGb?: number;
 };
 
 const samples = {
@@ -27,10 +29,11 @@ const samples = {
     { name: '岚川 R8 · AM5', values: [3, 8], platform: 'AM5' },
   ],
   gpu: [
-    { name: '北岸 G1 · 入门代', values: [1, 4] },
-    { name: '岚川 G2 · 主流代', values: [3, 8] },
-    { name: '北岸 G3 · 大显存款', values: [3, 16] },
-    { name: '岚川 G4 · 高性能款', values: [4, 12] },
+    { name: '教学集显 · 共享内存', values: [1, 0], graphicsMemory: 'shared', memoryGb: 16 },
+    { name: '北岸 G1 · 入门代', values: [1, 4], graphicsMemory: 'dedicated' },
+    { name: '岚川 G2 · 主流代', values: [3, 8], graphicsMemory: 'dedicated' },
+    { name: '北岸 G3 · 大显存款', values: [3, 16], graphicsMemory: 'dedicated' },
+    { name: '岚川 G4 · 高性能款', values: [4, 12], graphicsMemory: 'dedicated' },
   ],
 } satisfies Record<string, Sample[]>;
 
@@ -52,7 +55,7 @@ export function BuildHardwareComparison({ challenge, selection }: { challenge: B
     memory: [{ label: '套装容量', unit: 'GB', target: challenge.minMemoryGb }, { label: '内存条数', unit: '条' }],
     storage: [{ label: '容量', unit: 'GB', target: challenge.minStorageGb }, { label: '顺序读取', unit: 'MB/s', target: challenge.minStorageReadMb }],
     cpu: [{ label: '教学性能等级', unit: '级', target: challenge.minCpuTier }, { label: '核心数', unit: '核' }],
-    gpu: [{ label: '教学性能等级', unit: '级', target: challenge.minGpuTier }, { label: '显存', unit: 'GB', target: challenge.minVramGb }],
+    gpu: [{ label: '教学性能等级', unit: '级', target: challenge.minGpuTier }, { label: '独显显存容量', unit: 'GB', target: challenge.minVramGb }],
   };
   const requiredPlatform = category === 'cpu' ? board?.socket : category === 'memory' ? board?.memoryGeneration : undefined;
 
@@ -89,10 +92,15 @@ export function BuildHardwareComparison({ challenge, selection }: { challenge: B
     </select>
     <div className="build-part-trial-result" role="status">
       {metrics[category].map(({ label, unit, target }, index) => {
+        const vram = category === 'gpu' && index === 1;
+        const base = vram && before.graphicsMemory === 'shared' ? '共享内存' : before.values[index];
+        if (vram && after.graphicsMemory === 'shared') {
+          return <span key={label}>{label} {typeof base === 'number' ? base + ' GB' : base} → 共享内存 · 不适用独显容量对照</span>;
+        }
         const value = after.values[index];
         const gap = target === undefined ? 0 : Math.max(target - value, 0);
         return <span key={label} className={gap ? 'trial-added' : undefined}>
-          {label} {before.values[index]} → {value} {unit}
+          {label} {base} → {value} {unit}
           {target === undefined ? '' : gap ? ` · 距任务门槛差 ${gap} ${unit}` : ` · 达到任务门槛 ${target} ${unit}`}
         </span>;
       })}
@@ -102,6 +110,21 @@ export function BuildHardwareComparison({ challenge, selection }: { challenge: B
       {category === 'memory' && <span>装机后的可用容量还取决于 CPU、主板和操作系统的上限。</span>}
       {category === 'storage' && <span>还需核对可用接口、通道和硬盘散热。</span>}
       {category === 'gpu' && <span>还需核对电源接线和机箱净空。显存容量与渲染性能分别比较。</span>}
+      {category === 'gpu' && before.graphicsMemory && after.graphicsMemory && <div className="build-gpu-memory-map" aria-label="图形内存路径对照">
+        <small className="build-gpu-memory-map-title">图形内存路径 · 教学示意</small>
+        <div className={before.graphicsMemory === 'shared' ? 'build-gpu-memory-node is-shared' : 'build-gpu-memory-node'}>
+          <strong>{before.name}</strong><span>{before.graphicsMemory === 'shared' ? '系统内存' : '显卡独立显存'}</span>
+          <b>{before.graphicsMemory === 'shared' ? `系统内存池 ${before.memoryGb} GB · 图形可用量未提供` : `${before.values[1]} GB 独立显存`}</b>
+        </div>
+        <span className="build-gpu-memory-arrow" aria-hidden="true">→</span>
+        <div className={after.graphicsMemory === 'shared' ? 'build-gpu-memory-node is-shared' : 'build-gpu-memory-node'}>
+          <strong>{after.name}</strong><span>{after.graphicsMemory === 'shared' ? '系统内存' : '显卡独立显存'}</span>
+          <b>{after.graphicsMemory === 'shared' ? `系统内存池 ${after.memoryGb} GB · 图形可用量未提供` : `${after.values[1]} GB 独立显存`}</b>
+        </div>
+        <p>{after.graphicsMemory === 'shared'
+          ? '集成图形处理器从系统内存池取用图形数据。该教学样机未给出可用图形内存额度，不能按整池容量当作显存。'
+          : '独立显卡使用自身显存。系统内存容量不会直接加到独立显存上。'}</p>
+      </div>}
     </div>
   </details>;
 }
