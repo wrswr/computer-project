@@ -25,6 +25,15 @@
   box-shadow: 0 36px 120px rgba(0, 0, 0, 0.62), 0 0 48px rgba(22, 184, 179, 0.12);
 }
 
+.real-assembly-dialog.real-assembly-with-preview { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+
+.real-assembly-preview-options { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 18px; border-block: 1px solid #35514f; background: #142a30; }
+.real-assembly-preview-options > div { display: grid; gap: 2px; }
+.real-assembly-preview-options small { color: #a8c4bd; font-size: 12px; }
+.real-assembly-preview-options fieldset { display: flex; gap: 4px; margin: 0; padding: 3px 5px; border: 1px solid #46665f; border-radius: 7px; }
+.real-assembly-preview-options legend { color: #bfd9cf; font-size: 11px; }
+.real-assembly-preview-options button[aria-pressed="true"] { border-color: #83dfbd; background: #27574b; }
+
 .real-assembly-dialog button {
   min-height: 44px;
   color: #dcecea;

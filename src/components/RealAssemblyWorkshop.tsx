@@ -32,6 +32,7 @@ import {
 } from '../game/real-pc-assembly';
 import { REAL_PC_PART_GUIDANCE } from './real-assembly-guidance';
 import { RealAssemblyChallengeCard, type AssemblyChallengeProgress } from './RealAssemblyChallengeCard';
+import { RealPcPreviewProvider, realPcPreviewParts, useRealPcPreview, type RealPcPreviewPart } from './real-pc-preview-context';
 import './RealAssemblyWorkshop.css';
 
 export type RealAssemblyModelProps = {
@@ -368,7 +369,15 @@ function findAvailablePrerequisites(
   return available;
 }
 
-export function RealAssemblyWorkshop({ onClose, renderModel }: RealAssemblyWorkshopProps) {
+const previewPartLabels: Record<RealPcPreviewPart, string> = { cpu: 'CPU', gpu: '显卡', motherboard: '主板', memory: 'DDR5 内存', storage: 'M.2 SSD' };
+
+export function RealAssemblyWorkshop(props: RealAssemblyWorkshopProps) {
+  return <RealPcPreviewProvider><RealAssemblyWorkshopContent {...props} /></RealPcPreviewProvider>;
+}
+
+function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorkshopProps) {
+  const { selection: previewSelection, resourceKey, select: selectPreview, reset: resetPreview } = useRealPcPreview();
+  const previewAvailable = import.meta.env.VITE_REAL_PC_MODEL_VERSION !== 'v41';
   const profile = useRenderProfile();
   const isPerformance = profile.resolved === 'performance';
   const shadowSize = profile.resolved === 'cinematic' ? 1024 : 512;
@@ -579,12 +588,13 @@ export function RealAssemblyWorkshop({ onClose, renderModel }: RealAssemblyWorks
     });
     dialogRef.current?.querySelector<HTMLButtonElement>(`[data-part-id="${partId}"]`)?.focus();
   }
-  const modelReady = modelReadyForProfile === profile.resolved;
-  const markModelReady = useCallback(() => setModelReadyForProfile(profile.resolved), [profile.resolved]);
+  const modelReadyKey = `${profile.resolved}:${resourceKey}`;
+  const modelReady = modelReadyForProfile === modelReadyKey;
+  const markModelReady = useCallback(() => setModelReadyForProfile(modelReadyKey), [modelReadyKey]);
 
   return (
     <div className="real-assembly-backdrop">
-      <section ref={dialogRef} className="real-assembly-dialog" role="dialog" aria-modal="true" aria-labelledby="real-assembly-title" data-workshop-only="true" data-real-assembly-dialog>
+      <section ref={dialogRef} className={'real-assembly-dialog' + (previewAvailable ? ' real-assembly-with-preview' : '')} role="dialog" aria-modal="true" aria-labelledby="real-assembly-title" data-workshop-only="true" data-real-assembly-dialog>
         <header className="real-assembly-header">
           <div>
             <span className="real-assembly-eyebrow">HARDWARE BAY / HANDS-ON MODE</span>
@@ -594,6 +604,15 @@ export function RealAssemblyWorkshop({ onClose, renderModel }: RealAssemblyWorks
           <button type="button" className="real-assembly-close" data-real-workshop-close onClick={onClose} aria-label="关闭拆装工坊">关闭 ×</button>
         </header>
 
+        {previewAvailable && <div className="real-assembly-preview-options" role="group" aria-label="写实模型预览选件">
+          <div><strong>写实模型预览</strong><small>切换当前工坊的显示资源。候选加载失败时自动使用标准模型。</small></div>
+          {realPcPreviewParts.map(part => <fieldset key={part}>
+            <legend>{previewPartLabels[part]}</legend>
+            <button type="button" aria-pressed={previewSelection[part] === 'standard'} onClick={() => { if (previewSelection[part] !== 'standard') { setModelReadyForProfile(null); selectPreview(part, 'standard'); } }}>标准</button>
+            <button type="button" aria-pressed={previewSelection[part] === 'candidate'} onClick={() => { if (previewSelection[part] !== 'candidate') { setModelReadyForProfile(null); selectPreview(part, 'candidate'); } }}>候选</button>
+          </fieldset>)}
+          <button type="button" disabled={realPcPreviewParts.every(part => previewSelection[part] === 'standard')} onClick={() => { setModelReadyForProfile(null); resetPreview(); }}>恢复标准</button>
+        </div>}
         <div className="real-assembly-main">
           <div className="real-assembly-scene-wrap" data-real-pc-model-ready={modelReady ? 'true' : 'false'} data-real-pc-model-state={modelReady ? 'drawn' : 'loading'} data-render-profile={profile.resolved} data-render-pixel-ratio-cap={profile.pixelRatioCap} data-render-shadows={profile.shadows ? 'true' : 'false'} data-render-antialias={profile.antialias ? 'true' : 'false'}>
             <Canvas key={profile.resolved} frameloop="demand" shadows={profile.shadows ? 'percentage' : false} camera={{ position: DEFAULT_CAMERA_POSITION, fov: 36, near: 0.1, far: 50 }} dpr={[0.5, profile.pixelRatioCap]} gl={{ antialias: profile.antialias, alpha: false, powerPreference: isPerformance ? 'low-power' : 'high-performance', toneMapping: NeutralToneMapping, toneMappingExposure: 1 }}>
@@ -616,7 +635,7 @@ export function RealAssemblyWorkshop({ onClose, renderModel }: RealAssemblyWorks
               </mesh>
               <WorkshopContactShadow hasShadowMap={profile.shadows} />
               <group name="grounded-atx-assembly" position={[0, REAL_PC_MODEL_GROUND_OFFSET, 0]}>
-                <RealPcAssetBoundary fallback={null}>
+                <RealPcAssetBoundary key={resourceKey} fallback={null}>
                   {renderModel(modelProps)}
                   <ModelReadyObserver onReady={markModelReady} />
                 </RealPcAssetBoundary>
