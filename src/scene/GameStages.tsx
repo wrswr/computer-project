@@ -402,12 +402,46 @@ function CircuitLink({ from, to, completed, active, frontier, failed, animate }:
     </mesh>
   </>;
 }
-function Landmark({ world, color }: { world: WorldId; color: string }) {
+function HardwareLandmark({ world, color, failed, completed, highDetail }: {
+  world: 'cpu' | 'memory' | 'storage'; color: string; failed: boolean; completed: boolean; highDetail: boolean;
+}) {
+  const signal = failed ? '#ff6475' : completed ? '#87f4c5' : '#ffc178';
+  const metal = <meshStandardMaterial color="#aebfc2" metalness={0.65} roughness={0.34} />;
+  const board = <mesh position={[0, 0.08, 0]}><boxGeometry args={[0.82, 0.12, 0.66]} /><meshStandardMaterial color="#21483e" roughness={0.68} metalness={0.2} /></mesh>;
+  const indicator = <mesh position={[0.34, 0.2, 0.25]}><boxGeometry args={[0.1, 0.045, 0.065]} /><meshBasicMaterial color={signal} toneMapped={false} /></mesh>;
+  if (world === 'cpu') return <group>
+    {board}
+    <mesh position={[0, 0.2, 0]}><boxGeometry args={[0.57, 0.13, 0.57]} /><meshStandardMaterial color="#34433f" metalness={0.4} roughness={0.5} /></mesh>
+    <mesh position={[0, 0.29, 0]}>{/* Integrated heat spreader */}<boxGeometry args={[0.43, 0.08, 0.43]} />{metal}</mesh>
+    <mesh position={[0, 0.337, 0]}><boxGeometry args={[0.22, 0.012, 0.22]} /><meshStandardMaterial color={color} metalness={0.35} roughness={0.4} emissive={color} emissiveIntensity={0.16} /></mesh>
+    {highDetail && [-0.18, -0.06, 0.06, 0.18].flatMap((v) => [-1, 1].map((side) => <mesh key={`${v}:${side}`} position={[v, 0.2, side * 0.29]}><boxGeometry args={[0.045, 0.045, 0.07]} /><meshStandardMaterial color="#d7a75e" metalness={0.65} roughness={0.34} /></mesh>))}
+    {indicator}
+  </group>;
+  if (world === 'memory') return <group>
+    {board}
+    {[-0.2, 0.12].map((z, index) => <group key={z} position={[0, 0.14, z]}>
+      <mesh position={[0, 0.035, 0]}><boxGeometry args={[0.7, 0.07, 0.12]} /><meshStandardMaterial color="#263239" roughness={0.62} /></mesh>
+      <mesh position={[0, 0.22, 0]}><boxGeometry args={[0.63, 0.35, 0.065]} /><meshStandardMaterial color="#287b65" metalness={0.18} roughness={0.58} /></mesh>
+      {(highDetail ? [-0.21, 0, 0.21] : [0]).map((x) => <mesh key={x} position={[x, 0.24, 0.041]}><boxGeometry args={[highDetail ? 0.14 : 0.46, 0.16, 0.035]} /><meshStandardMaterial color="#202d34" roughness={0.7} /></mesh>)}
+      <mesh position={[index === 0 ? -0.34 : 0.34, 0.19, 0]}><boxGeometry args={[0.055, 0.16, 0.11]} /><meshStandardMaterial color="#c6d8cd" roughness={0.5} /></mesh>
+    </group>)}
+    {indicator}
+  </group>;
+  return <group>
+    {board}
+    <mesh position={[0, 0.2, 0]}><boxGeometry args={[0.71, 0.15, 0.52]} />{metal}</mesh>
+    <mesh position={[-0.1, 0.283, 0]}><cylinderGeometry args={[0.2, 0.2, 0.025, 12]} /><meshStandardMaterial color="#91b5c0" metalness={0.75} roughness={0.25} /></mesh>
+    <mesh position={[-0.1, 0.3, 0]}><cylinderGeometry args={[0.06, 0.06, 0.025, 8]} /><meshStandardMaterial color="#4a606a" metalness={0.6} roughness={0.3} /></mesh>
+    {highDetail && <mesh position={[0.13, 0.307, 0.02]} rotation={[0, -0.45, 0]}><boxGeometry args={[0.25, 0.035, 0.055]} /><meshStandardMaterial color="#d8b676" metalness={0.5} roughness={0.4} /></mesh>}
+    {indicator}
+  </group>;
+}
+
+function Landmark({ world, color, failed, completed, highDetail }: { world: WorldId; color: string; failed: boolean; completed: boolean; highDetail: boolean }) {
+  if (world === 'cpu' || world === 'memory' || world === 'storage') return <HardwareLandmark world={world} color={color} failed={failed} completed={completed} highDetail={highDetail} />;
   const base = <mesh position={[0, 0.18, 0]}><boxGeometry args={[0.72, 0.36, 0.56]} /><meshStandardMaterial color={color} roughness={0.5} metalness={0.28} /></mesh>;
   if (world === 'gpu') return <group>{base}{[-0.23, 0.23].map((x) => <group key={x} position={[x, 0.4, 0]}><mesh rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.16, 0.16, 0.06, 10]} /><meshStandardMaterial color="#bcb7ff" metalness={0.5} /></mesh><mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.18, 0.025, 5, 12]} /><meshStandardMaterial color="#272d52" /></mesh></group>)}</group>;
-  if (world === 'memory') return <group>{[-0.24, 0, 0.24].map((x) => <mesh key={x} position={[x, 0.41, 0]}><boxGeometry args={[0.12, 0.42, 0.2]} /><meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.18} /></mesh>)}</group>;
   if (world === 'cooling') return <group>{[-0.22, 0, 0.22].map((x) => <mesh key={x} position={[x, 0.36, 0]}><coneGeometry args={[0.13, 0.42, 5]} /><meshStandardMaterial color="#c0f2ff" roughness={0.36} /></mesh>)}</group>;
-  if (world === 'storage') return <group>{base}<mesh position={[0, 0.46, 0]} rotation={[0, 0, -0.04]}><boxGeometry args={[0.65, 0.07, 0.19]} /><meshStandardMaterial color="#ffe08b" metalness={0.42} /></mesh><mesh position={[0.22, 0.51, 0]}><sphereGeometry args={[0.04, 8, 6]} /><meshBasicMaterial color="#fff0b5" /></mesh></group>;
   if (world === 'psu') return <group>{base}<mesh position={[0, 0.42, 0]}><cylinderGeometry args={[0.2, 0.2, 0.1, 8]} /><meshStandardMaterial color="#ffb3b3" /></mesh></group>;
   if (world === 'display') return <group><mesh position={[0, 0.42, 0]}><boxGeometry args={[0.56, 0.42, 0.07]} /><meshStandardMaterial color="#b5f2ff" emissive="#39c5f5" emissiveIntensity={0.3} /></mesh><mesh position={[0, 0.19, 0]}><boxGeometry args={[0.12, 0.1, 0.12]} /><meshStandardMaterial color="#647f90" /></mesh></group>;
   if (world === 'network') return <group>{base}{[-0.22, 0, 0.22].map((x) => <mesh key={x} position={[x, 0.54, 0]}><sphereGeometry args={[0.08, 7, 5]} /><meshStandardMaterial color="#a4f6ff" emissive="#54e4ff" emissiveIntensity={0.6} /></mesh>)}</group>;
@@ -631,7 +665,7 @@ function WorldIsland({ world, x, z, color, selected, spotlight, completed, avail
       {(spotlight || selected) && <RepairDrone color={color} active={spotlight || selected} repairApproach={repairApproach} position={dronePosition ? [dronePosition[0], 0.48, dronePosition[1]] : undefined} flightPath={droneFlightPath} />}
       {spotlight && ghostDronePosition && <GhostDrone position={ghostDronePosition} />}
       {spotlight && beaconPosition && <MissionBeacon position={beaconPosition} color={color} dronePosition={dronePosition ?? [0, 0]} scanPulseId={scanPulseId} scannedPosition={scannedBeaconPosition} onScan={onScanBeacon} />}
-      {(available || completed || selected) && <group position={[0, 0.22, 0]} scale={1.12}><Landmark world={world} color={color} /></group>}
+      {(available || completed || selected) && <group position={[0, 0.22, 0]} scale={1.12}><Landmark world={world} color={color} failed={failed} completed={completed} highDetail={highDetail} /></group>}
       {highDetail && !dormant && [-1, 1].map((side) => <mesh key={side} position={[side * 0.54, 0.34, 0.31]}><sphereGeometry args={[0.075, 7, 5]} /><meshStandardMaterial color={color} emissive={color} emissiveIntensity={selected ? 0.75 : completed ? 0.45 : 0.24} /></mesh>)}
       {!dormant && <mesh position={[0, 0.84, 0]}><sphereGeometry args={[failed ? 0.115 : selected ? 0.105 : 0.08, 8, 6]} /><meshBasicMaterial color={failed ? '#ff667d' : completed ? '#a9ffda' : color} /></mesh>}
       {failed && <group ref={failurePulse} position={[0, 1.08, 0]}>
