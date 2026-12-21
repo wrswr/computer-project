@@ -7,7 +7,7 @@ import type { SimulationComponentId } from '../simulation/engine';
 const files: Partial<Record<SimulationComponentId, string>> = {
   cpu: 'real-pc-cpu-pbr-candidate/cpu.glb', gpu: 'real-pc-gpu-v2-candidate/gpu.glb',
   memory: 'real-pc-dimm-pbr-candidate/memory.glb', storage: 'real-pc-nvme-pbr-candidate/storage.glb',
-  cooling: 'real-pc-cooler-pbr-candidate/cooler.glb', psu: 'real-pc-psu-candidate/psu.glb',
+  cooling: 'real-pc-cooler-pbr-candidate/cooler.glb', psu: 'real-pc-psu-pbr-candidate/psu.glb',
   motherboard: 'real-pc-pbr-candidate/motherboard.glb', case: 'real-pc-case-candidate/case.glb',
 };
 

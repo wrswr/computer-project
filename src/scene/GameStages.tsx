@@ -11,6 +11,7 @@ import { RenderQualityMonitor } from './RenderQualityMonitor';
 import { DefenseFeedback, useDefenseReducedMotion, type DefenseActionCue } from './DefenseFeedback';
 import type { SimulationComponentId } from '../simulation/engine';
 import { ArenaHardwareModel } from './ArenaHardwareModel';
+import { MotherboardTerrain } from './MotherboardTerrain';
 
 const adventureWorlds = [
   { id: 'cpu', x: -6, z: 3, color: '#ff985f' },
@@ -717,6 +718,7 @@ function WorldIsland({ world, x, z, color, selected, spotlight, completed, avail
   const seenClearPulseId = useRef(0);
   const clearPulseStartedAt = useRef<number | null>(null);
   const dormant = !available && !completed && !nextUnlock && !selected;
+  const boardOutline = useMemo(() => world === 'motherboard' ? createIslandOutline(world) : null, [world]);
   const terrain = useMemo(() => {
     const geometry = new THREE.ExtrudeGeometry(createIslandOutline(world), { depth: 0.46, steps: 1, bevelEnabled: true, bevelSegments: 1, bevelSize: 0.055, bevelThickness: 0.07, curveSegments: 1 });
     geometry.rotateX(-Math.PI / 2);
@@ -799,6 +801,7 @@ function WorldIsland({ world, x, z, color, selected, spotlight, completed, avail
       {!dormant && <mesh position={[0, -0.421, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.89, 1.02, 8]} /><meshBasicMaterial color={completed ? '#49d7bf' : selected ? '#e2a76d' : '#3d908b'} transparent opacity={completed ? 0.58 : selected ? 0.56 : 0.25} depthWrite={false} /></mesh>}
       <mesh geometry={terrain} position={[0, -0.15, 0]} castShadow receiveShadow><meshStandardMaterial color={dormant ? '#46545a' : completed ? '#334e49' : '#303d45'} transparent={dormant} opacity={dormant ? 0.42 : 1} depthWrite={!dormant} roughness={0.74} metalness={0.16} /></mesh>
       <mesh geometry={surface} position={[0, 0.322, 0]} rotation={[0, (adventureWorlds.findIndex((item) => item.id === world) % 3) * 0.16, 0]}><meshStandardMaterial color={dormant ? '#667176' : failed ? '#633c48' : completed ? '#426453' : selected ? '#315e5e' : available ? '#344e4e' : '#313f43'} transparent={dormant} opacity={dormant ? 0.3 : 1} depthWrite={!dormant} roughness={0.84} metalness={0.12} /></mesh>
+      {boardOutline && !dormant && (available || completed || nextUnlock || selected) && <MotherboardTerrain outline={boardOutline} highDetail={highDetail} />}
       {highDetail && (available || completed || nextUnlock) && [[-0.36, -0.44, 0.12], [0.28, -0.48, -0.22], [0.06, -0.39, 0.43]].map(([shardX, shardY, shardZ], index) => <mesh key={`shard-${index}`} position={[shardX, shardY, shardZ]} rotation={[Math.PI, index * 0.7, 0]} castShadow><coneGeometry args={[index === 1 ? 0.17 : 0.12, index === 1 ? 0.42 : 0.3, 5]} /><meshStandardMaterial color={index === 1 ? '#253c47' : '#365055'} roughness={0.82} metalness={0.12} /></mesh>)}
       {!dormant && <mesh position={[0, 0.412, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.57, 0.6, 7]} /><meshBasicMaterial color={selected ? '#ffc37b' : completed ? '#53deb4' : nextUnlock ? '#77cbc0' : '#39b9bd'} transparent opacity={selected || completed ? 0.86 : nextUnlock ? 0.3 : 0.42} /></mesh>}
       {highDetail && !dormant && Array.from({ length: 7 }, (_, index) => {
