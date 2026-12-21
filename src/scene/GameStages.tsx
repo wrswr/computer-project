@@ -13,6 +13,7 @@ import type { SimulationComponentId } from '../simulation/engine';
 import { ArenaHardwareModel } from './ArenaHardwareModel';
 import { MotherboardTerrain } from './MotherboardTerrain';
 import { CoreHardwareLandmark } from './CoreHardwareLandmarks';
+import { StorageThermalPowerLandmark } from './StorageThermalPowerLandmarks';
 
 const adventureWorlds = [
   { id: 'cpu', x: -6, z: 3, color: '#ff985f' },
@@ -415,11 +416,10 @@ function LandmarkFan({ radius, highDetail }: { radius: number; highDetail: boole
   </group>;
 }
 
-function HardwareLandmark({ world, color, failed, completed, highDetail }: {
+function HardwareLandmark({ world, failed, completed, highDetail }: {
   world: 'cpu' | 'memory' | 'storage' | 'gpu' | 'cooling' | 'psu' | 'motherboard' | 'case' | 'network'; color: string; failed: boolean; completed: boolean; highDetail: boolean;
 }) {
   const signal = failed ? '#ff6475' : completed ? '#87f4c5' : '#ffc178';
-  const metal = <meshStandardMaterial color="#aebfc2" metalness={0.65} roughness={0.34} />;
   const board = <mesh position={[0, 0.08, 0]}><boxGeometry args={[0.82, 0.12, 0.66]} /><meshStandardMaterial color="#21483e" roughness={0.68} metalness={0.2} /></mesh>;
   const indicator = <mesh position={world === 'cooling' ? [0.19, 0.17, 0.2] : world === 'psu' ? [-0.28, 0.2, 0.32] : world === 'gpu' ? [0.34, 0.22, 0.25] : world === 'case' ? [0.34, 0.14, 0.28] : world === 'network' ? [0.34, 0.23, 0.29] : [0.34, 0.2, 0.25]}><boxGeometry args={[0.1, 0.045, 0.065]} /><meshBasicMaterial color={signal} toneMapped={false} /></mesh>;
   if (world === 'motherboard') return <group>
@@ -446,29 +446,9 @@ function HardwareLandmark({ world, color, failed, completed, highDetail }: {
     {indicator}
   </group>;
   if (world === 'gpu') return <group><CoreHardwareLandmark world="gpu" highDetail={highDetail} />{indicator}</group>;
-  if (world === 'cooling') return <group>
-    <mesh position={[0, 0.1, 0]}><boxGeometry args={[0.5, 0.12, 0.48]} />{metal}</mesh>
-    {[-0.18, 0.18].map((x) => <mesh key={x} position={[x, 0.32, -0.05]}><cylinderGeometry args={[0.038, 0.038, 0.44, 8]} /><meshStandardMaterial color="#c78352" metalness={0.68} roughness={0.34} /></mesh>)}
-    {(highDetail ? [0.25, 0.32, 0.39, 0.46, 0.53, 0.6] : [0.26, 0.43, 0.6]).map((y) => <mesh key={y} position={[0, y, -0.07]}><boxGeometry args={[0.65, 0.035, 0.4]} />{metal}</mesh>)}
-    <group position={[0, 0.4, 0.17]}><LandmarkFan radius={0.22} highDetail={highDetail} /></group>
-    {indicator}
-  </group>;
-  if (world === 'psu') return <group>
-    <mesh position={[0, 0.19, 0]}><boxGeometry args={[0.76, 0.33, 0.6]} /><meshStandardMaterial color="#35424a" metalness={0.52} roughness={0.46} /></mesh>
-    <group position={[-0.06, 0.365, -0.015]} rotation={[-Math.PI / 2, 0, 0]}><LandmarkFan radius={0.23} highDetail={highDetail} /></group>
-    <mesh position={[0.22, 0.2, 0.307]}><boxGeometry args={[0.21, 0.15, 0.035]} /><meshStandardMaterial color="#141d23" roughness={0.7} /></mesh>
-    {highDetail && [-0.27, -0.16, -0.05].map((x) => <mesh key={x} position={[x, 0.2, 0.309]}><boxGeometry args={[0.055, 0.16, 0.022]} /><meshStandardMaterial color="#18252b" roughness={0.7} /></mesh>)}
-    {indicator}
-  </group>;
+  if (world === 'cooling' || world === 'psu') return <group><StorageThermalPowerLandmark world={world} highDetail={highDetail} />{indicator}</group>;
   if (world === 'cpu' || world === 'memory') return <group><CoreHardwareLandmark world={world} highDetail={highDetail} />{indicator}</group>;
-  return <group>
-    {board}
-    <mesh position={[0, 0.2, 0]}><boxGeometry args={[0.71, 0.15, 0.52]} />{metal}</mesh>
-    <mesh position={[-0.1, 0.283, 0]}><cylinderGeometry args={[0.2, 0.2, 0.025, 12]} /><meshStandardMaterial color="#91b5c0" metalness={0.75} roughness={0.25} /></mesh>
-    <mesh position={[-0.1, 0.3, 0]}><cylinderGeometry args={[0.06, 0.06, 0.025, 8]} /><meshStandardMaterial color="#4a606a" metalness={0.6} roughness={0.3} /></mesh>
-    {highDetail && <mesh position={[0.13, 0.307, 0.02]} rotation={[0, -0.45, 0]}><boxGeometry args={[0.25, 0.035, 0.055]} /><meshStandardMaterial color="#d8b676" metalness={0.5} roughness={0.4} /></mesh>}
-    {indicator}
-  </group>;
+  return <group><StorageThermalPowerLandmark world="storage" highDetail={highDetail} />{indicator}</group>;
 }
 
 function DigitalLandmark({ world, color, failed, completed, highDetail }: {

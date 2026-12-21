@@ -1,9 +1,9 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 
-type Piece = { position: [number, number, number]; size: [number, number, number]; angle?: number };
+export type Piece = { position: [number, number, number]; size: [number, number, number]; angle?: number };
 
-function Pieces({ pieces, color, metalness = 0.25 }: { pieces: Piece[]; color: string; metalness?: number }) {
+export function Pieces({ pieces, color, metalness = 0.25 }: { pieces: Piece[]; color: string; metalness?: number }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
   useLayoutEffect(() => {
     if (!mesh.current) return;

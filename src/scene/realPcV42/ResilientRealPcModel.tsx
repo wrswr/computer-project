@@ -17,7 +17,7 @@ const candidateStorage = '/models/real-pc-nvme-pbr-candidate/storage.glb';
 const candidatePsu = '/models/real-pc-psu-pbr-candidate/psu.glb';
 const candidateCooler = '/models/real-pc-cooler-pbr-candidate/cooler.glb';
 const candidateCase = '/models/real-pc-case-pbr-candidate/case.glb';
-const candidateSide = '/models/real-pc-side-panel-candidate/sidePanel.glb';
+const candidateSide = '/models/real-pc-side-panel-pbr-candidate/sidePanel.glb';
 const candidateBack = '/models/real-pc-back-panel-candidate/backPanel.glb';
 const candidateCabling = '/models/real-pc-cabling-candidate/powerCabling.glb';
 
