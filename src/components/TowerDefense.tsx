@@ -23,6 +23,7 @@ import {
   type TowerDefenseState,
 } from '../simulation/tower-defense';
 import { DefenseMapScene } from '../scene/GameStages';
+import { DefenseChainReview, defaultDefenseReviewLane } from './DefenseChainReview';
 import type { DefenseActionCue } from '../scene/DefenseFeedback';
 import { playGameSfx } from '../audio/game-sfx';
 import { towerDefenseWorldDocumentSchema } from '../../apps/api/tower-defense-content.mjs';
@@ -125,6 +126,7 @@ export function TowerDefense({ bestScore, wins, bestReplay, checkpoint, autoPlay
   const resolveButtonRef = useRef<HTMLButtonElement>(null);
   const [feedback, setFeedback] = useState('');
   const [reviewWave, setReviewWave] = useState<number | null>(null);
+  const [reviewSelection, setReviewSelection] = useState<{ outcome: DefenseOutcome; lane: DefenseLane } | null>(null);
   const [rematchBaseline, setRematchBaseline] = useState<TowerDefenseState | null>(null);
   const [replayStatus, setReplayStatus] = useState('');
   const [rankedRun, setRankedRun] = useState<RankedTowerDefenseRun | null>(null);
@@ -182,6 +184,9 @@ export function TowerDefense({ bestScore, wins, bestReplay, checkpoint, autoPlay
   const setupComplete = game.nodes.every(Boolean);
   const reportIndex = reviewWave ?? viewGame.outcomes.length - 1;
   const latestOutcome = viewGame.outcomes[reportIndex];
+  const reviewLane = viewGame.finished && latestOutcome
+    ? (reviewSelection?.outcome === latestOutcome ? reviewSelection.lane : defaultDefenseReviewLane(latestOutcome))
+    : null;
   const previousOutcome = replayPreview ? undefined : rematchBaseline?.outcomes[reportIndex];
   const lossWaveIndex = !viewGame.won && viewGame.finished ? viewGame.outcomes.reduce((worst, outcome, index, outcomes) =>
     outcome.damage > outcomes[worst].damage ? index : worst, 0) : null;
@@ -554,7 +559,8 @@ export function TowerDefense({ bestScore, wins, bestReplay, checkpoint, autoPlay
         <main className="tower-main">
           <section className="tower-card">
             <div className="tower-battlefield" ref={battlefieldRef}>
-              <DefenseMapScene nodes={reviewedOutcome?.nodes ?? viewGame.nodes} loads={(engaged ? battleOutcome?.loads : reviewedOutcome?.loads) ?? wave?.loads ?? {}} residual={engaged ? battleOutcome?.residual ?? {} : {}} selectedSlot={slot} focusedSlot={focusedSlot} actionCue={actionCue} engaged={engaged} integrity={displayedIntegrity} impact={engaged && (battleOutcome?.damage ?? 0) > 0} showBoss={bossVisible} bossAttacking={engaged && bossVisible} onSelectSlot={(nextSlot) => { setSlot(nextSlot); if (game.waveIndex > 0 && !game.finished && !engaged && !replayPreview) setMaintenanceMenuOpen(true); }} />
+              <DefenseMapScene nodes={(viewGame.finished ? latestOutcome?.nodes : undefined) ?? reviewedOutcome?.nodes ?? viewGame.nodes} loads={(engaged ? battleOutcome?.loads : viewGame.finished ? latestOutcome?.loads : reviewedOutcome?.loads) ?? wave?.loads ?? {}} residual={engaged ? battleOutcome?.residual ?? {} : viewGame.finished ? latestOutcome?.residual ?? {} : {}} reviewLane={reviewLane} selectedSlot={slot} focusedSlot={focusedSlot} actionCue={actionCue} engaged={engaged} integrity={displayedIntegrity} impact={engaged && (battleOutcome?.damage ?? 0) > 0} showBoss={bossVisible} bossAttacking={engaged && bossVisible} onSelectSlot={(nextSlot) => { setSlot(nextSlot); if (game.waveIndex > 0 && !game.finished && !engaged && !replayPreview) setMaintenanceMenuOpen(true); }} />
+              {reviewLane && latestOutcome && <div className="tower-review-scene-caption" role="status">复盘定位 · {defenseLaneLabels[reviewLane]} · {latestOutcome.nodes.some(node => node?.lane === reviewLane) ? `机位 ${latestOutcome.nodes.findIndex(node => node?.lane === reviewLane) + 1}` : '未部署对应节点'}</div>}
               {bossVisible && <span className="sr-only" role="img" aria-label="功率尖峰首领：硬件巨兽，三维战场模型" />}
               <div className={'tower-battlefield-hud' + (engaged && (battleOutcome?.damage ?? 0) > 0 ? ' tower-battlefield-hud-danger' : '')} aria-live="polite"><span>{engaged ? (viewGame.finished ? '正在回放' : '正在迎击') : viewGame.finished ? '行动结束' : wave ? '来袭：' + wave.name : '等待指令'}</span><strong>{viewGame.finished ? (viewGame.won ? '核心守住' : '核心失守') : wave?.alert ?? '完成部署以启动防线'}</strong></div>
               {bossVisible && <div className={'tower-boss-brief' + (engaged ? ' tower-boss-brief-attacking' : '')} role="status" aria-live="polite">
@@ -706,6 +712,7 @@ export function TowerDefense({ bestScore, wins, bestReplay, checkpoint, autoPlay
                 {latestOutcome.causes.length ? (
                   <ul>{latestOutcome.causes.map((cause, index) => <li key={index}>{cause}</li>)}</ul>
                 ) : <div className="tower-clean">该波负载被现有容量完全承接。</div>}
+                {reviewLane && defenseWaves[reportIndex] && <DefenseChainReview outcome={latestOutcome} wave={defenseWaves[reportIndex]} waveNumber={reportIndex + 1} selected={reviewLane} onSelect={lane => setReviewSelection({ outcome: latestOutcome, lane })} />}
               </div>
             )}
           </section>

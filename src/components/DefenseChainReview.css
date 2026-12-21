@@ -1,0 +1,16 @@
+.defense-chain-review { margin: 14px 0; padding: 12px; border: 1px solid #45646c; border-radius: 8px; background: #172a32; color: #d7e9ed; }
+.defense-chain-review header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.defense-chain-review p { margin: 6px 0; line-height: 1.55; }
+.defense-chain-review__lanes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 8px; margin: 10px 0; }
+.defense-chain-review__lanes button { display: grid; gap: 4px; min-height: 48px; padding: 8px; text-align: left; border: 1px solid #496571; border-radius: 6px; background: #203842; color: #d7e9ed; font: inherit; cursor: pointer; }
+.defense-chain-review__lanes button span { font-size: 12px; }
+.defense-chain-review__lanes button[data-leak="true"] { border-left: 3px solid #e9a169; }
+.defense-chain-review__lanes button[aria-pressed="true"] { border-color: #8bd8c6; background: #27463f; }
+.defense-chain-review button:focus-visible { outline: 2px solid #a3e8d5; outline-offset: 2px; }
+.defense-chain-review__detail { padding: 10px; border-left: 3px solid #83cdb7; background: #20343a; }
+.defense-chain-review__links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.defense-chain-review__links span { padding: 4px 8px; border: 1px solid #496571; border-radius: 5px; font-size: 12px; }
+.tower-review-scene-caption { position: absolute; bottom: 10px; left: 10px; z-index: 2; pointer-events: none; padding: 5px 9px; border: 1px solid #87d7bd; border-radius: 5px; background: #142b2eee; color: #d6f8e8; font-size: 12px; }
+@media (prefers-reduced-motion: reduce) {
+  .defense-chain-review * { animation: none !important; transition: none !important; }
+}
