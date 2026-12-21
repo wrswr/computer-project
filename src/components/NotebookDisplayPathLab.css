@@ -1,0 +1,45 @@
+.notebook-display-lab {
+  margin: 12px 0;
+  border: 1px solid #31524f;
+  border-radius: 10px;
+  color: #d5e8e2;
+  background: #10252a;
+}
+.notebook-display-lab > summary {
+  min-height: 48px;
+  padding: 0 14px;
+  align-content: center;
+  cursor: pointer;
+  color: #90e4cb;
+  font-weight: 700;
+}
+.notebook-display-lab > summary small { margin-left: 12px; color: #a8c0b8; font-weight: 400; }
+.notebook-display-lab-body { display: grid; gap: 12px; padding: 0 14px 14px; line-height: 1.5; }
+.notebook-display-lab-body p { margin: 0; }
+.notebook-display-lab-body label { display: grid; gap: 4px; }
+.notebook-display-lab-body select,
+.notebook-display-lab-body button {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid #49786f;
+  border-radius: 6px;
+  background: #19343a;
+  color: #e3f3ed;
+  font: inherit;
+}
+.notebook-display-lab-body button { cursor: pointer; }
+.notebook-display-lab-body button[aria-pressed="true"] { border-color: #90e4cb; background: #254b45; }
+.notebook-display-lab-body button:disabled { opacity: .5; cursor: not-allowed; }
+.notebook-display-lab-body fieldset { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; border: 1px solid #31524f; border-radius: 8px; }
+.notebook-display-lab-body fieldset small { flex-basis: 100%; }
+.display-lab-memory, .display-lab-path { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.display-lab-memory > div, .display-lab-path li { display: grid; gap: 4px; padding: 10px; border: 1px solid #31524f; border-radius: 8px; }
+.display-lab-memory > div[data-active="true"], .display-lab-path li[aria-current="step"] { border-color: #90e4cb; background: #1b3938; }
+.display-lab-path { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0; margin: 0; list-style: none; }
+.display-lab-path li > span { color: #90e4cb; font-variant-numeric: tabular-nums; }
+.display-lab-note { color: #a8c0b8; font-size: .9em; }
+.display-lab-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.notebook-display-lab :focus-visible { outline: 2px solid #90e4cb; outline-offset: 2px; }
+@media (max-width: 640px) {
+  .display-lab-path { grid-template-columns: 1fr; }
+}

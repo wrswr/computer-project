@@ -10,6 +10,7 @@ import { SataDriveIoInspection } from './SataDriveIoInspection';
 import { AtlasPhotoBench, hasAtlasPhotoBench } from './AtlasPhotoBench';
 import { ClinicPcieRetention } from './ClinicPcieRetention';
 import { ClinicFanWiringInspection } from './ClinicFanWiringInspection';
+import { NotebookDisplayPathLab } from './NotebookDisplayPathLab';
 
 type HardwareAtlasProps = {
   completedCaseIds: string[];
@@ -66,6 +67,7 @@ export function HardwareAtlas({ completedCaseIds, onStartCase, onOpenNotebook }:
       </section>
 
       <AtlasModelComparison />
+      <NotebookDisplayPathLab />
 
       <div className="hardware-atlas-grid">
         <aside className="atlas-index-panel" aria-label="部件与症状索引">
