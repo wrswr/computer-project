@@ -60,6 +60,15 @@
 .builder-layout .build-part-trial-result .trial-added { color: #ffab92; }
 
 .builder-layout .build-hardware-comparison summary { min-height: 44px; }
+.builder-layout .hardware-comparison-source-note {
+  margin: 4px 0 10px;
+  padding: 8px 10px;
+  border-left: 2px solid #90e4cb;
+  color: #c9ded8;
+  background: #102126;
+  font-size: 12px;
+  line-height: 1.5;
+}
 
 .build-power-inspection-controls { display: flex; flex-wrap: wrap; gap: 8px; }
 .builder-layout .build-power-inspection-controls button[aria-pressed="true"] { border-color: #90e4cb; background: #25413f; }

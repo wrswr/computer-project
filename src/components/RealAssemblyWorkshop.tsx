@@ -9,6 +9,7 @@ import { useRenderProfile } from '../scene/render-quality';
 import { NeutralToneMapping, PMREMGenerator, type Mesh } from 'three';
 import {
   REAL_PC_PART_IDS,
+  REAL_PC_INSTALL_ORDER,
   advanceRealPcWorkshop,
   checkRealPcAction,
   createRealPcWorkshopState,
@@ -468,18 +469,36 @@ export function RealAssemblyWorkshop({ onClose, renderModel }: RealAssemblyWorks
   const challengeComplete = challengeActive && challengeRemoved && challengeReinstalled && allInstalled;
   const challengeHint = !challengePart ? '' : challengeComplete
     ? `挑战完成！${getRealPcPartLabel(challengePart!)}已手动取下并装回，整机十件均已就位。`
-    : activePart ? `完成当前${getRealPcPartLabel(activePart)}的动作后继续。`
     : !workshop.externalPowerDisconnected ? '先关机并拔下外接电源线。'
+    : activePart ? `完成当前${getRealPcPartLabel(activePart)}的动作后继续。`
     : !challengeRemoved ? `选中${getRealPcPartLabel(challengePart!)}，按前置提示拆开相关零件，再将其完整取下。`
     : !challengeReinstalled || workshop.progress[challengePart!] < 0.999 ? `从托盘选中${getRealPcPartLabel(challengePart!)}，按正确顺序装回。`
     : '按前置提示装回其余零件，直至全部就位。';
+  const challengeNextPart = challengeRemoved && challengeReinstalled
+    ? REAL_PC_INSTALL_ORDER.find((partId) => workshop.progress[partId] < 0.999)
+    : challengePart;
+  const challengeNextDirection = challengeRemoved ? 'install' : 'remove';
+  const challengePrerequisites: AssemblyChallengeProgress['prerequisites'] =
+    challengeNextPart && workshop.externalPowerDisconnected && !activePart
+    ? (checkRealPcAction(workshop.progress, challengeNextPart, challengeNextDirection).allowed
+      ? [challengeNextPart]
+      : findAvailablePrerequisites(workshop.progress, challengeNextPart, challengeNextDirection))
+        .map((partId) => ({ partId, label: getRealPcPartLabel(partId), direction: challengeNextDirection }))
+    : [];
   const makeChallengeProgress = (part: 'memory' | 'gpu'): AssemblyChallengeProgress => ({
-    canStart: !challengeActive && allInstalled && workshop.mode === 'manual',
+    canStart: !challengeActive && allInstalled && workshop.mode === 'manual' && !activePart,
     active: challengeActive && challengeStart?.part === part,
     complete: challengeComplete && challengeStart?.part === part,
     start: () => setChallengeStart({ part, historyIndex: workshop.history.length }),
     exit: () => setChallengeStart(null),
     hint: challengeHint,
+    unavailableReason: challengeActive ? '请先退出当前挑战。'
+      : workshop.mode === 'auto' ? '自动流程中，请接管后再开始。'
+      : activePart ? '请先完成当前零件移动。'
+      : !allInstalled ? '挑战要求从全部零件已安装的状态开始，请先复原整机。'
+      : '当前无法开始挑战。',
+    prerequisites: challengeActive && challengeStart?.part === part ? challengePrerequisites : [],
+    locate: locateChallengePart,
     steps: [
       { label: `安全取下${getRealPcPartLabel(part)}`, done: challengeRemoved },
       { label: `手动装回${getRealPcPartLabel(part)}`, done: challengeReinstalled },
@@ -512,6 +531,22 @@ export function RealAssemblyWorkshop({ onClose, renderModel }: RealAssemblyWorks
       return selectRealPcPart(current, partId);
     });
     // The suggestion disappears after selection; move focus to the persistent tray button.
+    dialogRef.current?.querySelector<HTMLButtonElement>(`[data-part-id="${partId}"]`)?.focus();
+  }
+  function locateChallengePart(partId: RealPcPartId) {
+    update((current) => {
+      if (!challengeStart || current.mode !== 'manual' || current.activeAction || !current.externalPowerDisconnected ||
+          !challengeNextPart) {
+        return current;
+      }
+      const legalNextParts = checkRealPcAction(current.progress, challengeNextPart, challengeNextDirection).allowed
+        ? [challengeNextPart]
+        : findAvailablePrerequisites(current.progress, challengeNextPart, challengeNextDirection);
+      if (!legalNextParts.includes(partId)) {
+        return current;
+      }
+      return selectRealPcPart(current, partId);
+    });
     dialogRef.current?.querySelector<HTMLButtonElement>(`[data-part-id="${partId}"]`)?.focus();
   }
   const modelReady = modelReadyForProfile === profile.resolved;

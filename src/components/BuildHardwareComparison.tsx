@@ -3,10 +3,11 @@ import { getHardwarePart, type BuildChallenge, type BuildSelection } from '../co
 
 type Sample = {
   name: string;
-  values: [number, number];
+  values: [number | undefined, number | undefined];
   platform?: string;
   graphicsMemory?: 'shared' | 'dedicated';
   memoryGb?: number;
+  source?: 'training' | 'selected';
 };
 
 const samples = {
@@ -46,9 +47,21 @@ export function BuildHardwareComparison({ challenge, selection }: { challenge: B
   const [failedImages, setFailedImages] = useState<Partial<Record<Category, true>>>({});
   const [beforeIndex, setBeforeIndex] = useState(0);
   const [afterIndex, setAfterIndex] = useState(1);
+  const [useSelectedBaseline, setUseSelectedBaseline] = useState(false);
   const id = useId();
   const choices: Sample[] = samples[category];
-  const before = choices[beforeIndex];
+  const cpu = category === 'cpu' ? getHardwarePart('cpu', selection.cpu) : undefined;
+  const gpu = category === 'gpu' ? getHardwarePart('gpu', selection.gpu) : undefined;
+  const selectedBaseline: Sample | undefined = category === 'cpu'
+    ? cpu
+      ? { name: cpu.name, values: [cpu.tier, cpu.cores], platform: cpu.socket, source: 'selected' }
+      : { name: '当前未选配 CPU', values: [undefined, undefined], source: 'selected' }
+    : category === 'gpu'
+      ? gpu
+        ? { name: gpu.name, values: [gpu.tier, gpu.vramGb], graphicsMemory: 'dedicated', source: 'selected' }
+        : { name: '当前未选配独显', values: [undefined, undefined], source: 'selected' }
+      : undefined;
+  const before = useSelectedBaseline && selectedBaseline ? selectedBaseline : choices[beforeIndex];
   const after = choices[afterIndex];
   const board = getHardwarePart('motherboard', selection.motherboard);
   const metrics: Record<Category, [{ label: string; unit: string; target?: number }, { label: string; unit: string; target?: number }]> = {
@@ -67,6 +80,7 @@ export function BuildHardwareComparison({ challenge, selection }: { challenge: B
       setCategory(event.target.value as Category);
       setBeforeIndex(0);
       setAfterIndex(1);
+      setUseSelectedBaseline(false);
     }}>
       {(Object.keys(labels) as Category[]).map((key) => <option key={key} value={key}>{labels[key]}</option>)}
     </select>
@@ -83,9 +97,21 @@ export function BuildHardwareComparison({ challenge, selection }: { challenge: B
       <figcaption>{labels[category]}结构示意 · 图片适用于部件类别，型号差异见下方对照</figcaption>
     </figure>}
     <label htmlFor={id + '-before'}>基准型号</label>
-    <select id={id + '-before'} value={beforeIndex} onChange={(event) => setBeforeIndex(Number(event.target.value))}>
+    <select id={id + '-before'} value={useSelectedBaseline ? 'selected' : beforeIndex} onChange={(event) => {
+      if (event.target.value === 'selected') setUseSelectedBaseline(true);
+      else {
+        setUseSelectedBaseline(false);
+        setBeforeIndex(Number(event.target.value));
+      }
+    }}>
+      {(category === 'cpu' || category === 'gpu') && <option value="selected">当前配置基准：{selectedBaseline?.name}</option>}
       {choices.map((sample, index) => <option key={sample.name} value={index}>{sample.name}</option>)}
     </select>
+    {(category === 'cpu' || category === 'gpu') && <p className="hardware-comparison-source-note">
+      {useSelectedBaseline
+        ? '基准读取本局当前选配目录；候选仍是虚构教学样机，用于理解字段差异，不会修改装机配置。'
+        : '当前基准与候选均为虚构教学样机；可切换到本局当前选配作为基准。'}
+    </p>}
     <label htmlFor={id + '-after'}>候选型号</label>
     <select id={id + '-after'} value={afterIndex} onChange={(event) => setAfterIndex(Number(event.target.value))}>
       {choices.map((sample, index) => <option key={sample.name} value={index}>{sample.name}</option>)}
@@ -93,17 +119,19 @@ export function BuildHardwareComparison({ challenge, selection }: { challenge: B
     <div className="build-part-trial-result" role="status">
       {metrics[category].map(({ label, unit, target }, index) => {
         const vram = category === 'gpu' && index === 1;
-        const base = vram && before.graphicsMemory === 'shared' ? '共享内存' : before.values[index];
+        const baseValue = before.values[index];
+        const base = vram && before.graphicsMemory === 'shared' ? '共享内存' : baseValue;
         if (vram && after.graphicsMemory === 'shared') {
-          return <span key={label}>{label} {typeof base === 'number' ? base + ' GB' : base} → 共享内存 · 不适用独显容量对照</span>;
+          return <span key={label}>{label} {typeof base === 'number' ? base + ' GB' : base ?? '未知'} → 共享内存 · 不适用独显容量对照</span>;
         }
         const value = after.values[index];
-        const gap = target === undefined ? 0 : Math.max(target - value, 0);
+        const gap = target === undefined || value === undefined ? undefined : Math.max(target - value, 0);
         return <span key={label} className={gap ? 'trial-added' : undefined}>
-          {label} {base} → {value} {unit}
-          {target === undefined ? '' : gap ? ` · 距任务门槛差 ${gap} ${unit}` : ` · 达到任务门槛 ${target} ${unit}`}
+          {label} {base === undefined ? '未知' : base} → {value === undefined ? '未知' : `${value} ${unit}`}
+          {target === undefined ? '' : value === undefined ? ' · 当前候选缺少该字段，无法判断门槛' : gap ? ` · 距任务门槛差 ${gap} ${unit}` : ` · 达到任务门槛 ${target} ${unit}`}
         </span>;
       })}
+      {category === 'cpu' && before.source === 'selected' && <span>当前 CPU 插槽 {before.platform ?? '未知'} · 候选插槽 {after.platform ?? '未知'}</span>}
       {requiredPlatform && after.platform && <span className={requiredPlatform !== after.platform ? 'trial-added' : undefined}>
         当前主板要求 {requiredPlatform}，候选件为 {after.platform}。{requiredPlatform === after.platform ? '此项匹配。' : '此项不匹配，需要更换平台。'}
       </span>}
@@ -111,15 +139,15 @@ export function BuildHardwareComparison({ challenge, selection }: { challenge: B
       {category === 'storage' && <span>还需核对可用接口、通道和硬盘散热。</span>}
       {category === 'gpu' && <span>还需核对电源接线和机箱净空。显存容量与渲染性能分别比较。</span>}
       {category === 'gpu' && before.graphicsMemory && after.graphicsMemory && <div className="build-gpu-memory-map" aria-label="图形内存路径对照">
-        <small className="build-gpu-memory-map-title">图形内存路径 · 教学示意</small>
+        <small className="build-gpu-memory-map-title">图形内存路径 · {before.source === 'selected' ? '当前选配基准' : '教学样机对照'}</small>
         <div className={before.graphicsMemory === 'shared' ? 'build-gpu-memory-node is-shared' : 'build-gpu-memory-node'}>
           <strong>{before.name}</strong><span>{before.graphicsMemory === 'shared' ? '系统内存' : '显卡独立显存'}</span>
-          <b>{before.graphicsMemory === 'shared' ? `系统内存池 ${before.memoryGb} GB · 图形可用量未提供` : `${before.values[1]} GB 独立显存`}</b>
+          <b>{before.graphicsMemory === 'shared' ? `系统内存池 ${before.memoryGb ?? '未知'} GB · 图形可用量未提供` : `${before.values[1] ?? '未知'} GB 独立显存`}</b>
         </div>
         <span className="build-gpu-memory-arrow" aria-hidden="true">→</span>
         <div className={after.graphicsMemory === 'shared' ? 'build-gpu-memory-node is-shared' : 'build-gpu-memory-node'}>
           <strong>{after.name}</strong><span>{after.graphicsMemory === 'shared' ? '系统内存' : '显卡独立显存'}</span>
-          <b>{after.graphicsMemory === 'shared' ? `系统内存池 ${after.memoryGb} GB · 图形可用量未提供` : `${after.values[1]} GB 独立显存`}</b>
+          <b>{after.graphicsMemory === 'shared' ? `系统内存池 ${after.memoryGb ?? '未知'} GB · 图形可用量未提供` : `${after.values[1] ?? '未知'} GB 独立显存`}</b>
         </div>
         <p>{after.graphicsMemory === 'shared'
           ? '集成图形处理器从系统内存池取用图形数据。该教学样机未给出可用图形内存额度，不能按整池容量当作显存。'

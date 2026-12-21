@@ -236,6 +236,28 @@
   padding: 6px 10px;
 }
 
+.real-assembly-challenge > small {
+  color: #e8c68d;
+  line-height: 1.5;
+}
+
+.real-assembly-challenge-locate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.real-assembly-challenge-locate > span {
+  flex-basis: 100%;
+  color: #b2c8cb;
+}
+
+.real-assembly-challenge-locate > button {
+  min-height: 44px;
+  padding: 6px 10px;
+}
+
 .real-assembly-power {
   display: flex;
   align-items: center;
