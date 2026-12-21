@@ -28,6 +28,7 @@ import { AdventureCausalReview } from './AdventureCausalReview';
 import { AdventureRouteBudget } from './AdventureRouteBudget';
 import { AdventureChapterVictory } from './AdventureChapterVictory';
 import { AdventureCampaignMapStory } from './AdventureCampaignMapStory';
+import { AdventureTransferPractice } from './AdventureTransferPractice';
 import './AdventureCombatDesktop.css';
 import './AdventureSettlement.css';
 import './AdventurePcLayout.css';
@@ -1434,6 +1435,8 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
                     key={selectedWorld} mission={mission} actions={replayActions.current} names={componentNames}
                     explanation={missionLearningNote(mission.world, Boolean(mission.cpuCache))} retest={reviewRetest}
                   />}
+                  {!rankedRunId && !rankedVerified && finalScore !== null && completedMissionIds.includes(selectedWorld) &&
+                    <AdventureTransferPractice key={selectedWorld} world={selectedWorld} names={componentNames} />}
                 </div>
                 <div className="adventure-clear-actions">
                   {isCampaignFinale ? (

@@ -1,0 +1,17 @@
+.adventure-transfer-practice { margin: 10px 0; padding: 10px; border: 1px solid #416a63; border-radius: 10px; background: #142e30; color: #d4e9df; }
+.adventure-transfer-practice summary { cursor: pointer; min-height: 36px; align-content: center; font-weight: 700; }
+.adventure-transfer-practice p, .adventure-transfer-practice dd { font-size: 13px; line-height: 1.6; }
+.adventure-transfer-station { display: grid; gap: 10px; }
+.adventure-transfer-station > header, .adventure-transfer-judgment, .adventure-transfer-comparison { padding: 10px; border: 1px solid #426b60; border-radius: 8px; background: #102626; }
+.adventure-transfer-station > header { display: grid; gap: 4px; }
+.adventure-transfer-station > header span { color: #9ccdbc; font-size: 12px; }
+.adventure-transfer-scans { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 7px; }
+.adventure-transfer-scans > div { padding: 7px; border: 1px solid #36564f; border-radius: 7px; }
+.adventure-transfer-practice button { min-height: 44px; cursor: pointer; }
+.adventure-transfer-judgment [role="group"] { display: flex; flex-wrap: wrap; gap: 6px; }
+.adventure-transfer-practice button[aria-pressed="true"] { outline: 2px solid #9cd8b7; outline-offset: -2px; }
+.adventure-transfer-practice button:focus-visible, .adventure-transfer-practice summary:focus-visible { outline: 2px solid #ffd08a; outline-offset: 2px; }
+.adventure-transfer-practice button:disabled { cursor: default; opacity: .7; }
+.adventure-transfer-comparison dl > div { border-top: 1px solid #36564f; padding: 5px 0; }
+.adventure-transfer-comparison dd { margin: 2px 0; }
+.adventure-transfer-feedback { border-left: 3px solid #c6a66d; padding-left: 8px; }

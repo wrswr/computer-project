@@ -26,6 +26,7 @@ export type RealPcPartId =
 
 export interface RealPcModelProps {
   gpuModelId?: string;
+  cpuModelId?: string;
   /** Optional catalog identity for a model-specific memory kit. */
   memoryModelId?: string;
   storageModelId?: string;
