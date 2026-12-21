@@ -14,6 +14,8 @@ if (-not $ConfirmRestore) {
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $composeFile = Join-Path $projectRoot 'compose.production.yaml'
 $envPath = (Resolve-Path -LiteralPath $EnvFile).Path
+. (Join-Path $PSScriptRoot 'production-env-guard.ps1')
+Assert-PcworldProductionEnvironment $envPath
 $backupFullPath = (Resolve-Path -LiteralPath $BackupPath).Path
 if ((Get-Item -LiteralPath $backupFullPath).Length -lt 128) { throw 'Backup file is unexpectedly small.' }
 $encryptionKey = $null
@@ -29,8 +31,18 @@ $composeArgs = @('compose', '--project-directory', $projectRoot, '--env-file', $
 Push-Location $projectRoot
 try {
   Write-Output 'Creating a pre-restore backup of the current database.'
-  & (Join-Path $PSScriptRoot 'backup-production.ps1') -EnvFile $envPath -ProjectName $ProjectName -OutputDirectory $BackupOutputDirectory
+  $backupOutput = & (Join-Path $PSScriptRoot 'backup-production.ps1') -EnvFile $envPath -ProjectName $ProjectName -OutputDirectory $BackupOutputDirectory
   if ($LASTEXITCODE -ne 0) { throw 'Pre-restore backup failed; restore was stopped.' }
+  if (-not ($backupOutput | Where-Object { $_ -like 'Readback: HMAC accepted; decrypted payload SHA-256 matches the pg_dump output.' })) {
+    throw 'Pre-restore backup did not pass cryptographic read-back; restore was stopped.'
+  }
+  $backupLine = $backupOutput | Where-Object { $_ -like 'Backup: *' } | Select-Object -Last 1
+  if (-not $backupLine) { throw 'Pre-restore backup did not report its encrypted archive.' }
+  $rollbackPath = ($backupLine -replace '^Backup:\s*', '').Trim()
+  if ($rollbackPath -notmatch '\.dump\.enc$' -or -not (Test-Path -LiteralPath $rollbackPath -PathType Leaf) -or (Get-Item -LiteralPath $rollbackPath).Length -lt 128) {
+    throw 'Pre-restore rollback point is missing, unencrypted, or unexpectedly small.'
+  }
+  foreach ($line in $backupOutput) { Write-Output $line }
   Unprotect-PcworldBackup -InputPath $backupFullPath -OutputPath $plainRestorePath -HexKey $encryptionKey
   if ((Get-Item -LiteralPath $plainRestorePath).Length -lt 128) { throw 'Decrypted database backup is unexpectedly small.' }
   & docker @composeArgs cp $plainRestorePath ('db:' + $containerPath)

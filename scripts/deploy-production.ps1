@@ -8,6 +8,8 @@ $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $composeFile = Join-Path $projectRoot 'compose.production.yaml'
 $envPath = (Resolve-Path -LiteralPath $EnvFile).Path
+. (Join-Path $PSScriptRoot 'production-env-guard.ps1')
+Assert-PcworldProductionEnvironment $envPath
 
 $values = @{}
 foreach ($line in Get-Content -LiteralPath $envPath) {
