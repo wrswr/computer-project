@@ -11,6 +11,7 @@ import {
   type ExperimentVariable,
 } from '../simulation/engine';
 import { ArenaScene } from '../scene/GameStages';
+import { ArenaPlanReview } from './ArenaPlanReview';
 import { playGameSfx, type GameSfxCue } from '../audio/game-sfx';
 import {
   createPrecisionChallenge,
@@ -595,16 +596,9 @@ export function PrecisionArena({ initialScenarioId, checkpoint, onCheckpointChan
               <span>换战区、难度和种子，练不同故障路线；不计入赛季榜。</span>
               <button className="secondary-button" onClick={rollPracticeVariant} disabled={predictionLocked}>抽取随机变式 ↻</button>
             </div>}
-            {!rankedRound && comparison && <div className="arena-debrief" aria-label="同题方案 A">
-              <b>同题双方案 · 方案 A 已保留</b>
-              <span>相同战区、目标、种子与规则。尝试不同取证或维修顺序，结算后比较。</span>
-              <small>首判 {comparison.prediction} · {comparison.result.score} 分 · {comparison.actions.length} 次行动</small>
-              <details><summary>查看方案 A 行动记录</summary>
-                <div className="arena-action-list">{comparison.actions.map((action, index) =>
-                  <span key={index}>{String(index + 1).padStart(2, '0')} · {actionLabel(action.command)}</span>
-                )}</div>
-              </details>
-            </div>}
+            {!rankedRound && comparison && !result && <ArenaPlanReview previous={comparison}
+              rootLabel={scenario.rootLabel} labelAction={actionLabel}
+              labelEvidence={(id) => componentLabel(id as SimulationComponentId)} labelSignal={signalLabel} />}
             <div className="arena-symptom"><span>现场战报</span><strong>{scenario.symptom}</strong></div>
             <div className="arena-kpis">
               <div><span>{metricName}</span><strong>{baselineMetric}</strong></div>
@@ -670,13 +664,9 @@ export function PrecisionArena({ initialScenarioId, checkpoint, onCheckpointChan
                   </div>)}
                 </div>}
                 <div className="arena-debrief"><b>战后拆解</b><span>{scenario.debrief}</span>{result.finalSignals.length > 0 && <small>残留信号：{result.finalSignals.map(signalLabel).join('、')}</small>}</div>
-                {!rankedRound && comparison && <div className="arena-debrief" aria-label="同题方案对比">
-                  <b>同题方案对比</b>
-                  <span>方案 A · {comparison.result.score} 分 · {comparison.actions.length} 次行动 · {comparison.result.passed ? '通过' : '未通过'}</span>
-                  <span>方案 B · {result.score} 分 · {actions.length} 次行动 · {result.passed ? '通过' : '未通过'}</span>
-                  <strong>分差 {result.score - comparison.result.score > 0 ? '+' : ''}{result.score - comparison.result.score} · 行动差 {actions.length - comparison.actions.length > 0 ? '+' : ''}{actions.length - comparison.actions.length}</strong>
-                  <small>分差为 B 减 A。两局按原有规则分别结算。</small>
-                </div>}
+                {!rankedRound && comparison && <ArenaPlanReview previous={comparison}
+                  current={{ result, actions, prediction }} rootLabel={scenario.rootLabel} labelAction={actionLabel}
+                  labelEvidence={(id) => componentLabel(id as SimulationComponentId)} labelSignal={signalLabel} />}
               </div>
             ) : <button className="primary-button arena-submit" onClick={submitRound} disabled={!predictionLocked || rankedSubmitting}>结束本轮并复测 <span>→</span></button>}
             {rankedRound && rankedStatus && <div className="arena-ranked-status" role="status">{rankedStatus}</div>}

@@ -26,6 +26,7 @@ import type { SimulationMetrics } from './simulation/engine';
 import { ProcessWaitGraph } from './components/ProcessWaitGraph';
 import { ProcessSchedulerQueue } from './components/ProcessSchedulerQueue';
 import { LaptopPowerRoute } from './components/LaptopPowerRoute';
+import { ClinicEvidenceComparison } from './components/ClinicEvidenceComparison';
 import { nextRenderQuality, renderQualityLabel, setRenderQualityPreference, useRenderProfile, useRenderQualityPreference } from './scene/render-quality';
 import type { ComputerSceneControls } from './scene/ComputerCanvas';
 import { getGameSoundEnabled, playGameSfx, setGameSoundEnabled } from './audio/game-sfx';
@@ -149,6 +150,7 @@ function GameApp() {
   const [phase, setPhase] = useState<Phase>('inspect');
   const [selected, setSelected] = useState<ClinicComponentId>('cooling');
   const [observedClinicPart, setObservedClinicPart] = useState<{ caseId: string; partId: ClinicComponentId } | null>(null);
+  const [pinnedClinicEvidence, setPinnedClinicEvidence] = useState<ClinicComponentId[]>([]);
   const [repaired, setRepaired] = useState(false);
   const [partRemoved, setPartRemoved] = useState(false);
   const [servicedRootIds, setServicedRootIds] = useState<ClinicComponentId[]>([]);
@@ -485,6 +487,7 @@ function GameApp() {
   function clearAttempt(nextCase: GameCase = gameCase) {
     setPhase('inspect');
     setObservedClinicPart(null);
+    setPinnedClinicEvidence([]);
     setSelected(getRootCauses(nextCase)[0]);
     setDiagnosisSelection([]);
     setRepaired(false);
@@ -598,6 +601,10 @@ function GameApp() {
   function inspectClinicPart(id: ClinicComponentId) {
     setSelected(id);
     if (phase === 'inspect' || phase === 'diagnose') setObservedClinicPart({ caseId: gameCase.id, partId: id });
+  }
+
+  function toggleClinicEvidence(id: ClinicComponentId) {
+    setPinnedClinicEvidence((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
   }
 
   function chooseRootCause(id: ClinicComponentId) {
@@ -1489,6 +1496,12 @@ function GameApp() {
 
           <section className="part-dossier" aria-label={`${componentNames[selected]}部件档案`}>
             <div className="part-dossier-heading"><span>部件档案</span><strong>{componentNames[selected]}</strong></div>
+            {(phase === 'inspect' || phase === 'diagnose') && visibleComponents.includes(selected) && (
+              <button type="button" className="secondary-button" aria-pressed={pinnedClinicEvidence.includes(selected)}
+                onClick={() => toggleClinicEvidence(selected)}>
+                {pinnedClinicEvidence.includes(selected) ? '取消复测对照标记' : '标记为复测对照'}
+              </button>
+            )}
             <div className="part-dossier-row"><span>当前配置</span><p>{currentPart.currentConfiguration ?? '本案虚拟配置见扫描读数'}</p></div>
             <div className="part-dossier-row"><span>实测状态</span><p>{currentReading}</p></div>
             <div className="part-dossier-row"><span>正常参照</span><p>{currentPart.normalReference ?? '与同类虚拟部件的健康状态对照'}</p></div>
@@ -1506,6 +1519,24 @@ function GameApp() {
               </>
             )}
           </section>
+
+          {(phase === 'retest' || phase === 'complete') && clinicRuntime && (
+            <ClinicEvidenceComparison
+              key={gameCase.id}
+              complete={phase === 'complete' && Boolean(result)}
+              pinned={pinnedClinicEvidence}
+              onToggle={toggleClinicEvidence}
+              rows={visibleComponents.map((id) => ({
+                id,
+                label: componentNames[id],
+                before: clinicRuntime.readClinicPart(gameCase, id, initialCaseState).initial,
+                ...(phase === 'complete' && result ? {
+                  after: clinicRuntime.readClinicPart(gameCase, id, result, installedPart?.id).repaired,
+                  explanation: gameCase.rootCauseExplanations?.[id] ?? gameCase.partReadings[id]?.causeExplanation,
+                } : {}),
+              }))}
+            />
+          )}
 
           <div className="evidence-title">
             <span>因果过程回放</span>

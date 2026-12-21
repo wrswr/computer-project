@@ -1,0 +1,7 @@
+.clinic-evidence-comparison { display: grid; gap: 10px; padding: 14px; border: 1px solid #365653; border-radius: 8px; background: #10262a; }
+.clinic-evidence-comparison p { margin: 0; }
+.clinic-evidence-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.clinic-evidence-options button { min-height: 44px; padding: 6px 12px; border: 1px solid #49786f; border-radius: 6px; background: #19343a; color: #e3f3ed; cursor: pointer; font: inherit; }
+.clinic-evidence-options button[aria-pressed="true"] { border-color: #90e4cb; }
+.clinic-evidence-options button:focus-visible { outline: 2px solid #90e4cb; outline-offset: 2px; }
+.clinic-evidence-pair { display: grid; gap: 4px; padding: 10px; border-inline-start: 3px solid #49786f; background: #19343a; }
