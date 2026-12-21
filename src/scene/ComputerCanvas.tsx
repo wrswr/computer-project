@@ -11,7 +11,7 @@ import { RenderQualityMonitor } from './RenderQualityMonitor';
 import { StudioEnvironment } from './StudioEnvironment';
 import { ClinicAtxReference } from './ClinicAtxReference';
 import './ClinicAtxReference.css';
-import { ClinicAtxPartGuide } from '../components/ClinicAtxPartGuide';
+import { ClinicAtxFindChallenge, useAtxPractice } from '../components/ClinicAtxFindChallenge';
 
 export type ComputerSceneControls = {
   zoomIn: () => void;
@@ -1550,7 +1550,7 @@ type ComputerCanvasProps = {
 
 export default function ComputerCanvas({ selected, repairedComponents, removedComponents, availableComponents, installedPart, onSelect, deviceFormFactor, powerMode, powerRatio, controlHandle }: ComputerCanvasProps & { controlHandle: { current: ComputerSceneControls | null } }) {
   const profile = useRenderProfile();
-  const [referencePart, setReferencePart] = useState<string | null>(null);
+  const practice = useAtxPractice();
   const [showAtxReference, setShowAtxReference] = useState(false);
   const [referenceStatus, setReferenceStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
   const referenceFailure = useCallback(() => {
@@ -1568,9 +1568,9 @@ export default function ComputerCanvas({ selected, repairedComponents, removedCo
   }, [showAtxReference, canShowAtxReference, referenceStatus, referenceFailure]);
 
   return <div className="clinic-computer-canvas-frame">
-    {showAtxReference && canShowAtxReference && referenceStatus === 'ready' && <ClinicAtxPartGuide partId={referencePart} />}
+    {showAtxReference && canShowAtxReference && referenceStatus === 'ready' && <ClinicAtxFindChallenge practice={practice} />}
     {deviceFormFactor === 'desktop' && <div className="clinic-atx-reference-control">
-      <button type="button" aria-pressed={showAtxReference && canShowAtxReference} disabled={!canShowAtxReference} onClick={() => { setReferencePart(null); setReferenceStatus('loading'); setShowAtxReference((open) => !open); }}>
+      <button type="button" aria-pressed={showAtxReference && canShowAtxReference} disabled={!canShowAtxReference} onClick={() => { practice.reset(); setReferenceStatus('loading'); setShowAtxReference((open) => !open); }}>
         {showAtxReference && canShowAtxReference ? '返回诊断视图' : '查看通用 ATX 结构'}
       </button>
       {showAtxReference && canShowAtxReference && <span role="note">通用结构参考，不代表当前病例实机</span>}
@@ -1587,7 +1587,7 @@ export default function ComputerCanvas({ selected, repairedComponents, removedCo
     >
       <RenderQualityMonitor />
       <SceneCameraControls controlHandleRef={controlHandle} />
-      <ComputerScene selected={selected} repairedComponents={repairedComponents} removedComponents={removedComponents} availableComponents={availableComponents} installedPart={installedPart} deviceFormFactor={deviceFormFactor} powerMode={powerMode} powerRatio={powerRatio} onSelect={onSelect} showAtxReference={showAtxReference && canShowAtxReference} referencePart={referencePart} onReferencePick={setReferencePart} onReferenceStatus={setReferenceStatus} onReferenceFailure={referenceFailure} />
+      <ComputerScene selected={selected} repairedComponents={repairedComponents} removedComponents={removedComponents} availableComponents={availableComponents} installedPart={installedPart} deviceFormFactor={deviceFormFactor} powerMode={powerMode} powerRatio={powerRatio} onSelect={onSelect} showAtxReference={showAtxReference && canShowAtxReference} referencePart={practice.partId} onReferencePick={practice.pick} onReferenceStatus={setReferenceStatus} onReferenceFailure={referenceFailure} />
     </Canvas>
   </div>;
 }

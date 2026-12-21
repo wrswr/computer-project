@@ -1,0 +1,9 @@
+.clinic-atx-find { display: grid; gap: 7px; padding: 12px 14px; border: 1px solid rgba(219, 173, 103, .35); border-radius: 8px; background: #20282b; color: #d5dfd9; font-size: 13px; line-height: 1.5; }
+.clinic-atx-find strong { color: #f0cd93; font-size: 16px; }
+.clinic-atx-find p { margin: 0; }
+.clinic-atx-find small { color: #a8bbb5; font-size: 12px; }
+.clinic-atx-find button { min-height: 44px; padding: 0 12px; border: 1px solid #73664d; border-radius: 6px; background: #34342b; color: #f3dfbb; font: inherit; cursor: pointer; }
+.clinic-atx-find button:focus-visible { outline: 2px solid #f0cd93; outline-offset: 2px; }
+.clinic-atx-find-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.clinic-atx-find-feedback:empty { display: none; }
+.clinic-atx-find-feedback { color: #b6dccd; }
