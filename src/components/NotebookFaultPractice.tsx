@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { notebookDiagnosticCases } from './NotebookDiagnosticCases';
+import { NotebookEvidencePractice } from './NotebookEvidencePractice';
 
 type Choice = { text: string; feedback: string; correct?: boolean };
 type Exercise = { title: string; symptom: string; stage: number; evidence: string; choices: Choice[] };
@@ -25,7 +27,7 @@ const exercises: Exercise[] = [
     ],
   },
   {
-    title: '散热接触与气流', stage: 2,
+    title: '持续负载异常', stage: 2,
     symptom: '负载升高后温度上升，风扇有转动迹象。',
     evidence: '观察冷板接触、四点固定、热管和鳍片到出风口的路径。转动迹象无法证明散热正常。',
     choices: [
@@ -34,7 +36,7 @@ const exercises: Exercise[] = [
     ],
   },
   {
-    title: '电池线束走向', stage: 3,
+    title: '离电无法运行', stage: 3,
     symptom: '复装时电池插头接近插座，线束却被固定在导槽外。',
     evidence: '观察插拔轴、导槽、束带和插座。样件名义净空无法证明实际弯折余量。',
     choices: [
@@ -43,7 +45,7 @@ const exercises: Exercise[] = [
     ],
   },
   {
-    title: '屏幕接口检查', stage: 4,
+    title: '开合时画面异常', stage: 4,
     symptom: '屏幕转动后偶发无画面，线束经过转轴附近。',
     evidence: '观察 eDP 接头、锁条及跨轴线束路径。跨轴段的实际余量尚未确认。',
     choices: [
@@ -60,13 +62,17 @@ const exercises: Exercise[] = [
       { text: '抬起底盖检查卡扣和线束避让', correct: true, feedback: '确认无夹线、凸起或错位后再按机型顺序复装。' },
     ],
   },
+  { title: '侧口插入异常', stage: 0, symptom: '', evidence: '', choices: [] },
 ];
+
+const diagnosticByIndex: Record<number, string> = { 2: 'cooling', 3: 'battery', 4: 'display', 6: 'usb' };
 
 export function NotebookFaultPractice({ onObserve }: { onObserve: (stage: number) => void }) {
   const [index, setIndex] = useState(0);
   const [answer, setAnswer] = useState<number | null>(null);
   const [finished, setFinished] = useState(false);
   const exercise = exercises[index];
+  const diagnostic = notebookDiagnosticCases[diagnosticByIndex[index]];
   const selected = answer === null ? null : exercise.choices[answer];
 
   function restart() { setIndex(0); setAnswer(null); setFinished(false); }
@@ -78,9 +84,10 @@ export function NotebookFaultPractice({ onObserve }: { onObserve: (stage: number
   return <section className="notebook-fault-practice" aria-label="故障定位练习">
     <h4>故障定位练习</h4>
     <small>独立教学练习 · 不计入正式评分或存档</small>
-    {finished ? <><p role="status">六个观察环节已完成。可重新练习因果判断。</p>
+    {finished ? <><p role="status">所有观察环节已完成。可重新练习因果判断。</p>
       <div className="notebook-workshop-tabs"><button type="button" onClick={restart}>重新练习</button></div></> : <>
       <strong>{index + 1} / {exercises.length} · {exercise.title}</strong>
+      {diagnostic ? <NotebookEvidencePractice key={index} scenario={diagnostic} onObserve={() => onObserve(exercise.stage)} onNext={advance} /> : <>
       <p>{exercise.symptom}</p>
       <div className="notebook-workshop-tabs"><button type="button" onClick={() => onObserve(exercise.stage)}>查看对应装配层</button></div>
       <p className="notebook-fault-evidence">观察线索 · {exercise.evidence}</p>
@@ -92,6 +99,8 @@ export function NotebookFaultPractice({ onObserve }: { onObserve: (stage: number
       <div className="notebook-workshop-tabs">
         {selected?.correct ? <button type="button" onClick={advance}>{index === exercises.length - 1 ? '完成练习' : '下一题'}</button>
           : selected && <button type="button" onClick={() => setAnswer(null)}>重试本题</button>}
+      </div></>}
+      <div className="notebook-workshop-tabs">
         <button type="button" onClick={restart}>从头开始</button>
       </div>
     </>}
