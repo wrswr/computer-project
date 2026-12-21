@@ -20,6 +20,7 @@ import type { ClinicCaseRecord } from './game/clinic-record';
 import { useLocalProgress } from './storage/use-local-progress';
 import { useDialogFocus } from './components/useDialogFocus';
 import { GameLoadBoundary } from './components/GameLoadBoundary';
+import { ModeLoadingSkeleton } from './components/ModeLoadingSkeleton';
 import { clearModeForReload, readModeForReload, type AppMode } from './storage/mode-load-recovery';
 import { CLINIC_RECORDS_PER_CASE, MAX_CLINIC_RECORDS } from './game/clinic-record-limits';
 import type { SimulationMetrics } from './simulation/engine';
@@ -1087,11 +1088,9 @@ function GameApp() {
           </Suspense>
         ) : <div className="learning-loading">正在读取战役存档…</div>
       ) : activeMode === 'clinic' ? (!clinicRuntime || !clinicCaseDetailReady) ? (
-      <div className="learning-loading" role={clinicRuntimeError || clinicCaseLoadError ? 'alert' : 'status'}>
-        {clinicRuntimeError || clinicCaseLoadError
-          ? <><span>电脑门诊载入失败：{clinicRuntimeError || clinicCaseLoadError}</span><button className="secondary-button" onClick={() => void retryClinicLoading()}>重试载入</button></>
-          : isClinicCaseLoading ? `正在调取 ${currentCaseId} 档案…` : '正在载入门诊索引…'}
-      </div>
+      clinicRuntimeError || clinicCaseLoadError
+        ? <div className="learning-loading" role="alert"><span>电脑门诊载入失败：{clinicRuntimeError || clinicCaseLoadError}</span><button className="secondary-button" onClick={() => void retryClinicLoading()}>重试载入</button></div>
+        : <ModeLoadingSkeleton mode="clinic" canReload={saveStatus !== 'saving'} />
       ) : (
       <div
         className="workspace"
@@ -1804,9 +1803,9 @@ function GameApp() {
         </aside>
       </div>
       ) : activeMode === 'builder' ? !buildContentReady ? (
-        <div className="learning-loading">正在载入装机挑战目录…</div>
+        <ModeLoadingSkeleton mode="builder" canReload={saveStatus !== 'saving'} />
       ) : (
-        <Suspense fallback={<div className="learning-loading">正在载入装机挑战…</div>}>
+        <Suspense fallback={<ModeLoadingSkeleton mode="builder" canReload={saveStatus !== 'saving'} />}>
           <BuilderChallenge
             focusChallengeId={relatedModeFocus?.mode === 'builder' ? relatedModeFocus.worldId : undefined}
             challenges={buildChallengeCopies}
@@ -2000,7 +1999,7 @@ function GameApp() {
           <MultiplayerRoom onOpenAccount={openAccountPanel} />
         </Suspense>
       ) : (
-        <Suspense fallback={<div className="learning-loading">正在载入自由实验室…</div>}>
+        <Suspense fallback={<ModeLoadingSkeleton mode="lab" canReload={saveStatus !== 'saving'} />}>
           <FreeLab
             computer={simulationState}
             checkpoint={progress.freeLabCheckpoint}
