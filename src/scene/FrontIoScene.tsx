@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import { useLoader } from '@react-three/fiber';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { GameCanvas } from './GameCanvas';
+import { CloseupCanvas } from './CloseupCanvas';
 
 function FrontIoModel({ rear }: { rear: boolean }) {
   const { scene } = useLoader(GLTFLoader, `${import.meta.env.BASE_URL}hardware-studio/front-io.glb`);
@@ -11,11 +11,9 @@ function FrontIoModel({ rear }: { rear: boolean }) {
 }
 
 export function FrontIoScene({ rear }: { rear: boolean }) {
-  return <GameCanvas
+  return <CloseupCanvas
     aria-label={rear ? '前置接口模块背面' : '前置接口模块正面'}
-    dpr={1}
     frameloop="demand"
-    gl={{ antialias: false, powerPreference: 'low-power' }}
     camera={{ fov: 36, position: [0.15, 1.15, 2.7] }}
   >
     <color attach="background" args={['#101e24']} />
@@ -25,5 +23,5 @@ export function FrontIoScene({ rear }: { rear: boolean }) {
     <Suspense fallback={null}>
       <FrontIoModel rear={rear} />
     </Suspense>
-  </GameCanvas>;
+  </CloseupCanvas>;
 }

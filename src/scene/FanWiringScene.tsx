@@ -1,7 +1,7 @@
 import { Suspense, useMemo } from 'react';
 import { useLoader } from '@react-three/fiber';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { GameCanvas } from './GameCanvas';
+import { CloseupCanvas } from './CloseupCanvas';
 
 export type FanWiringPart = 'pwm4' | 'cable-clip';
 export type FanWiringPose = 'closed' | 'open' | 'route';
@@ -29,11 +29,9 @@ function WiringModel({ part, pose }: { part: FanWiringPart; pose: FanWiringPose 
 }
 
 export function FanWiringScene({ part, pose }: { part: FanWiringPart; pose: FanWiringPose }) {
-  return <GameCanvas
+  return <CloseupCanvas
     aria-label={part === 'pwm4' ? 'PWM 四针风扇接口' : '可开合线束固定夹'}
-    dpr={1}
     frameloop="demand"
-    gl={{ antialias: false, powerPreference: 'low-power' }}
     camera={{ fov: 38, position: [0.7, 1.7, 3.5] }}
   >
     <color attach="background" args={['#101e24']} />
@@ -43,5 +41,5 @@ export function FanWiringScene({ part, pose }: { part: FanWiringPart; pose: FanW
     <Suspense fallback={null}>
       <WiringModel part={part} pose={pose} />
     </Suspense>
-  </GameCanvas>;
+  </CloseupCanvas>;
 }

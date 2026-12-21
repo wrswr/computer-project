@@ -1,7 +1,7 @@
 import { Suspense, useMemo } from 'react';
 import { useLoader } from '@react-three/fiber';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { GameCanvas } from './GameCanvas';
+import { CloseupCanvas } from './CloseupCanvas';
 
 export type FrontUsbHeaderKind = 'usb3-header' | 'type-e';
 
@@ -29,11 +29,9 @@ function HeaderModel({ kind, separated }: { kind: FrontUsbHeaderKind; separated:
 }
 
 export function FrontUsbHeaderScene({ kind, separated }: { kind: FrontUsbHeaderKind; separated: boolean }) {
-  return <GameCanvas
+  return <CloseupCanvas
     aria-label={models[kind].label}
-    dpr={1}
     frameloop="demand"
-    gl={{ antialias: false, powerPreference: 'low-power' }}
     camera={{ fov: 40, position: [0.65, 1.7, 3.8] }}
   >
     <color attach="background" args={['#101e24']} />
@@ -43,5 +41,5 @@ export function FrontUsbHeaderScene({ kind, separated }: { kind: FrontUsbHeaderK
     <Suspense fallback={null}>
       <HeaderModel key={kind} kind={kind} separated={separated} />
     </Suspense>
-  </GameCanvas>;
+  </CloseupCanvas>;
 }

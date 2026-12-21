@@ -1,7 +1,7 @@
 import { Suspense, useMemo } from 'react';
 import { useLoader } from '@react-three/fiber';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { GameCanvas } from './GameCanvas';
+import { CloseupCanvas } from './CloseupCanvas';
 
 export type DimmStep = 'open' | 'align' | 'seat' | 'lock';
 
@@ -28,11 +28,9 @@ function DimmSlotModel({ step }: { step: DimmStep }) {
 }
 
 export function DimmSlotScene({ step }: { step: DimmStep }) {
-  return <GameCanvas
+  return <CloseupCanvas
     aria-label="DDR5 插槽与内存条安装示意"
-    dpr={1}
     frameloop="demand"
-    gl={{ antialias: false, powerPreference: 'low-power' }}
     camera={{ fov: 37, position: [0, 1.05, 3.1] }}
   >
     <color attach="background" args={['#101e24']} />
@@ -42,5 +40,5 @@ export function DimmSlotScene({ step }: { step: DimmStep }) {
     <Suspense fallback={null}>
       <DimmSlotModel step={step} />
     </Suspense>
-  </GameCanvas>;
+  </CloseupCanvas>;
 }

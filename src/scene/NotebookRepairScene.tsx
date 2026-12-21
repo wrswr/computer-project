@@ -3,7 +3,7 @@ import { useLoader, useThree } from '@react-three/fiber';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { PropertyBinding, Vector3 } from 'three';
-import { GameCanvas } from './GameCanvas';
+import { CloseupCanvas } from './CloseupCanvas';
 import { getCpuMountPose } from '../components/NotebookCpuMountSteps';
 
 const IntegratedAssembly = lazy(() => import('./NotebookIntegratedAssembly').then((module) => ({ default: module.NotebookIntegratedAssembly })));
@@ -497,9 +497,8 @@ function NotebookOrbit({ preset }: { preset: NotebookCamera }) {
 }
 
 export function NotebookRepairScene({ view, step, preset }: { view: NotebookView; step: number; preset: NotebookCamera }) {
-  return <GameCanvas dpr={1} frameloop="demand"
+  return <CloseupCanvas frameloop="demand"
     aria-label="笔记本教学机身及独立部件模型"
-    gl={{ antialias: false, powerPreference: 'low-power' }}
     camera={{ fov: 40, position: [3.6, 3.5, 4.6] }}>
     <color attach="background" args={['#0d1d24']} />
     <ambientLight intensity={1.8} />
@@ -508,5 +507,5 @@ export function NotebookRepairScene({ view, step, preset }: { view: NotebookView
     {(view === 'cooling' || view === 'battery' || view === 'display-fit') && <gridHelper args={[4.5, 18, '#365f60', '#224048']} position={[0, -0.06, 0]} />}
     <NotebookOrbit preset={preset} />
     <Suspense fallback={null}><NotebookModel view={view} step={step} /></Suspense>
-  </GameCanvas>;
+  </CloseupCanvas>;
 }

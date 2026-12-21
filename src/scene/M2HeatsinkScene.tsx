@@ -1,7 +1,7 @@
 import { Suspense, useMemo } from 'react';
 import { useLoader } from '@react-three/fiber';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { GameCanvas } from './GameCanvas';
+import { CloseupCanvas } from './CloseupCanvas';
 
 export type M2HeatsinkPose = 'installed' | 'unscrewed' | 'lifted' | 'new-pad' | 'peeled' | 'seated';
 
@@ -35,11 +35,9 @@ function HeatsinkModel({ pose }: { pose: M2HeatsinkPose }) {
 }
 
 export function M2HeatsinkScene({ pose }: { pose: M2HeatsinkPose }) {
-  return <GameCanvas
+  return <CloseupCanvas
     aria-label="M.2 散热片、导热垫与固定螺丝的局部结构"
-    dpr={1}
     frameloop="demand"
-    gl={{ antialias: false, powerPreference: 'low-power' }}
     camera={{ fov: 38, position: [0.5, 1.65, 3.4] }}
   >
     <color attach="background" args={['#101e24']} />
@@ -49,5 +47,5 @@ export function M2HeatsinkScene({ pose }: { pose: M2HeatsinkPose }) {
     <Suspense fallback={null}>
       <HeatsinkModel pose={pose} />
     </Suspense>
-  </GameCanvas>;
+  </CloseupCanvas>;
 }

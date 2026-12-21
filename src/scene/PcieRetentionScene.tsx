@@ -1,7 +1,7 @@
 import { Suspense, useMemo } from 'react';
 import { useLoader } from '@react-three/fiber';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { GameCanvas } from './GameCanvas';
+import { CloseupCanvas } from './CloseupCanvas';
 
 export type PcieRetentionPart = 'pcie-latch' | 'gpu-bracket';
 
@@ -31,11 +31,9 @@ function RetentionModel({ part, released }: { part: PcieRetentionPart; released:
 }
 
 export function PcieRetentionScene({ part, released }: { part: PcieRetentionPart; released: boolean }) {
-  return <GameCanvas
+  return <CloseupCanvas
     aria-label={part === 'pcie-latch' ? 'PCIe x16 插槽卡扣示意' : '显卡挡板螺丝示意'}
-    dpr={1}
     frameloop="demand"
-    gl={{ antialias: false, powerPreference: 'low-power' }}
     camera={{ fov: 39, position: [0.55, 1.35, 3.6] }}
   >
     <color attach="background" args={['#101e24']} />
@@ -45,5 +43,5 @@ export function PcieRetentionScene({ part, released }: { part: PcieRetentionPart
     <Suspense fallback={null}>
       <RetentionModel part={part} released={released} />
     </Suspense>
-  </GameCanvas>;
+  </CloseupCanvas>;
 }

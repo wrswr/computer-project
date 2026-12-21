@@ -1,7 +1,7 @@
 import { Suspense, useMemo } from 'react';
 import { useLoader } from '@react-three/fiber';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { GameCanvas } from './GameCanvas';
+import { CloseupCanvas } from './CloseupCanvas';
 
 export type BoardPowerConnector = 'atx24' | 'eps8';
 export type GpuPowerConnectorExample = 'gpu-pcie-6plus2' | 'gpu-12v-2x6';
@@ -39,11 +39,9 @@ function ConnectorModel({ connector, pose }: { connector: PowerConnector; pose: 
 }
 
 export function BoardPowerScene({ connector, pose }: { connector: PowerConnector; pose: BoardPowerPose }) {
-  return <GameCanvas
+  return <CloseupCanvas
     aria-label={connectorDisplay[connector].label}
     frameloop="demand"
-    dpr={1}
-    gl={{ antialias: false, powerPreference: 'low-power' }}
     camera={{ fov: 37, position: [0.7, 1.6, 3.2] }}
   >
     <color attach="background" args={['#101e24']} />
@@ -53,5 +51,5 @@ export function BoardPowerScene({ connector, pose }: { connector: PowerConnector
     <Suspense fallback={null}>
       <ConnectorModel connector={connector} pose={pose} />
     </Suspense>
-  </GameCanvas>;
+  </CloseupCanvas>;
 }
