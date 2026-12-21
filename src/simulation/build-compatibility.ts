@@ -365,7 +365,7 @@ export function evaluateBuild(
   if (psu && powerHeadroomW < 0) {
     issues.push({ id: 'psu-system-overload', kind: 'compatibility', category: 'psu', title: '整机估算负载超过电源额定功率', detail: `教学模型估算 CPU、GPU 与其他部件约需 ${estimatedSystemPowerW} W，当前电源额定 ${psu.wattageW} W，余量 ${powerHeadroomW} W。` });
   }
-  if (gpu && psu && !psu.connectors.includes(gpu.powerConnector)) {
+  if (gpu && psu && gpu.powerConnector !== 'none' && !psu.connectors.includes(gpu.powerConnector)) {
     issues.push({ id: 'psu-connector', kind: 'compatibility', category: 'psu', title: '电源缺少显卡供电接口', detail: `显卡需要 ${gpu.powerConnector} 供电接口，当前电源未提供。` });
   }
   if (cpu && cpu.tier < challenge.minCpuTier) {
