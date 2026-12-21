@@ -9,6 +9,7 @@ import { realPcPreviewParts, useOptionalRealPcPreview, type RealPcPreviewDisplay
 const parts = ['cpu','memory','storage','cooler','gpu','psu','case','sidePanel','backPanel','powerCabling'];
 const defaultBase = '/models/real-pc-v42-staging';
 const candidateBoard = '/models/real-pc-vrm-candidate/motherboard.glb';
+const pbrBoard = '/models/real-pc-pbr-candidate/motherboard.glb';
 const candidateGpu = '/models/real-pc-gpu-candidate/gpu.glb';
 const candidateCpu = '/models/real-pc-cpu-candidate/cpu.glb';
 const candidateMemory = '/models/real-pc-dimm-candidate/memory.glb';
@@ -31,7 +32,7 @@ function useReportPreview(mode: 'current' | 'variants' | 'legacy' | 'unavailable
     if (!enabled || !report || !key || !selection) return;
     const display = Object.fromEntries(realPcPreviewParts.map(part => [part,
       mode === 'legacy' || mode === 'unavailable' ? mode : selection[part] === 'standard' ? 'standard' :
-        mode === 'current' || fallbackMask.includes(part) ? 'standard-fallback' : 'candidate',
+        mode === 'current' || fallbackMask.includes(part) ? 'standard-fallback' : selection[part] === 'pbr' ? 'pbr' : 'candidate',
     ])) as RealPcPreviewDisplay;
     report(key, display);
   }, [enabled, report, key, selection, mode, fallbackMask]);
@@ -78,8 +79,8 @@ function Current({ resource, ...props }: RealPcModelProps & { resource: ModelAtt
   return <CurrentModel {...props} loaded={loaded} cloneMaterial={resource.cloneMaterial} />;
 }
 
-function CandidateCurrent({ resource, vrmCandidate, gpuCandidate, cpuCandidate, memoryCandidate, storageCandidate, psuCandidate, coolerCandidate, caseCandidate, sideCandidate, backCandidate, cablingCandidate, ...props }: RealPcModelProps & {
-  resource: ModelAttempt; vrmCandidate: boolean; gpuCandidate: boolean; cpuCandidate: boolean; memoryCandidate: boolean; storageCandidate: boolean; psuCandidate: boolean; coolerCandidate: boolean; caseCandidate: boolean; sideCandidate: boolean; backCandidate: boolean; cablingCandidate: boolean;
+function CandidateCurrent({ resource, vrmCandidate, pbrCandidate, gpuCandidate, cpuCandidate, memoryCandidate, storageCandidate, psuCandidate, coolerCandidate, caseCandidate, sideCandidate, backCandidate, cablingCandidate, ...props }: RealPcModelProps & {
+  resource: ModelAttempt; vrmCandidate: boolean; pbrCandidate: boolean; gpuCandidate: boolean; cpuCandidate: boolean; memoryCandidate: boolean; storageCandidate: boolean; psuCandidate: boolean; coolerCandidate: boolean; caseCandidate: boolean; sideCandidate: boolean; backCandidate: boolean; cablingCandidate: boolean;
 }) {
   const base = props.assetBase ?? defaultBase;
   const [board, gpu, cpu, memory, storage, psu, cooler, chassis, side, back, cabling] = resource.readVariants({
@@ -90,7 +91,7 @@ function CandidateCurrent({ resource, vrmCandidate, gpuCandidate, cpuCandidate, 
     case: `${base}/case.glb`,
     sidePanel: `${base}/sidePanel.glb`, backPanel: `${base}/backPanel.glb`,
     powerCabling: `${base}/powerCabling.glb`,
-    boardCandidate: vrmCandidate ? candidateBoard : undefined,
+    boardCandidate: pbrCandidate ? pbrBoard : vrmCandidate ? candidateBoard : undefined,
     gpuCandidate: gpuCandidate ? candidateGpu : undefined,
     cpuCandidate: cpuCandidate ? candidateCpu : undefined,
     memoryCandidate: memoryCandidate ? candidateMemory : undefined,
@@ -130,6 +131,9 @@ function OwnedModel(props: RealPcModelProps) {
   const resource = owner.attempt(key, () => createModelAttempt(key));
   const standardSet = (props.boardRevision ?? 'blender') === 'blender' && (props.assetBase ?? defaultBase) === defaultBase;
   const useVrmCandidate = standardSet && (preview ? preview.selection.motherboard === 'candidate' : import.meta.env.VITE_REAL_PC_VRM_CANDIDATE === 'true');
+  const usePbrCandidate = standardSet && (preview
+    ? preview.selection.motherboard === 'pbr'
+    : import.meta.env.VITE_REAL_PC_PBR_CANDIDATE === 'true');
   const useGpuCandidate = standardSet && (preview ? preview.selection.gpu === 'candidate' : import.meta.env.VITE_REAL_PC_GPU_CANDIDATE === 'true');
   const useCpuCandidate = standardSet && (preview ? preview.selection.cpu === 'candidate' : import.meta.env.VITE_REAL_PC_CPU_CANDIDATE === 'true');
   const useMemoryCandidate = standardSet && (preview ? preview.selection.memory === 'candidate' : import.meta.env.VITE_REAL_PC_DIMM_CANDIDATE === 'true');
@@ -161,9 +165,9 @@ function OwnedModel(props: RealPcModelProps) {
         <Legacy {...props} resource={resource} />
       </ModelBoundary>
     }>
-      {useVrmCandidate || useGpuCandidate || useCpuCandidate || useMemoryCandidate || useStorageCandidate || usePsuCandidate || useCoolerCandidate || useCaseCandidate || useSideCandidate || useBackCandidate || useCablingCandidate
+      {useVrmCandidate || usePbrCandidate || useGpuCandidate || useCpuCandidate || useMemoryCandidate || useStorageCandidate || usePsuCandidate || useCoolerCandidate || useCaseCandidate || useSideCandidate || useBackCandidate || useCablingCandidate
         ? <ModelBoundary fallback={<Current {...props} resource={resource} />}>
-            <CandidateCurrent {...props} resource={resource} vrmCandidate={useVrmCandidate} gpuCandidate={useGpuCandidate} cpuCandidate={useCpuCandidate} memoryCandidate={useMemoryCandidate} storageCandidate={useStorageCandidate} psuCandidate={usePsuCandidate} coolerCandidate={useCoolerCandidate} caseCandidate={useCaseCandidate} sideCandidate={useSideCandidate} backCandidate={useBackCandidate} cablingCandidate={useCablingCandidate} />
+            <CandidateCurrent {...props} resource={resource} vrmCandidate={useVrmCandidate} pbrCandidate={usePbrCandidate} gpuCandidate={useGpuCandidate} cpuCandidate={useCpuCandidate} memoryCandidate={useMemoryCandidate} storageCandidate={useStorageCandidate} psuCandidate={usePsuCandidate} coolerCandidate={useCoolerCandidate} caseCandidate={useCaseCandidate} sideCandidate={useSideCandidate} backCandidate={useBackCandidate} cablingCandidate={useCablingCandidate} />
           </ModelBoundary>
         : <Current {...props} resource={resource} />}
     </ModelBoundary>

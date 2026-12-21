@@ -615,9 +615,13 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
               <button type="button" aria-pressed={selectedOption === 'standard'} disabled={!part}
                 onClick={() => { if (part && selectedOption !== 'standard') { setModelReadyForProfile(null); selectPreview(part, 'standard'); } }}>标准</button>
               <button type="button" aria-pressed={selectedOption === 'candidate'} disabled={!available}
-                onClick={() => { if (part && available && selectedOption !== 'candidate') { setModelReadyForProfile(null); selectPreview(part, 'candidate'); } }}>候选</button>
-              <small>{!available ? '仅标准 · 候选待接入' : !display ? '加载中' : display === 'standard-fallback' ? '候选失败 · 已回退标准' :
+                onClick={() => { if (part && available && selectedOption !== 'candidate') { setModelReadyForProfile(null); selectPreview(part, 'candidate'); } }}>{part === 'motherboard' ? 'VRM 候选' : '候选'}</button>
+              {part === 'motherboard' && <button type="button" aria-pressed={selectedOption === 'pbr'}
+                onClick={() => { if (selectedOption !== 'pbr') { setModelReadyForProfile(null); selectPreview('motherboard', 'pbr'); } }}>PBR</button>}
+              <small>{!available ? '仅标准 · 候选待接入' : !display ? (selectedOption === 'pbr' ? 'PBR 加载中' : '加载中') :
+                display === 'standard-fallback' ? (selectedOption === 'pbr' ? 'PBR 加载失败 · 已回退标准' : '候选失败 · 已回退标准') :
                 display === 'legacy' ? '基础模型' : display === 'unavailable' ? '模型不可用' :
+                  display === 'pbr' ? 'PBR 已加载' :
                   display === 'candidate' ? '候选已加载' : '标准已加载'}</small>
             </fieldset>;
           })}
