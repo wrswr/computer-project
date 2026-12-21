@@ -3,6 +3,7 @@ import {
   advanceSimulation,
   applySimulationCommand,
   createComputerState,
+  configureComputerState,
   fingerprintStringsMatch,
   simulationFingerprint,
   type ComputerState,
@@ -333,6 +334,28 @@ export function FreeLab({ computer, checkpoint, onComputerChange, onCheckpointCh
     markChanged();
   }
 
+  function startMemoryBandwidthExperiment() {
+    const prepared = configureComputerState(localComputer, {
+      memoryChannelLink: { activeChannels: 1, bandwidthPerChannelGbps: 24, transferDemandGbps: 36 },
+    });
+    const workload = applySimulationCommand(prepared, { type: 'set-workload', workload: 'game-1080p' });
+    if (!workload.accepted) return;
+    const workingSet = applySimulationCommand(workload.state, { type: 'set-variable', variable: 'working-set-gb', value: 48 });
+    if (!workingSet.accepted) return;
+    playGameSfx('ui');
+    setLocalComputer(workingSet.state);
+    onComputerChange(workingSet.state);
+    setExperimentBase(workingSet.state);
+    setExperimentCommands([]);
+    setExperimentSeconds(0);
+    setComparison(null);
+    setLockedPrediction(null);
+    setPredictionResult(null);
+    setBaseline(null);
+    setPrediction('内存');
+    markChanged();
+  }
+
   function clearExperimentBase() {
     setExperimentBase(null);
     setExperimentCommands([]);
@@ -386,6 +409,10 @@ export function FreeLab({ computer, checkpoint, onComputerChange, onCheckpointCh
     ['稳定性', comparison.control.metrics.stabilityScore, comparison.candidate.metrics.stabilityScore, ''],
     ['CPU 温度', comparison.control.metrics.cpuTemperature, comparison.candidate.metrics.cpuTemperature, '°C'],
     ['内存占用', comparison.control.metrics.memoryUtilization, comparison.candidate.metrics.memoryUtilization, '%'],
+    ...(comparison.control.metrics.memoryBandwidthCapacityGbps !== undefined && comparison.candidate.metrics.memoryBandwidthCapacityGbps !== undefined ? [
+      ['通道带宽上限', comparison.control.metrics.memoryBandwidthCapacityGbps, comparison.candidate.metrics.memoryBandwidthCapacityGbps, ' Gbps'] as const,
+      ['带宽需求', comparison.control.metrics.memoryBandwidthDemandGbps ?? 0, comparison.candidate.metrics.memoryBandwidthDemandGbps ?? 0, ' Gbps'] as const,
+    ] : []),
     ...(comparison.control.workloadId === 'network-lab' || comparison.candidate.workloadId === 'network-lab' ? [
       ['网络时延', comparison.control.metrics.networkLatencyMs, comparison.candidate.metrics.networkLatencyMs, ' ms'] as const,
       ['丢包率', comparison.control.metrics.packetLossPercent, comparison.candidate.metrics.packetLossPercent, '%'] as const,
@@ -428,6 +455,13 @@ export function FreeLab({ computer, checkpoint, onComputerChange, onCheckpointCh
   const networkExperimentReady = networkExperimentStarted && experimentCommands.length === 1 &&
     experimentCommands[0].type === 'set-variable' && experimentCommands[0].variable === 'network-distance-km' &&
     experimentCommands[0].value === 100;
+  const memoryExperimentStarted = experimentBase?.memoryChannelLink?.activeChannels === 1 &&
+    experimentBase.memoryChannelLink.bandwidthPerChannelGbps === 24 &&
+    experimentBase.memoryChannelLink.transferDemandGbps === 36 &&
+    experimentBase.workloadId === 'game-1080p' && experimentBase.variables.workingSetGb === 48;
+  const memoryExperimentReady = memoryExperimentStarted && experimentCommands.length === 1 &&
+    experimentCommands[0].type === 'set-variable' && experimentCommands[0].variable === 'working-set-gb' &&
+    experimentCommands[0].value === 12;
 
   return (
     <section className="free-lab-page" aria-labelledby="free-lab-title">
@@ -445,6 +479,7 @@ export function FreeLab({ computer, checkpoint, onComputerChange, onCheckpointCh
       <nav className="lab-quick-nav" aria-label="实验室快捷导航">
         <a href="#lab-cache-hunt">缓存挑战</a>
         <a href="#lab-network-distance">网络延迟</a>
+        <a href="#lab-memory-bandwidth">内存带宽</a>
         <a href="#lab-process-scheduler">进程调度</a>
         <a href="#lab-run">运行模拟</a>
         <a href="#lab-comparison">A/B 对照</a>
@@ -517,6 +552,25 @@ export function FreeLab({ computer, checkpoint, onComputerChange, onCheckpointCh
               <label htmlFor="lab-memory">{variableLabels['working-set-gb']} <strong>{localComputer.variables.workingSetGb ?? '自动'}{localComputer.variables.workingSetGb ? ' GB' : ''}</strong></label>
               <input id="lab-memory" type="range" min="1" max="64" step="1" value={localComputer.variables.workingSetGb ?? (localComputer.workloadId === 'creator-4k' ? 28 : 12)} onChange={(event) => changeVariable('working-set-gb', Number(event.target.value))} disabled={controlsLocked} />
             </div>
+            <section id="lab-memory-bandwidth" tabIndex={-1} className="lab-cache-experiment" aria-label="内存容量与通道带宽对照">
+              <div className="lab-cache-heading"><div><span>MEMORY · CHANNEL BANDWIDTH</span><strong>容量够了，带宽就够吗？</strong></div></div>
+              <p>在单通道教学配置下，只缩小工作集，观察内存占用和带宽上限。容量与通道带宽是不同限制。</p>
+              <button type="button" className="secondary-button" onClick={startMemoryBandwidthExperiment} disabled={controlsLocked}>
+                设置单通道并记录 A
+              </button>
+              {memoryExperimentStarted && <div className="lab-cache-idle">
+                <span>A · 48 GB 工作集 / 1 通道</span>
+                <button type="button" className="secondary-button" onClick={() => changeVariable('working-set-gb', 12)}
+                  disabled={controlsLocked || experimentCommands.length > 0}>B · 工作集改为 12 GB</button>
+                <small>运行一秒后，在 A/B 对照查看占用、带宽上限与需求。</small>
+              </div>}
+              {memoryExperimentReady && comparison && <p role="status">
+                占用 {comparison.control.metrics.memoryUtilization}% → {comparison.candidate.metrics.memoryUtilization}%。
+                两案仍为单通道，带宽上限 {comparison.candidate.metrics.memoryBandwidthCapacityGbps} Gbps，
+                需求 {comparison.candidate.metrics.memoryBandwidthDemandGbps} Gbps。工作集缩小不会启用第二通道。
+              </p>}
+              <small>模型以固定需求简化通道限制，无法模拟具体主板插槽、训练过程或真实带宽跑分。通道数需按设备规格与训练结果判断。</small>
+            </section>
             <section id="lab-network-distance" tabIndex={-1} className="lab-cache-experiment" aria-label="网络链路距离实验">
               <div className="lab-cache-heading"><div><span>NETWORK · LATENCY</span><strong>远端延迟对照</strong></div></div>
               <p>保持网络负载和机器配置，比较远近链路。距离影响模拟时延，缩短距离不代表带宽或丢包一定改善。</p>
