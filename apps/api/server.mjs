@@ -414,7 +414,7 @@ async function createAuthActionToken(userId, purpose) {
       await client.query('ROLLBACK');
       return null;
     }
-    await client.query('DELETE FROM account_action_tokens WHERE expires_at <= now()');
+    await client.query('DELETE FROM account_action_tokens WHERE user_id = $1 AND expires_at <= now()', [userId]);
     const recent = await client.query(
       "SELECT 1 FROM account_action_tokens WHERE user_id = $1 AND purpose = $2 AND created_at > now() - interval '60 seconds'",
       [userId, purpose],
@@ -576,9 +576,34 @@ app.post('/api/auth/login', {
   const passwordOkay = user ? await verifyPassword(input.data.password, user.password_hash) : false;
   if (!user || !passwordOkay || user.status !== 'active') return reply.code(401).send({ error: 'invalid_credentials' });
   if (REQUIRE_VERIFIED_EMAIL && !user.email_verified_at) return reply.code(403).send({ error: 'email_not_verified' });
-  const session = await issueSession(pool, user.id);
-  setSessionCookie(reply, session.token);
-  return { expiresAt: session.expiresAt, user: { id: user.id, email: user.email, nickname: user.nickname } };
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    // Serialize session issuance with password reset and account changes.
+    const locked = await client.query(
+      `SELECT u.id, u.email, u.password_hash, u.status, u.email_verified_at, p.nickname
+       FROM users u JOIN player_profiles p ON p.user_id = u.id WHERE u.id = $1 FOR UPDATE OF u`,
+      [user.id],
+    );
+    const current = locked.rows[0];
+    if (!current || current.password_hash !== user.password_hash || current.status !== 'active') {
+      await client.query('ROLLBACK');
+      return reply.code(401).send({ error: 'invalid_credentials' });
+    }
+    if (REQUIRE_VERIFIED_EMAIL && !current.email_verified_at) {
+      await client.query('ROLLBACK');
+      return reply.code(403).send({ error: 'email_not_verified' });
+    }
+    const session = await issueSession(client, current.id);
+    await client.query('COMMIT');
+    setSessionCookie(reply, session.token);
+    return { expiresAt: session.expiresAt, user: { id: current.id, email: current.email, nickname: current.nickname } };
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
 });
 
 app.post('/api/auth/email/resend', {
@@ -611,14 +636,26 @@ app.post('/api/auth/email/confirm', {
   try {
     await client.query('BEGIN');
     const action = await client.query(
-      "SELECT t.user_id, u.email, p.nickname FROM account_action_tokens t JOIN users u ON u.id = t.user_id JOIN player_profiles p ON p.user_id = u.id WHERE t.token_hash = $1 AND t.purpose = 'email_verification' AND t.expires_at > now() AND u.status = 'active' FOR UPDATE OF t, u",
+      "SELECT user_id FROM account_action_tokens WHERE token_hash = $1 AND purpose = 'email_verification' AND expires_at > clock_timestamp()",
       [sha256(input.data.token)],
     );
     if (!action.rowCount) {
       await client.query('ROLLBACK');
       return reply.code(400).send({ error: 'invalid_or_expired_token' });
     }
-    const user = action.rows[0];
+    const account = await client.query(
+      "SELECT u.id AS user_id, u.email, p.nickname FROM users u JOIN player_profiles p ON p.user_id = u.id WHERE u.id = $1 AND u.status = 'active' FOR UPDATE OF u",
+      [action.rows[0].user_id],
+    );
+    const consumed = account.rowCount ? await client.query(
+      "DELETE FROM account_action_tokens WHERE token_hash = $1 AND user_id = $2 AND purpose = 'email_verification' AND expires_at > clock_timestamp() RETURNING user_id",
+      [sha256(input.data.token), action.rows[0].user_id],
+    ) : null;
+    if (!consumed?.rowCount) {
+      await client.query('ROLLBACK');
+      return reply.code(400).send({ error: 'invalid_or_expired_token' });
+    }
+    const user = account.rows[0];
     await client.query('UPDATE users SET email_verified_at = COALESCE(email_verified_at, now()), updated_at = now() WHERE id = $1', [user.user_id]);
     await client.query("DELETE FROM account_action_tokens WHERE user_id = $1 AND purpose = 'email_verification'", [user.user_id]);
     const session = await issueSession(client, user.user_id);
@@ -664,7 +701,7 @@ app.post('/api/auth/password/reset/complete', {
   try {
     await client.query('BEGIN');
     const action = await client.query(
-      "SELECT t.user_id FROM account_action_tokens t JOIN users u ON u.id = t.user_id WHERE t.token_hash = $1 AND t.purpose = 'password_reset' AND t.expires_at > now() AND u.status = 'active' AND u.email_verified_at IS NOT NULL FOR UPDATE OF t, u",
+      "SELECT user_id FROM account_action_tokens WHERE token_hash = $1 AND purpose = 'password_reset' AND expires_at > clock_timestamp()",
       [sha256(input.data.token)],
     );
     if (!action.rowCount) {
@@ -672,6 +709,20 @@ app.post('/api/auth/password/reset/complete', {
       return reply.code(400).send({ error: 'invalid_or_expired_token' });
     }
     const userId = action.rows[0].user_id;
+    // Lock the account first, matching token issuance and login. Recheck and
+    // consume the token after acquiring the lock, including its actual expiry.
+    const account = await client.query(
+      "SELECT id FROM users WHERE id = $1 AND status = 'active' AND email_verified_at IS NOT NULL FOR UPDATE",
+      [userId],
+    );
+    const consumed = account.rowCount ? await client.query(
+      "DELETE FROM account_action_tokens WHERE token_hash = $1 AND user_id = $2 AND purpose = 'password_reset' AND expires_at > clock_timestamp() RETURNING user_id",
+      [sha256(input.data.token), userId],
+    ) : null;
+    if (!consumed?.rowCount) {
+      await client.query('ROLLBACK');
+      return reply.code(400).send({ error: 'invalid_or_expired_token' });
+    }
     await client.query('UPDATE users SET password_hash = $2, updated_at = now() WHERE id = $1', [userId, passwordHash]);
     await client.query(
       "WITH revoked AS (DELETE FROM sessions WHERE user_id = $1 RETURNING token_hash) SELECT pg_notify('pcworld_session_revoked', 'session:' || token_hash) FROM revoked",
