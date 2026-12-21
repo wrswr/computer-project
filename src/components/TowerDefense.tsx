@@ -251,6 +251,7 @@ export function TowerDefense({ bestScore, wins, bestReplay, checkpoint, autoPlay
     setReplayPreview(null);
     setGame(result.state);
     setFeedback('');
+    playGameSfx('ui');
   }
 
   function adjust(slotIndex: number, action: { type: 'upgrade' } | { type: 'replace'; lane: DefenseLane }) {
@@ -264,6 +265,7 @@ export function TowerDefense({ bestScore, wins, bestReplay, checkpoint, autoPlay
     setMaintenanceMenuOpen(false);
     focusSlotNavigation(slotIndex);
     setFeedback(action.type === 'upgrade' ? '维护完成：节点容量已提高。' : '维护完成：节点已重新分配。');
+    playGameSfx('correct');
   }
 
   function resolveWave() {
