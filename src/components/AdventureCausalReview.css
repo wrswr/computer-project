@@ -1,0 +1,29 @@
+.app-shell-adventure .adventure-causal-review {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(117, 219, 194, .32);
+  border-radius: 10px;
+  background: rgba(12, 35, 39, .72);
+  color: #d5e8df;
+}
+.adventure-causal-review > summary { cursor: pointer; font-weight: 750; color: #a8ead5; }
+.adventure-causal-review-body { display: grid; gap: 9px; padding-top: 8px; }
+.adventure-causal-review-body p { margin: 0; font-size: 13px; line-height: 1.55; }
+.adventure-causal-review-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 7px; }
+.adventure-causal-review-options button {
+  display: grid;
+  gap: 4px;
+  min-height: 48px;
+  padding: 8px 10px;
+  text-align: left;
+  color: #d4e5df;
+  border: 1px solid #41645e;
+  border-radius: 8px;
+  background: #172e32;
+  cursor: pointer;
+}
+.adventure-causal-review-options button span { font-size: 12px; line-height: 1.4; }
+.adventure-causal-review-options button[aria-pressed="true"] { border-color: #ffd08a; background: #413329; }
+.adventure-causal-review button:focus-visible, .adventure-causal-review summary:focus-visible { outline: 2px solid #ffd08a; outline-offset: 2px; }
+.adventure-causal-review-body > button, .adventure-causal-review-feedback > button { min-height: 44px; }
+.adventure-causal-review-feedback { display: grid; gap: 6px; padding: 9px; border-left: 3px solid #76d9ba; background: rgba(48, 100, 80, .2); }

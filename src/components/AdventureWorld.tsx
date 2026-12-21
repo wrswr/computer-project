@@ -23,6 +23,7 @@ import type { AdventureFollowUp } from '../game/adventure-mission';
 import type { AdventureMission as Mission, AdventureMissionCopies } from '../game/adventure-mission';
 import { adventureDispatch, chapterForWorld } from '../game/adventure-story';
 import { playGameSfx } from '../audio/game-sfx';
+import { AdventureCausalReview } from './AdventureCausalReview';
 import './AdventureCombatDesktop.css';
 import './AdventureSettlement.css';
 import './AdventureFirstRunGuide.css';
@@ -338,6 +339,7 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
   const [missionFailed, setMissionFailed] = useState(false);
   const [failureIntel, setFailureIntel] = useState<string | null>(null);
   const [finalScore, setFinalScore] = useState<number | null>(null);
+  const [reviewRetest, setReviewRetest] = useState('');
   const [repairAttempted, setRepairAttempted] = useState(false);
   const [comparisonAttempt, setComparisonAttempt] = useState<MissionAttemptSummary | null>(null);
   const previousAttemptByWorld = useRef<Partial<Record<Mission['world'], MissionAttemptSummary>>>({});
@@ -794,6 +796,7 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
   }
 
   function startMission(source: ComputerState, missionToStart: Mission = mission, contentVersion = publishedCatalog?.contentVersion ?? BUILTIN_ADVENTURE_CONTENT_VERSION) {
+    setReviewRetest('');
     setCheckpointRestored(false);
     setStaleCheckpointDiscarded(false);
     setActiveMission(missionToStart);
@@ -1024,6 +1027,7 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
       return;
     }
     playGameSfx('repair');
+    setReviewRetest(contractAfterRepair.current);
     if (firstRunGuideOpen && !busXrayManuallyChanged.current) setBusXrayEnabled(false);
     const score = scoreAdventureMission(repairApproach, wrongPredictionCount, observationCount, scanReceipts.length - scanRoute.length);
     setClearPulseWorld(selectedWorld);
@@ -1350,6 +1354,10 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
                       <div><span>本局战术与结果</span><strong>{approachOutcome(mission, repairApproach)} · {missionContract.title}达成（{missionContract.current}）</strong></div>
                     </div>
                   </details>
+                  {!rankedRunId && finalScore !== null && reviewRetest && <AdventureCausalReview
+                    key={selectedWorld} mission={mission} actions={replayActions.current} names={componentNames}
+                    explanation={missionLearningNote(mission.world, Boolean(mission.cpuCache))} retest={reviewRetest}
+                  />}
                 </div>
                 <div className="adventure-clear-actions">
                   {isCampaignFinale ? (
