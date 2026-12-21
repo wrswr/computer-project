@@ -274,7 +274,7 @@ export function normalizePlayerProgress(value: unknown): PlayerProgress | null {
         ? result.contentVersion
         : 'builtin-build-v1';
       const legacyVersion = typeof result.contentVersion === 'string'
-        ? Number(result.contentVersion.match(/(?:-hw(1[0-6]|[23456789])|builtin-build-v(1[0-6]|[23456789]))$/)?.slice(1).find(Boolean))
+        ? Number(result.contentVersion.match(/(?:-hw(1[0-7]|[23456789])|builtin-build-v(1[0-7]|[23456789]))$/)?.slice(1).find(Boolean))
         : NaN;
       const savedCatalogVersion = isHardwareCatalogVersion(result.hardwareCatalogVersion)
         ? result.hardwareCatalogVersion
@@ -289,6 +289,7 @@ export function normalizePlayerProgress(value: unknown): PlayerProgress | null {
         estimatedSystemPowerW: evaluation.estimatedSystemPowerW,
         powerHeadroomW: evaluation.powerHeadroomW,
         usableMemoryGb: evaluation.usableMemoryGb,
+        ...(evaluation.memoryBandwidthGBs !== undefined ? { memoryBandwidthGBs: evaluation.memoryBandwidthGBs } : {}),
         ...(evaluation.batteryRuntimeMinutes !== undefined ? { batteryRuntimeMinutes: evaluation.batteryRuntimeMinutes } : {}),
         ...(evaluation.adapterHeadroomW !== undefined ? { adapterHeadroomW: evaluation.adapterHeadroomW } : {}),
         ...(evaluation.caseAirflowCfm !== undefined ? { caseAirflowCfm: evaluation.caseAirflowCfm } : {}),

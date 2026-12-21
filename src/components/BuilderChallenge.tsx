@@ -15,6 +15,7 @@ import {
   storageTopologyChallenge,
   networkUplinkChallenge,
   integratedGraphicsPracticeChallenge,
+  memoryBandwidthPracticeChallenge,
   getDefaultBuildSelection,
   getBuildCategories,
   getBuildHardwarePart,
@@ -26,6 +27,7 @@ import {
   type BuildComponentCategory,
 } from '../content/hardware';
 import { evaluateBuild, hasBuildResultForRules, resolveBuildGraphics } from '../simulation/build-compatibility';
+import { resolveBuildMemoryBandwidth } from '../simulation/build-memory-bandwidth';
 import { ApiError, submitBuildLeaderboardResult } from '../storage/cloud-progress';
 import { playGameSfx } from '../audio/game-sfx';
 import { BuildHardwareComparison } from './BuildHardwareComparison';
@@ -96,6 +98,7 @@ const compactBuildIssueLabels: Record<string, string> = {
 };
 
 const BuilderAssemblyPreview = lazy(() => import('../scene/BuilderAssemblyPreview').then((module) => ({ default: module.BuilderAssemblyPreview })));
+const ArcA380Candidate = lazy(() => import('../scene/ArcA380Preview').then((module) => ({ default: module.ArcA380Candidate })));
 
 export function BuilderChallenge({
   focusChallengeId,
@@ -136,6 +139,7 @@ export function BuilderChallenge({
       : starterChallenge.id;
   const normalizedFocusId = focusChallengeId?.toUpperCase();
   const focusIsAvailable = normalizedFocusId === starterChallenge.id ||
+    (normalizedFocusId === memoryBandwidthPracticeChallenge.id && starterCompleted) ||
     (normalizedFocusId === integratedGraphicsPracticeChallenge.id && starterCompleted) ||
     (normalizedFocusId === vramChallenge.id && starterCompleted) ||
     (normalizedFocusId === graduationChallengeData.id && graduationUnlocked) ||
@@ -153,7 +157,8 @@ export function BuilderChallenge({
   const initialChallengeId = finalFocusIsAvailable ? normalizedFocusId! : defaultChallengeId;
   const [challengeId, setChallengeId] = useState(initialChallengeId);
   const [draftSelection, setDraftSelection] = useState(() => completedResults[initialChallengeId]?.selection ??
-    ([caseAirflowChallengeData.id, powerCablingChallengeData.id, sffBuildChallengeData.id, ssdThermalChallengeData.id, displaySignalChallengeData.id, vrmSustainedChallengeData.id, pcieExpansionChallengeData.id, storageTopologyChallengeData.id, networkUplinkChallengeData.id, integratedGraphicsPracticeChallenge.id].includes(initialChallengeId) ? getDefaultBuildSelection(initialChallengeId) : selection));
+    (initialChallengeId === memoryBandwidthPracticeChallenge.id ? getDefaultBuildSelection(initialChallengeId) :
+    ([caseAirflowChallengeData.id, powerCablingChallengeData.id, sffBuildChallengeData.id, ssdThermalChallengeData.id, displaySignalChallengeData.id, vrmSustainedChallengeData.id, pcieExpansionChallengeData.id, storageTopologyChallengeData.id, networkUplinkChallengeData.id, integratedGraphicsPracticeChallenge.id].includes(initialChallengeId) ? getDefaultBuildSelection(initialChallengeId) : selection)));
   const challenge = challenges.find((item) => item.id === challengeId) ?? starterChallenge;
   const completed = completedChallengeIds.includes(challenge.id);
   const completedResult = completedResults[challenge.id];
@@ -186,6 +191,7 @@ export function BuilderChallenge({
     }
   }, [challenge.id, focusRequest, focusedPartId]);
   const report = evaluateBuild(draftSelection, challenge);
+  const memoryBandwidth = challenge.minimumMemoryBandwidthGBs !== undefined ? resolveBuildMemoryBandwidth(draftSelection, CURRENT_HARDWARE_CATALOG_VERSION) : undefined;
   const selectedNetworkAdapter = getBuildHardwarePart('networkAdapter', draftSelection.networkAdapter ?? '');
   const selectedNetworkAntenna = getBuildHardwarePart('networkAntenna', draftSelection.networkAntenna ?? '');
   const displaySignalState = report.issues.some((issue) => issue.id === 'display-connector')
@@ -329,6 +335,7 @@ export function BuilderChallenge({
       estimatedSystemPowerW: report.estimatedSystemPowerW,
       powerHeadroomW: report.powerHeadroomW,
       usableMemoryGb: report.usableMemoryGb,
+      ...(report.memoryBandwidthGBs !== undefined ? { memoryBandwidthGBs: report.memoryBandwidthGBs } : {}),
       ...(report.batteryRuntimeMinutes !== undefined ? { batteryRuntimeMinutes: report.batteryRuntimeMinutes } : {}),
       ...(report.adapterHeadroomW !== undefined ? { adapterHeadroomW: report.adapterHeadroomW } : {}),
       ...(report.caseAirflowCfm !== undefined ? { caseAirflowCfm: report.caseAirflowCfm } : {}),
@@ -350,6 +357,7 @@ export function BuilderChallenge({
   }
 
   function chooseChallenge(nextId: string) {
+    if (nextId === memoryBandwidthPracticeChallenge.id && !starterCompleted) return;
     if (nextId === integratedGraphicsPracticeChallenge.id && !starterCompleted) return;
     if (nextId === vramChallenge.id && !starterCompleted) return;
     if (nextId === graduationChallengeData.id && !graduationUnlocked) return;
@@ -366,7 +374,8 @@ export function BuilderChallenge({
     setChallengeId(nextId);
     setFocusedPartId(null);
     const savedSelection = completedResults[nextId]?.selection ??
-      ([caseAirflowChallengeData.id, powerCablingChallengeData.id, sffBuildChallengeData.id, ssdThermalChallengeData.id, displaySignalChallengeData.id, vrmSustainedChallengeData.id, pcieExpansionChallengeData.id, storageTopologyChallengeData.id, networkUplinkChallengeData.id, integratedGraphicsPracticeChallenge.id].includes(nextId) ? getDefaultBuildSelection(nextId) : undefined);
+      (nextId === memoryBandwidthPracticeChallenge.id ? getDefaultBuildSelection(nextId) :
+      ([caseAirflowChallengeData.id, powerCablingChallengeData.id, sffBuildChallengeData.id, ssdThermalChallengeData.id, displaySignalChallengeData.id, vrmSustainedChallengeData.id, pcieExpansionChallengeData.id, storageTopologyChallengeData.id, networkUplinkChallengeData.id, integratedGraphicsPracticeChallenge.id].includes(nextId) ? getDefaultBuildSelection(nextId) : undefined));
     if (savedSelection) {
       setDraftSelection(savedSelection);
       onSelectionChange(savedSelection);
@@ -430,7 +439,7 @@ export function BuilderChallenge({
         {!isLaptopChallenge && <BuildStoragePrediction key={challenge.id} challenge={challenge} selection={draftSelection} />}
         <div className="builder-challenge-switch" role="group" aria-label="选择装机任务">
           {challenges.map((item) => {
-            const locked = item.id === vramChallenge.id
+            const locked = item.id === memoryBandwidthPracticeChallenge.id ? !starterCompleted : item.id === vramChallenge.id
               ? !starterCompleted
               : item.id === graduationChallengeData.id
                 ? !graduationUnlocked
@@ -447,7 +456,7 @@ export function BuilderChallenge({
                 aria-label={`${item.title}${done ? '，已完成' : locked ? '，未解锁' : ''}`}
                 aria-pressed={challenge.id === item.id}
               >
-                <span>{stageLabel}</span>{done ? '✓' : locked ? '🔒' : ''}
+                <span>{item.id === memoryBandwidthPracticeChallenge.id ? '带宽' : stageLabel}</span>{done ? '✓' : locked ? '🔒' : ''}
               </button>
             );
           })}
@@ -474,6 +483,13 @@ export function BuilderChallenge({
           <div><span>CPU / 主板 / 系统上限</span><strong>{report.platformMemoryLimitGb} GB</strong></div>
           <div><span>预估负载</span><strong>{report.estimatedSystemPowerW} W</strong></div>
           <div><span>电源余量 / 负载比</span><strong className={report.powerHeadroomW < 0 ? 'bad-text' : ''}>{report.powerHeadroomW} W · {powerRatio.toFixed(2)}×</strong></div>
+          {challenge.minimumMemoryBandwidthGBs !== undefined && <div>
+            <span>内存带宽 · 教学理论值</span>
+            <strong className={(memoryBandwidth?.bandwidthGBs ?? 0) < challenge.minimumMemoryBandwidthGBs ? 'bad-text' : ''}>
+              {memoryBandwidth ? `${memoryBandwidth.bandwidthGBs} / ${challenge.minimumMemoryBandwidthGBs} GB/s · ${memoryBandwidth.channels} 通道 · ${memoryBandwidth.effectiveMtps} MT/s` : '配置或速率未知'}
+            </strong>
+            <small>{memoryBandwidth ? `${memoryBandwidth.ratedProfile} ${memoryBandwidth.ratedMtps} MT/s，CPU 官方速率上限 ${memoryBandwidth.platformCapMtps} MT/s。教学假设启用标称档并限制在该上限，XMP 超频稳定性需实机确认。` : '请核对处理器、主板和内存兼容性。'} 每通道 64 bit，每次传输 8 字节。容量以 GB 单独计算。</small>
+          </div>}
           {challenge.minimumCaseAirflowCfm !== undefined && <div><span>机箱风道 / 挑战目标</span><strong className={(report.caseAirflowCfm ?? 0) < challenge.minimumCaseAirflowCfm ? 'bad-text' : ''}>{report.caseAirflowCfm ?? 0} / {challenge.minimumCaseAirflowCfm} CFM · {selectedCaseCooling && 'fanCount' in selectedCaseCooling ? `${selectedCaseCooling.fanCount} 把 ${selectedCaseCooling.fanSizeMm} mm` : '未配置'}</strong></div>}
           {isSffChallenge && <div><span>机箱体积 / 上限</span><strong className={report.issues.some(({ id }) => id === 'case-volume-target') ? 'bad-text' : ''}>{getHardwarePart('case', draftSelection.case)?.volumeLiters ?? '—'} / {challenge.maximumCaseVolumeLiters} L · {getHardwarePart('motherboard', draftSelection.motherboard)?.formFactor} / {getHardwarePart('psu', draftSelection.psu)?.formFactor ?? 'ATX'}</strong></div>}
           {isPowerCablingChallenge && <div><span>线束接点 / 挑战底线</span><strong className={(report.powerCableIntegrityPercent ?? 0) < (challenge.minimumPowerCableIntegrityPercent ?? 0) ? 'bad-text' : ''}>{report.powerCableIntegrityPercent ?? 0}% / {challenge.minimumPowerCableIntegrityPercent ?? 0}% · {selectedPowerCabling && 'atx24PinConnected' in selectedPowerCabling && selectedPowerCabling.atx24PinConnected ? '24-pin 已连接' : '24-pin 未连接'}</strong></div>}
@@ -563,6 +579,7 @@ export function BuilderChallenge({
                 </select>
                 <div className="builder-part-summary">{selectedPart?.summary}</div>
                 <p>{selectedPart?.detail || hint}</p>
+                {id === 'gpu' && draftSelection.gpu === 'gpu-arc-a380-cli' && !isLaptopChallenge && <Suspense fallback={<p role="status">正在准备候选入口…</p>}><ArcA380Candidate /></Suspense>}
                 {id === 'cpu' && selectedPart?.category === 'cpu' && <ProcessorGraphicsInfo
                   processor={selectedPart}
                   requiresDiscreteGpu={!challenge.allowIntegratedGraphics || challenge.minVramGb > 0}
@@ -693,7 +710,7 @@ export function BuilderChallenge({
             <span>{completed && !report.passed ? '✓' : '→'}</span>
           </button>
           {completed && <small className="builder-completed-note">挑战结果已保存在本机进度中。</small>}
-          {challenge.id !== integratedGraphicsPracticeChallenge.id && (submitted || completed) && report.passed && (
+          {challenge.id !== integratedGraphicsPracticeChallenge.id && challenge.id !== memoryBandwidthPracticeChallenge.id && (submitted || completed) && report.passed && (
             <div className="builder-ranked-submit">
               <button className="secondary-button" onClick={() => void submitRankedBuild()} disabled={rankedStatus === 'submitting'}>
                 {rankedStatus === 'submitting' ? '服务器复核中…' : rankedStatus === 'submitted' ? '再次提交新成绩' : '提交正式排行榜'}

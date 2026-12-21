@@ -1735,12 +1735,12 @@ app.post('/api/adventure-runs/:runId/complete', {
   }
 });
 
-const BUILTIN_BUILD_CONTENT_VERSION = 'builtin-build-v16';
-const BUILD_RULES_VERSION = 'pcw-build-v16';
+const BUILTIN_BUILD_CONTENT_VERSION = 'builtin-build-v17';
+const BUILD_RULES_VERSION = 'pcw-build-v17';
 
 async function rankedBuildChallenge(challengeId) {
   // This locally bundled practice is deliberately outside ranked content releases.
-  if (challengeId === 'BUILD-IGPU-001') return null;
+  if (['BUILD-IGPU-001', 'BUILD-BANDWIDTH-001'].includes(challengeId)) return null;
   const builtin = buildChallenges.find((challenge) => challenge.id === challengeId);
   if (!builtin) return null;
 
@@ -1775,7 +1775,7 @@ app.post('/api/build-submissions', {
 }, async (request, reply) => {
   const input = buildSubmissionSchema.safeParse(request.body);
   if (!input.success) return sendValidationError(reply, input);
-  if (input.data.challengeId === 'BUILD-IGPU-001') return reply.code(422).send({ error: 'build_practice_not_ranked' });
+  if (['BUILD-IGPU-001', 'BUILD-BANDWIDTH-001'].includes(input.data.challengeId)) return reply.code(422).send({ error: 'build_practice_not_ranked' });
   const ranked = await rankedBuildChallenge(input.data.challengeId);
   if (!ranked) return reply.code(503).send({ error: 'build_challenge_unavailable' });
   if (input.data.contentVersion !== ranked.contentVersion) return reply.code(409).send({ error: 'build_content_not_ranked' });
@@ -2806,7 +2806,8 @@ app.get('/api/matches/:matchId/replay', async (request, reply) => {
                           : match.rules_version === 'pcw-build-v13' ? 13
                             : match.rules_version === 'pcw-build-v14' ? 14
                               : match.rules_version === 'pcw-build-v15' ? 15
-                                : match.rules_version === 'pcw-build-v16' ? 16 : null;
+                                : match.rules_version === 'pcw-build-v16' ? 16
+                                  : match.rules_version === 'pcw-build-v17' ? 17 : null;
     const hardwareCatalogVersion = data?.hardwareCatalogVersion ?? rulesCatalogVersion;
     const rejectBuildReplay = () => reply.code(409).send({ error: 'replay_verification_failed' });
     const storedChallenge = match.initial_state_json?.challenge;
@@ -2834,6 +2835,7 @@ app.get('/api/matches/:matchId/replay', async (request, reply) => {
       estimatedSystemPowerW: data.evaluation.estimatedSystemPowerW,
       powerHeadroomW: data.evaluation.powerHeadroomW,
       usableMemoryGb: data.evaluation.usableMemoryGb,
+      ...(hardwareCatalogVersion >= 17 && parsedChallenge.data.challenge.minimumMemoryBandwidthGBs !== undefined && data.evaluation.memoryBandwidthGBs !== undefined ? { memoryBandwidthGBs: data.evaluation.memoryBandwidthGBs } : {}),
       ...(!laptopBuildEvaluation && data.evaluation.caseAirflowCfm !== undefined ? { caseAirflowCfm: data.evaluation.caseAirflowCfm } : {}),
       ...(!laptopBuildEvaluation && data.evaluation.powerCableIntegrityPercent !== undefined ? { powerCableIntegrityPercent: data.evaluation.powerCableIntegrityPercent } : {}),
       ...(!laptopBuildEvaluation && data.evaluation.storageControllerTemperatureC !== undefined ? { storageControllerTemperatureC: data.evaluation.storageControllerTemperatureC } : {}),

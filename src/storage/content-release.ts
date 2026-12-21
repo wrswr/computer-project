@@ -8,7 +8,7 @@ import {
 import type { AdventureFollowUp, AdventureFollowUpCopies, AdventureMissionCopies, AdventureMissionData } from '../game/adventure-mission';
 import type { GameCase } from '../game/types';
 import { buildChallengeWorldDocumentSchema } from '../../apps/api/builder-content.mjs';
-import { CURRENT_HARDWARE_CATALOG_VERSION, integratedGraphicsPracticeChallenge, type BuildChallenge } from '../content/hardware';
+import { CURRENT_HARDWARE_CATALOG_VERSION, integratedGraphicsPracticeChallenge, memoryBandwidthPracticeChallenge, type BuildChallenge } from '../content/hardware';
 import { clinicCaseWorldDocumentSchema } from '../../apps/api/clinic-content.mjs';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -467,7 +467,8 @@ export async function fetchLatestBuildChallenges(
     const manifest = release.manifest_json;
     if (manifest.contentVersion !== release.content_version || manifest.simulationVersion !== SIMULATION_RULES_VERSION || !Array.isArray(manifest.worlds)) return null;
 
-    const knownIds = new Set(knownChallengeIds.filter((id) => id !== integratedGraphicsPracticeChallenge.id).map((id) => id.toLowerCase()));
+    const localPractices = [integratedGraphicsPracticeChallenge, memoryBandwidthPracticeChallenge];
+    const knownIds = new Set(knownChallengeIds.filter((id) => !localPractices.some((practice) => practice.id === id)).map((id) => id.toLowerCase()));
     const candidates = manifest.worlds.filter((world): world is Record<string, unknown> =>
       isRecord(world) && world.type === 'builder' && typeof world.id === 'string' && knownIds.has(world.id),
     );
@@ -495,7 +496,7 @@ export async function fetchLatestBuildChallenges(
     }));
     if (loaded.some((challenge) => challenge === null)) return null;
     const challenges = loaded as BuildChallenge[];
-    if (knownChallengeIds.includes(integratedGraphicsPracticeChallenge.id)) challenges.push(integratedGraphicsPracticeChallenge);
+    challenges.push(...localPractices.filter((practice) => knownChallengeIds.includes(practice.id)));
     if (new Set(challenges.map((challenge) => challenge.id.toLowerCase())).size !== challenges.length) return null;
     return {
       contentVersion: release.content_version + '-hw' + CURRENT_HARDWARE_CATALOG_VERSION,

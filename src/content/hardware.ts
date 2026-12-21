@@ -31,8 +31,8 @@ export type HardwarePartBase<C extends HardwareCategory | DisplayCategory> = {
   specCheckedAt?: string;
 };
 
-export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16;
-export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 16;
+export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17;
+export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 17;
 
 export function isHardwareCatalogVersion(value: unknown): value is HardwareCatalogVersion {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= CURRENT_HARDWARE_CATALOG_VERSION;
@@ -75,6 +75,7 @@ export type MemoryPart = HardwarePartBase<'memory'> & {
   sticks: number;
   /** Rated profile transfer rate. Actual speed depends on platform and settings. */
   ratedMtps?: number;
+  ratedProfile?: 'JEDEC' | 'XMP';
 };
 export type GpuPart = HardwarePartBase<'gpu'> & {
   tier: number;
@@ -309,6 +310,7 @@ export type BuildEvaluation = {
   estimatedSystemPowerW: number;
   powerHeadroomW: number;
   usableMemoryGb: number;
+  memoryBandwidthGBs?: number;
   batteryRuntimeMinutes?: number;
   adapterHeadroomW?: number;
   caseAirflowCfm?: number;
@@ -562,17 +564,25 @@ export const hardwareCatalog = {
   ] satisfies MotherboardPart[],
   memory: [
     {
+      id: 'memory-crucial-ct2k16g48c40u5', category: 'memory', name: 'Crucial CT2K16G48C40U5',
+      summary: 'DDR5 · 2 × 16 GB · 4800 MT/s',
+      detail: '32 GB 双条 DDR5 桌面套装，标称 4800 MT/s。双条需要安装到对应通道。',
+      generation: 'DDR5', capacityGb: 32, sticks: 2, ratedMtps: 4800, ratedProfile: 'JEDEC',
+      specSourceUrl: 'https://formulatv.ru/files/catalog/crucial-classic-ct2k16g48c40u5-ddr5-2kh-32gb-4800-mgc-dimm-rtl_14060.pdf',
+      specCheckedAt: '2026-12-20',
+    },
+    {
       id: 'memory-kingston-kf432c16bb1k2-32', category: 'memory', name: 'Kingston FURY Beast KF432C16BB1K2/32',
       summary: 'DDR4 · 2 × 16 GB · 3200 MT/s XMP',
       detail: '32 GB 双条套装，3200 MT/s 为 XMP 档，默认 JEDEC 档为 2400 MT/s。按主板推荐槽位安装可启用双通道。',
-      generation: 'DDR4', capacityGb: 32, sticks: 2, ratedMtps: 3200,
+      generation: 'DDR4', capacityGb: 32, sticks: 2, ratedMtps: 3200, ratedProfile: 'XMP',
       specSourceUrl: 'https://www.kingston.com/dataSheets/KF432C16BB1K2_32.pdf', specCheckedAt: '2026-12-20',
     },
     {
       id: 'memory-corsair-cmk32gx5m2b6000c36', category: 'memory', name: 'Corsair Vengeance CMK32GX5M2B6000C36',
       summary: 'DDR5 · 2 × 16 GB · 6000 MT/s XMP',
       detail: '32 GB 双条套装，标称超频档 6000 MT/s，实际速率取决于主板、CPU 与固件设置。双条需安装在对应通道。',
-      generation: 'DDR5', capacityGb: 32, sticks: 2, ratedMtps: 6000,
+      generation: 'DDR5', capacityGb: 32, sticks: 2, ratedMtps: 6000, ratedProfile: 'XMP',
       specSourceUrl: 'https://www.corsair.com/ww/en/p/memory/cmk32gx5m2b6000c36/vengeance-32gb-2x16gb-ddr5-dram-6000mhz-c36-memory-kit-black-cmk32gx5m2b6000c36',
       specCheckedAt: '2026-12-20',
     },
@@ -580,14 +590,14 @@ export const hardwareCatalog = {
       id: 'memory-kingston-kf556c40bb-16', category: 'memory', name: 'Kingston FURY Beast KF556C40BB-16',
       summary: 'DDR5 · 1 × 16 GB · 5600 MT/s XMP',
       detail: '16 GB 单条，XMP 档 5600 MT/s，默认 JEDEC 档为 4800 MT/s。单条不等于双通道配置。',
-      generation: 'DDR5', capacityGb: 16, sticks: 1, ratedMtps: 5600,
+      generation: 'DDR5', capacityGb: 16, sticks: 1, ratedMtps: 5600, ratedProfile: 'XMP',
       specSourceUrl: 'https://www.kingston.com/datasheets/KF556C40BB-16.pdf', specCheckedAt: '2026-12-20',
     },
     {
       id: 'memory-crucial-ct16g56c46u5', category: 'memory', name: 'Crucial CT16G56C46U5',
       summary: 'DDR5 · 1 × 16 GB · 5600 MT/s',
       detail: '16 GB 桌面 UDIMM 单条。实际运行速率受处理器和主板支持限制，双通道需按平台要求配置。',
-      generation: 'DDR5', capacityGb: 16, sticks: 1, ratedMtps: 5600,
+      generation: 'DDR5', capacityGb: 16, sticks: 1, ratedMtps: 5600, ratedProfile: 'JEDEC',
       specSourceUrl: 'https://cdn.cs.1worldsync.com/69/c8/69c86711-a7da-491a-8a77-eb91f49c0e25.pdf', specCheckedAt: '2026-12-20',
     },
     {
@@ -1055,6 +1065,12 @@ export const networkUplinkBuildSelection: BuildSelection = {
 };
 
 export function getDefaultBuildSelection(challengeId: string): BuildSelection {
+  if (challengeId === 'BUILD-BANDWIDTH-001') return {
+    ...defaultBuildSelection, cpu: 'cpu-r5-7500f', motherboard: 'board-b650m-d5',
+    memory: 'memory-corsair-cmk32gx5m2b6000c36', gpu: 'gpu-rtx-4060',
+    storage: 'storage-nvme-1tb', cooler: 'cooler-tower', psu: 'psu-650',
+    case: 'case-mid-tower', operatingSystem: 'os-training-64',
+  };
   if (challengeId === 'BUILD-IGPU-001') return {
     ...defaultBuildSelection,
     cpu: 'cpu-r5-8600g',
@@ -1165,6 +1181,7 @@ export function getHardwarePart<C extends HardwareCategory>(
 ): PartOf<C> | undefined {
   const part = hardwareCatalog[category].find((item) => item.id === id);
   if (!part) return undefined;
+  if (catalogVersion < 17 && id === 'memory-crucial-ct2k16g48c40u5') return undefined;
   if (catalogVersion < 16 && ['memory-kingston-kf432c16bb1k2-32', 'memory-corsair-cmk32gx5m2b6000c36', 'memory-kingston-kf556c40bb-16', 'memory-crucial-ct16g56c46u5'].includes(id)) return undefined;
   if (catalogVersion < 15 && ['gpu-arc-a380-cli', 'gpu-sapphire-rx-6600-pulse', 'gpu-sapphire-rx-6400-pulse'].includes(id)) return undefined;
   if (catalogVersion < 14 && ['gpu-integrated', 'board-training-b660-video', 'board-training-b650-video', 'board-training-b650-headless'].includes(id)) return undefined;
@@ -1246,6 +1263,8 @@ export type BuildChallenge = {
   /** Explicit opt-in for desktop teaching scenarios. Dedicated VRAM targets remain separate. */
   allowIntegratedGraphics?: boolean;
   minimumIntegratedMemoryChannels?: 1 | 2;
+  /** V17 teaching bandwidth target, in decimal GB/s. */
+  minimumMemoryBandwidthGBs?: number;
   targetBatteryRuntimeMinutes?: number;
   requiredComponentCategories?: DesktopOptionalCategory[];
   minimumDisplayWidthPx?: number;
@@ -1560,4 +1579,18 @@ export const integratedGraphicsPracticeChallenge: BuildChallenge = {
   scoreModelVersion: 2,
 };
 
-export const buildChallenges = [starterBuildChallenge, vramSurvivalChallenge, graduationChallenge, laptopFieldOpsChallenge, caseAirflowChallenge, powerCablingChallenge, sffBuildChallenge, ssdThermalChallenge, displaySignalChallenge, vrmSustainedChallenge, pcieExpansionChallenge, storageTopologyChallenge, networkUplinkChallenge, integratedGraphicsPracticeChallenge];
+export const memoryBandwidthPracticeChallenge: BuildChallenge = {
+  id: 'BUILD-BANDWIDTH-001',
+  title: '数据洪流 · 内存带宽挑战',
+  brief: '为数据处理工作站配置内存。比较单条、双条与传输速率，达到教学带宽目标后提交练习。容量和带宽分别达标。',
+  scenario: '桌面工作站 · 内存带宽至少 70 GB/s',
+  deviceFormFactor: 'desktop',
+  minimumMemoryBandwidthGBs: 70,
+  minCpuTier: 2, minGpuTier: 2, minMemoryGb: 32, minVramGb: 8, textureWorkingSetGb: 8,
+  minStorageGb: 1000, minStorageReadMb: 3000, efficiencyReferencePowerW: 360,
+  minimumPowerHeadroomRatio: 1.2, minimumCoolingHeadroomRatio: 1.1,
+  workloadWeights: { cpu: 0.2, gpu: 0.2, memory: 0.45, storage: 0.15 },
+  scoreModelVersion: 2,
+};
+
+export const buildChallenges = [starterBuildChallenge, vramSurvivalChallenge, graduationChallenge, laptopFieldOpsChallenge, caseAirflowChallenge, powerCablingChallenge, ssdThermalChallenge, displaySignalChallenge, vrmSustainedChallenge, pcieExpansionChallenge, storageTopologyChallenge, networkUplinkChallenge, integratedGraphicsPracticeChallenge, memoryBandwidthPracticeChallenge];

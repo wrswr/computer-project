@@ -25,6 +25,8 @@ import {
 } from '../content/hardware.ts';
 import { simulateStorageThermals } from './storage-thermal.ts';
 import { resolveBuildGraphics } from './build-graphics.ts';
+import { resolveBuildMemoryBandwidth } from './build-memory-bandwidth.ts';
+export { resolveBuildMemoryBandwidth } from './build-memory-bandwidth.ts';
 export { resolveBuildGraphics, type BuildGraphicsResolution } from './build-graphics.ts';
 
 export type BuildIssueKind = 'compatibility' | 'requirement';
@@ -484,13 +486,29 @@ export function evaluateBuild(
     });
   }
 
+  const bandwidth = catalogVersion >= 17 && challenge.minimumMemoryBandwidthGBs !== undefined
+    ? resolveBuildMemoryBandwidth(selection, catalogVersion) : undefined;
+  const bandwidthTarget = catalogVersion >= 17 ? challenge.minimumMemoryBandwidthGBs : undefined;
+  if (bandwidthTarget !== undefined) {
+    if (!bandwidth || bandwidth.bandwidthGBs < bandwidthTarget) {
+      issues.push({ id: 'memory-bandwidth-target', kind: 'requirement', category: 'memory', title: '内存带宽未达标',
+        detail: bandwidth
+          ? `当前 ${bandwidth.effectiveMtps} MT/s × 8 字节 × ${bandwidth.channels} 通道 = ${bandwidth.bandwidthGBs} GB/s，目标为 ${bandwidthTarget} GB/s。检查速率与通道，容量达标不代表带宽达标。`
+          : '无法确认兼容内存或其速率，请核对 CPU、主板和内存。' });
+    } else {
+      insights.push({ id: 'memory-bandwidth-ready', title: '内存带宽达标',
+        detail: `教学有效速率 ${bandwidth.effectiveMtps} MT/s，启用 ${bandwidth.channels} 通道，理论带宽 ${bandwidth.bandwidthGBs} GB/s。实际吞吐受平台与负载影响。` });
+    }
+  }
   const scoreMetric = challenge.scoreModelVersion === 2 ? headroomScore : ratioScore;
   const cpuScore = cpu ? scoreMetric(vrmThermals?.effectiveCpuTier ?? cpu.tier, challenge.minCpuTier) : 0;
   const gpuScore = integratedSelected
     ? integratedAllowed && graphics.valid ? scoreMetric(graphics.effectiveTier, challenge.minGpuTier) : 0
     : gpu ? scoreMetric(gpu.tier, challenge.minGpuTier) : 0;
   const channelScore = memoryChannelsSupported > 0 ? ratioScore(activeMemoryChannels, memoryChannelsSupported) : 0;
-  const memoryScore = Math.round(scoreMetric(usableMemoryGb, challenge.minMemoryGb) * channelScore / 100);
+  const memoryScore = bandwidthTarget !== undefined
+    ? Math.round(Math.min(scoreMetric(usableMemoryGb, challenge.minMemoryGb), scoreMetric(bandwidth?.bandwidthGBs ?? 0, bandwidthTarget)))
+    : Math.round(scoreMetric(usableMemoryGb, challenge.minMemoryGb) * channelScore / 100);
   const storageCapacityScore = storage ? scoreMetric(storage.capacityGb, challenge.minStorageGb) : 0;
   const effectiveStorageReadMbps = storageThermals?.thermallyLimitedReadMbps ?? storage?.readSpeedMb;
   const storageSpeedScore = storage ? scoreMetric(effectiveStorageReadMbps ?? storage.readSpeedMb, challenge.minStorageReadMb) : 0;
@@ -529,6 +547,7 @@ export function evaluateBuild(
     estimatedSystemPowerW,
     powerHeadroomW,
     usableMemoryGb,
+    ...(bandwidth ? { memoryBandwidthGBs: bandwidth.bandwidthGBs } : {}),
     ...(caseCooling ? { caseAirflowCfm: caseCooling.airflowCfm } : {}),
     ...(powerCabling ? { powerCableIntegrityPercent: powerCabling.contactIntegrityPercent } : {}),
     ...(storageThermals ? {
