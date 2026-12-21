@@ -29,11 +29,11 @@ function ReferenceStatus({ loaded, onStatus }: { loaded: boolean; onStatus: (sta
 }
 
 /** Generic desktop ATX reference only. Center it on the clinic orbit target. */
-export function ClinicAtxReference({ onStatus, onFailure }: { onStatus: (status: 'loading' | 'ready') => void; onFailure: () => void }) {
+export function ClinicAtxReference({ partId, onPick, onStatus, onFailure }: { partId: string | null; onPick: (id: string) => void; onStatus: (status: 'loading' | 'ready') => void; onFailure: () => void }) {
   return <ReferenceErrorBoundary onFailure={onFailure}>
     <RealPcAssetBoundary fallback={<ReferenceStatus loaded={false} onStatus={onStatus} />}>
       <group position={[0, 1.45, 0.18]} scale={0.8}>
-        <RealPcModelEntry progress={referenceProgress} selected={null} onPick={() => undefined} />
+        <RealPcModelEntry progress={referenceProgress} selected={partId} onPick={onPick} />
         <ReferenceStatus loaded onStatus={onStatus} />
       </group>
     </RealPcAssetBoundary>

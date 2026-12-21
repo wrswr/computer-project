@@ -11,6 +11,7 @@ import { RenderQualityMonitor } from './RenderQualityMonitor';
 import { StudioEnvironment } from './StudioEnvironment';
 import { ClinicAtxReference } from './ClinicAtxReference';
 import './ClinicAtxReference.css';
+import { ClinicAtxPartGuide } from '../components/ClinicAtxPartGuide';
 
 export type ComputerSceneControls = {
   zoomIn: () => void;
@@ -777,6 +778,8 @@ function ComputerScene({
   powerRatio,
   onSelect,
   showAtxReference,
+  referencePart,
+  onReferencePick,
   onReferenceStatus,
   onReferenceFailure,
 }: {
@@ -790,6 +793,8 @@ function ComputerScene({
   powerRatio?: number;
   onSelect: (id: ClinicComponentId) => void;
   showAtxReference: boolean;
+  referencePart: string | null;
+  onReferencePick: (id: string) => void;
   onReferenceStatus: (status: 'loading' | 'ready') => void;
   onReferenceFailure: () => void;
 }) {
@@ -822,7 +827,7 @@ function ComputerScene({
       <ambientLight intensity={1.5} />
       <directionalLight position={[4, 8, 7]} intensity={2.1} color="#e4f4ff" castShadow />
       <pointLight position={[-3, 2.5, 3]} intensity={5} color="#1ed8b1" />
-      <ClinicAtxReference onStatus={onReferenceStatus} onFailure={onReferenceFailure} />
+      <ClinicAtxReference partId={referencePart} onPick={onReferencePick} onStatus={onReferenceStatus} onFailure={onReferenceFailure} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.82, 0]} receiveShadow>
         <planeGeometry args={[200, 200]} />
         <meshStandardMaterial color="#111922" roughness={0.92} />
@@ -1545,6 +1550,7 @@ type ComputerCanvasProps = {
 
 export default function ComputerCanvas({ selected, repairedComponents, removedComponents, availableComponents, installedPart, onSelect, deviceFormFactor, powerMode, powerRatio, controlHandle }: ComputerCanvasProps & { controlHandle: { current: ComputerSceneControls | null } }) {
   const profile = useRenderProfile();
+  const [referencePart, setReferencePart] = useState<string | null>(null);
   const [showAtxReference, setShowAtxReference] = useState(false);
   const [referenceStatus, setReferenceStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
   const referenceFailure = useCallback(() => {
@@ -1562,8 +1568,9 @@ export default function ComputerCanvas({ selected, repairedComponents, removedCo
   }, [showAtxReference, canShowAtxReference, referenceStatus, referenceFailure]);
 
   return <div className="clinic-computer-canvas-frame">
+    {showAtxReference && canShowAtxReference && referenceStatus === 'ready' && <ClinicAtxPartGuide partId={referencePart} />}
     {deviceFormFactor === 'desktop' && <div className="clinic-atx-reference-control">
-      <button type="button" aria-pressed={showAtxReference && canShowAtxReference} disabled={!canShowAtxReference} onClick={() => { setReferenceStatus('loading'); setShowAtxReference((open) => !open); }}>
+      <button type="button" aria-pressed={showAtxReference && canShowAtxReference} disabled={!canShowAtxReference} onClick={() => { setReferencePart(null); setReferenceStatus('loading'); setShowAtxReference((open) => !open); }}>
         {showAtxReference && canShowAtxReference ? '返回诊断视图' : '查看通用 ATX 结构'}
       </button>
       {showAtxReference && canShowAtxReference && <span role="note">通用结构参考，不代表当前病例实机</span>}
@@ -1580,7 +1587,7 @@ export default function ComputerCanvas({ selected, repairedComponents, removedCo
     >
       <RenderQualityMonitor />
       <SceneCameraControls controlHandleRef={controlHandle} />
-      <ComputerScene selected={selected} repairedComponents={repairedComponents} removedComponents={removedComponents} availableComponents={availableComponents} installedPart={installedPart} deviceFormFactor={deviceFormFactor} powerMode={powerMode} powerRatio={powerRatio} onSelect={onSelect} showAtxReference={showAtxReference && canShowAtxReference} onReferenceStatus={setReferenceStatus} onReferenceFailure={referenceFailure} />
+      <ComputerScene selected={selected} repairedComponents={repairedComponents} removedComponents={removedComponents} availableComponents={availableComponents} installedPart={installedPart} deviceFormFactor={deviceFormFactor} powerMode={powerMode} powerRatio={powerRatio} onSelect={onSelect} showAtxReference={showAtxReference && canShowAtxReference} referencePart={referencePart} onReferencePick={setReferencePart} onReferenceStatus={setReferenceStatus} onReferenceFailure={referenceFailure} />
     </Canvas>
   </div>;
 }
