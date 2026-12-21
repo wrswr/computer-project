@@ -1,0 +1,19 @@
+.clinic-maintenance-workstation { display: grid; gap: 12px; padding: 14px; border: 1px solid #45756a; border-radius: 12px; color: #d4e8dc; background: #142b29; }
+.clinic-maintenance-workstation > header { display: grid; gap: 3px; border-bottom: 1px solid #426257; padding-bottom: 9px; }
+.clinic-maintenance-workstation > header span, .clinic-maintenance-workstation > header small, .clinic-maintenance-retest span { color: #9bc8b6; font-size: 12px; }
+.clinic-maintenance-workstation h3 { margin: 0 0 5px; font-size: 15px; color: #bce5d2; }
+.clinic-maintenance-evidence details, .clinic-maintenance-preview, .clinic-maintenance-retest { padding: 10px; border: 1px solid #385b50; border-radius: 8px; background: #102320; }
+.clinic-maintenance-evidence details + details { margin-top: 6px; }
+.clinic-maintenance-evidence summary { cursor: pointer; min-height: 32px; align-content: center; }
+.clinic-maintenance-evidence ul { padding-left: 18px; margin: 5px 0; }
+.clinic-maintenance-evidence li, .clinic-maintenance-workstation p, .clinic-maintenance-evidence dd { line-height: 1.55; font-size: 13px; }
+.clinic-maintenance-evidence dl { margin: 5px 0; }
+.clinic-maintenance-evidence dd { margin: 2px 0 8px; }
+.clinic-maintenance-actions { display: grid; gap: 6px; }
+.clinic-maintenance-actions button { display: flex; align-items: center; gap: 9px; min-height: 44px; text-align: left; padding: 8px 10px; color: #d4e8dc; background: #203d35; border: 1px solid #496c5e; border-radius: 7px; cursor: pointer; }
+.clinic-maintenance-actions button span { color: #9bc8b6; font-variant-numeric: tabular-nums; }
+.clinic-maintenance-actions button[aria-pressed="true"] { border-color: #a7d8bd; box-shadow: inset 3px 0 #a7d8bd; }
+.clinic-maintenance-workstation button:focus-visible, .clinic-maintenance-workstation summary:focus-visible { outline: 2px solid #ffd08a; outline-offset: 2px; }
+.clinic-maintenance-feedback { border-left: 3px solid #e2b66e; padding-left: 8px; }
+.clinic-maintenance-retest { display: grid; gap: 3px; }
+.clinic-maintenance-retest p { margin: 0; }

@@ -28,6 +28,7 @@ import { ProcessWaitGraph } from './components/ProcessWaitGraph';
 import { ProcessSchedulerQueue } from './components/ProcessSchedulerQueue';
 import { LaptopPowerRoute } from './components/LaptopPowerRoute';
 import { ClinicEvidenceComparison } from './components/ClinicEvidenceComparison';
+import { ClinicMaintenanceWorkstation } from './components/ClinicMaintenanceWorkstation';
 import { nextRenderQuality, renderQualityLabel, setRenderQualityPreference, useRenderProfile, useRenderQualityPreference } from './scene/render-quality';
 import type { ComputerSceneControls } from './scene/ComputerCanvas';
 import { getGameSoundEnabled, playGameSfx, setGameSoundEnabled } from './audio/game-sfx';
@@ -458,6 +459,13 @@ function GameApp() {
     status: { initial: '等待门诊规则', pending: '等待门诊规则', repaired: '等待门诊规则' },
   };
   const currentReading = currentPart[partState];
+  const scannedMaintenanceEvidence = gameCase.maintenanceConsole ? [...new Set([
+    ...pinnedClinicEvidence,
+    ...(observedClinicPart?.caseId === gameCase.id ? [observedClinicPart.partId] : []),
+  ])].filter(id => visibleComponents.includes(id)).flatMap(id => {
+    const reading = clinicRuntime?.readClinicPart(gameCase, id, initialCaseState) ?? gameCase.partReadings[id];
+    return reading ? [{ id, name: componentNames[id], reading: reading.initial }] : [];
+  }) : [];
   const currentStatus = currentPart.status[partState];
   const causeLabels = { root: '病根', complication: '并发症', normal: '正常' } as const;
   const preRepairChecks = gameCase.repair.preRepairChecks ?? [];
@@ -629,7 +637,7 @@ function GameApp() {
       playGameSfx('correct');
       setDiagnosisSelection([]);
       setSelected(rootCauses[0]);
-      setNotice(isCombinedCase
+      setNotice(gameCase.maintenanceConsole ? '根因已确认。请在维护工作台对照证据，预览并确认处置。' : isCombinedCase
         ? `组合病根全部锁定：${rootCauses.map((id) => componentNames[id]).join(' + ')}。完整修复后才能清除两条故障链。`
         : '根因确认：' + gameCase.completionMessage);
       setPhase('repair');
@@ -1492,7 +1500,7 @@ function GameApp() {
           <p className="diagnosis-instruction">
             {phase === 'inspect' && '点击机箱里的部件查看读数，比较处理器、显卡和散热状态。'}
             {phase === 'diagnose' && (isCombinedCase ? '本案有多条故障链。逐个锁定病根后提交组合诊断；漏掉任何一个，整机仍无法稳定。' : '哪些读数是故障根源，哪些只是被连带影响？选择最上游的原因。')}
-            {phase === 'repair' && gameCase.repair.detail}
+            {phase === 'repair' && (gameCase.maintenanceConsole ? '对照维护日志和扫描读数，预览单项变更后确认执行。' : gameCase.repair.detail)}
             {phase === 'retest' && '保持病例与 seed 不变，比较修复前后的结果。'}
             {phase === 'complete' && gameCase.completionMessage}
           </p>
@@ -1524,7 +1532,7 @@ function GameApp() {
             {(phase === 'repair' || phase === 'retest' || phase === 'complete') && (
               <>
                 <div className="part-dossier-row"><span>病因关系</span><p>{currentPart.causeExplanation ?? '继续对照因果链与其他部件读数。'}</p></div>
-                <div className="part-dossier-row"><span>处置建议</span><p>{currentPart.treatmentAdvice ?? gameCase.repair.detail}</p></div>
+                {!(phase === 'repair' && gameCase.maintenanceConsole) && <div className="part-dossier-row"><span>处置建议</span><p>{currentPart.treatmentAdvice ?? gameCase.repair.detail}</p></div>}
               </>
             )}
           </section>
@@ -1607,8 +1615,8 @@ function GameApp() {
             <div className="repair-card">
               <div className="repair-icon">✳</div>
               <div className="repair-copy">
-                <strong>{gameCase.repair.title}</strong>
-                <small>{gameCase.repair.detail}</small>
+                <strong>{gameCase.maintenanceConsole ? '虚拟系统维护工作台' : gameCase.repair.title}</strong>
+                <small>{gameCase.maintenanceConsole ? '选择处置并查看变更预览，确认后进入原工况复测。' : gameCase.repair.detail}</small>
               </div>
               <span className="repair-time">{gameCase.repair.time}</span>
               {['PC-102', 'PC-108', 'PC-123', 'PC-125', 'PC-132', 'PC-134', 'PC-135', 'PC-140', 'PC-145', 'PC-146'].includes(gameCase.id) && (!individualClinicRepair || currentServiceRoot) && (
@@ -1634,29 +1642,16 @@ function GameApp() {
                 </section>
               ) : systemConsoleRepair ? (
                 <>
-                  <p className="repair-return-note">本案通过系统维护台完成，不需要拆下或更换实体部件。执行后会保持同一工况复测。</p>
-                  {gameCase.maintenanceConsole && (
-                    <div className="maintenance-action-list" role="group" aria-label="选择软件维护动作">
-                      <div className="action-card-label">维护台 · 选择处置</div>
-                      {gameCase.maintenanceConsole.actions.map((action, index) => (
-                        <button
-                          type="button"
-                          key={action.id}
-                          className={'maintenance-action ' + (maintenanceActionId === action.id ? 'maintenance-action-selected' : '')}
-                          aria-pressed={maintenanceActionId === action.id}
-                          onClick={() => { setMaintenanceActionId(action.id); setNotice(''); }}
-                          disabled={!saveReady}
-                        >
-                          <span className="maintenance-action-index">0{index + 1}</span>
-                          <span className="maintenance-action-copy"><strong>{action.label}</strong><small>{action.detail}</small></span>
-                          <span className="maintenance-action-check">{maintenanceActionId === action.id ? '已选择' : '选择'}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  <button className="primary-button" onClick={applySystemRepair} disabled={!saveReady}>
-                    {gameCase.maintenanceConsole ? '执行所选处置并复测' : '应用处置方案并复测'} <span>→</span>
-                  </button>
+                  {gameCase.maintenanceConsole ? <ClinicMaintenanceWorkstation
+                    procedure={gameCase.maintenanceConsole} selectedId={maintenanceActionId}
+                    scanned={scannedMaintenanceEvidence} workload={initialCaseState.workloadId} seed={gameCase.seed}
+                    target={isBootCase ? '启动就绪状态' : initialCaseState.networkStack ? '网络连通与链路目标' : `${gameCase.targetFps} FPS 目标`}
+                    disabled={!saveReady} notice={notice}
+                    onSelect={id => { setMaintenanceActionId(id); setNotice(''); }} onExecute={applySystemRepair}
+                  /> : <>
+                    <p className="repair-return-note">本案通过系统维护台完成。执行后保持同一工况复测。</p>
+                    <button className="primary-button" onClick={applySystemRepair} disabled={!saveReady}>应用处置方案并复测 →</button>
+                  </>}
                 </>
               ) : inPlaceServiceRepair ? (
                 <>
