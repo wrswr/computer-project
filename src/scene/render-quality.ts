@@ -139,9 +139,9 @@ export function resolveRenderProfile(preference: RenderQuality, autoOverride = a
     return { resolved, autoAdjusted, pixelRatioCap: 1, shadows: false, antialias: false, label: '性能' };
   }
   if (resolved === 'cinematic') {
-    return { resolved, autoAdjusted, pixelRatioCap: 1.5, shadows: true, antialias: true, label: '精细' };
+    return { resolved, autoAdjusted, pixelRatioCap: 2, shadows: true, antialias: true, label: '精细' };
   }
-  return { resolved, autoAdjusted, pixelRatioCap: 1.25, shadows: true, antialias: false, label: '均衡' };
+  return { resolved, autoAdjusted, pixelRatioCap: 1.5, shadows: true, antialias: true, label: '均衡' };
 }
 
 export function useRenderProfile(): RenderProfile {

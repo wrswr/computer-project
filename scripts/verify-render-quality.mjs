@@ -25,6 +25,22 @@ Object.defineProperty(globalThis, 'navigator', {
 setRenderQualityPreference('auto');
 assert.equal(suggestedRenderQuality(), 'balanced', 'automatic quality starts from a hardware-independent baseline');
 assert.equal(resolveRenderProfile('auto').resolved, 'balanced');
+assert.deepEqual(
+  resolveRenderProfile('balanced'),
+  { resolved: 'balanced', autoAdjusted: false, pixelRatioCap: 1.5, shadows: true, antialias: true, label: '均衡' },
+  'balanced profile should use capped 1.5 DPR, shadows, and antialiasing',
+);
+assert.deepEqual(
+  resolveRenderProfile('cinematic'),
+  { resolved: 'cinematic', autoAdjusted: false, pixelRatioCap: 2, shadows: true, antialias: true, label: '精细' },
+  'fine profile should use capped 2 DPR, shadows, and antialiasing',
+);
+assert.deepEqual(
+  resolveRenderProfile('performance'),
+  { resolved: 'performance', autoAdjusted: false, pixelRatioCap: 1, shadows: false, antialias: false, label: '性能' },
+  'performance fallback should keep DPR 1 with shadows and antialiasing disabled',
+);
+checks.push('manual profiles keep the documented balanced, fine, and performance settings');
 recordRenderPerformance(35);
 assert.equal(resolveRenderProfile('auto').resolved, 'balanced', 'one low-FPS sample window must not cause a quality change');
 recordRenderPerformance(35);

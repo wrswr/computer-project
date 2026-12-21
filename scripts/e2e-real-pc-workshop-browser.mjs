@@ -540,7 +540,7 @@ async function run() {
   await waitFor('document.querySelector(".real-assembly-scene-wrap")?.dataset.realPcModelState ?? "missing"', (value) => value === 'drawn', 'ATX model redraws with the balanced profile', 90_000);
   await setViewport(1440, 900, 2);
   const balancedHighScale = await waitFor(`(() => { const canvas=document.querySelector('.real-assembly-scene-wrap canvas'); const rect=canvas?.getBoundingClientRect(); return { devicePixelRatio, ratio:canvas&&rect?.width ? canvas.width/rect.width : 0 }; })()`,
-    (value) => value?.devicePixelRatio === 2 && value.ratio >= 1.2 && value.ratio <= 1.3, 'balanced canvas adopts its 1.25x cap on a 2x display');
+    (value) => value?.devicePixelRatio === 2 && value.ratio >= 1.45 && value.ratio <= 1.55, 'balanced canvas adopts its 1.5x cap on a 2x display');
   await setViewport(1440, 900, 1);
   const balancedNormalScale = await waitFor(`(() => { const canvas=document.querySelector('.real-assembly-scene-wrap canvas'); const rect=canvas?.getBoundingClientRect(); return { devicePixelRatio, ratio:canvas&&rect?.width ? canvas.width/rect.width : 0 }; })()`,
     (value) => value?.devicePixelRatio === 1 && Math.abs(value.ratio - 1) < 0.06, 'balanced canvas restores the new 1x display ratio');
