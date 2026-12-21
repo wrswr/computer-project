@@ -116,3 +116,49 @@
     --pc-lab-max-width: 2240px;
   }
 }
+
+/* PC stage and tool sizing. Each mode keeps its own width cap and camera fit. */
+@container pc-desktop-root (min-width: 1200px) {
+  .app-shell:not(.app-shell-adventure) .builder-layout .assembly-stage-title {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+  .app-shell:not(.app-shell-adventure) .builder-layout .assembly-stage-title :is(.assembly-view-toggle, .assembly-workshop-launch) {
+    min-height: 44px;
+  }
+  .app-shell:not(.app-shell-adventure) .workspace .scene-toolbar,
+  .app-shell:not(.app-shell-adventure) .workspace .scene-tools {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+  .app-shell:not(.app-shell-adventure) .arena-page .arena-stage-shell {
+    height: clamp(360px, 41vh, 600px) !important;
+  }
+  .app-shell:not(.app-shell-adventure) .arena-page .arena-stage-shell canvas {
+    height: 100% !important;
+  }
+  .app-shell:not(.app-shell-adventure) .tower-page .tower-stage-first .tower-battlefield {
+    height: clamp(360px, 48vh, 620px) !important;
+  }
+}
+
+@container pc-desktop-root (min-width: 1800px) {
+  .app-shell:not(.app-shell-adventure) :is(.arena-page, .tower-page) {
+    --pc-mode-max-width: 1840px;
+  }
+  .app-shell:not(.app-shell-adventure) .arena-page :is(.arena-heading, .arena-stage-shell, .arena-stage-tools, .arena-save-status, .arena-personal-strip, .arena-grid),
+  .app-shell:not(.app-shell-adventure) .tower-page :is(.tower-heading, .tower-save-status, .tower-season-strip, .tower-grid) {
+    max-width: var(--pc-mode-max-width);
+    margin-inline: auto;
+  }
+  .app-shell:not(.app-shell-adventure) .arena-page .arena-grid,
+  .app-shell:not(.app-shell-adventure) .tower-page .tower-grid {
+    gap: var(--pc-panel-gap);
+  }
+}
+
+@container pc-desktop-root (min-width: 2400px) {
+  .app-shell:not(.app-shell-adventure) :is(.arena-page, .tower-page) {
+    --pc-mode-max-width: 2240px;
+  }
+}
