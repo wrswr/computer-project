@@ -26,6 +26,8 @@ export type RealPcPartId =
 
 export interface RealPcModelProps {
   gpuModelId?: string;
+  /** Hide the physical card when the builder uses CPU graphics. */
+  hidePhysicalGpu?: boolean;
   /** 0 = detached, 1 = installed. Missing component values are treated as installed. */
   progress: Record<string, number>;
   selected: string | null;
@@ -223,15 +225,15 @@ function RealPcMovingPart({
  * Original, selectable ATX tower model. It provides geometry only: camera,
  * lights, environment, controls, stage floor and assembly tray belong to the host Canvas.
  */
-export function RealPcModel({ progress, selected, onPick, boardRevision = 'blender',
+export function RealPcModel({ progress, selected, onPick, hidePhysicalGpu, boardRevision = 'blender',
   assetBase = '/models/real-pc-v42-staging' }: RealPcModelProps) {
   const blenderAssets = ['motherboard', ...blenderPartIds].map((id) => `${assetBase}/${id}.glb`);
   const loaded = useLoader(GLTFLoader, boardRevision === 'blender'
     ? blenderAssets : [REAL_PC_MODEL_URL]);
-  return <RealPcModelFromAssets progress={progress} selected={selected} onPick={onPick} boardRevision={boardRevision} assetBase={assetBase} loaded={loaded} />;
+  return <RealPcModelFromAssets progress={progress} selected={selected} onPick={onPick} hidePhysicalGpu={hidePhysicalGpu} boardRevision={boardRevision} assetBase={assetBase} loaded={loaded} />;
 }
 
-export function RealPcModelFromAssets({ progress, selected, onPick, boardRevision = 'blender', loaded, cloneMaterial }: RealPcModelProps & { loaded: GLTF[]; cloneMaterial?: MaterialCloner }) {
+export function RealPcModelFromAssets({ progress, selected, onPick, hidePhysicalGpu = false, boardRevision = 'blender', loaded, cloneMaterial }: RealPcModelProps & { loaded: GLTF[]; cloneMaterial?: MaterialCloner }) {
   const [gltf, ...blenderParts] = loaded;
   const { fixed, parts } = useMemo(() => {
     let scene: Object3D;
@@ -317,7 +319,7 @@ export function RealPcModelFromAssets({ progress, selected, onPick, boardRevisio
           onPick('case');
         }}
       />
-      {[...parts.entries()].map(([id, part]) => (
+      {[...parts.entries()].filter(([id]) => !hidePhysicalGpu || id !== 'gpu').map(([id, part]) => (
         <RealPcMovingPart
           key={id}
           id={id}

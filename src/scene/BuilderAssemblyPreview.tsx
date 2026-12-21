@@ -460,7 +460,7 @@ function HarnessLight({ root, warning }: { root: React.RefObject<Group | null>; 
 function RealPcPreviewModel({ progress, selected, issue, rear, cableIssue, onPick, gpuModelId }: { gpuModelId?: string; rear: boolean; cableIssue: boolean; progress: Record<string, number>; selected: BuildComponentCategory | null; issue: boolean; onPick: (id: string) => void }) {
   const root = useRef<Group>(null);
   return <group ref={root} position={[0, 1.52, 0]}>
-    <RealPcModel progress={progress} selected={selected} onPick={onPick} gpuModelId={gpuModelId} />
+    <RealPcModel progress={progress} selected={selected} onPick={onPick} gpuModelId={gpuModelId} hidePhysicalGpu={gpuModelId === 'gpu-integrated'} />
     {progress.cpu >= 1 && <RealPcLocator category="cpu" label="CPU" anchor={[-0.62, 0.54, 0.1]} badgeOffset={[0.4, 0.28, 0]} selected={selected === 'cpu'} issue={issue && selected === 'cpu'} onPick={onPick} />}
     {progress.storage >= 1 && <RealPcLocator category="storage" label="M.2" anchor={[-0.53, 0.07, 0.12]} badgeOffset={[0.8, 0.23, 0]} selected={selected === 'storage'} issue={issue && selected === 'storage'} onPick={onPick} />}
     {(rear || selected === 'powerCabling') && <HarnessLight root={root} warning={cableIssue} />}

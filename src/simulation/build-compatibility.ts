@@ -26,6 +26,7 @@ import {
 import { simulateStorageThermals } from './storage-thermal.ts';
 import { resolveBuildGraphics } from './build-graphics.ts';
 import { resolveBuildMemoryBandwidth } from './build-memory-bandwidth.ts';
+import { resolveBuildStorageLink } from './build-storage-link.ts';
 export { resolveBuildMemoryBandwidth } from './build-memory-bandwidth.ts';
 export { resolveBuildGraphics, type BuildGraphicsResolution } from './build-graphics.ts';
 
@@ -149,8 +150,10 @@ export function evaluateBuild(
   const displayWidthPx = displayLinkConnected ? Math.min(monitor!.resolutionWidthPx, videoCable!.maxWidthPx) : 0;
   const displayHeightPx = displayLinkConnected ? Math.min(monitor!.resolutionHeightPx, videoCable!.maxHeightPx) : 0;
   const displayRefreshHz = displayLinkConnected ? Math.min(monitor!.refreshHz, videoCable!.maxRefreshHz) : 0;
-  const storageThermals = ssdCooling && storage?.interface === 'M.2 NVMe'
-    ? simulateStorageThermals(storage.readSpeedMb, challenge.minStorageReadMb * (1 + challenge.workloadWeights.storage * 0.25), ssdCooling.heatsinkEfficiencyPercent)
+  const storageLink = catalogVersion >= 19 && challenge.id === 'BUILD-STORLINK-001' && challenge.storageLinkModel === 1
+    ? resolveBuildStorageLink(selection, catalogVersion) : undefined;
+  const storageThermals = ssdCooling && storage?.interface === 'M.2 NVMe' && (!storageLink || storageLink.valid)
+    ? simulateStorageThermals(storageLink?.valid ? storageLink.effectiveReadMb : storage.readSpeedMb, challenge.minStorageReadMb * (1 + challenge.workloadWeights.storage * 0.25), ssdCooling.heatsinkEfficiencyPercent)
     : undefined;
   const operatingSystem = getHardwarePart('operatingSystem', selection.operatingSystem, catalogVersion);
   const platformMemoryLimits = [
@@ -407,8 +410,18 @@ export function evaluateBuild(
   if (storage && storage.capacityGb < challenge.minStorageGb) {
     issues.push({ id: 'storage-target', kind: 'requirement', category: 'storage', title: '存储空间未达到任务要求', detail: `至少需要 ${challenge.minStorageGb} GB，当前为 ${storage.capacityGb} GB。` });
   }
-  if (storage && storage.readSpeedMb < challenge.minStorageReadMb) {
+  if (storage && !storageLink && storage.readSpeedMb < challenge.minStorageReadMb) {
     issues.push({ id: 'storage-speed-target', kind: 'requirement', category: 'storage', title: '存储响应能力未达到任务要求', detail: `本任务需要约 ${challenge.minStorageReadMb.toLocaleString('zh-CN')} MB/s 读取能力，当前为 ${storage.readSpeedMb.toLocaleString('zh-CN')} MB/s。` });
+  }
+  if (storageLink && storageLink.valid === false) {
+    issues.push({ id: 'storage-link-invalid', kind: 'compatibility', category: 'storage', title: '存储链路无法确认', detail: storageLink.reason });
+  } else if (storageLink?.valid) {
+    const readLabel = storageLink.readBasis === 'manufacturer-sequential' ? '厂商标称最高顺序读取' : '硬盘教学顺序读取';
+    const detail = `${storageLink.description} 上限约 ${storageLink.linkLimitMb} MB/s，${readLabel} ${storageLink.advertisedReadMb} MB/s，教学有效上限为 ${storageLink.effectiveReadMb} MB/s。取两者较低值，实际加载还受随机访问等因素影响。`;
+    insights.push({ id: 'storage-link', title: '存储链路教学估算', detail });
+    if (storageLink.effectiveReadMb < challenge.minStorageReadMb) {
+      issues.push({ id: 'storage-link-target', kind: 'requirement', category: 'storage', title: '存储链路读取未达标', detail: `${detail} 任务需要 ${challenge.minStorageReadMb} MB/s。` });
+    }
   }
 
   if (ssdCooling && storage && storageThermals && storageThermals.thermallyLimitedReadMbps < challenge.minStorageReadMb) {
@@ -510,7 +523,8 @@ export function evaluateBuild(
     ? Math.round(Math.min(scoreMetric(usableMemoryGb, challenge.minMemoryGb), scoreMetric(bandwidth?.bandwidthGBs ?? 0, bandwidthTarget)))
     : Math.round(scoreMetric(usableMemoryGb, challenge.minMemoryGb) * channelScore / 100);
   const storageCapacityScore = storage ? scoreMetric(storage.capacityGb, challenge.minStorageGb) : 0;
-  const effectiveStorageReadMbps = storageThermals?.thermallyLimitedReadMbps ?? storage?.readSpeedMb;
+  const effectiveStorageReadMbps = storageLink && !storageLink.valid ? 0
+    : storageThermals?.thermallyLimitedReadMbps ?? (storageLink?.valid ? storageLink.effectiveReadMb : storage?.readSpeedMb);
   const storageSpeedScore = storage ? scoreMetric(effectiveStorageReadMbps ?? storage.readSpeedMb, challenge.minStorageReadMb) : 0;
   const storageScore = Math.min(storageCapacityScore, storageSpeedScore);
   const performanceScore = Math.round(

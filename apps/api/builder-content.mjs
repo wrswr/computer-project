@@ -22,6 +22,7 @@ export const buildChallengeSchema = z.object({
   allowIntegratedGraphics: z.boolean().optional(),
   minimumIntegratedMemoryChannels: z.union([z.literal(1), z.literal(2)]).optional(),
   minimumMemoryBandwidthGBs: z.number().finite().min(1).max(1000).optional(),
+  storageLinkModel: z.literal(1).optional(),
   targetBatteryRuntimeMinutes: z.number().int().min(1).max(1440).optional(),
   requiredComponentCategories: z.array(z.enum(['caseCooling', 'powerCabling', 'ssdCooling', 'monitor', 'videoCable', 'captureCard', 'secondaryStorage', 'networkAdapter', 'networkAntenna'])).max(9).optional(),
   minimumDisplayWidthPx: z.number().int().min(320).max(16_384).optional(),
@@ -48,6 +49,9 @@ export const buildChallengeSchema = z.object({
     storage: z.number().finite().min(0).max(1),
   }).strict(),
 }).strict().superRefine((challenge, context) => {
+  if (challenge.storageLinkModel !== undefined && challenge.deviceFormFactor !== 'desktop') {
+    context.addIssue({ code: 'custom', path: ['storageLinkModel'], message: 'storage link practice requires a desktop challenge' });
+  }
   if (challenge.minimumMemoryBandwidthGBs !== undefined && challenge.deviceFormFactor !== 'desktop') {
     context.addIssue({ code: 'custom', path: ['minimumMemoryBandwidthGBs'], message: 'memory bandwidth targets require a desktop challenge' });
   }

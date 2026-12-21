@@ -31,8 +31,8 @@ export type HardwarePartBase<C extends HardwareCategory | DisplayCategory> = {
   specCheckedAt?: string;
 };
 
-export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18;
-export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 18;
+export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19;
+export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 19;
 
 export function isHardwareCatalogVersion(value: unknown): value is HardwareCatalogVersion {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= CURRENT_HARDWARE_CATALOG_VERSION;
@@ -68,6 +68,7 @@ export type MotherboardPart = HardwarePartBase<'motherboard'> & {
   m2Slot2DisablesSataPorts?: Array<1 | 2 | 3 | 4>;
   /** Teaching board outputs wired to CPU graphics. Missing means unknown. */
   cpuVideoOutputs?: Array<'HDMI' | 'DisplayPort'>;
+  m2PcieGeneration?: 3 | 4;
 };
 export type MemoryPart = HardwarePartBase<'memory'> & {
   generation: 'DDR4' | 'DDR5';
@@ -91,6 +92,7 @@ export type StoragePart = HardwarePartBase<'storage'> & {
   readSpeedMb: number;
   /** Manufacturer's peak sequential read, not measured application throughput. */
   readSpeedBasis?: 'manufacturer-sequential';
+  pcieGeneration?: 3 | 4;
 };
 export type CoolerPart = HardwarePartBase<'cooler'> & {
   sockets: string[];
@@ -472,6 +474,20 @@ export const hardwareCatalog = {
   ] satisfies CpuPart[],
   motherboard: [
     {
+      id: 'board-training-b650-m2-gen3', category: 'motherboard', name: '训练板 B650 · M.2 PCIe 3.0 x4',
+      summary: '虚构教学板 · AM5 · DDR5 · M.2 PCIe 3.0 x4',
+      detail: '虚构主板，主 M.2 插槽支持 NVMe PCIe 3.0 x4，另有 SATA 接口。',
+      socket: 'AM5', formFactor: 'mATX', memoryGeneration: 'DDR5', memoryChannels: 2,
+      memorySlotsPerChannel: 2, memorySlots: 4, maxMemoryGb: 128, m2Slots: 2, sataPorts: 4, m2PcieGeneration: 3,
+    },
+    {
+      id: 'board-training-b650-m2-gen4', category: 'motherboard', name: '训练板 B650 · M.2 PCIe 4.0 x4',
+      summary: '虚构教学板 · AM5 · DDR5 · M.2 PCIe 4.0 x4',
+      detail: '虚构主板，主 M.2 插槽支持 NVMe PCIe 4.0 x4，另有 SATA 接口。',
+      socket: 'AM5', formFactor: 'mATX', memoryGeneration: 'DDR5', memoryChannels: 2,
+      memorySlotsPerChannel: 2, memorySlots: 4, maxMemoryGb: 128, m2Slots: 2, sataPorts: 4, m2PcieGeneration: 4,
+    },
+    {
       id: 'board-training-b660-video', category: 'motherboard', name: '训练板 B660 · CPU HDMI',
       summary: '虚构教学板 · LGA1700 · DDR4 · HDMI',
       detail: '教学拓扑提供连接到处理器图形的 HDMI 输出；需要处理器具有可用集显并匹配固件。',
@@ -695,7 +711,7 @@ export const hardwareCatalog = {
       id: 'storage-wd-sn580-1tb', category: 'storage', name: 'WD Blue SN580 WDS100T3B0E',
       summary: 'M.2 2280 NVMe · 1 TB · 最高顺序读取 4,150 MB/s',
       detail: 'PCIe 4.0 NVMe SSD。厂商顺序读取最高 4,150 MB/s，实际速度受链路与负载影响。',
-      interface: 'M.2 NVMe', capacityGb: 1000, readSpeedMb: 4150, readSpeedBasis: 'manufacturer-sequential',
+      interface: 'M.2 NVMe', capacityGb: 1000, readSpeedMb: 4150, readSpeedBasis: 'manufacturer-sequential', pcieGeneration: 4,
       specSourceUrl: 'https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-blue-ssd/product-brief-wd-blue-sn580-nvme-ssd.pdf',
       specCheckedAt: '2026-12-20',
     },
@@ -703,7 +719,7 @@ export const hardwareCatalog = {
       id: 'storage-kingston-nv3-1tb', category: 'storage', name: 'Kingston NV3 SNV3S/1000G',
       summary: 'M.2 2280 NVMe · 1 TB · 最高顺序读取 6,000 MB/s',
       detail: 'PCIe 4.0 x4 NVMe SSD。6,000 MB/s 是厂商最高顺序读取值，游戏中的加载与持续写入表现不能由该值直接推算。',
-      interface: 'M.2 NVMe', capacityGb: 1000, readSpeedMb: 6000, readSpeedBasis: 'manufacturer-sequential',
+      interface: 'M.2 NVMe', capacityGb: 1000, readSpeedMb: 6000, readSpeedBasis: 'manufacturer-sequential', pcieGeneration: 4,
       specSourceUrl: 'https://www.kingston.com/datasheets/snv3s_en.pdf', specCheckedAt: '2026-12-20',
     },
     {
@@ -1090,6 +1106,11 @@ export const networkUplinkBuildSelection: BuildSelection = {
 };
 
 export function getDefaultBuildSelection(challengeId: string): BuildSelection {
+  if (challengeId === 'BUILD-STORLINK-001') return {
+    ...defaultBuildSelection, cpu: 'cpu-r5-7500f', motherboard: 'board-training-b650-m2-gen4',
+    memory: 'memory-ddr5-32', gpu: 'gpu-rtx-4060', storage: 'storage-wd-sn580-1tb',
+    cooler: 'cooler-tower', psu: 'psu-650', case: 'case-mid-tower', operatingSystem: 'os-training-64',
+  };
   if (challengeId === 'BUILD-BANDWIDTH-001') return {
     ...defaultBuildSelection, cpu: 'cpu-r5-7500f', motherboard: 'board-b650m-d5',
     memory: 'memory-corsair-cmk32gx5m2b6000c36', gpu: 'gpu-rtx-4060',
@@ -1206,6 +1227,7 @@ export function getHardwarePart<C extends HardwareCategory>(
 ): PartOf<C> | undefined {
   const part = hardwareCatalog[category].find((item) => item.id === id);
   if (!part) return undefined;
+  if (catalogVersion < 19 && ['board-training-b650-m2-gen3', 'board-training-b650-m2-gen4'].includes(id)) return undefined;
   if (catalogVersion < 18 && ['storage-samsung-870-evo-1tb', 'storage-wd-sn580-1tb', 'storage-kingston-nv3-1tb'].includes(id)) return undefined;
   if (catalogVersion < 17 && id === 'memory-crucial-ct2k16g48c40u5') return undefined;
   if (catalogVersion < 16 && ['memory-kingston-kf432c16bb1k2-32', 'memory-corsair-cmk32gx5m2b6000c36', 'memory-kingston-kf556c40bb-16', 'memory-crucial-ct16g56c46u5'].includes(id)) return undefined;
@@ -1291,6 +1313,7 @@ export type BuildChallenge = {
   minimumIntegratedMemoryChannels?: 1 | 2;
   /** V17 teaching bandwidth target, in decimal GB/s. */
   minimumMemoryBandwidthGBs?: number;
+  storageLinkModel?: 1;
   targetBatteryRuntimeMinutes?: number;
   requiredComponentCategories?: DesktopOptionalCategory[];
   minimumDisplayWidthPx?: number;
@@ -1619,4 +1642,18 @@ export const memoryBandwidthPracticeChallenge: BuildChallenge = {
   scoreModelVersion: 2,
 };
 
-export const buildChallenges = [starterBuildChallenge, vramSurvivalChallenge, graduationChallenge, laptopFieldOpsChallenge, caseAirflowChallenge, powerCablingChallenge, ssdThermalChallenge, displaySignalChallenge, vrmSustainedChallenge, pcieExpansionChallenge, storageTopologyChallenge, networkUplinkChallenge, integratedGraphicsPracticeChallenge, memoryBandwidthPracticeChallenge];
+export const storageLinkPracticeChallenge: BuildChallenge = {
+  id: 'BUILD-STORLINK-001',
+  title: '素材中转站 · 存储链路挑战',
+  brief: '为素材工作站配置主存储。比较 SSD 标称顺序读取与主板链路上限，选择协议匹配且能达到教学吞吐目标的组合。',
+  scenario: '桌面素材工作站 · 链路读取至少 4,000 MB/s',
+  deviceFormFactor: 'desktop',
+  storageLinkModel: 1,
+  minCpuTier: 2, minGpuTier: 2, minMemoryGb: 16, minVramGb: 8, textureWorkingSetGb: 8,
+  minStorageGb: 1000, minStorageReadMb: 4000, efficiencyReferencePowerW: 360,
+  minimumPowerHeadroomRatio: 1.2, minimumCoolingHeadroomRatio: 1.1,
+  workloadWeights: { cpu: 0.2, gpu: 0.25, memory: 0.15, storage: 0.4 },
+  scoreModelVersion: 2,
+};
+
+export const buildChallenges = [starterBuildChallenge, vramSurvivalChallenge, graduationChallenge, laptopFieldOpsChallenge, caseAirflowChallenge, powerCablingChallenge, ssdThermalChallenge, displaySignalChallenge, vrmSustainedChallenge, pcieExpansionChallenge, storageTopologyChallenge, networkUplinkChallenge, integratedGraphicsPracticeChallenge, memoryBandwidthPracticeChallenge, storageLinkPracticeChallenge];

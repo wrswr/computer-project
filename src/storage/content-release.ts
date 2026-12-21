@@ -8,7 +8,7 @@ import {
 import type { AdventureFollowUp, AdventureFollowUpCopies, AdventureMissionCopies, AdventureMissionData } from '../game/adventure-mission';
 import type { GameCase } from '../game/types';
 import { buildChallengeWorldDocumentSchema } from '../../apps/api/builder-content.mjs';
-import { CURRENT_HARDWARE_CATALOG_VERSION, integratedGraphicsPracticeChallenge, memoryBandwidthPracticeChallenge, type BuildChallenge } from '../content/hardware';
+import { CURRENT_HARDWARE_CATALOG_VERSION, integratedGraphicsPracticeChallenge, memoryBandwidthPracticeChallenge, storageLinkPracticeChallenge, type BuildChallenge } from '../content/hardware';
 import { clinicCaseWorldDocumentSchema } from '../../apps/api/clinic-content.mjs';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -467,7 +467,7 @@ export async function fetchLatestBuildChallenges(
     const manifest = release.manifest_json;
     if (manifest.contentVersion !== release.content_version || manifest.simulationVersion !== SIMULATION_RULES_VERSION || !Array.isArray(manifest.worlds)) return null;
 
-    const localPractices = [integratedGraphicsPracticeChallenge, memoryBandwidthPracticeChallenge];
+    const localPractices = [integratedGraphicsPracticeChallenge, memoryBandwidthPracticeChallenge, storageLinkPracticeChallenge];
     const knownIds = new Set(knownChallengeIds.filter((id) => !localPractices.some((practice) => practice.id === id)).map((id) => id.toLowerCase()));
     const candidates = manifest.worlds.filter((world): world is Record<string, unknown> =>
       isRecord(world) && world.type === 'builder' && typeof world.id === 'string' && knownIds.has(world.id),

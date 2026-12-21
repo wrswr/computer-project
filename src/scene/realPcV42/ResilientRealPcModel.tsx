@@ -18,6 +18,8 @@ const arcGpu = '/models/arc-a380-preview/gpu.glb';
 // The authoring sample uses metres, +Y fan face and +Z contact edge in
 // glTF coordinates. Rotate +Y to V4.2 +Z and +Z to the slot edge (-Y).
 // Fit uniformly to the standard part's X extent; preserve its local centre.
+// Bounds alignment is approximate. PCIe contact alignment, bracket clearance,
+// cable reach and pointer hit areas still require in-scene verification.
 const fittedArc = new WeakMap<Group, WeakMap<Group, Group>>();
 function fitArcToStandard(candidate: Group, standard: Group): Group {
   let byStandard = fittedArc.get(candidate);

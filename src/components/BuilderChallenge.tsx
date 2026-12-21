@@ -16,6 +16,7 @@ import {
   networkUplinkChallenge,
   integratedGraphicsPracticeChallenge,
   memoryBandwidthPracticeChallenge,
+  storageLinkPracticeChallenge,
   getDefaultBuildSelection,
   getBuildCategories,
   getBuildHardwarePart,
@@ -139,6 +140,7 @@ export function BuilderChallenge({
       : starterChallenge.id;
   const normalizedFocusId = focusChallengeId?.toUpperCase();
   const focusIsAvailable = normalizedFocusId === starterChallenge.id ||
+    (normalizedFocusId === storageLinkPracticeChallenge.id && starterCompleted) ||
     (normalizedFocusId === memoryBandwidthPracticeChallenge.id && starterCompleted) ||
     (normalizedFocusId === integratedGraphicsPracticeChallenge.id && starterCompleted) ||
     (normalizedFocusId === vramChallenge.id && starterCompleted) ||
@@ -157,7 +159,7 @@ export function BuilderChallenge({
   const initialChallengeId = finalFocusIsAvailable ? normalizedFocusId! : defaultChallengeId;
   const [challengeId, setChallengeId] = useState(initialChallengeId);
   const [draftSelection, setDraftSelection] = useState(() => completedResults[initialChallengeId]?.selection ??
-    (initialChallengeId === memoryBandwidthPracticeChallenge.id ? getDefaultBuildSelection(initialChallengeId) :
+    (initialChallengeId === memoryBandwidthPracticeChallenge.id || initialChallengeId === storageLinkPracticeChallenge.id ? getDefaultBuildSelection(initialChallengeId) :
     ([caseAirflowChallengeData.id, powerCablingChallengeData.id, sffBuildChallengeData.id, ssdThermalChallengeData.id, displaySignalChallengeData.id, vrmSustainedChallengeData.id, pcieExpansionChallengeData.id, storageTopologyChallengeData.id, networkUplinkChallengeData.id, integratedGraphicsPracticeChallenge.id].includes(initialChallengeId) ? getDefaultBuildSelection(initialChallengeId) : selection)));
   const challenge = challenges.find((item) => item.id === challengeId) ?? starterChallenge;
   const completed = completedChallengeIds.includes(challenge.id);
@@ -357,6 +359,7 @@ export function BuilderChallenge({
   }
 
   function chooseChallenge(nextId: string) {
+    if (nextId === storageLinkPracticeChallenge.id && !starterCompleted) return;
     if (nextId === memoryBandwidthPracticeChallenge.id && !starterCompleted) return;
     if (nextId === integratedGraphicsPracticeChallenge.id && !starterCompleted) return;
     if (nextId === vramChallenge.id && !starterCompleted) return;
@@ -374,7 +377,7 @@ export function BuilderChallenge({
     setChallengeId(nextId);
     setFocusedPartId(null);
     const savedSelection = completedResults[nextId]?.selection ??
-      (nextId === memoryBandwidthPracticeChallenge.id ? getDefaultBuildSelection(nextId) :
+      (nextId === memoryBandwidthPracticeChallenge.id || nextId === storageLinkPracticeChallenge.id ? getDefaultBuildSelection(nextId) :
       ([caseAirflowChallengeData.id, powerCablingChallengeData.id, sffBuildChallengeData.id, ssdThermalChallengeData.id, displaySignalChallengeData.id, vrmSustainedChallengeData.id, pcieExpansionChallengeData.id, storageTopologyChallengeData.id, networkUplinkChallengeData.id, integratedGraphicsPracticeChallenge.id].includes(nextId) ? getDefaultBuildSelection(nextId) : undefined));
     if (savedSelection) {
       setDraftSelection(savedSelection);
@@ -439,7 +442,7 @@ export function BuilderChallenge({
         {!isLaptopChallenge && <BuildStoragePrediction key={challenge.id} challenge={challenge} selection={draftSelection} />}
         <div className="builder-challenge-switch" role="group" aria-label="选择装机任务">
           {challenges.map((item) => {
-            const locked = item.id === memoryBandwidthPracticeChallenge.id ? !starterCompleted : item.id === vramChallenge.id
+            const locked = item.id === memoryBandwidthPracticeChallenge.id || item.id === storageLinkPracticeChallenge.id ? !starterCompleted : item.id === vramChallenge.id
               ? !starterCompleted
               : item.id === graduationChallengeData.id
                 ? !graduationUnlocked
@@ -456,7 +459,7 @@ export function BuilderChallenge({
                 aria-label={`${item.title}${done ? '，已完成' : locked ? '，未解锁' : ''}`}
                 aria-pressed={challenge.id === item.id}
               >
-                <span>{item.id === memoryBandwidthPracticeChallenge.id ? '带宽' : stageLabel}</span>{done ? '✓' : locked ? '🔒' : ''}
+                <span>{item.id === storageLinkPracticeChallenge.id ? '链路' : item.id === memoryBandwidthPracticeChallenge.id ? '带宽' : stageLabel}</span>{done ? '✓' : locked ? '🔒' : ''}
               </button>
             );
           })}
@@ -710,7 +713,7 @@ export function BuilderChallenge({
             <span>{completed && !report.passed ? '✓' : '→'}</span>
           </button>
           {completed && <small className="builder-completed-note">挑战结果已保存在本机进度中。</small>}
-          {challenge.id !== integratedGraphicsPracticeChallenge.id && challenge.id !== memoryBandwidthPracticeChallenge.id && (submitted || completed) && report.passed && (
+          {challenge.id !== integratedGraphicsPracticeChallenge.id && challenge.id !== memoryBandwidthPracticeChallenge.id && challenge.id !== storageLinkPracticeChallenge.id && (submitted || completed) && report.passed && (
             <div className="builder-ranked-submit">
               <button className="secondary-button" onClick={() => void submitRankedBuild()} disabled={rankedStatus === 'submitting'}>
                 {rankedStatus === 'submitting' ? '服务器复核中…' : rankedStatus === 'submitted' ? '再次提交新成绩' : '提交正式排行榜'}
