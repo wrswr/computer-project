@@ -72,6 +72,7 @@ const NewPlayerGuide = lazy(() => import('./components/NewPlayerGuide').then((mo
 const ClinicCaseRecordView = lazy(() => import('./components/ClinicCaseRecordView').then((module) => ({ default: module.ClinicCaseRecordView })));
 const ClinicRepairCloseup = lazy(() => import('./components/ClinicRepairCloseup').then((module) => ({ default: module.ClinicRepairCloseup })));
 const ClinicScanCloseup = lazy(() => import('./components/ClinicScanCloseup').then((module) => ({ default: module.ClinicScanCloseup })));
+const ClinicNotebookPractice = lazy(() => import('./components/ClinicNotebookPractice').then((module) => ({ default: module.ClinicNotebookPractice })));
 const ClinicMiniPcBlindDuel = lazy(() => import('./components/ClinicMiniPcBlindDuel').then((module) => ({ default: module.ClinicMiniPcBlindDuel })));
 
 const phaseLabels: Record<Phase, string> = {
@@ -1479,6 +1480,12 @@ function GameApp() {
             {phase === 'retest' && '保持病例与 seed 不变，比较修复前后的结果。'}
             {phase === 'complete' && gameCase.completionMessage}
           </p>
+
+          {phase === 'complete' && ['PC-138', 'PC-139'].includes(gameCase.id) && (
+            <Suspense fallback={<p role="status">正在读取结案后练习…</p>}>
+              <ClinicNotebookPractice key={gameCase.id} caseId={gameCase.id} />
+            </Suspense>
+          )}
 
           <section className="part-dossier" aria-label={`${componentNames[selected]}部件档案`}>
             <div className="part-dossier-heading"><span>部件档案</span><strong>{componentNames[selected]}</strong></div>

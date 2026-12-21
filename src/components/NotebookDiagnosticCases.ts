@@ -7,6 +7,42 @@ export type DiagnosticCase = {
 
 // Simulated observations for the independent workshop; no formal case IDs or scores.
 export const notebookDiagnosticCases: Record<string, DiagnosticCase> = {
+  displayLink: {
+    symptom: '独立模拟：GPU 渲染稳定，外接屏正常，内屏只收到较低刷新模式。',
+    evidence: [
+      { id: 'output', label: '比较内外屏模式与 GPU 帧率', finding: '外接屏达到目标模式，GPU 帧率稳定，内屏模式受限。' },
+      { id: 'panel', label: '查看面板自检能力', finding: '面板自检支持目标刷新模式。' },
+      { id: 'link', label: '隔离供电后检查内屏链路', after: ['output', 'panel'], finding: '模拟检查发现 eDP 链路可用模式受限。' },
+    ], required: ['output', 'panel', 'link'],
+    diagnoses: [
+      { label: '内屏链路受限', correct: true, feedback: '面板能力正常而链路受限，能解释内屏收到的模式。' },
+      { label: '面板自检能力不足', feedback: '面板自检支持目标模式，继续比较链路。' },
+      { label: 'GPU 渲染不足', feedback: 'GPU 帧率稳定，渲染速度与内屏刷新链路需分开观察。' },
+    ],
+    repair: '隔离适配器和内置电池后，按机型说明检查 eDP 锁扣、走线和型号，复装匹配线束。',
+    retests: [
+      { label: '复查内屏模式并保持同一负载', correct: true, feedback: '模拟内屏模式恢复，GPU 帧率保持稳定，支持链路恢复。' },
+      { label: '只查看外接屏', feedback: '外接屏不经过内屏链路，无法证明维修有效。' },
+    ], limitation: '模型无法测量实际链路质量、锁扣压力或线束弯折。',
+  },
+  panel: {
+    symptom: '独立模拟：外接屏正常，内屏低刷新且有残影，GPU 渲染稳定。',
+    evidence: [
+      { id: 'output', label: '比较内外屏与渲染读数', finding: '外接显示和 GPU 正常，内屏异常。' },
+      { id: 'link', label: '查看内屏链路能力', finding: '模拟 eDP 链路支持目标模式。' },
+      { id: 'panel', label: '查看面板自检', after: ['output', 'link'], finding: '面板自检本身低于目标模式。' },
+    ], required: ['output', 'link', 'panel'],
+    diagnoses: [
+      { label: '面板自身能力异常', correct: true, feedback: '链路能力足够，面板自检限制与现象一致。' },
+      { label: '内屏链路受限', feedback: '链路支持目标模式，面板自检仍受限。' },
+      { label: 'GPU 渲染不足', feedback: 'GPU 渲染稳定，不能解释面板自检异常。' },
+    ],
+    repair: '隔离供电后核对面板型号、接口和规格，检查锁扣并安装兼容面板。',
+    retests: [
+      { label: '复查面板自检和内屏模式', correct: true, feedback: '模拟自检与内屏模式恢复，链路和 GPU 保持原状态。' },
+      { label: '只观察 GPU 帧率', feedback: '维修前 GPU 已正常，无法验证面板恢复。' },
+    ], limitation: '面板规格和接口须按具体机型核对。模型不验证电气兼容。',
+  },
   cooling: {
     symptom: '空闲正常，持续负载后温度上升并降频。风扇转速有反馈。',
     evidence: [
