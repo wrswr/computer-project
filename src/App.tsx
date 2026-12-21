@@ -75,6 +75,7 @@ const ClinicRepairCloseup = lazy(() => import('./components/ClinicRepairCloseup'
 const ClinicScanCloseup = lazy(() => import('./components/ClinicScanCloseup').then((module) => ({ default: module.ClinicScanCloseup })));
 const ClinicNotebookPractice = lazy(() => import('./components/ClinicNotebookPractice').then((module) => ({ default: module.ClinicNotebookPractice })));
 const ClinicMiniPcBlindDuel = lazy(() => import('./components/ClinicMiniPcBlindDuel').then((module) => ({ default: module.ClinicMiniPcBlindDuel })));
+const ClinicFirstLookPractice = lazy(() => import('./components/ClinicFirstLookPractice').then((module) => ({ default: module.ClinicFirstLookPractice })));
 
 const phaseLabels: Record<Phase, string> = {
   inspect: '扫描设备',
@@ -1765,6 +1766,11 @@ function GameApp() {
                 {!nextCaseId && !graduationUnlocked && <button className="primary-button" onClick={() => setActiveMode('adventure')}>回到冒险世界 <span>→</span></button>}
               </div>
             </div>
+            {!['PC-138', 'PC-139', 'PC-152', 'PC-163'].includes(gameCase.id) && (
+              <Suspense fallback={null}>
+                <ClinicFirstLookPractice key={gameCase.id} gameCase={gameCase} />
+              </Suspense>
+            )}
             {progress.completedCaseIds.includes('PC-152') && progress.completedCaseIds.includes('PC-163') && (
               <Suspense fallback={<div className="learning-loading">正在准备迷你主机热岛盲测…</div>}>
                 <ClinicMiniPcBlindDuel

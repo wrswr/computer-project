@@ -1,0 +1,67 @@
+.clinic-first-look-practice {
+  margin: 18px 0;
+  padding: 14px;
+  border: 1px solid #31524f;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #14242a, #10191f);
+}
+
+.clinic-first-look-practice > summary {
+  min-height: 44px;
+  color: #b5f3df;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.clinic-first-look-practice > p,
+.clinic-first-look-practice blockquote {
+  color: #c4d4d2;
+  line-height: 1.55;
+}
+
+.clinic-first-look-practice blockquote {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border-left: 3px solid #5ac9b1;
+  background: #0b151a;
+}
+
+.clinic-first-look-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.clinic-first-look-options button,
+.clinic-first-look-reveal button {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #41635f;
+  border-radius: 8px;
+  color: #e7f3f0;
+  background: #192b30;
+  cursor: pointer;
+}
+
+.clinic-first-look-options button[aria-pressed="true"] {
+  border-color: #76e0c4;
+  background: #23463f;
+}
+
+.clinic-first-look-practice :focus-visible {
+  outline: 2px solid #9aeed6;
+  outline-offset: 2px;
+}
+
+.clinic-first-look-reveal {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid #31524f;
+  border-radius: 8px;
+  background: #0b151a;
+}
+
+.clinic-first-look-reveal strong { color: #9aeed6; }
+.clinic-first-look-reveal p { line-height: 1.55; }
+.clinic-first-look-reveal small { display: block; color: #c4d4d2; line-height: 1.55; }
+.clinic-first-look-reveal button { margin-top: 12px; }
