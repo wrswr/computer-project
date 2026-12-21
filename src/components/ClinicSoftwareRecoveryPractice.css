@@ -5,3 +5,16 @@
 .clinic-software-options { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 .clinic-software-practice button { min-height: 44px; padding: 8px 12px; border: 1px solid #52766b; border-radius: 6px; color: #dbe9df; background: #213c38; cursor: pointer; }
 .clinic-software-practice p { line-height: 1.6; }
+.clinic-recovery-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; }
+.clinic-recovery-grid > section { padding: 12px; border: 1px solid #41675e; border-radius: 8px; background: #122925; min-width: 0; }
+.clinic-recovery-grid h3 { margin: 0 0 8px; font-size: 1rem; color: #b0e7ce; }
+.clinic-recovery-preview { border-left: 3px solid #8ac9ac; padding: 8px 10px; margin: 8px 0; background: #203c33; }
+.clinic-recovery-preview button { margin: 3px; }
+.clinic-recovery-readings { margin: 8px 0; }
+.clinic-recovery-readings > div { border-bottom: 1px solid #35534a; padding: 6px 0; }
+.clinic-recovery-readings dt { font-weight: 700; }
+.clinic-recovery-readings dd { margin: 3px 0; }
+.clinic-software-practice button[aria-pressed="true"] { border-color: #b3efd0; background: #305b48; }
+.clinic-software-practice button:disabled { opacity: .55; cursor: not-allowed; }
+.clinic-software-practice button:focus-visible, .clinic-software-practice summary:focus-visible { outline: 2px solid #b3efd0; outline-offset: 2px; }
+.clinic-recovery-notice { border-left: 3px solid #8ac9ac; padding-left: 10px; }

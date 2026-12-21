@@ -24,6 +24,7 @@ export type RealPcPartId =
   | 'powerCabling';
 
 export interface RealPcModelProps {
+  hidePhysicalGpu?: boolean;
   /** Optional catalog identity for the builder's model-specific preview. */
   gpuModelId?: string;
   /** 0 = detached, 1 = installed. Missing component values are treated as installed. */
@@ -162,7 +163,7 @@ function RealPcMovingPart({
  * Original, selectable ATX tower model. It provides geometry only: camera,
  * lights, environment, controls, stage floor and assembly tray belong to the host Canvas.
  */
-export function RealPcModel({ progress, selected, onPick, boardRevision = 'blender' }: RealPcModelProps) {
+export function RealPcModel({ progress, selected, onPick, hidePhysicalGpu = false, boardRevision = 'blender' }: RealPcModelProps) {
   const loaded = useLoader(GLTFLoader, boardRevision === 'blender'
     ? blenderAssets : [REAL_PC_MODEL_URL]);
   const [gltf, ...blenderParts] = loaded;
@@ -243,7 +244,7 @@ export function RealPcModel({ progress, selected, onPick, boardRevision = 'blend
           onPick('case');
         }}
       />
-      {[...parts.entries()].map(([id, part]) => (
+      {[...parts.entries()].filter(([id]) => !hidePhysicalGpu || id !== 'gpu').map(([id, part]) => (
         <RealPcMovingPart
           key={id}
           id={id}

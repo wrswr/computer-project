@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { ClinicCaseRecord } from '../game/clinic-record';
+import type { SimulationMetrics } from '../simulation/engine';
 import { getRootCauses, type GameCase } from '../game/types';
 import './ClinicSoftwareRecoveryPractice.css';
 
@@ -71,30 +72,109 @@ export function ClinicSoftwareRecoveryPractice({ record }: { record: ClinicCaseR
   if (status !== 'ready') return <button type="button" className="secondary-button" disabled={status === 'loading'} onClick={() => void open()}>
     {status === 'loading' ? '正在核对病例版本…' : '核对版本并打开软件恢复演练'}
   </button>;
-  return <RecoverySteps caseId={record.caseId} />;
+  return <RecoveryWorkstation record={record} />;
 }
 
-function RecoverySteps({ caseId }: { caseId: string }) {
-  const [step, setStep] = useState(0);
-  const [error, setError] = useState('');
-  const scenario = scenarios[caseId];
+type ReadingKey = 'dnsResolutionMs' | 'osCpuPerformanceLimitPercent' | 'storageDriverReadCapacityMbps' |
+  'bootStatus' | 'cpuTemperature' | 'cpuThrottle' | 'cpuUtilization' | 'fps' | 'memoryCommitLimitGb';
+const readingKeys: Record<string, Array<{ key: ReadingKey; label: string; unit?: string }>> = {
+  'PC-118': [{ key: 'dnsResolutionMs', label: '域名解析耗时', unit: 'ms' }],
+  'PC-119': [{ key: 'osCpuPerformanceLimitPercent', label: 'CPU 策略上限', unit: '%' }, { key: 'fps', label: '帧率', unit: 'FPS' }],
+  'PC-124': [{ key: 'storageDriverReadCapacityMbps', label: '驱动读取上限', unit: 'MB/s' }],
+  'PC-147': [{ key: 'bootStatus', label: '启动状态' }],
+  'PC-151': [{ key: 'cpuTemperature', label: 'CPU 温度', unit: '°C' }, { key: 'cpuThrottle', label: 'CPU 降频', unit: '%' }],
+  'PC-153': [{ key: 'cpuUtilization', label: 'CPU 占用', unit: '%' }, { key: 'fps', label: '帧率', unit: 'FPS' }],
+  'PC-154': [{ key: 'memoryCommitLimitGb', label: '提交上限', unit: 'GB' }],
+  'PC-161': [{ key: 'bootStatus', label: '启动状态' }],
+  'PC-164': [{ key: 'bootStatus', label: '启动状态' }],
+};
+
+function readingValue(metrics: SimulationMetrics, key: ReadingKey, unit?: string) {
+  const value = metrics[key];
+  return value === undefined ? '无记录' : `${value}${unit ? ' ' + unit : ''}`;
+}
+
+type Change = 'approved' | 'alternative';
+type StationState = {
+  snapshot: { metrics: SimulationMetrics } | null;
+  preview: Change | null;
+  applied: Change | null;
+  result: 'unverified' | 'restored' | 'failed';
+  notice: string;
+};
+const initialStation: StationState = {
+  snapshot: null, preview: null, applied: null, result: 'unverified', notice: '先保存本案恢复依据，建立只读基线。',
+};
+
+function RecoveryWorkstation({ record }: { record: ClinicCaseRecord }) {
+  const [station, setStation] = useState<StationState>(initialStation);
+  const scenario = scenarios[record.caseId];
+  const readings = readingKeys[record.caseId] ?? [];
   if (!scenario) return null;
-  const steps = [
-    { title: '保存恢复依据', good: scenario.backup, bad: '跳过记录，直接修改配置', why: '先保留原始记录，才能追溯和恢复配置。' },
-    { title: '执行模拟回退', good: scenario.restore, bad: scenario.tempting, why: scenario.correction },
-    { title: '单变量复测', good: scenario.retest, bad: '改变负载并同时调整其他设置', why: '保持原工况，每次只改变一个变量，才能比较恢复效果。' },
-  ];
-  const current = steps[step];
+  function rollback() {
+    setStation(current => ({ ...current, preview: null, applied: null, result: 'unverified',
+      notice: '已回到保存的模拟基线。可以预览另一项变更。' }));
+  }
+  function preview(change: Change) {
+    setStation(current => ({ ...current, preview: change, result: 'unverified',
+      notice: '仅预览变更，当前模拟状态尚未改变。' }));
+  }
+  function apply() {
+    setStation(current => !current.snapshot || !current.preview || current.applied ? current : ({
+      ...current, applied: current.preview, preview: null, result: 'unverified',
+      notice: '模拟变更已应用。保持原工况，进行单变量复测。',
+    }));
+  }
+  function retest() {
+    setStation(current => !current.applied ? current : ({
+      ...current, result: current.applied === 'approved' ? 'restored' : 'failed',
+      notice: current.applied === 'approved' ? '复测与本案恢复记录一致。' : `复测未确认恢复。 ${scenario.correction} 请先回退到快照。`,
+    }));
+  }
   return <details className="clinic-software-practice">
-    <summary>软件恢复演练 · 备份、回退与复测</summary>
-    <p>本案结案后的独立模拟台。操作不会触及真实系统，也不会改变成绩。</p>
-    <ol>{steps.map((item, index) => <li key={item.title} aria-current={step === index ? 'step' : undefined}>{item.title} {index < step ? '✓' : ''}</li>)}</ol>
-    {current ? <section><strong>{current.title}</strong><div className="clinic-software-options" role="group" aria-label={current.title}>
-      {(step % 2 === 0 ? [current.bad, current.good] : [current.good, current.bad]).map(option => <button type="button" key={option} onClick={() => {
-        if (option !== current.good) { setError(current.why); return; }
-        setError(''); setStep(value => value + 1);
-      }}>{option}</button>)}
-    </div>{error && <p role="status">{error}</p>}</section> : <section role="status"><strong>✓ 恢复演练完成</strong><p>已保留依据、执行对应回退并在相同工况复测。</p></section>}
-    {step > 0 && <button type="button" onClick={() => { setStep(0); setError(''); }}>重新演练</button>}
+    <summary>软件恢复台 · 快照、变更与复测</summary>
+    <p>结案后的独立模拟台。所有操作只改变本次演练状态，读数来自本案记录。不会修改真实系统、病例评级或存档。</p>
+    <div className="clinic-recovery-grid">
+      <section>
+        <h3>01 · 恢复快照</h3>
+        <p>{station.snapshot ? '✓ 基线已保存于演练台' : '尚未建立基线'}</p>
+        <p>{scenario.backup}</p>
+        {!station.snapshot && <button type="button" onClick={() => setStation(current => ({
+          ...current, snapshot: { metrics: { ...record.metrics.before } }, notice: '快照已建立。现在可以预览单项变更。',
+        }))}>保存模拟快照</button>}
+      </section>
+      <section>
+        <h3>02 · 变更工作区</h3>
+        <p>当前状态 · {station.applied ? station.applied === 'approved' ? scenario.restore : scenario.tempting : '原始基线'}</p>
+        {station.snapshot && !station.applied && <div className="clinic-software-options" role="group" aria-label="选择变更预览">
+          <button type="button" aria-pressed={station.preview === 'approved'} onClick={() => preview('approved')}>{scenario.restore}</button>
+          <button type="button" aria-pressed={station.preview === 'alternative'} onClick={() => preview('alternative')}>{scenario.tempting}</button>
+        </div>}
+        {station.preview && <div className="clinic-recovery-preview">
+          <strong>变更预览</strong>
+          <p>基线 → {station.preview === 'approved' ? scenario.restore : scenario.tempting}</p>
+          <p>{station.preview === 'approved' ? '仅实施本案对应的单项恢复。' : '此操作可能引入额外风险或无法解决已定位的问题。'}</p>
+          <button type="button" onClick={apply}>应用模拟变更</button>
+          <button type="button" onClick={() => setStation(current => ({ ...current, preview: null, notice: '已取消预览。' }))}>取消预览</button>
+        </div>}
+        {station.applied && <button type="button" onClick={rollback}>回退到快照</button>}
+      </section>
+      <section>
+        <h3>03 · 同工况复测</h3>
+        <p>{scenario.retest}</p>
+        <dl className="clinic-recovery-readings">
+          {readings.map(({ key, label, unit }) => <div key={key}>
+            <dt>{label}</dt>
+            <dd>基线 {readingValue(station.snapshot?.metrics ?? record.metrics.before, key, unit)} · {station.result === 'restored'
+              ? '恢复记录 ' + readingValue(record.metrics.after, key, unit) : '等待有效复测'}</dd>
+          </div>)}
+        </dl>
+        <button type="button" disabled={!station.applied || station.result !== 'unverified'} onClick={retest}>保持原工况复测</button>
+        {station.result === 'failed' && <p>未确认恢复，请回退后重新选择。</p>}
+        {station.result === 'restored' && <p>✓ 已与本案恢复记录对照。{scenario.correction}</p>}
+      </section>
+    </div>
+    <p className="clinic-recovery-notice" role="status">{station.notice}</p>
+    {station.snapshot && <button type="button" onClick={() => setStation(initialStation)}>重新开始演练</button>}
   </details>;
 }
