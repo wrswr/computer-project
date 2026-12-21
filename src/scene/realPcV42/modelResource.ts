@@ -80,9 +80,10 @@ function start(urls: string[], deadlineMs: number): Entry {
 }
 
 export type ModelAttempt = ReturnType<typeof createModelAttempt>;
+type ResourceKind = 'current' | 'candidate' | 'legacy';
 
 export function createModelAttempt(key: string) {
-  const entries = new Map<'current' | 'legacy', Entry>();
+  const entries = new Map<ResourceKind, Entry>();
   const clones = new Set<import('three').Material>();
   let disposed = false;
   return {
@@ -92,11 +93,11 @@ export function createModelAttempt(key: string) {
       clones.add(material);
       return material;
     },
-    read(kind: 'current' | 'legacy', urls: string[]): GLTF[] {
+    read(kind: ResourceKind, urls: string[]): GLTF[] {
       if (disposed) throw new Error('模型已卸载');
       let entry = entries.get(kind);
       if (!entry) {
-        entry = start(urls, kind === 'current' ? DEADLINE_MS : 8_000);
+        entry = start(urls, kind === 'current' ? DEADLINE_MS : kind === 'candidate' ? 12_000 : 8_000);
         entries.set(kind, entry);
       }
       if (entry.state === 'pending') throw entry.promise;

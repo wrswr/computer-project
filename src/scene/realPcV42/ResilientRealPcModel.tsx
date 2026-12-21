@@ -7,6 +7,7 @@ import { RealPcAssetBoundary, useModelOwner } from './RealPcAssetBoundary';
 
 const parts = ['cpu','memory','storage','cooler','gpu','psu','case','sidePanel','backPanel','powerCabling'];
 const defaultBase = '/models/real-pc-v42-staging';
+const candidateBoard = '/models/real-pc-vrm-candidate/motherboard.glb';
 
 class ModelBoundary extends Component<{ children: ReactNode; fallback: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -39,11 +40,11 @@ function RecoveryNotice({ retry, unavailable = false }: { retry: () => void; una
   return null;
 }
 
-function Current({ resource, ...props }: RealPcModelProps & { resource: ModelAttempt }) {
+function Current({ resource, vrmCandidate = false, ...props }: RealPcModelProps & { resource: ModelAttempt; vrmCandidate?: boolean }) {
   const base = props.assetBase ?? defaultBase;
   const urls = props.boardRevision === 'v2' ? [REAL_PC_MODEL_URL]
-    : ['motherboard', ...parts].map(id => `${base}/${id}.glb`);
-  return <CurrentModel {...props} loaded={resource.read('current', urls)} cloneMaterial={resource.cloneMaterial} />;
+    : [vrmCandidate ? candidateBoard : `${base}/motherboard.glb`, ...parts.map(id => `${base}/${id}.glb`)];
+  return <CurrentModel {...props} loaded={resource.read(vrmCandidate ? 'candidate' : 'current', urls)} cloneMaterial={resource.cloneMaterial} />;
 }
 
 function Legacy({ resource, ...props }: RealPcModelProps & { resource: ModelAttempt }) {
@@ -58,6 +59,9 @@ function OwnedModel(props: RealPcModelProps) {
   const key = JSON.stringify([props.assetBase ?? defaultBase, props.boardRevision ?? 'blender', attempt]);
   const retry = useCallback(() => setAttempt(value => value + 1), []);
   const resource = owner.attempt(key, () => createModelAttempt(key));
+  // The optional board is restricted to the standard V4.2 asset set.
+  const useVrmCandidate = import.meta.env.VITE_REAL_PC_VRM_CANDIDATE === 'true' &&
+    (props.boardRevision ?? 'blender') === 'blender' && (props.assetBase ?? defaultBase) === defaultBase;
   useEffect(owner.occupy, [owner]);
   useEffect(() => owner.commit(resource));
   return (
@@ -67,7 +71,11 @@ function OwnedModel(props: RealPcModelProps) {
         <Legacy {...props} resource={resource} />
       </ModelBoundary>
     }>
-      <Current {...props} resource={resource} />
+      {useVrmCandidate
+        ? <ModelBoundary fallback={<Current {...props} resource={resource} />}>
+            <Current {...props} resource={resource} vrmCandidate />
+          </ModelBoundary>
+        : <Current {...props} resource={resource} />}
     </ModelBoundary>
   );
 }
