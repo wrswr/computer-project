@@ -1,0 +1,53 @@
+/* Desktop layout tokens: container width chooses a tier; viewport height can step it back. */
+#root { container-name: pc-desktop-root; container-type: inline-size; }
+
+@container pc-desktop-root (min-width: 1200px) {
+  .app-shell:not(.app-shell-adventure) {
+    --pc-desktop-ui-scale: 1;
+    --pc-desktop-gutter: 18px;
+    --pc-desktop-nav-gap: 7px;
+  }
+  .app-shell:not(.app-shell-adventure) .topbar { padding-inline: var(--pc-desktop-gutter); }
+  .app-shell:not(.app-shell-adventure) .game-mode-nav { gap: var(--pc-desktop-nav-gap); padding-inline: var(--pc-desktop-gutter); }
+}
+
+@container pc-desktop-root (min-width: 1600px) {
+  .app-shell:not(.app-shell-adventure) {
+    --pc-desktop-ui-scale: 1.035;
+    --pc-desktop-gutter: 26px;
+    --pc-desktop-nav-gap: 9px;
+  }
+}
+
+@container pc-desktop-root (min-width: 2200px) {
+  .app-shell:not(.app-shell-adventure) {
+    --pc-desktop-ui-scale: 1.07;
+    --pc-desktop-gutter: 34px;
+    --pc-desktop-nav-gap: 11px;
+  }
+}
+
+@media (min-height: 900px) {
+  @container pc-desktop-root (min-width: 1600px) {
+    .app-shell:not(.app-shell-adventure) .topbar { min-height: calc(66px * var(--pc-desktop-ui-scale)); }
+    .app-shell:not(.app-shell-adventure) .game-mode-nav button { min-height: calc(42px * var(--pc-desktop-ui-scale)); padding-block: calc(9px * var(--pc-desktop-ui-scale)); }
+    .app-shell:not(.app-shell-adventure) .workspace,
+    .app-shell:not(.app-shell-adventure) .builder-layout,
+    .app-shell:not(.app-shell-adventure) .free-lab-page,
+    .app-shell:not(.app-shell-adventure) .arena-page,
+    .app-shell:not(.app-shell-adventure) .tower-page,
+    .app-shell:not(.app-shell-adventure) .boot-page {
+      gap: calc(16px * var(--pc-desktop-ui-scale));
+    }
+  }
+}
+
+@media (max-height: 899px) {
+  @container pc-desktop-root (min-width: 1600px) {
+    .app-shell:not(.app-shell-adventure) { --pc-desktop-ui-scale: 1; --pc-desktop-gutter: 18px; }
+  }
+}
+
+@media (max-width: 900px) {
+  #root { container-type: normal; }
+}
