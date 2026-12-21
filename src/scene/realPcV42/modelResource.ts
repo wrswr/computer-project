@@ -80,7 +80,7 @@ function start(urls: string[], deadlineMs: number): Entry {
 }
 
 export type ModelAttempt = ReturnType<typeof createModelAttempt>;
-type ResourceKind = 'current' | 'legacy' | 'shared' | 'board' | 'gpu' | 'cpu' | 'boardCandidate' | 'gpuCandidate' | 'cpuCandidate';
+type ResourceKind = 'current' | 'legacy' | 'shared' | 'board' | 'gpu' | 'cpu' | 'memory' | 'boardCandidate' | 'gpuCandidate' | 'cpuCandidate' | 'memoryCandidate';
 
 export function createModelAttempt(key: string) {
   const entries = new Map<ResourceKind, Entry>();
@@ -111,21 +111,23 @@ export function createModelAttempt(key: string) {
     read(kind: ResourceKind, urls: string[]): GLTF[] {
       return unwrap(entryFor(kind, urls));
     },
-    readVariants(urls: { shared: string[]; board: string; gpu: string; cpu: string; boardCandidate?: string; gpuCandidate?: string; cpuCandidate?: string }): GLTF[] {
+    readVariants(urls: { shared: string[]; board: string; gpu: string; cpu: string; memory: string; boardCandidate?: string; gpuCandidate?: string; cpuCandidate?: string; memoryCandidate?: string }): GLTF[] {
       const shared = entryFor('shared', urls.shared);
       let board = urls.boardCandidate ? entryFor('boardCandidate', [urls.boardCandidate]) : entryFor('board', [urls.board]);
       let gpu = urls.gpuCandidate ? entryFor('gpuCandidate', [urls.gpuCandidate]) : entryFor('gpu', [urls.gpu]);
       let cpu = urls.cpuCandidate ? entryFor('cpuCandidate', [urls.cpuCandidate]) : entryFor('cpu', [urls.cpu]);
+      let memory = urls.memoryCandidate ? entryFor('memoryCandidate', [urls.memoryCandidate]) : entryFor('memory', [urls.memory]);
       // Retry only the failed asset. The other candidate and shared parts remain owned.
       if (board.state === 'failed' && urls.boardCandidate) board = entryFor('board', [urls.board]);
       if (gpu.state === 'failed' && urls.gpuCandidate) gpu = entryFor('gpu', [urls.gpu]);
       if (cpu.state === 'failed' && urls.cpuCandidate) cpu = entryFor('cpu', [urls.cpu]);
-      const all = [board, gpu, cpu, shared];
+      if (memory.state === 'failed' && urls.memoryCandidate) memory = entryFor('memory', [urls.memory]);
+      const all = [board, gpu, cpu, memory, shared];
       const failed = all.find(entry => entry.state === 'failed');
       if (failed) throw failed.error;
       const pending = all.filter(entry => entry.state === 'pending');
       if (pending.length) throw Promise.all(pending.map(entry => entry.promise));
-      return [...unwrap(board), ...unwrap(gpu), ...unwrap(cpu), ...unwrap(shared)];
+      return [...unwrap(board), ...unwrap(gpu), ...unwrap(cpu), ...unwrap(memory), ...unwrap(shared)];
     },
     dispose() {
       if (disposed) return;

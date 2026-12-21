@@ -10,6 +10,7 @@ const defaultBase = '/models/real-pc-v42-staging';
 const candidateBoard = '/models/real-pc-vrm-candidate/motherboard.glb';
 const candidateGpu = '/models/real-pc-gpu-candidate/gpu.glb';
 const candidateCpu = '/models/real-pc-cpu-candidate/cpu.glb';
+const candidateMemory = '/models/real-pc-dimm-candidate/memory.glb';
 
 class ModelBoundary extends Component<{ children: ReactNode; fallback: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -49,20 +50,21 @@ function Current({ resource, ...props }: RealPcModelProps & { resource: ModelAtt
   return <CurrentModel {...props} loaded={resource.read('current', urls)} cloneMaterial={resource.cloneMaterial} />;
 }
 
-function CandidateCurrent({ resource, vrmCandidate, gpuCandidate, cpuCandidate, ...props }: RealPcModelProps & {
-  resource: ModelAttempt; vrmCandidate: boolean; gpuCandidate: boolean; cpuCandidate: boolean;
+function CandidateCurrent({ resource, vrmCandidate, gpuCandidate, cpuCandidate, memoryCandidate, ...props }: RealPcModelProps & {
+  resource: ModelAttempt; vrmCandidate: boolean; gpuCandidate: boolean; cpuCandidate: boolean; memoryCandidate: boolean;
 }) {
   const base = props.assetBase ?? defaultBase;
-  const sharedParts = parts.filter(id => id !== 'gpu' && id !== 'cpu');
-  const [board, gpu, cpu, ...shared] = resource.readVariants({
+  const sharedParts = parts.filter(id => id !== 'gpu' && id !== 'cpu' && id !== 'memory');
+  const [board, gpu, cpu, memory, ...shared] = resource.readVariants({
     shared: sharedParts.map(id => `${base}/${id}.glb`),
-    board: `${base}/motherboard.glb`, gpu: `${base}/gpu.glb`, cpu: `${base}/cpu.glb`,
+    board: `${base}/motherboard.glb`, gpu: `${base}/gpu.glb`, cpu: `${base}/cpu.glb`, memory: `${base}/memory.glb`,
     boardCandidate: vrmCandidate ? candidateBoard : undefined,
     gpuCandidate: gpuCandidate ? candidateGpu : undefined,
     cpuCandidate: cpuCandidate ? candidateCpu : undefined,
+    memoryCandidate: memoryCandidate ? candidateMemory : undefined,
   });
   let index = 0;
-  const loaded = [board, ...parts.map(id => id === 'gpu' ? gpu : id === 'cpu' ? cpu : shared[index++])];
+  const loaded = [board, ...parts.map(id => id === 'gpu' ? gpu : id === 'cpu' ? cpu : id === 'memory' ? memory : shared[index++])];
   return <CurrentModel {...props} loaded={loaded} cloneMaterial={resource.cloneMaterial} />;
 }
 
@@ -82,6 +84,7 @@ function OwnedModel(props: RealPcModelProps) {
   const useVrmCandidate = standardSet && import.meta.env.VITE_REAL_PC_VRM_CANDIDATE === 'true';
   const useGpuCandidate = standardSet && import.meta.env.VITE_REAL_PC_GPU_CANDIDATE === 'true';
   const useCpuCandidate = standardSet && import.meta.env.VITE_REAL_PC_CPU_CANDIDATE === 'true';
+  const useMemoryCandidate = standardSet && import.meta.env.VITE_REAL_PC_DIMM_CANDIDATE === 'true';
   useEffect(owner.occupy, [owner]);
   useEffect(() => owner.commit(resource));
   return (
@@ -91,9 +94,9 @@ function OwnedModel(props: RealPcModelProps) {
         <Legacy {...props} resource={resource} />
       </ModelBoundary>
     }>
-      {useVrmCandidate || useGpuCandidate || useCpuCandidate
+      {useVrmCandidate || useGpuCandidate || useCpuCandidate || useMemoryCandidate
         ? <ModelBoundary fallback={<Current {...props} resource={resource} />}>
-            <CandidateCurrent {...props} resource={resource} vrmCandidate={useVrmCandidate} gpuCandidate={useGpuCandidate} cpuCandidate={useCpuCandidate} />
+            <CandidateCurrent {...props} resource={resource} vrmCandidate={useVrmCandidate} gpuCandidate={useGpuCandidate} cpuCandidate={useCpuCandidate} memoryCandidate={useMemoryCandidate} />
           </ModelBoundary>
         : <Current {...props} resource={resource} />}
     </ModelBoundary>
