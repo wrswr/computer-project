@@ -84,6 +84,7 @@ function approachDescription(mission: Mission, approach: RepairApproach): string
   if (mission.world === 'memory') return approach === 'full' ? '2 秒 · 工作集压至 12 GB · 不扣分' : '1 秒 · 快速收缩至 8 GB · -8 分';
   if (mission.world === 'storage') return approach === 'full' ? '2 秒 · 修复存储并切换游戏负载 · 不扣分' : '1 秒 · 切回桌面负载 · 保留磨损 · −8 分';
   if (mission.world === 'cooling') return approach === 'full' ? '2 秒 · 完整恢复散热节点 · 不扣分' : '1 秒 · 临时恢复散热 · 保留 ' + (mission.patchWear ?? 15) + '% 磨损 · −8 分';
+  if (mission.world === 'psu') return approach === 'full' ? '2 秒 · 完整恢复供电节点 · 不扣分' : '1 秒 · 临时恢复供电 · 保留 ' + (mission.patchWear ?? 15) + '% 磨损 · −8 分';
   if (mission.world === 'network' && approach === 'field-patch') return '1 秒 · 临时接管链路 · 保留 5% 磨损 · -8 分';
   if (mission.world === 'case' && approach === 'field-patch') return '1 秒 · 清理风道并保留 5% 结构磨损 · -8 分';
   if (approach === 'full') return '2 秒 · 节点恢复至 100%';
@@ -96,6 +97,7 @@ function approachOutcome(mission: Mission, approach: RepairApproach): string {
   if (mission.world === 'memory') return approach === 'full' ? '释放至 12 GB 工作集' : '紧急裁切至 8 GB 工作集';
   if (mission.world === 'storage') return approach === 'full' ? '修复存储并切换游戏负载' : '切回桌面负载并保留存储磨损';
   if (mission.world === 'cooling') return approach === 'full' ? '散热节点完全恢复' : '散热节点临时恢复，保留 ' + (mission.patchWear ?? 15) + '% 磨损';
+  if (mission.world === 'psu') return approach === 'full' ? '供电节点完整恢复' : '供电节点临时恢复，保留 ' + (mission.patchWear ?? 15) + '% 磨损';
   if (mission.world === 'case' && approach === 'field-patch') return '清理堵塞风道并保留 5% 结构磨损';
   if (approach === 'full') return '核心节点完全修复';
   return '核心节点临时修复，保留 ' + (mission.patchWear ?? 15) + '% 磨损';
@@ -1388,15 +1390,16 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
               {predictionCorrect ? `✓ 目标锁定：${componentNames[predictionResult as SimulationComponentId] ?? predictionResult}` : `判断不匹配 · 模拟结果指向 ${componentNames[predictionResult as SimulationComponentId] ?? predictionResult}`}
             </div>}
                 {predictionCorrect && <div className="adventure-repair-plans" role="group" aria-label="选择本区维修方案">
-                  <span>{mission.world === 'storage' ? '补给调度 · 选择恢复方式' : mission.world === 'cooling' ? '冷却塔调度 · 选择恢复方式' : '选择维修方案'}</span>
+                  <span>{mission.world === 'storage' ? '补给调度 · 选择恢复方式' : mission.world === 'cooling' ? '冷却塔调度 · 选择恢复方式' : mission.world === 'psu' ? '能源中继 · 选择恢复方式' : '选择维修方案'}</span>
                   {mission.world === 'storage' && <p>当前存储活动度 {computer.metrics.storageActivity}% · 通关要求 ≤ 80%。完整恢复切换到游戏负载，紧急卸载则回到桌面并保留存储磨损。</p>}
                   {mission.world === 'cooling' && <p>当前核心 {computer.metrics.cpuTemperature}°C · 降频 {computer.metrics.cpuThrottle}%。复测需低于 86°C 且降频低于 5%。临修节省 1 秒，仍须满足同一散热目标。</p>}
+                  {mission.world === 'psu' && <p>整机负载 {computer.metrics.systemPowerW} W · 供电余量 {computer.metrics.powerHeadroomW} W。完整恢复可恢复模拟有效供电能力；临修节省 1 秒，保留磨损，仍需至少 50 W 余量。</p>}
               <div>
                 <button type="button" aria-pressed={repairApproach === 'full'} className={repairApproach === 'full' ? 'adventure-repair-plan adventure-repair-plan-active' : 'adventure-repair-plan'} onPointerEnter={() => setRepairPreviewApproach('full')} onPointerLeave={() => setRepairPreviewApproach(null)} onFocus={() => setRepairPreviewApproach('full')} onBlur={() => setRepairPreviewApproach(null)} onClick={() => { setRepairApproach('full'); setRepairPreviewApproach(null); }}>
-                    {mission.world === 'storage' ? '恢复游戏航线' : mission.world === 'cooling' ? '完整恢复冷却塔' : '标准维修'} <small>{approachDescription(mission, 'full')}</small>
+                    {mission.world === 'storage' ? '恢复游戏航线' : mission.world === 'cooling' ? '完整恢复冷却塔' : mission.world === 'psu' ? '完整恢复供电' : '标准维修'} <small>{approachDescription(mission, 'full')}</small>
                 </button>
                 <button type="button" aria-pressed={repairApproach === 'field-patch'} className={repairApproach === 'field-patch' ? 'adventure-repair-plan adventure-repair-plan-active' : 'adventure-repair-plan'} onPointerEnter={() => setRepairPreviewApproach('field-patch')} onPointerLeave={() => setRepairPreviewApproach(null)} onFocus={() => setRepairPreviewApproach('field-patch')} onBlur={() => setRepairPreviewApproach(null)} onClick={() => { setRepairApproach('field-patch'); setRepairPreviewApproach(null); }}>
-                    {mission.world === 'storage' ? '紧急卸载补给' : mission.world === 'cooling' ? '紧急恢复冷却' : '快速维修'} <small>{approachDescription(mission, 'field-patch')}</small>
+                    {mission.world === 'storage' ? '紧急卸载补给' : mission.world === 'cooling' ? '紧急恢复冷却' : mission.world === 'psu' ? '临时接管供电' : '快速维修'} <small>{approachDescription(mission, 'field-patch')}</small>
                 </button>
               </div>
             </div>}
@@ -1416,6 +1419,17 @@ export function AdventureWorld({ saveReady, checkpoint, onCheckpointChange, comp
           <div className="card-kicker">WORLD MISSION · {selectedWorld.toUpperCase()}</div>
           <h2>{missionTitle}</h2>
           <p>{missionObjective}</p>
+            {mission.world === 'psu' && !prepared && <section className="adventure-cross-check" aria-label="能源中继战前简报">
+              <span>战术简报 · 能源中继</span><strong>保留供电余量</strong>
+              <p>余量是模拟有效供电能力减去整机功耗。扫描电源与 GPU，区分负载需求和供电能力。完整恢复用 2 秒；临时接管用 1 秒，保留磨损并扣 8 分。</p>
+              <small>两条路线都需复测达到至少 50 W 余量并清除异常信号。</small>
+            </section>}
+            {mission.world === 'psu' && repairComplete && <section className="adventure-cross-check" aria-label="供电余量因果复盘">
+              <span>供电复测 · {repairApproach === 'full' ? '完整恢复' : '临时接管'}</span><strong>余量达到通关目标</strong>
+              <p>{baseline && <>出击余量 {baseline.metrics.powerHeadroomW} W → </>}
+                复测余量 {computer.metrics.powerHeadroomW} W · 整机功耗 {computer.metrics.systemPowerW} W · 电源健康 {computer.components.psu.health}%。</p>
+              <small>{repairApproach === 'full' ? '完整恢复节点健康，提高模型中的有效供电能力。' : '临时方案保留节点磨损，有效供电能力低于完整恢复。'}余量还受整机负载影响。</small>
+            </section>}
             {mission.world === 'cooling' && !prepared && <section className="adventure-cross-check" aria-label="冷却塔战前简报">
               <span>战术简报 · 冷却塔</span><strong>稳态恢复或抢时降温</strong>
               <p>扫描散热与 CPU，确认热保护信号。完整恢复用 2 秒；临修用 1 秒，保留节点磨损并扣 8 分。两种方案都要通过温度与降频复测。</p>
