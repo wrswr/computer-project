@@ -31,8 +31,8 @@ export type HardwarePartBase<C extends HardwareCategory | DisplayCategory> = {
   specCheckedAt?: string;
 };
 
-export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15;
-export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 15;
+export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16;
+export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 16;
 
 export function isHardwareCatalogVersion(value: unknown): value is HardwareCatalogVersion {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= CURRENT_HARDWARE_CATALOG_VERSION;
@@ -73,6 +73,8 @@ export type MemoryPart = HardwarePartBase<'memory'> & {
   generation: 'DDR4' | 'DDR5';
   capacityGb: number;
   sticks: number;
+  /** Rated profile transfer rate. Actual speed depends on platform and settings. */
+  ratedMtps?: number;
 };
 export type GpuPart = HardwarePartBase<'gpu'> & {
   tier: number;
@@ -559,6 +561,35 @@ export const hardwareCatalog = {
     },
   ] satisfies MotherboardPart[],
   memory: [
+    {
+      id: 'memory-kingston-kf432c16bb1k2-32', category: 'memory', name: 'Kingston FURY Beast KF432C16BB1K2/32',
+      summary: 'DDR4 · 2 × 16 GB · 3200 MT/s XMP',
+      detail: '32 GB 双条套装，3200 MT/s 为 XMP 档，默认 JEDEC 档为 2400 MT/s。按主板推荐槽位安装可启用双通道。',
+      generation: 'DDR4', capacityGb: 32, sticks: 2, ratedMtps: 3200,
+      specSourceUrl: 'https://www.kingston.com/dataSheets/KF432C16BB1K2_32.pdf', specCheckedAt: '2026-12-20',
+    },
+    {
+      id: 'memory-corsair-cmk32gx5m2b6000c36', category: 'memory', name: 'Corsair Vengeance CMK32GX5M2B6000C36',
+      summary: 'DDR5 · 2 × 16 GB · 6000 MT/s XMP',
+      detail: '32 GB 双条套装，标称超频档 6000 MT/s，实际速率取决于主板、CPU 与固件设置。双条需安装在对应通道。',
+      generation: 'DDR5', capacityGb: 32, sticks: 2, ratedMtps: 6000,
+      specSourceUrl: 'https://www.corsair.com/ww/en/p/memory/cmk32gx5m2b6000c36/vengeance-32gb-2x16gb-ddr5-dram-6000mhz-c36-memory-kit-black-cmk32gx5m2b6000c36',
+      specCheckedAt: '2026-12-20',
+    },
+    {
+      id: 'memory-kingston-kf556c40bb-16', category: 'memory', name: 'Kingston FURY Beast KF556C40BB-16',
+      summary: 'DDR5 · 1 × 16 GB · 5600 MT/s XMP',
+      detail: '16 GB 单条，XMP 档 5600 MT/s，默认 JEDEC 档为 4800 MT/s。单条不等于双通道配置。',
+      generation: 'DDR5', capacityGb: 16, sticks: 1, ratedMtps: 5600,
+      specSourceUrl: 'https://www.kingston.com/datasheets/KF556C40BB-16.pdf', specCheckedAt: '2026-12-20',
+    },
+    {
+      id: 'memory-crucial-ct16g56c46u5', category: 'memory', name: 'Crucial CT16G56C46U5',
+      summary: 'DDR5 · 1 × 16 GB · 5600 MT/s',
+      detail: '16 GB 桌面 UDIMM 单条。实际运行速率受处理器和主板支持限制，双通道需按平台要求配置。',
+      generation: 'DDR5', capacityGb: 16, sticks: 1, ratedMtps: 5600,
+      specSourceUrl: 'https://cdn.cs.1worldsync.com/69/c8/69c86711-a7da-491a-8a77-eb91f49c0e25.pdf', specCheckedAt: '2026-12-20',
+    },
     {
       id: 'memory-ddr5-16-single', category: 'memory', name: 'DDR5-5600 16 GB 单条',
       summary: 'DDR5 · 1 × 16 GB · 单通道', detail: '容量够用，但只插一条时通常只启用一个内存通道；适合比较单通道与双通道带宽取舍。',
@@ -1134,6 +1165,7 @@ export function getHardwarePart<C extends HardwareCategory>(
 ): PartOf<C> | undefined {
   const part = hardwareCatalog[category].find((item) => item.id === id);
   if (!part) return undefined;
+  if (catalogVersion < 16 && ['memory-kingston-kf432c16bb1k2-32', 'memory-corsair-cmk32gx5m2b6000c36', 'memory-kingston-kf556c40bb-16', 'memory-crucial-ct16g56c46u5'].includes(id)) return undefined;
   if (catalogVersion < 15 && ['gpu-arc-a380-cli', 'gpu-sapphire-rx-6600-pulse', 'gpu-sapphire-rx-6400-pulse'].includes(id)) return undefined;
   if (catalogVersion < 14 && ['gpu-integrated', 'board-training-b660-video', 'board-training-b650-video', 'board-training-b650-headless'].includes(id)) return undefined;
   if (category === 'cpu' && catalogVersion < 13) {

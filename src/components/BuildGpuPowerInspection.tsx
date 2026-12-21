@@ -24,6 +24,8 @@ export function BuildGpuPowerInspection({ current }: { current: GpuPart['powerCo
     setShowModel(false);
   }
 
+  if (current === 'none') return <p>当前独立显卡由 PCIe 插槽供电，无需辅助供电线。</p>;
+
   return <details className="build-part-trial build-hardware-comparison" onToggle={(event) => setOpen(event.currentTarget.open)}>
     <summary>查看显卡供电接口</summary>
     <p>当前显卡接口 · {current === '8-pin' ? 'PCIe 8 针' : '12VHPWR'}</p>

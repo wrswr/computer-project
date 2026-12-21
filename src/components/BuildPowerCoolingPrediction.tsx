@@ -67,7 +67,7 @@ export function BuildPowerCoolingPrediction({ challenge, selection }: { challeng
         <p>电源额定 {psu.wattageW} W，整机教学估算 {report.estimatedSystemPowerW} W，余量 {report.powerHeadroomW} W。比例 {powerRatio.toFixed(2)}×，目标 {challenge.minimumPowerHeadroomRatio.toFixed(2)}×。</p>
         <p>{draft.gpu === 'gpu-integrated'
           ? `CPU ${cpu.tdpW} W（含集显）+ 其他部件固定估算 100 W。集显无需独立显卡辅助供电。`
-          : `CPU ${cpu.tdpW} W + GPU ${gpu.tdpW} W + 其他部件固定估算 100 W。显卡建议整机电源 ${gpu.requiredPsuW} W，接口需求 ${gpu.powerConnector}。`}</p>
+          : `CPU ${cpu.tdpW} W + GPU ${gpu.tdpW} W + 其他部件固定估算 100 W。显卡建议整机电源 ${gpu.requiredPsuW} W，${gpu.powerConnector === 'none' ? '由 PCIe 插槽供电，无需辅助供电线' : `接口需求 ${gpu.powerConnector}`}。`}</p>
         <p><strong>散热预测{(cooling === 'meets') === coolingMeets ? '正确' : '有误'}</strong> · {coolingMeets ? '达到' : '低于'}比例目标</p>
         <p>散热器目录能力 {cooler.capacityW} W ÷ CPU 热设计功耗 {cpu.tdpW} W = {coolingRatio.toFixed(2)}×，目标 {challenge.minimumCoolingHeadroomRatio.toFixed(2)}×。扣具支持 {cooler.sockets.join(' / ')}，CPU 插槽 {cpu.socket}。</p>
         {relevant.length > 0 && <ul>{relevant.map(issue => <li key={issue.id}>{issue.title} · {issue.detail}</li>)}</ul>}

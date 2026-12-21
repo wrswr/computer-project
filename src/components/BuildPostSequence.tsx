@@ -36,7 +36,7 @@ export function BuildPostSequence({ selection, report }: { selection: BuildSelec
   const stages = [
     { title: '供电', detail: `电源额定 ${psu.wattageW} W，整机教学估算 ${report.estimatedSystemPowerW} W，余量 ${report.powerHeadroomW} W。` },
     { title: 'CPU / 内存', detail: `${cpu.name} · ${cpu.socket}；${memory.generation} ${memory.capacityGb} GB，模型启用 ${report.activeMemoryChannels} 个内存通道。` },
-    { title: '图形 / 存储', detail: `${gpu.name} · ${gpu.kind === 'integrated' ? 'CPU 集显共享系统内存，无独立显卡辅助供电' : discreteGpu ? `${discreteGpu.powerConnector} 辅助供电需求` : '图形路径待确认'}；${storage.name} · ${storage.interface}。存储识别属于后续设备枚举。` },
+    { title: '图形 / 存储', detail: `${gpu.name} · ${gpu.kind === 'integrated' ? 'CPU 集显共享系统内存' : discreteGpu?.powerConnector === 'none' ? '独显由 PCIe 插槽供电' : discreteGpu ? `${discreteGpu.powerConnector} 辅助供电需求` : '图形路径待确认'}；${storage.name} · ${storage.interface}。存储识别属于后续设备枚举。` },
     { title: '交付', detail: '当前配置已通过游戏内任务检查。真实机器仍需上电测试与系统启动验证。' },
   ];
   return <section className="build-post-sequence" aria-label="虚拟 POST 自检演出">
