@@ -33,11 +33,16 @@ function createDefaultSelection(psuCandidate: boolean, motherboardPbr: boolean):
 type PreviewContext = {
   selection: RealPcPreviewSelection;
   isDefault: boolean;
+  productShowcaseActive: boolean;
   resourceKey: string;
   display: RealPcPreviewDisplay | null;
   reportDisplay: (key: string, display: RealPcPreviewDisplay) => void;
   clearDisplay: (key: string) => void;
   select: <P extends RealPcPreviewPart>(part: P, value: RealPcPreviewSelection[P]) => void;
+  applyProductShowcase: (options?: {
+    preserveParts?: readonly RealPcPreviewPart[];
+    pbrParts?: readonly RealPcPreviewPart[];
+  }) => void;
   reset: () => void;
 };
 const Context = createContext<PreviewContext | null>(null);
@@ -48,6 +53,7 @@ export function RealPcPreviewProvider({ children, defaultPsuCandidate = true, de
   const previousDefault = useRef(defaultSelection);
   const [selection, setSelection] = useState<RealPcPreviewSelection>(() => ({ ...defaultSelection }));
   const [manualParts, setManualParts] = useState<ReadonlySet<RealPcPreviewPart>>(() => new Set());
+  const [productShowcaseActive, setProductShowcaseActive] = useState(false);
   useEffect(() => {
     const previous = previousDefault.current;
     if (previous === defaultSelection) return;
@@ -78,6 +84,7 @@ export function RealPcPreviewProvider({ children, defaultPsuCandidate = true, de
   const value = useMemo<PreviewContext>(() => ({
     selection,
     isDefault,
+    productShowcaseActive,
     resourceKey,
     display: reported?.key === resourceKey ? reported.display : null,
     reportDisplay,
@@ -86,11 +93,36 @@ export function RealPcPreviewProvider({ children, defaultPsuCandidate = true, de
       if (next === 'pbr' && part !== 'motherboard' && part !== 'psu' && part !== 'cooler' && part !== 'case' && part !== 'sidePanel') return;
       if (next === 'candidate' && !realPcPreviewOptions.some(option => option.id === part && option.candidateAvailable)) return;
       setReported(null);
+      setProductShowcaseActive(false);
       setManualParts(current => new Set([...current, part]));
       setSelection(current => ({ ...current, [part]: next }));
     },
-    reset: () => { setReported(null); setManualParts(new Set()); setSelection({ ...defaultSelection }); },
-  }), [selection, isDefault, resourceKey, reported, reportDisplay, clearDisplay, defaultSelection]);
+    applyProductShowcase: ({ preserveParts = [], pbrParts = [] } = {}) => {
+      const preserved = new Set(preserveParts);
+      const requestedPbr = new Set(pbrParts);
+      setReported(null);
+      setSelection(current => {
+        const next = { ...current };
+        for (const part of realPcPreviewParts) {
+          if (preserved.has(part)) continue;
+          const option = realPcPreviewOptions.find(candidate => candidate.id === part);
+          if (!option?.candidateAvailable) continue;
+          const pbrAllowed = requestedPbr.has(part) &&
+            (part === 'motherboard' || part === 'psu' || part === 'cooler' || part === 'case' || part === 'sidePanel');
+          Object.assign(next, { [part]: pbrAllowed ? 'pbr' : 'candidate' });
+        }
+        return next;
+      });
+      setManualParts(new Set(realPcPreviewParts));
+      setProductShowcaseActive(true);
+    },
+    reset: () => {
+      setReported(null);
+      setManualParts(new Set());
+      setSelection({ ...defaultSelection });
+      setProductShowcaseActive(false);
+    },
+  }), [selection, isDefault, productShowcaseActive, resourceKey, reported, reportDisplay, clearDisplay, defaultSelection]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 

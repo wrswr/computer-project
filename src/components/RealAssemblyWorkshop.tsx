@@ -34,7 +34,7 @@ import {
 import { REAL_PC_PART_GUIDANCE } from './real-assembly-guidance';
 import { CpuSocketPractice } from './CpuSocketPractice';
 import { RealAssemblyChallengeCard, type AssemblyChallengeProgress } from './RealAssemblyChallengeCard';
-import { RealPcPreviewProvider, isRealPcPreviewPart, realPcPreviewOptions, useRealPcPreview } from './real-pc-preview-context';
+import { RealPcPreviewProvider, isRealPcPreviewPart, realPcPreviewOptions, useRealPcPreview, type RealPcPreviewPart } from './real-pc-preview-context';
 import { workshopPresets, type WorkshopPresetId } from './real-pc-workshop-presets';
 import './RealAssemblyWorkshop.css';
 
@@ -383,7 +383,7 @@ export function RealAssemblyWorkshop(props: RealAssemblyWorkshopProps) {
 }
 
 function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorkshopProps) {
-  const { selection: previewSelection, isDefault: isDefaultPreview, display: previewDisplay, resourceKey, select: selectPreview, reset: resetPreview } = useRealPcPreview();
+  const { selection: previewSelection, isDefault: isDefaultPreview, productShowcaseActive, display: previewDisplay, resourceKey, select: selectPreview, applyProductShowcase, reset: resetPreview } = useRealPcPreview();
   const previewAvailable = import.meta.env.VITE_REAL_PC_MODEL_VERSION !== 'v41';
   const profile = useRenderProfile();
   const isPerformance = profile.resolved === 'performance';
@@ -391,6 +391,19 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
   const [workshop, setWorkshop] = useState<RealPcWorkshopState>(() => createRealPcWorkshopState(true));
   const [presetId, setPresetId] = useState<WorkshopPresetId>('standard');
   const preset = workshopPresets[presetId];
+  const showcasePreservedParts: RealPcPreviewPart[] = presetId === 'standard' ? [] : ['cpu', 'gpu', 'memory', 'storage'];
+  const showcaseParts = realPcPreviewOptions
+    .filter(option => option.candidateAvailable && !showcasePreservedParts.includes(option.id as RealPcPreviewPart))
+    .map(option => option.id as RealPcPreviewPart);
+  const showcaseLoadedCount = previewDisplay
+    ? showcaseParts.filter(part => previewDisplay[part] === 'candidate' || previewDisplay[part] === 'pbr').length
+    : 0;
+  const showcaseFallbackCount = previewDisplay
+    ? showcaseParts.filter(part => previewDisplay[part] === 'standard-fallback').length
+    : 0;
+  const showcaseUnavailableCount = previewDisplay
+    ? showcaseParts.filter(part => previewDisplay[part] === 'unavailable' || previewDisplay[part] === 'legacy').length
+    : 0;
   const modelIds = 'cpuModelId' in preset ? {
     cpuModelId: preset.cpuModelId, gpuModelId: preset.gpuModelId,
     memoryModelId: preset.memoryModelId, storageModelId: preset.storageModelId,
@@ -699,7 +712,25 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
         </section>
 
         {previewAvailable && <div className="real-assembly-preview-options" role="group" aria-label="写实模型预览选件">
-          <div><strong>写实模型预览</strong><small>切换当前工坊的显示资源。候选加载失败时自动使用标准模型。</small></div>
+          <div><strong>写实模型预览</strong><small>切换显示资源，不改变当前画质档。候选加载失败时自动使用标准模型。</small></div>
+          <button type="button" className="real-assembly-product-showcase" aria-pressed={productShowcaseActive}
+            onClick={() => {
+              setModelReadyForProfile(null);
+              applyProductShowcase({
+                preserveParts: showcasePreservedParts,
+                pbrParts: profile.resolved === 'cinematic' ? ['motherboard'] : [],
+              });
+            }}>
+            一键产品展示
+          </button>
+          {productShowcaseActive && <p className="real-assembly-showcase-status" role="status" aria-live="polite" aria-atomic="true">
+            {!previewDisplay ? '产品展示资源正在载入，各部件状态会在场景就绪后更新。' :
+              `产品展示资源已加载 ${showcaseLoadedCount}/${showcaseParts.length} 项` +
+              (showcaseFallbackCount ? `，${showcaseFallbackCount} 项已回退标准模型` : '，没有标准模型回退。') +
+              (showcaseUnavailableCount ? `，${showcaseUnavailableCount} 项基础模型不可用或处于旧版模式。` : '')}
+            {showcasePreservedParts.length > 0 && ' 当前练习的 CPU、显卡、内存和存储品牌型号保持不变。'}
+            {profile.resolved !== 'cinematic' && ' 当前画质档保持不变，主板使用常规候选材质。'}
+          </p>}
           {realPcPreviewOptions.map(option => {
             const part = isRealPcPreviewPart(option.id) ? option.id : null;
             const namedPart = presetId !== 'standard' && (part === 'cpu' || part === 'gpu' || part === 'memory' || part === 'storage');
@@ -714,11 +745,13 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
                 onClick={() => { if (part && available && selectedOption !== 'candidate') { setModelReadyForProfile(null); selectPreview(part, 'candidate'); } }}>{part === 'motherboard' ? 'VRM 候选' : part === 'psu' ? '后板 V2' : part === 'cooler' ? '结构 V2' : part === 'case' ? '前脸 V4' : part === 'sidePanel' ? '金属玻璃 V3' : '候选'}</button>
               {(part === 'motherboard' || part === 'psu' || part === 'cooler' || part === 'case' || part === 'sidePanel') && <button type="button" aria-pressed={selectedOption === 'pbr'} disabled={!previewAvailable}
                 onClick={() => { if (selectedOption !== 'pbr') { setModelReadyForProfile(null); selectPreview(part, 'pbr'); } }}>{part === 'psu' ? 'PBR V1' : 'PBR'}</button>}
-              <small>{namedPart ? '使用练习配置的型号' : !available ? '仅标准 · 候选待接入' : !display ? (selectedOption === 'pbr' ? 'PBR 加载中' : '加载中') :
-                display === 'standard-fallback' ? (selectedOption === 'pbr' ? 'PBR 加载失败 · 已回退标准' : '候选失败 · 已回退标准') :
-                display === 'legacy' ? '基础模型' : display === 'unavailable' ? '模型不可用' :
+              <small>{namedPart && display === 'candidate' ? '品牌型号外观已加载' :
+                namedPart && !display ? '品牌型号正在载入' :
+                display === 'standard-fallback' ? (selectedOption === 'pbr' ? 'PBR 加载失败 · 已回退标准' : namedPart ? '型号外观加载失败 · 已回退标准' : '候选失败 · 已回退标准') :
+                  display === 'legacy' ? (namedPart ? '品牌型号路径回退 · 基础模型' : '基础模型') : display === 'unavailable' ? '模型不可用' :
                   display === 'pbr' ? 'PBR 已加载' :
-                  display === 'candidate' ? '候选已加载' : '标准已加载'}</small>
+                  display === 'candidate' ? '候选已加载' : display === 'standard' ? '标准已加载' :
+                    !available ? '仅标准 · 候选待接入' : selectedOption === 'pbr' ? 'PBR 加载中' : '加载中'}</small>
             </fieldset>;
           })}
           <button type="button" disabled={isDefaultPreview} onClick={() => { setModelReadyForProfile(null); resetPreview(); }}>恢复默认预览</button>
