@@ -1,0 +1,26 @@
+import { hardwareCatalog, type HardwarePart } from '../content/hardware';
+
+export type AtlasModelCategory = 'cpu' | 'gpu' | 'memory' | 'storage';
+export const namedAtlasModels: Record<string, { category: AtlasModelCategory; path: string }> = {
+  'cpu-r5-7500f': { category: 'cpu', path: 'models/ryzen-7500f-preview/cpu.glb' },
+  'cpu-r5-8600g': { category: 'cpu', path: 'models/ryzen-8600g-preview/cpu.glb' },
+  'gpu-rtx-4060': { category: 'gpu', path: 'models/msi-rtx4060-ventus-preview/gpu.glb' },
+  'gpu-sapphire-rx-6600-pulse': { category: 'gpu', path: 'models/sapphire-rx6600-pulse-preview/gpu.glb' },
+  'gpu-arc-a380-cli': { category: 'gpu', path: 'models/arc-a380-preview/gpu.glb' },
+  'memory-corsair-cmk32gx5m2b6000c36': { category: 'memory', path: 'models/corsair-vengeance-ddr5-preview/memory.glb' },
+  'storage-wd-sn580-1tb': { category: 'storage', path: 'models/wd-sn580-preview/storage.glb' },
+  'storage-samsung-870-evo-1tb': { category: 'storage', path: 'models/samsung-870-evo-preview/storage.glb' },
+};
+
+export function isAtlasModelCategory(id: string): id is AtlasModelCategory {
+  return id === 'cpu' || id === 'gpu' || id === 'memory' || id === 'storage';
+}
+
+export function atlasCatalogParts(category: AtlasModelCategory): readonly HardwarePart[] {
+  return hardwareCatalog[category];
+}
+
+export function namedAtlasPath(category: AtlasModelCategory, id: string) {
+  const asset = namedAtlasModels[id];
+  return asset?.category === category ? asset.path : undefined;
+}

@@ -51,6 +51,8 @@ function fitArcToStandard(candidate: Group, standard: Group): Group {
 const candidateCpu = '/models/real-pc-cpu-pbr-candidate/cpu.glb';
 const ryzen7500f = '/models/ryzen-7500f-preview/cpu.glb';
 const ryzen7500fId = 'cpu-r5-7500f';
+const ryzen8600g = '/models/ryzen-8600g-preview/cpu.glb';
+const ryzen8600gId = 'cpu-r5-8600g';
 const candidateMemory = '/models/real-pc-dimm-pbr-candidate/memory.glb';
 const corsairMemory = '/models/corsair-vengeance-ddr5-preview/memory.glb';
 const corsairMemoryId = 'memory-corsair-cmk32gx5m2b6000c36';
@@ -153,7 +155,7 @@ function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuC
     powerCabling: `${base}/powerCabling.glb`,
     boardCandidate: pbrCandidate ? pbrBoard : vrmCandidate ? candidateBoard : undefined,
     gpuCandidate: gpuCandidate ? (props.gpuModelId === 'gpu-arc-a380-cli' ? arcGpu : props.gpuModelId === ventusGpuId ? ventusGpu : props.gpuModelId === pulse6600GpuId ? pulse6600Gpu : candidateGpu) : undefined,
-    cpuCandidate: cpuCandidate ? (props.cpuModelId === ryzen7500fId ? ryzen7500f : candidateCpu) : undefined,
+    cpuCandidate: cpuCandidate ? (props.cpuModelId === ryzen7500fId ? ryzen7500f : props.cpuModelId === ryzen8600gId ? ryzen8600g : candidateCpu) : undefined,
     memoryCandidate: memoryCandidate ? (props.memoryModelId === corsairMemoryId ? corsairMemory : candidateMemory) : undefined,
     storageCandidate: storageCandidate ? (props.storageModelId === samsungStorageId ? samsungStorage : props.storageModelId === wdSn580StorageId ? wdSn580Storage : candidateStorage) : undefined,
     psuCandidate: psuCandidate ? candidatePsu : undefined,
@@ -177,6 +179,7 @@ function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuC
     {fallbacks.gpu && props.gpuModelId === ventusGpuId && <RecoveryNotice retry={retryArc} message="VENTUS 4060 候选加载失败，已使用标准显卡。" />}
     {fallbacks.gpu && props.gpuModelId === pulse6600GpuId && <RecoveryNotice retry={retryArc} message="PULSE RX 6600 候选加载失败，已使用标准显卡。" />}
     {fallbacks.cpu && props.cpuModelId === ryzen7500fId && <RecoveryNotice retry={retryArc} message="7500F 候选加载失败，已使用标准处理器。" />}
+    {fallbacks.cpu && props.cpuModelId === ryzen8600gId && <RecoveryNotice retry={retryArc} message="8600G 候选加载失败，已使用标准处理器。" />}
     {fallbacks.memory && props.memoryModelId === corsairMemoryId && <RecoveryNotice retry={retryArc} message="VENGEANCE 候选加载失败，已使用标准内存。" />}
     {fallbacks.storage && props.storageModelId === samsungStorageId && <RecoveryNotice retry={retryArc} message="870 EVO 候选加载失败，已使用标准存储模型。" />}
     {fallbacks.storage && props.storageModelId === wdSn580StorageId && <RecoveryNotice retry={retryArc} message="SN580 候选加载失败，已使用标准 M.2 模型。" />}
@@ -197,7 +200,7 @@ function OwnedModel(props: RealPcModelProps) {
   const clearDisplay = preview?.clearDisplay;
   const previewKey = preview?.resourceKey;
   const [attempt, setAttempt] = useState(0);
-  const key = JSON.stringify([props.assetBase ?? defaultBase, props.boardRevision ?? 'blender', props.gpuModelId === 'gpu-arc-a380-cli' ? 'arc' : props.gpuModelId === ventusGpuId ? 'ventus' : props.gpuModelId === pulse6600GpuId ? 'pulse6600' : '', props.cpuModelId === ryzen7500fId ? '7500f' : '', props.memoryModelId === corsairMemoryId ? 'vengeance' : '', props.storageModelId === samsungStorageId ? 'sata' : props.storageModelId === wdSn580StorageId ? 'sn580' : '', preview?.resourceKey ?? 'environment', attempt]);
+  const key = JSON.stringify([props.assetBase ?? defaultBase, props.boardRevision ?? 'blender', props.gpuModelId === 'gpu-arc-a380-cli' ? 'arc' : props.gpuModelId === ventusGpuId ? 'ventus' : props.gpuModelId === pulse6600GpuId ? 'pulse6600' : '', props.cpuModelId === ryzen7500fId ? '7500f' : props.cpuModelId === ryzen8600gId ? '8600g' : '', props.memoryModelId === corsairMemoryId ? 'vengeance' : '', props.storageModelId === samsungStorageId ? 'sata' : props.storageModelId === wdSn580StorageId ? 'sn580' : '', preview?.resourceKey ?? 'environment', attempt]);
   const retry = useCallback(() => {
     if (previewKey) clearDisplay?.(previewKey);
     setAttempt(value => value + 1);
@@ -209,7 +212,7 @@ function OwnedModel(props: RealPcModelProps) {
     ? preview.selection.motherboard === 'pbr'
     : import.meta.env.VITE_REAL_PC_PBR_CANDIDATE === 'true');
   const useGpuCandidate = standardSet && (props.gpuModelId === 'gpu-arc-a380-cli' || props.gpuModelId === ventusGpuId || props.gpuModelId === pulse6600GpuId || (preview ? preview.selection.gpu === 'candidate' : import.meta.env.VITE_REAL_PC_GPU_CANDIDATE === 'true'));
-  const useCpuCandidate = standardSet && (props.cpuModelId === ryzen7500fId || (preview ? preview.selection.cpu === 'candidate' : import.meta.env.VITE_REAL_PC_CPU_CANDIDATE === 'true'));
+  const useCpuCandidate = standardSet && (props.cpuModelId === ryzen7500fId || props.cpuModelId === ryzen8600gId || (preview ? preview.selection.cpu === 'candidate' : import.meta.env.VITE_REAL_PC_CPU_CANDIDATE === 'true'));
   const useMemoryCandidate = standardSet && (props.memoryModelId === corsairMemoryId || (preview ? preview.selection.memory === 'candidate' : import.meta.env.VITE_REAL_PC_DIMM_CANDIDATE === 'true'));
   const useStorageCandidate = standardSet && (props.storageModelId === samsungStorageId || props.storageModelId === wdSn580StorageId || (preview ? preview.selection.storage === 'candidate' : import.meta.env.VITE_REAL_PC_NVME_CANDIDATE === 'true'));
   const usePsuCandidate = standardSet && (preview

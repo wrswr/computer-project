@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import * as THREE from 'three';
 import { GameCanvas } from './GameCanvas';
 import { ArenaHardwareModel } from './ArenaHardwareModel';
+import { AtlasNamedHardwareModel, type AtlasModelStatus } from './AtlasNamedHardwareModel';
 import { useRenderProfile } from './render-quality';
 import type { SimulationComponentId } from '../simulation/engine';
 
@@ -42,11 +43,20 @@ function ViewerControls({ command }: { command: ViewCommand | null }) {
   return null;
 }
 
-export default function AtlasHardwareViewer({ part, command }: { part: SimulationComponentId; command: ViewCommand | null }) {
+export default function AtlasHardwareViewer({ part, command, modelPath, status, onStatus, attempt }: {
+  part: SimulationComponentId;
+  command: ViewCommand | null;
+  modelPath?: string;
+  status: AtlasModelStatus;
+  onStatus: (status: AtlasModelStatus) => void;
+  attempt: number;
+}) {
   const profile = useRenderProfile();
   return <GameCanvas key={profile.resolved} frameloop="demand" camera={{ position: [3.5, 3.6, 4.5], fov: 40 }} dpr={[1, profile.pixelRatioCap]} gl={{ antialias: profile.antialias, powerPreference: 'low-power' }}>
     <ambientLight intensity={1.8} /><directionalLight position={[4, 7, 5]} intensity={2.5} />
-    <group scale={3}><ArenaHardwareModel type={part} enabled fallback={<mesh position={[0, 0.52, 0]}><boxGeometry args={[0.8, 0.2, 0.6]} /><meshStandardMaterial color="#63b9bb" wireframe /></mesh>} /></group>
+    {modelPath && status !== 'failed'
+      ? <AtlasNamedHardwareModel key={modelPath + ':' + attempt} path={modelPath} onStatus={onStatus} />
+      : <group scale={3}><ArenaHardwareModel type={part} enabled fallback={<mesh position={[0, 0.52, 0]}><boxGeometry args={[0.8, 0.2, 0.6]} /><meshStandardMaterial color="#63b9bb" wireframe /></mesh>} /></group>}
     <ViewerControls command={command} />
   </GameCanvas>;
 }
