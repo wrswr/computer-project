@@ -213,3 +213,9 @@
   .studio-footer { flex-wrap: wrap; font-size: 7px; }.studio-footer > span:last-child { display: none; }.studio-validation-ok { flex-wrap: wrap; }.studio-validation-note { width: 100%; margin-left: 33px; }
 }
 @media (prefers-reduced-motion: reduce) { .content-studio *, .content-studio *::before, .content-studio *::after { scroll-behavior: auto !important; transition: none !important; } }
+.studio-package-import-hint {
+  margin: .55rem 0 0;
+  color: #a9bbc3;
+  font-size: .82rem;
+  line-height: 1.45;
+}

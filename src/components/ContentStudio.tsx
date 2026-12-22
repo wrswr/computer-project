@@ -442,6 +442,7 @@ export function ContentStudio() {
   const [savedConflictDraft, setSavedConflictDraft] = useState<SavedConflictDraft | null>(null);
   const [conflictDraftPersistenceError, setConflictDraftPersistenceError] = useState('');
   const directoryInput = useRef<HTMLInputElement | null>(null);
+  const filesInput = useRef<HTMLInputElement | null>(null);
   const portableInput = useRef<HTMLInputElement | null>(null);
   const contentVersionInput = useRef<HTMLInputElement | null>(null);
   const bindDirectoryInput = useCallback((input: HTMLInputElement | null) => {
@@ -706,22 +707,41 @@ export function ContentStudio() {
 
   async function importDirectory(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.currentTarget.files ?? []);
+    const hasRelativePaths = files.some((file) => Boolean(file.webkitRelativePath));
     event.currentTarget.value = '';
     setPublishConflictVersion(null);
     setIssues([]);
     setValidated(null);
     setNotice('正在读取内容包并检查文件…');
     try {
-      const paths = files.map((file) => (file.webkitRelativePath || file.name).replaceAll('\\', '/'));
+      const paths = files.map((file) => (file.webkitRelativePath || file.name).replaceAll('\\', '/').replace(/^\.\//, ''));
       const manifests = paths.map((path, index) => ({ path, file: files[index] })).filter(({ path }) => path.endsWith('/manifest.json') || path === 'manifest.json');
-      if (manifests.length !== 1) throw new Error(manifests.length ? '目录中有多个 manifest.json；请只选择单个版本的内容目录。' : '目录内没有 manifest.json。');
+      if (manifests.length !== 1) throw new Error(manifests.length ? '选择中有多个 manifest.json；请只选择单个版本的内容包。' : '选择中没有 manifest.json。');
       const manifestFile = manifests[0];
       const prefix = manifestFile.path.slice(0, manifestFile.path.lastIndexOf('/') + 1);
       const sourceFiles = new Map<string, File>();
-      files.forEach((file, index) => { if (paths[index].startsWith(prefix)) sourceFiles.set(paths[index].slice(prefix.length), file); });
       const parsed = contentManifestSchema.safeParse(JSON.parse(await manifestFile.file.text()));
       if (!parsed.success) throw new Error(`manifest 校验失败\n${parsed.error.issues.map((issue) => `${issue.path.join('.') || 'manifest'}：${issue.message}`).join('\n')}`);
       const manifest = parsed.data as Manifest;
+      const declaredPaths = [...new Set([...manifest.worlds.map(world => world.contentFile), ...manifest.assets.map(asset => asset.path)])];
+      if (hasRelativePaths) {
+        files.forEach((file, index) => {
+          if (paths[index].startsWith(prefix)) sourceFiles.set(paths[index].slice(prefix.length), file);
+        });
+      } else {
+        const basenameCount = (value: string) => declaredPaths.filter(path => path.split('/').at(-1) === value).length;
+        for (const declared of declaredPaths) {
+          const exact = files.map((file, index) => ({ file, path: paths[index] })).filter(item => item.path === declared);
+          if (exact.length === 1) { sourceFiles.set(declared, exact[0].file); continue; }
+          if (exact.length > 1) throw new Error(`文件路径重复：${declared}。请改用目录方式导入。`);
+          const basename = declared.split('/').at(-1) ?? declared;
+          const matches = files.map((file, index) => ({ file, path: paths[index] })).filter(item => item.path.split('/').at(-1) === basename);
+          if (matches.length !== 1 || basenameCount(basename) !== 1) {
+            throw new Error(`无法唯一映射“${basename}”到内容包声明的路径“${declared}”。嵌套目录中有同名文件时，请使用目录方式导入。`);
+          }
+          sourceFiles.set(declared, matches[0].file);
+        }
+      }
       const worldDocuments: Record<string, string> = {};
       for (const world of manifest.worlds) {
         const file = sourceFiles.get(world.contentFile);
@@ -1032,7 +1052,13 @@ export function ContentStudio() {
             <section className="studio-main-column">
               <div className="studio-section-heading"><div><span className="studio-section-index">01 / BUILD</span><h2>内容版本工坊</h2></div><span className="studio-connected"><i /> {roleLabels[permissions.role]} · {permissions.canPublish ? '可提交' : '只读'}{permissions.canReview ? ' · 可审核' : ''}{permissions.canRollout ? ' · 可灰度' : ''}{permissions.canRollback ? ' · 可回滚' : ''}</span></div>
               <section className="studio-package panel-surface"><div className="studio-package-top"><div><h3>导入一个完整内容目录</h3><p>选择包含 manifest.json、worlds/ 和素材的目录；区域规则与素材会一并校验、随版本入库。</p></div><span className="studio-package-icon">▧</span></div>
-                <input ref={bindDirectoryInput} type="file" multiple hidden onChange={(event) => void importDirectory(event)} /><button className="studio-import-button" onClick={() => directoryInput.current?.click()}><span>＋</span> 选择内容目录 <small>JSON · GLB · PNG · WAV</small></button>
+                <input ref={bindDirectoryInput} type="file" multiple hidden onChange={(event) => void importDirectory(event)} />
+                <input ref={filesInput} type="file" multiple accept=".json,.glb,.png,.jpg,.jpeg,.webp,.wav,.ogg,.mp3" hidden onChange={(event) => void importDirectory(event)} />
+                <div className="studio-editor-actions">
+                  <button type="button" className="studio-import-button" onClick={() => directoryInput.current?.click()}><span>＋</span> 选择内容目录 <small>JSON · GLB · PNG · WAV</small></button>
+                  <button type="button" className="studio-secondary-button" onClick={() => filesInput.current?.click()}>多选文件导入</button>
+                </div>
+                <p className="studio-package-import-hint">多选导入按 manifest 声明路径匹配。平铺文件仅在名称唯一时可用；嵌套目录含同名文件时，请选择内容目录。</p>
               </section>
               {permissions.canPublish && <section className="studio-package panel-surface" aria-label="云端草稿">
                 <div className="studio-package-top"><div><h3>共享工作草稿</h3><p>有发布权限的管理员可读取共享草稿。保存时检查版本，冲突时保留本机内容。草稿不会自动发布。{draftRevision > 0 ? ` 当前基准 v${draftRevision}。` : ''}</p></div></div>
