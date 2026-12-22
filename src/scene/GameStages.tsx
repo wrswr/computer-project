@@ -1204,6 +1204,7 @@ export function DefenseMapScene({ nodes, loads, residual, selectedSlot, reviewLa
   return (
     <Canvas key={profile.resolved} frameloop={reduced || profile.resolved === 'performance' ? 'demand' : 'always'} shadows={profile.shadows ? 'percentage' : false} orthographic camera={{ position: [0, 11, 12], zoom: 41, near: 0.1, far: 80 }} dpr={[1, profile.pixelRatioCap]} gl={{ antialias: profile.antialias, alpha: true, powerPreference: profile.resolved === 'performance' ? 'low-power' : 'high-performance' }}>
       <RenderQualityMonitor />
+      <StudioEnvironment />
       <FitDefenseCamera />
       <ambientLight intensity={1.35} />
       <directionalLight castShadow position={[-4, 9, 5]} intensity={2.4} color="#fff5d4" shadow-mapSize-width={1024} shadow-mapSize-height={1024} />
@@ -1383,6 +1384,7 @@ export function ArenaScene({ selected, predictionLocked, completed, onPick, acti
   return (
     <Canvas key={profile.resolved} frameloop="demand" shadows={profile.shadows ? 'percentage' : false} orthographic camera={{ position: [0, 12, 12], zoom: 42, near: 0.1, far: 80 }} dpr={[1, profile.pixelRatioCap]} gl={{ antialias: profile.antialias, alpha: true, powerPreference: profile.resolved === 'performance' ? 'low-power' : 'high-performance' }}>
       <RenderQualityMonitor onDemand />
+      <StudioEnvironment />
       <ArenaCameraFit />
       <ambientLight intensity={1.3} />
       <directionalLight castShadow position={[-5, 9, 6]} intensity={2} color="#fff0dc" shadow-mapSize-width={1024} shadow-mapSize-height={1024} />
