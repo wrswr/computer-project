@@ -144,7 +144,17 @@ function clonePartMaterials(root: Object3D, clone: MaterialCloner = source => so
     const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     for (const material of materials) {
       // The thin side glass is visible from either side. Avoid a second transparent pass.
-      if (material.transparent && material.name === 'Smoked tempered glass') material.forceSinglePass = true;
+      if (material.transparent && material.name === 'Smoked tempered glass') {
+        material.forceSinglePass = true;
+        if (material instanceof MeshStandardMaterial) {
+          // Keep the V4.2 smoked tint while letting the installed components read
+          // through it. This changes only cloned display materials, not GLB data.
+          material.opacity = Math.min(material.opacity, 0.06);
+          material.roughness = Math.min(material.roughness, 0.04);
+          material.envMapIntensity = Math.min(material.envMapIntensity, 0.55);
+          material.needsUpdate = true;
+        }
+      }
     }
   });
 }
