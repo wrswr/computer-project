@@ -31,8 +31,8 @@ export type HardwarePartBase<C extends HardwareCategory | DisplayCategory> = {
   specCheckedAt?: string;
 };
 
-export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25;
-export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 25;
+export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26;
+export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 26;
 
 export function isHardwareCatalogVersion(value: unknown): value is HardwareCatalogVersion {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= CURRENT_HARDWARE_CATALOG_VERSION;
@@ -881,6 +881,20 @@ export const hardwareCatalog = {
       summary: '12 L · Mini-ITX · SFX 电源 · 显卡限长 205 mm · 散热器限高 65 mm',
       detail: '虚构的教学机箱规格。小体积换来更严格的显卡长度、散热器高度与电源外形限制；每项都要独立核对，Mini-ITX 主板也不代表所有小机箱都兼容。', formFactors: ['Mini-ITX'], psuFormFactors: ['SFX'], volumeLiters: 12, gpuClearanceMm: 205, coolerClearanceMm: 65, supportedFanSizesMm: [120], fanMounts120mm: 2, fanMounts140mm: 0,
     },
+    {
+      id: 'case-corsair-4000d-airflow-cc9011200ww', category: 'case', name: 'CORSAIR 4000D AIRFLOW · CC-9011200-WW',
+      summary: 'ATX 中塔 · ATX 电源最长 220 mm · 显卡限长 360 mm · 散热器限高 170 mm',
+      detail: '真实型号 CORSAIR 4000D AIRFLOW，外廓 453 × 230 × 466 mm，支持 ATX / Micro-ATX / Mini-ITX 主板、ATX 电源；厂商标注显卡最长 360 mm、CPU 散热器最高 170 mm、电源最长 220 mm。风扇安装位为前置 3 × 120 或 2 × 140 mm、顶部 2 × 120 或 2 × 140 mm、后置 1 × 120 mm。前置散热排、风扇厚度和 PSU 线束空间会改变实际可用净空；顶部安装空间还受内存高度影响。目录字段只表达机箱基线限制，不计算组合安装后的净空。',
+      formFactors: ['Mini-ITX', 'mATX', 'ATX'], psuFormFactors: ['ATX'], gpuClearanceMm: 360, coolerClearanceMm: 170, supportedFanSizesMm: [120, 140], fanMounts120mm: 6, fanMounts140mm: 4,
+      specSourceUrl: 'https://www.corsair.com/us/en/p/pc-case/cc-9011200-ww/4000d-airflow-tempered-glass-mid-tower-atx-case-cc-9011200-ww', specCheckedAt: '2026-12-22',
+    },
+    {
+      id: 'case-fractal-north-tg-fd-c-nor1c-01', category: 'case', name: 'Fractal Design North TG · FD-C-NOR1C-01',
+      summary: 'ATX 木质前面板中塔 · ATX 电源 · 1 托架时最长 255 mm · 显卡限长 355 mm',
+      detail: '真实型号 Fractal Design North Tempered Glass，SKU FD-C-NOR1C-01，外廓 447 × 215 × 469 mm，支持 ATX / Micro-ATX / Mini-ITX 主板及 ATX 电源。显卡最长 355 mm（前置风扇配置），若安装 360 mm 前置散热排则最长 300 mm；CPU 散热器最高 170 mm。电源长度按硬盘托架位置变化，使用一个托架时最长 255 mm，两个托架时最长 155 mm。TG 版本风扇位为前 3 × 120 或 2 × 140 mm、顶部 2 × 120/140 mm、后 1 × 120 mm；侧置风扇支架只适用于 Mesh 版本，因此没有计入此项。以上为按指定风扇/托架条件的机箱规格，实际显卡、散热器与线材仍需核对。',
+      formFactors: ['Mini-ITX', 'mATX', 'ATX'], psuFormFactors: ['ATX'], volumeLiters: 42, gpuClearanceMm: 355, coolerClearanceMm: 170, supportedFanSizesMm: [120, 140], fanMounts120mm: 6, fanMounts140mm: 4,
+      specSourceUrl: 'https://www.fractal-design.com/products/cases/north-series/north/north-charcoal-black/', specCheckedAt: '2026-12-22',
+    },
   ] satisfies CasePart[],
   operatingSystem: [
     { id: 'os-training-64', category: 'operatingSystem', name: 'PC WORLD 64 位训练系统', summary: '64 位 · 教学可用内存上限 128 GB', detail: '可使用本挑战要求的内存空间；此处上限是简化的教学模型。', architecture: '64-bit', maxUsableMemoryGb: 128 },
@@ -1283,6 +1297,7 @@ export function getBuildParts(
   if (category === 'gpu') return hardwareCatalog.gpu.filter((part) => getHardwarePart('gpu', part.id, catalogVersion) !== undefined && (part.id !== 'gpu-integrated' ||
     (challenge?.deviceFormFactor !== 'laptop' && challenge?.allowIntegratedGraphics === true)));
   if (category === 'storage') return hardwareCatalog.storage.filter((part) => getHardwarePart('storage', part.id, catalogVersion) !== undefined);
+  if (category === 'case') return hardwareCatalog.case.filter((part) => getHardwarePart('case', part.id, catalogVersion) !== undefined);
   if (category === 'memory') return hardwareCatalog.memory.filter((part) => getHardwarePart('memory', part.id, catalogVersion) !== undefined);
   if (category === 'psu') return hardwareCatalog.psu.filter((part) => getHardwarePart('psu', part.id, catalogVersion) !== undefined);
   if (category === 'cooler') return hardwareCatalog.cooler.filter((part) => getHardwarePart('cooler', part.id, catalogVersion) !== undefined);
@@ -1347,6 +1362,7 @@ export function getHardwarePart<C extends HardwareCategory>(
   if (category === 'psu' && catalogVersion < 22 && ['psu-corsair-cv650-cp9020236', 'psu-corsair-rm750x-2021-cp9020199'].includes(id)) return undefined;
   if (category === 'memory' && catalogVersion < 24 && ['memory-kingston-kf432c16bb1-16', 'memory-kingston-kf556c40bbk2-64'].includes(id)) return undefined;
   if (category === 'storage' && catalogVersion < 25 && id === 'storage-seagate-barracuda-st2000dm008') return undefined;
+  if (category === 'case' && catalogVersion < 26 && ['case-corsair-4000d-airflow-cc9011200ww', 'case-fractal-north-tg-fd-c-nor1c-01'].includes(id)) return undefined;
   if (category === 'cooler' && catalogVersion < 23 && ['cooler-deepcool-ak400-r-ak400-bknnmn-g-1', 'cooler-deepcool-ak620-r-ak620-bknnmt-g'].includes(id)) return undefined;
   // Keep V21 GPU IDs hidden for every historical catalog, including the V1 GPU legacy-rules return below.
   if (category === 'gpu' && catalogVersion < 21 && ['gpu-rtx-4070-super-fe', 'gpu-rx-7800-xt-reference'].includes(id)) return undefined;
