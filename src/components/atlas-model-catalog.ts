@@ -18,6 +18,7 @@ export const namedAtlasModels: Record<string, { category: AtlasModelCategory; pa
 // These models are for observation only and do not enter build compatibility rules.
 export const referenceAtlasModels = {
   'reference-hyperx-fury-ddr4-photo': { category: 'memory', path: 'models/hyperx-fury-ddr4-photo-study/memory.glb' },
+  'reference-corsair-mp400-photo': { category: 'storage', path: 'models/corsair-mp400-photo-study/storage.glb' },
   'reference-msi-pro-b650m-a-wifi': { category: 'motherboard', path: 'models/msi-pro-b650m-a-wifi-preview/motherboard.glb' },
   'reference-msi-pro-b660m-a-ddr4': { category: 'motherboard', path: 'models/msi-pro-b660m-a-ddr4-preview/motherboard.glb' },
   'reference-dell-7490-battery': { category: 'battery', path: 'models/dell-7490-battery-preview/battery.glb' },
