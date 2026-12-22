@@ -31,8 +31,8 @@ export type HardwarePartBase<C extends HardwareCategory | DisplayCategory> = {
   specCheckedAt?: string;
 };
 
-export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24;
-export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 24;
+export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25;
+export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 25;
 
 export function isHardwareCatalogVersion(value: unknown): value is HardwareCatalogVersion {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= CURRENT_HARDWARE_CATALOG_VERSION;
@@ -779,6 +779,14 @@ export const hardwareCatalog = {
       specSourceUrl: 'https://www.kingston.com/datasheets/snv3s_en.pdf', specCheckedAt: '2026-12-20',
     },
     {
+      id: 'storage-seagate-barracuda-st2000dm008', category: 'storage', name: 'Seagate BarraCuda ST2000DM008',
+      summary: '3.5 英寸 SATA HDD · 2 TB · 7200 RPM · 厂商最高持续顺序读取 220 MB/s',
+      detail: 'Seagate BarraCuda 3.5-inch 型号 ST2000DM008。厂商数据表列 SATA 6 Gb/s、7200 RPM、256 MB 缓存、最高持续顺序读取（外圈）220 MB/s。此读数是厂商特定测试口径，不代表持续写入、随机 I/O 或游戏加载时间；机械盘寻道与随机访问特征也不能从该峰值读数推出。3.5 英寸台式机盘需机箱安装位、SATA 数据线和电源 SATA 供电。',
+      interface: 'SATA', capacityGb: 2000, readSpeedMb: 220, readSpeedBasis: 'manufacturer-sequential',
+      specSourceUrl: 'https://www.seagate.com/content/dam/seagate/en/content-fragments/products/datasheets/barracuda-3-5/3-5-barracudaDS2131-1-2302-AMER-en_US.pdf',
+      specCheckedAt: '2026-12-22',
+    },
+    {
       id: 'storage-nvme-512', category: 'storage', name: 'NVMe SSD 512 GB',
       summary: 'M.2 NVMe · 512 GB · 约 3,000 MB/s',
       detail: '读写速度较快，但空间低于任务要求。', interface: 'M.2 NVMe', capacityGb: 512, readSpeedMb: 3000,
@@ -1274,6 +1282,7 @@ export function getBuildParts(
   if (category === 'networkAntenna') return networkAntennaCatalog;
   if (category === 'gpu') return hardwareCatalog.gpu.filter((part) => getHardwarePart('gpu', part.id, catalogVersion) !== undefined && (part.id !== 'gpu-integrated' ||
     (challenge?.deviceFormFactor !== 'laptop' && challenge?.allowIntegratedGraphics === true)));
+  if (category === 'storage') return hardwareCatalog.storage.filter((part) => getHardwarePart('storage', part.id, catalogVersion) !== undefined);
   if (category === 'memory') return hardwareCatalog.memory.filter((part) => getHardwarePart('memory', part.id, catalogVersion) !== undefined);
   if (category === 'psu') return hardwareCatalog.psu.filter((part) => getHardwarePart('psu', part.id, catalogVersion) !== undefined);
   if (category === 'cooler') return hardwareCatalog.cooler.filter((part) => getHardwarePart('cooler', part.id, catalogVersion) !== undefined);
@@ -1337,6 +1346,7 @@ export function getHardwarePart<C extends HardwareCategory>(
   if (!part) return undefined;
   if (category === 'psu' && catalogVersion < 22 && ['psu-corsair-cv650-cp9020236', 'psu-corsair-rm750x-2021-cp9020199'].includes(id)) return undefined;
   if (category === 'memory' && catalogVersion < 24 && ['memory-kingston-kf432c16bb1-16', 'memory-kingston-kf556c40bbk2-64'].includes(id)) return undefined;
+  if (category === 'storage' && catalogVersion < 25 && id === 'storage-seagate-barracuda-st2000dm008') return undefined;
   if (category === 'cooler' && catalogVersion < 23 && ['cooler-deepcool-ak400-r-ak400-bknnmn-g-1', 'cooler-deepcool-ak620-r-ak620-bknnmt-g'].includes(id)) return undefined;
   // Keep V21 GPU IDs hidden for every historical catalog, including the V1 GPU legacy-rules return below.
   if (category === 'gpu' && catalogVersion < 21 && ['gpu-rtx-4070-super-fe', 'gpu-rx-7800-xt-reference'].includes(id)) return undefined;
