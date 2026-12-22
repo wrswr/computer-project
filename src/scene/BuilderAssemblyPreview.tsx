@@ -487,20 +487,20 @@ function HarnessLight({ root, warning }: { root: React.RefObject<Group | null>; 
 
 function RealPcPreviewModel({ progress, selected, issue, rear, cableIssue, onPick, gpuModelId, cpuModelId, memoryModelId, storageModelId }: { gpuModelId?: string; cpuModelId?: string; memoryModelId?: string; storageModelId?: string; rear: boolean; cableIssue: boolean; progress: Record<string, number>; selected: BuildComponentCategory | null; issue: boolean; onPick: (id: string) => void }) {
   const root = useRef<Group>(null);
+  const storageInterface = storageModelId ? getBuildHardwarePart('storage', storageModelId)?.interface : undefined;
   return <group ref={root} position={[0, 1.52, 0]}>
-    <RealPcModel progress={progress} selected={selected} onPick={onPick} gpuModelId={gpuModelId} cpuModelId={cpuModelId} memoryModelId={memoryModelId} storageModelId={storageModelId} hidePhysicalGpu={gpuModelId === 'gpu-integrated'} />
+    <RealPcModel progress={progress} selected={selected} onPick={onPick} gpuModelId={gpuModelId} cpuModelId={cpuModelId} memoryModelId={memoryModelId} storageModelId={storageModelId} storageInterface={storageInterface} hidePhysicalGpu={gpuModelId === 'gpu-integrated'} />
     {progress.cpu >= 1 && <RealPcLocator category="cpu" label="CPU" anchor={[-0.62, 0.54, 0.1]} badgeOffset={[0.4, 0.28, 0]} selected={selected === 'cpu'} issue={issue && selected === 'cpu'} onPick={onPick} />}
-    {storageModelId === 'storage-samsung-870-evo-1tb'
-      ? <StorageModelLocator installed={progress.storage >= 1} selected={selected === 'storage'} issue={issue && selected === 'storage'} onPick={onPick} />
-      : progress.storage >= 1 && <RealPcLocator category="storage" label="M.2" anchor={[-0.53, 0.07, 0.12]} badgeOffset={[0.8, 0.23, 0]} selected={selected === 'storage'} issue={issue && selected === 'storage'} onPick={onPick} />}
+    {storageInterface === 'SATA'
+      ? <StorageModelLocator formFactor="SATA" installed={progress.storage >= 1} selected={selected === 'storage'} issue={issue && selected === 'storage'} onPick={onPick} />
+      : progress.storage >= 1 && <RealPcLocator category="storage" label={storageInterface === 'M.2 NVMe' ? 'M.2 NVMe' : '存储'} anchor={[-0.53, 0.07, 0.12]} badgeOffset={[0.8, 0.23, 0]} selected={selected === 'storage'} issue={issue && selected === 'storage'} onPick={onPick} />}
     {(rear || selected === 'powerCabling') && <HarnessLight root={root} warning={cableIssue} />}
     <AssemblyPartMarker partId={selected} conflict={issue} />
   </group>;
 }
 
-// Follow the actual loaded model, including its detached tray position.
-// A failed SATA load returns to the original fixed M.2 locator.
-function StorageModelLocator({ installed, selected, issue, onPick }: {
+function StorageModelLocator({ formFactor, installed, selected, issue, onPick }: {
+  formFactor: 'SATA';
   installed: boolean; selected: boolean; issue: boolean; onPick: (id: string) => void;
 }) {
   const scene = useThree(state => state.scene);
@@ -509,6 +509,8 @@ function StorageModelLocator({ installed, selected, issue, onPick }: {
   const point = useMemo(() => new Vector3(), []);
   const [sata, setSata] = useState(false);
   const lastSata = useRef(false);
+  const hiddenObject = useRef<Object3D | null>(null);
+  const previousVisibility = useRef(true);
   useFrame(() => {
     let object = target.current;
     let ancestor = object;
@@ -521,15 +523,43 @@ function StorageModelLocator({ installed, selected, issue, onPick }: {
       lastSata.current = isSata;
       setSata(isSata);
     }
+    if (hiddenObject.current && hiddenObject.current !== object) {
+      hiddenObject.current.visible = previousVisibility.current;
+      hiddenObject.current = null;
+    }
+    if (object && !isSata) {
+      if (hiddenObject.current !== object) {
+        hiddenObject.current = object;
+        previousVisibility.current = object.visible;
+      }
+      if (object.visible) object.visible = false;
+    } else if (hiddenObject.current === object && object) {
+      object.visible = previousVisibility.current;
+      hiddenObject.current = null;
+    }
     if (group.current?.parent && object && isSata) {
       object.getWorldPosition(point);
       group.current.parent.worldToLocal(point);
       group.current.position.copy(point);
+    } else if (group.current?.parent && object && !installed) {
+      object.getWorldPosition(point);
+      group.current.parent.worldToLocal(point);
+      group.current.position.copy(point);
+    } else if (group.current?.parent && installed) {
+      group.current.position.set(0.9, -1.08, -0.25);
     }
   });
-  return sata
-    ? <group ref={group}><RealPcLocator category="storage" label="SATA" anchor={[0, 0, 0.05]} badgeOffset={[0.28, 0.23, 0]} selected={selected} issue={issue} onPick={onPick} /></group>
-    : installed && <RealPcLocator category="storage" label="M.2" anchor={[-0.53, 0.07, 0.12]} badgeOffset={[0.8, 0.23, 0]} selected={selected} issue={issue} onPick={onPick} />;
+  useEffect(() => () => {
+    if (hiddenObject.current) hiddenObject.current.visible = previousVisibility.current;
+  }, []);
+  return <group ref={group}>
+    {!sata && <group>
+      <mesh><boxGeometry args={[0.62, 0.038, 0.44]} /><meshStandardMaterial color="#303a3e" metalness={0.58} roughness={0.52} /></mesh>
+      <mesh position={[0, 0.024, 0]}><boxGeometry args={[0.57, 0.012, 0.39]} /><meshStandardMaterial color="#465054" metalness={0.36} roughness={0.66} /></mesh>
+      <mesh position={[0, 0.004, 0.235]}><boxGeometry args={[0.15, 0.018, 0.04]} /><meshStandardMaterial color="#c8af6b" metalness={0.76} roughness={0.32} /></mesh>
+    </group>}
+    <RealPcLocator category="storage" label="SATA 2.5" anchor={sata ? [0, 0, 0.05] : [0, 0.05, 0.2]} badgeOffset={[0.34, 0.23, 0]} selected={selected} issue={issue} onPick={onPick} />
+  </group>;
 }
 
 function RealPcLocator({ category, label, anchor, badgeOffset, selected, issue, onPick }: {
@@ -723,6 +753,17 @@ export function BuilderAssemblyPreview({ laptop, parts, missionTitle, missionBri
     return [];
   });
   const focusedPart = parts.find((part) => part.id === focusedPartId);
+  const selectedStorageId = parts.find(part => part.id === 'storage')?.selectedId;
+  const selectedStorage = selectedStorageId ? getBuildHardwarePart('storage', selectedStorageId) : undefined;
+  const storageAppearanceHint = selectedStorage?.interface === 'SATA'
+    ? selectedStorageId === 'storage-samsung-870-evo-1tb'
+      ? 'Samsung 870 EVO 型号外观参考'
+      : 'SATA 2.5 英寸外形参考 · 非所选 SKU 精确模型'
+    : selectedStorage?.interface === 'M.2 NVMe'
+      ? selectedStorageId === 'storage-wd-sn580-1tb'
+        ? 'WD SN580 型号外观参考'
+        : 'M.2 NVMe 外形参考 · 非所选 SKU 精确模型'
+      : '';
   const gpuPowerConnector = parts.find((part) => part.id === 'gpu')?.gpuPowerConnector;
   const stagePart = focusedPart ?? parts.find((part) => part.issue) ?? parts[0];
   return (
@@ -760,6 +801,7 @@ export function BuilderAssemblyPreview({ laptop, parts, missionTitle, missionBri
       <div className="assembly-stage-caption"><span>{inspectingStorage ? '左侧 · M.2 固态硬盘' : `安装槽位 ${installedCount}/${parts.length}`}</span><span>{inspectingStorage ? '右侧 · M.2 散热片' : realView && focusedPart
         ? `${focusedPart.label} · ${focusedPart.issue ? '冲突 · 查看选件提示' : focusedPart.name ? '已就位' : '未选型 · 等待装入'}${focusedPart.id === 'powerCabling' ? ' · 查看背线' : ''}`
         : realView && rear ? '已打开背板 · 点选亮起的线束检查接头' : realView ? 'ATX 通用模型 · 拖拽旋转 · 滚轮缩放 · 点选部件' : '点选 3D 部件或下方槽位定位配置'}</span></div>
+        {realView && focusedPart?.id === 'storage' && storageAppearanceHint && <div className="assembly-stage-storage-note" role="status">{selectedStorage?.interface} · {storageAppearanceHint}。示意外形不参与兼容判定或评分。</div>}
         <aside className={`assembly-mission-overlay ${missionGap ? 'assembly-mission-overlay-issue' : ''}`} aria-label="本局任务目标">
           <span>MISSION / BUILD OBJECTIVE</span>
           <strong>{missionTitle}</strong>

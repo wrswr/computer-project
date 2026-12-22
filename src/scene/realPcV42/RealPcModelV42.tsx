@@ -32,6 +32,9 @@ export interface RealPcModelProps {
   /** Optional catalog identity for a model-specific memory kit. */
   memoryModelId?: string;
   storageModelId?: string;
+  storageInterface?: 'SATA' | 'M.2 NVMe';
+  /** Use a form-factor placeholder when a SATA reference GLB is unavailable. */
+  storageAppearanceFallback?: boolean;
   /** Hide the physical card when the builder uses CPU graphics. */
   hidePhysicalGpu?: boolean;
   /** 0 = detached, 1 = installed. Missing component values are treated as installed. */
@@ -273,15 +276,17 @@ function RealPcMovingPart({
  * Original, selectable ATX tower model. It provides geometry only: camera,
  * lights, environment, controls, stage floor and assembly tray belong to the host Canvas.
  */
-export function RealPcModel({ progress, selected, onPick, hidePhysicalGpu, boardRevision = 'blender',
-  assetBase = '/models/real-pc-v42-staging' }: RealPcModelProps) {
+export function RealPcModel({ progress, selected, onPick, hidePhysicalGpu, boardRevision = 'blender', storageInterface, storageAppearanceFallback,
+  storageModelId, assetBase = '/models/real-pc-v42-staging' }: RealPcModelProps) {
+  const storageFormFactor = storageInterface ?? (storageModelId === 'storage-samsung-870-evo-1tb' ? 'SATA' : undefined);
   const blenderAssets = ['motherboard', ...blenderPartIds].map((id) => `${assetBase}/${id}.glb`);
   const loaded = useLoader(GLTFLoader, boardRevision === 'blender'
     ? blenderAssets : [REAL_PC_MODEL_URL]);
-  return <RealPcModelFromAssets progress={progress} selected={selected} onPick={onPick} hidePhysicalGpu={hidePhysicalGpu} boardRevision={boardRevision} assetBase={assetBase} loaded={loaded} />;
+  return <RealPcModelFromAssets progress={progress} selected={selected} onPick={onPick} hidePhysicalGpu={hidePhysicalGpu} boardRevision={boardRevision} storageInterface={storageFormFactor} storageModelId={storageModelId} storageAppearanceFallback={storageAppearanceFallback} assetBase={assetBase} loaded={loaded} />;
 }
 
-export function RealPcModelFromAssets({ progress, selected, onPick, storageModelId, hidePhysicalGpu = false, boardRevision = 'blender', loaded, cloneMaterial }: RealPcModelProps & { loaded: GLTF[]; cloneMaterial?: MaterialCloner }) {
+export function RealPcModelFromAssets({ progress, selected, onPick, storageInterface, storageModelId, storageAppearanceFallback = false, hidePhysicalGpu = false, boardRevision = 'blender', loaded, cloneMaterial }: RealPcModelProps & { loaded: GLTF[]; cloneMaterial?: MaterialCloner }) {
+  const storageFormFactor = storageInterface ?? (storageModelId === 'storage-samsung-870-evo-1tb' ? 'SATA' : undefined);
   const [gltf, ...blenderParts] = loaded;
   const { fixed, parts } = useMemo(() => {
     let scene: Object3D;
@@ -300,7 +305,7 @@ export function RealPcModelFromAssets({ progress, selected, onPick, storageModel
         const part = new Group();
         part.name = id;
         // Approximate 2.5-inch case bay, separate from the motherboard M.2 mount.
-        if (id === 'storage' && storageModelId === 'storage-samsung-870-evo-1tb') part.position.set(0.90, -1.08, -0.25);
+        if (id === 'storage' && storageFormFactor === 'SATA') part.position.set(0.90, -1.08, -0.25);
         else part.position.copy(revisedPositions[id]);
         part.add(asset.scene.clone(true));
         scene.add(part);
@@ -320,7 +325,7 @@ export function RealPcModelFromAssets({ progress, selected, onPick, storageModel
       const delta = installedPosition.clone().sub(
         boardRevision === 'blender' ? legacyMounts[definition.id] ?? installedPosition : installedPosition);
       const override = boardRevision === 'blender' ? candidatePaths[definition.id] : undefined;
-      const adjustedDefinition: PartDefinition = definition.id === 'storage' && storageModelId === 'storage-samsung-870-evo-1tb'
+      const adjustedDefinition: PartDefinition = definition.id === 'storage' && storageFormFactor === 'SATA'
         ? { ...definition, ...sataStoragePath }
         : {
         ...definition,
@@ -344,7 +349,7 @@ export function RealPcModelFromAssets({ progress, selected, onPick, storageModel
 
     const allParts = new Map(partObjects);
     return { fixed: caseObject, parts: allParts };
-  }, [loaded, gltf.scene, boardRevision, cloneMaterial, storageModelId]);
+  }, [loaded, gltf.scene, boardRevision, cloneMaterial, storageFormFactor]);
 
   useEffect(() => {
     for (const [id, part] of parts) {
@@ -384,7 +389,7 @@ export function RealPcModelFromAssets({ progress, selected, onPick, storageModel
           selected={selected}
           onPick={onPick}
           candidate={boardRevision === 'blender'}
-          sataStorage={id === 'storage' && storageModelId === 'storage-samsung-870-evo-1tb'}
+          sataStorage={id === 'storage' && storageFormFactor === 'SATA' && !storageAppearanceFallback}
         />
       ))}
       {installTarget && (selected === 'memory' || selected === 'gpu') &&

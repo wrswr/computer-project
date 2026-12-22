@@ -176,6 +176,7 @@
 
 .assembly-stage-world-real canvas { cursor: grab; }
 .assembly-stage-world-real canvas:active { cursor: grabbing; }
+.assembly-stage-storage-note { position: absolute; right: 10px; bottom: 24px; z-index: 2; max-width: min(360px, calc(100% - 20px)); padding: 5px 8px; border: 1px solid rgba(103, 167, 171, .35); border-radius: 6px; background: rgba(9, 20, 26, .88); color: #c6e1df; font-size: 10px; line-height: 1.4; pointer-events: none; }
 
 .assembly-mission-overlay {
   display: none;

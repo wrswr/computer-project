@@ -138,17 +138,19 @@ function RecoveryNotice({ retry, unavailable = false, message }: { retry: () => 
 
 function Current({ resource, ...props }: RealPcModelProps & { resource: ModelAttempt }) {
   const base = props.assetBase ?? defaultBase;
+  const storageInterface = props.storageInterface ?? (props.storageModelId === samsungStorageId ? 'SATA' : undefined);
   const urls = props.boardRevision === 'v2' ? [REAL_PC_MODEL_URL]
     : ['motherboard', ...parts].map(id => `${base}/${id}.glb`);
   const loaded = resource.read('current', urls);
   useReportPreview('current');
-  return <CurrentModel {...props} storageModelId={undefined} loaded={loaded} cloneMaterial={resource.cloneMaterial} />;
+  return <CurrentModel {...props} storageInterface={storageInterface} storageModelId={undefined} storageAppearanceFallback={storageInterface === 'SATA'} loaded={loaded} cloneMaterial={resource.cloneMaterial} />;
 }
 
 function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuCandidate, cpuCandidate, memoryCandidate, storageCandidate, psuCandidate, psuPbr, coolerCandidate, coolerPbr, caseCandidate, casePbr, sideCandidate, sidePbr, backCandidate, cablingCandidate, ...props }: RealPcModelProps & {
   resource: ModelAttempt; retryArc: () => void; vrmCandidate: boolean; pbrCandidate: boolean; gpuCandidate: boolean; cpuCandidate: boolean; memoryCandidate: boolean; storageCandidate: boolean; psuCandidate: boolean; psuPbr: boolean; coolerCandidate: boolean; coolerPbr: boolean; caseCandidate: boolean; casePbr: boolean; sideCandidate: boolean; sidePbr: boolean; backCandidate: boolean; cablingCandidate: boolean;
 }) {
   const base = props.assetBase ?? defaultBase;
+  const storageInterface = props.storageInterface ?? (props.storageModelId === samsungStorageId ? 'SATA' : undefined);
   const [board, gpu, cpu, memory, storage, psu, cooler, chassis, side, back, cabling] = resource.readVariants({
     board: `${base}/motherboard.glb`, gpu: `${base}/gpu.glb`, cpu: `${base}/cpu.glb`, memory: `${base}/memory.glb`,
     storage: `${base}/storage.glb`,
@@ -161,7 +163,7 @@ function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuC
     gpuCandidate: gpuCandidate ? (props.gpuModelId === 'gpu-arc-a380-cli' ? arcGpu : props.gpuModelId === ventusGpuId ? ventusGpu : props.gpuModelId === pulse6600GpuId ? pulse6600Gpu : candidateGpu) : undefined,
     cpuCandidate: cpuCandidate ? (props.cpuModelId === ryzen7500fId ? ryzen7500f : props.cpuModelId === ryzen8600gId ? ryzen8600g : candidateCpu) : undefined,
     memoryCandidate: memoryCandidate ? (props.memoryModelId === corsairMemoryId ? corsairMemory : candidateMemory) : undefined,
-    storageCandidate: storageCandidate ? (props.storageModelId === samsungStorageId ? samsungStorage : props.storageModelId === wdSn580StorageId ? wdSn580Storage : candidateStorage) : undefined,
+    storageCandidate: storageCandidate ? (storageInterface === 'SATA' ? samsungStorage : props.storageModelId === wdSn580StorageId ? wdSn580Storage : candidateStorage) : undefined,
     psuCandidate: psuCandidate ? (psuPbr ? pbrPsu : candidatePsu) : undefined,
     coolerCandidate: coolerCandidate ? (coolerPbr ? pbrCooler : candidateCooler) : undefined,
     caseCandidate: caseCandidate ? (casePbr ? pbrCase : candidateCase) : undefined,
@@ -175,7 +177,7 @@ function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuC
     displayGpu = { ...gpu, scene: fitArcToStandard(gpu.scene, standard.scene) } as GLTF;
   }
   const fallbacks = resource.variantFallbacks();
-  const useSata = storageCandidate && props.storageModelId === samsungStorageId && !fallbacks.storage;
+  const useSata = storageCandidate && storageInterface === 'SATA' && !fallbacks.storage;
   const displayStorage = useSata ? { ...storage, scene: sataInScene(storage.scene) } as GLTF : storage;
   const loaded = [board, ...parts.map(id => id === 'gpu' ? displayGpu : id === 'cpu' ? cpu : id === 'memory' ? memory : id === 'storage' ? displayStorage : id === 'psu' ? psu : id === 'cooler' ? cooler : id === 'case' ? chassis : id === 'sidePanel' ? side : id === 'backPanel' ? back : cabling)];
   useReportPreview('variants', realPcPreviewParts.filter(part => fallbacks[part]).join('|'));
@@ -186,13 +188,13 @@ function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuC
     {fallbacks.cpu && props.cpuModelId === ryzen7500fId && <RecoveryNotice retry={retryArc} message="7500F 候选加载失败，已使用标准处理器。" />}
     {fallbacks.cpu && props.cpuModelId === ryzen8600gId && <RecoveryNotice retry={retryArc} message="8600G 候选加载失败，已使用标准处理器。" />}
     {fallbacks.memory && props.memoryModelId === corsairMemoryId && <RecoveryNotice retry={retryArc} message="VENGEANCE 候选加载失败，已使用标准内存。" />}
-    {fallbacks.storage && props.storageModelId === samsungStorageId && <RecoveryNotice retry={retryArc} message="870 EVO 候选加载失败，已使用标准存储模型。" />}
-    {fallbacks.storage && props.storageModelId === wdSn580StorageId && <RecoveryNotice retry={retryArc} message="SN580 候选加载失败，已使用标准 M.2 模型。" />}
+    {fallbacks.storage && storageInterface === 'SATA' && <RecoveryNotice retry={retryArc} message="SATA 外形参考加载失败，已切回基础模型并在机箱内显示 SATA 2.5 英寸形态示意。" />}
+    {fallbacks.storage && storageInterface === 'M.2 NVMe' && <RecoveryNotice retry={retryArc} message="M.2 NVMe 型号参考加载失败，已使用基础 M.2 形态示意。" />}
     {fallbacks.psu && <RecoveryNotice retry={retryArc} message="PSU 候选加载失败，已使用标准电源模型。" />}
     {fallbacks.cooler && <RecoveryNotice retry={retryArc} message="CPU 散热器细节候选加载失败，已使用标准散热器。" />}
     {fallbacks.case && <RecoveryNotice retry={retryArc} message="机箱风扇细节候选加载失败，已使用标准机箱。" />}
     {fallbacks.sidePanel && <RecoveryNotice retry={retryArc} message="玻璃侧板固定件候选加载失败，已使用标准侧板。" />}
-    <CurrentModel {...props} storageModelId={useSata ? samsungStorageId : undefined} loaded={loaded} cloneMaterial={resource.cloneMaterial} /></>;
+    <CurrentModel {...props} storageInterface={storageInterface} storageModelId={useSata ? samsungStorageId : undefined} storageAppearanceFallback={storageInterface === 'SATA' && !useSata} loaded={loaded} cloneMaterial={resource.cloneMaterial} /></>;
 }
 
 function Legacy({ resource, ...props }: RealPcModelProps & { resource: ModelAttempt }) {
@@ -209,7 +211,7 @@ function OwnedModel(props: RealPcModelProps) {
   const clearDisplay = preview?.clearDisplay;
   const previewKey = preview?.resourceKey;
   const [attempt, setAttempt] = useState(0);
-  const key = JSON.stringify([props.assetBase ?? defaultBase, props.boardRevision ?? 'blender', props.gpuModelId === 'gpu-arc-a380-cli' ? 'arc' : props.gpuModelId === ventusGpuId ? 'ventus' : props.gpuModelId === pulse6600GpuId ? 'pulse6600' : '', props.cpuModelId === ryzen7500fId ? '7500f' : props.cpuModelId === ryzen8600gId ? '8600g' : '', props.memoryModelId === corsairMemoryId ? 'vengeance' : '', props.storageModelId === samsungStorageId ? 'sata' : props.storageModelId === wdSn580StorageId ? 'sn580' : '', preview?.resourceKey ?? 'environment', attempt]);
+  const key = JSON.stringify([props.assetBase ?? defaultBase, props.boardRevision ?? 'blender', props.gpuModelId === 'gpu-arc-a380-cli' ? 'arc' : props.gpuModelId === ventusGpuId ? 'ventus' : props.gpuModelId === pulse6600GpuId ? 'pulse6600' : '', props.cpuModelId === ryzen7500fId ? '7500f' : props.cpuModelId === ryzen8600gId ? '8600g' : '', props.memoryModelId === corsairMemoryId ? 'vengeance' : '', props.storageModelId ?? props.storageInterface ?? '', preview?.resourceKey ?? 'environment', attempt]);
   const retry = useCallback(() => {
     if (previewKey) clearDisplay?.(previewKey);
     setAttempt(value => value + 1);
@@ -223,7 +225,8 @@ function OwnedModel(props: RealPcModelProps) {
   const useGpuCandidate = standardSet && (props.gpuModelId === 'gpu-arc-a380-cli' || props.gpuModelId === ventusGpuId || props.gpuModelId === pulse6600GpuId || (preview ? preview.selection.gpu === 'candidate' : import.meta.env.VITE_REAL_PC_GPU_CANDIDATE === 'true'));
   const useCpuCandidate = standardSet && (props.cpuModelId === ryzen7500fId || props.cpuModelId === ryzen8600gId || (preview ? preview.selection.cpu === 'candidate' : import.meta.env.VITE_REAL_PC_CPU_CANDIDATE === 'true'));
   const useMemoryCandidate = standardSet && (props.memoryModelId === corsairMemoryId || (preview ? preview.selection.memory === 'candidate' : import.meta.env.VITE_REAL_PC_DIMM_CANDIDATE === 'true'));
-  const useStorageCandidate = standardSet && (props.storageModelId === samsungStorageId || props.storageModelId === wdSn580StorageId || (preview ? preview.selection.storage === 'candidate' : import.meta.env.VITE_REAL_PC_NVME_CANDIDATE === 'true'));
+  const storageInterface = props.storageInterface ?? (props.storageModelId === samsungStorageId ? 'SATA' : undefined);
+  const useStorageCandidate = standardSet && (storageInterface === 'SATA' || props.storageModelId === wdSn580StorageId || props.storageModelId === 'storage-kingston-nv3-1tb' || (preview ? preview.selection.storage === 'candidate' : import.meta.env.VITE_REAL_PC_NVME_CANDIDATE === 'true'));
   const usePsuCandidate = standardSet && (preview
     ? preview.selection.psu === 'candidate' || preview.selection.psu === 'pbr'
     : import.meta.env.VITE_REAL_PC_PSU_CANDIDATE === 'true');
