@@ -227,6 +227,7 @@ export function BuilderChallenge({
       : undefined;
   const selectedCaseCooling = getBuildHardwarePart('caseCooling', draftSelection.caseCooling ?? '');
   const selectedPowerCabling = getBuildHardwarePart('powerCabling', draftSelection.powerCabling ?? '');
+  const selectedGpu = getHardwarePart('gpu', draftSelection.gpu);
   const selectedSsdCooling = getBuildHardwarePart('ssdCooling', draftSelection.ssdCooling ?? '');
   const selectedMonitor = getBuildHardwarePart('monitor', draftSelection.monitor ?? '');
   const selectedVideoCable = getBuildHardwarePart('videoCable', draftSelection.videoCable ?? '');
@@ -587,6 +588,21 @@ export function BuilderChallenge({
                 </select>
                 <div className="builder-part-summary">{selectedPart?.summary}</div>
                 <p>{selectedPart?.detail || hint}</p>
+                {id === 'gpu' && selectedGpu && <section className="builder-gpu-power-note" aria-label="显卡供电字段说明" aria-live="polite">
+                  <strong>显卡供电核对 · 目录信息</strong>
+                  <div><span>型号插头要求</span><span>{selectedGpu.id === 'gpu-rx-7800-xt-reference'
+                    ? 'AMD 参考规格为 2 × 8-pin。具体零售型号请核对厂商手册。'
+                    : selectedGpu.id === 'gpu-rtx-4070-super-fe'
+                      ? 'NVIDIA FE 为 16-pin PCIe Gen 5，可用随卡双 8-pin 转接器；具体零售型号请核对厂商手册。'
+                      : selectedGpu.powerConnector === 'none'
+                        ? '该目录型号未标独立显卡辅助供电接口。'
+                        : '当前目录未记录此型号所需插头数量，请以具体厂商型号的手册为准。'}</span></div>
+                  <div><span>目录接口类别</span><span>{selectedGpu.powerConnector === 'none' ? '无需独显辅助接口' : selectedGpu.powerConnector}</span></div>
+                  <div><span>当前线束条目</span><span>{selectedPowerCabling
+                    ? `${selectedPowerCabling.gpuConnectors.length > 0 ? [...new Set(selectedPowerCabling.gpuConnectors)].join('、') : '未列出 GPU 接口类别'} · 专用 GPU 线束数 ${selectedPowerCabling.dedicatedGpuCables}`
+                    : '尚未选择线束样件'}</span></div>
+                  <small>接口类别与线束数量是目录字段，不能证明型号所需插头数量齐全，也不代表已实际接好。逐型号数量及实际接线请按厂商手册和现场核对。</small>
+                </section>}
                 {id === 'gpu' && draftSelection.gpu === 'gpu-arc-a380-cli' && !isLaptopChallenge && <Suspense fallback={<p role="status">正在准备候选入口…</p>}><ArcA380Candidate /></Suspense>}
                 {id === 'cpu' && selectedPart?.category === 'cpu' && <ProcessorGraphicsInfo
                   processor={selectedPart}

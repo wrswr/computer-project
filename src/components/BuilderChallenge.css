@@ -20,6 +20,24 @@
 .builder-layout .processor-graphics-info a { color: #90e4cb; text-decoration: underline; }
 .builder-layout .processor-graphics-info a:focus-visible { outline: 2px solid #82e9ce; outline-offset: 2px; }
 
+.builder-layout .builder-gpu-power-note {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1px solid #536044;
+  border-radius: 8px;
+  background: #20251b;
+  color: #e0e6d5;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.builder-layout .builder-gpu-power-note > strong { color: #f0d68b; }
+.builder-layout .builder-gpu-power-note > div { display: grid; grid-template-columns: minmax(92px, 0.32fr) minmax(0, 1fr); gap: 8px; }
+.builder-layout .builder-gpu-power-note > div > span:first-child { color: #aebeb0; }
+.builder-layout .builder-gpu-power-note small { color: #bdc9b8; }
+
 .build-reference-note {
   margin: 12px 0;
   padding: 8px 12px;
@@ -35,6 +53,10 @@
 .build-reference-note a { color: #90e4cb; text-decoration: underline; }
 .build-reference-note :focus-visible { outline: 2px solid #82e9ce; outline-offset: 2px; }
 .build-reference-note ul { padding-left: 20px; }
+
+@media (max-width: 520px) {
+  .builder-layout .builder-gpu-power-note > div { grid-template-columns: 1fr; gap: 1px; }
+}
 
 .builder-layout .build-part-trial {
   margin: 0 12px 12px;
