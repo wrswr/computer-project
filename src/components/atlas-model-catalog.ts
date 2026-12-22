@@ -25,6 +25,7 @@ export const referenceAtlasModels = {
   'reference-thinkpad-t14-gen2-battery': { category: 'battery', path: 'models/thinkpad-t14g2-battery-preview/battery.glb' },
   'reference-cr2032-rtc-holder': { category: 'battery', path: 'models/rtc-coin-cell-preview/rtc-holder.glb' },
   'reference-gpu-memory-study': { category: 'gpu', path: 'models/gpu-memory-package-preview/gpu-memory.glb' },
+  'reference-gigabyte-rtx3090-eagle-photo': { category: 'gpu', path: 'models/gigabyte-rtx3090-eagle-photo-study/gpu.glb' },
   'reference-power-connector-study': { category: 'power', path: 'models/power-connector-study/power-connectors.glb' },
 } as const;
 

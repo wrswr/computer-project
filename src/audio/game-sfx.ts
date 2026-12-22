@@ -3,7 +3,23 @@ export type GameSfxCue = 'incoming' | 'blocked' | 'impact' | 'victory' | 'defeat
 const STORAGE_KEY = 'pc-world.sound-enabled.v1';
 const MASTER_VOLUME = 0.12;
 
-type AudioContextWithMaster = AudioContext & { pcWorldMaster?: GainNode };
+type AudioContextWithMaster = AudioContext & { pcWorldMaster?: GainNode; pcWorldNoise?: AudioBuffer };
+
+const cueTransient: Record<GameSfxCue, { filter: BiquadFilterType; frequency: number; duration: number; gain: number }> = {
+  incoming: { filter: 'bandpass', frequency: 720, duration: 0.045, gain: 0.16 },
+  blocked: { filter: 'bandpass', frequency: 1180, duration: 0.032, gain: 0.13 },
+  impact: { filter: 'lowpass', frequency: 260, duration: 0.075, gain: 0.28 },
+  victory: { filter: 'bandpass', frequency: 980, duration: 0.055, gain: 0.11 },
+  defeat: { filter: 'lowpass', frequency: 340, duration: 0.085, gain: 0.18 },
+  ui: { filter: 'bandpass', frequency: 840, duration: 0.025, gain: 0.08 },
+  scan: { filter: 'bandpass', frequency: 1320, duration: 0.055, gain: 0.13 },
+  correct: { filter: 'bandpass', frequency: 1050, duration: 0.038, gain: 0.11 },
+  repair: { filter: 'bandpass', frequency: 620, duration: 0.07, gain: 0.18 },
+};
+const cueCooldown: Record<GameSfxCue, number> = {
+  incoming: 140, blocked: 90, impact: 180, victory: 260, defeat: 260, ui: 65, scan: 100, correct: 110, repair: 130,
+};
+const lastCueAt = new Map<GameSfxCue, number>();
 
 const cueNotes: Record<GameSfxCue, { frequency: number; duration: number; type?: OscillatorType; delay?: number }[]> = {
   incoming: [
@@ -82,6 +98,9 @@ export function playGameSfx(cue: GameSfxCue): void {
   if (context.state === 'suspended') void context.resume().catch(() => undefined);
 
   const now = context.currentTime;
+  const previous = lastCueAt.get(cue);
+  if (previous !== undefined && (now - previous) * 1000 < cueCooldown[cue]) return;
+  lastCueAt.set(cue, now);
   for (const note of cueNotes[cue]) {
     const start = now + (note.delay ?? 0);
     const oscillator = context.createOscillator();
@@ -100,4 +119,35 @@ export function playGameSfx(cue: GameSfxCue): void {
     oscillator.start(start);
     oscillator.stop(start + note.duration + 0.01);
   }
+
+  // A restrained filtered-noise transient adds a tactile click/air sound to
+  // the existing notes. The short buffer is cached on the shared context.
+  const transient = cueTransient[cue];
+  if (!context.pcWorldNoise) {
+    const frames = Math.ceil(context.sampleRate * 0.1);
+    const buffer = context.createBuffer(1, frames, context.sampleRate);
+    const samples = buffer.getChannelData(0);
+    for (let i = 0; i < frames; i++) samples[i] = (Math.random() * 2 - 1) * (1 - i / frames);
+    context.pcWorldNoise = buffer;
+  }
+  const source = context.createBufferSource();
+  const filter = context.createBiquadFilter();
+  const envelope = context.createGain();
+  source.buffer = context.pcWorldNoise;
+  filter.type = transient.filter;
+  filter.frequency.setValueAtTime(transient.frequency, now);
+  filter.Q.setValueAtTime(0.7, now);
+  envelope.gain.setValueAtTime(0.0001, now);
+  envelope.gain.exponentialRampToValueAtTime(transient.gain, now + 0.006);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, now + transient.duration);
+  source.connect(filter);
+  filter.connect(envelope);
+  envelope.connect(master);
+  source.onended = () => {
+    source.disconnect();
+    filter.disconnect();
+    envelope.disconnect();
+  };
+  source.start(now);
+  source.stop(now + transient.duration + 0.01);
 }

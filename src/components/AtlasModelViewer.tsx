@@ -35,6 +35,14 @@ const referenceCorsairPhoto: ReferenceModel = {
   specSourceUrl: '',
   path: referenceAtlasModels['reference-corsair-mp400-photo'].path,
 };
+const referenceGigabyteRtx3090Photo: ReferenceModel = {
+  id: 'reference-gigabyte-rtx3090-eagle-photo',
+  name: 'Gigabyte RTX 3090 Eagle OC 24G · 实拍纹理样件',
+  summary: '独立观察样件 · 24 GB GDDR6X · 三风扇',
+  detail: '正反面照片映射到卡体表面，照片透视无法充当精确 CAD。风扇、卡体厚度、PCIe 边缘、双 8-pin 外壳与挡板为独立近似几何。仅代表此参考样件，不参与其它 GPU 型号的外观、装机兼容或评分。',
+  specSourceUrl: 'https://www.gigabyte.com/Graphics-Card/GV-N3090EAGLE-OC-24GD/sp',
+  path: referenceAtlasModels['reference-gigabyte-rtx3090-eagle-photo'].path,
+};
 const referenceBoards: ReferenceModel[] = [{
   id: 'reference-msi-pro-b650m-a-wifi',
   name: 'MSI PRO B650M-A WIFI',
@@ -182,6 +190,7 @@ export function AtlasModelViewer({ partId, name, initialModelId }: { partId: str
     : undefined;
   const selectedReference = partId === 'memory' && modelId === referenceHyperxPhoto.id ? referenceHyperxPhoto
     : partId === 'storage' && modelId === referenceCorsairPhoto.id ? referenceCorsairPhoto
+    : partId === 'gpu' && modelId === referenceGigabyteRtx3090Photo.id ? referenceGigabyteRtx3090Photo
     : partId === 'motherboard' ? referenceBoards.find(board => board.id === modelId)
     : partId === 'battery' && modelId === referenceBattery.id ? referenceBattery
       : partId === 'battery' && modelId === referenceLenovoBattery.id ? referenceLenovoBattery
@@ -248,6 +257,7 @@ export function AtlasModelViewer({ partId, name, initialModelId }: { partId: str
         </>}
         {partId === 'rtc' && <option value={referenceCoinCell.id}>{referenceCoinCell.name} · 通用样件</option>}
         {partId === 'gpu' && <option value={referenceGpuMemory.id}>{referenceGpuMemory.name} · 通用样件</option>}
+        {partId === 'gpu' && <option value={referenceGigabyteRtx3090Photo.id}>{referenceGigabyteRtx3090Photo.name} · 独立参考</option>}
         {partId === 'power' && <option value={referencePowerConnectorStudy.id}>{referencePowerConnectorStudy.name} · 通用样件</option>}
       </select>
     </label>}
@@ -264,6 +274,13 @@ export function AtlasModelViewer({ partId, name, initialModelId }: { partId: str
         <a href="https://commons.wikimedia.org/wiki/File:Corsair_MP400_20211221_01.png" target="_blank" rel="noreferrer">正面照片 ↗</a>{' · '}
         <a href="https://commons.wikimedia.org/wiki/File:Corsair_MP400_20211221_02.png" target="_blank" rel="noreferrer">背面照片 ↗</a>{' · '}
         <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0 ↗</a>
+      </div> : selected.id === referenceGigabyteRtx3090Photo.id ? <div>
+        <small>正反面照片作者 PantheraLeo1359531，Wikimedia Commons，CC BY 4.0。正面照片缩放后遮罩三个风扇圆区并映射至风罩表面，背面照片经多边形裁切、旋转和亮度调整后映射至背板。卡体厚度、三个风扇及叶片、PCIe 金手指、双 8-pin 外壳与挡板为单独近似几何。</small>
+        <small>离线几何 QA 记录 8 条非流形边和 302 个小于面积阈值的面，开放照片平面与微小接口细节参与该统计。它不是无缺陷 CAD 模型，也不用于制造。</small>
+        <a href="https://commons.wikimedia.org/wiki/File:Gigabyte_GeForce_RTX_3090_Eagle_OC_24G,_24576_MiB_GDDR6X_liegend_Front_20201114_TRANSPARENT.png" target="_blank" rel="noreferrer">RTX 3090 Eagle 正面照片 ↗</a>{' · '}
+        <a href="https://commons.wikimedia.org/wiki/File:Gigabyte_GeForce_RTX_3090_Eagle_OC_24G,_24576_MiB_GDDR6X_Backplate_20201114_HDR.jpg" target="_blank" rel="noreferrer">背板照片 ↗</a>{' · '}
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0 ↗</a>{' · '}
+        <a href={referenceGigabyteRtx3090Photo.specSourceUrl} target="_blank" rel="noreferrer">技嘉规格与尺寸 ↗</a>
       </div> : selected.specSourceUrl ? <a href={selected.specSourceUrl} target="_blank" rel="noreferrer">规格来源 · {selected.specCheckedAt ?? '日期未记录'} ↗</a>
         : <small>目录未提供厂商规格来源，参数按教学资料理解。</small>}
     </div>}
