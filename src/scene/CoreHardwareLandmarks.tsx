@@ -97,6 +97,10 @@ function GraphicsCardLandmark() {
   </group>;
 }
 
+export function CoreHardwareLandmarkBase() {
+  return <mesh position={[0, 0.08, 0]}><boxGeometry args={[0.82, 0.12, 0.66]} /><meshStandardMaterial color="#245747" roughness={0.62} metalness={0.2} /></mesh>;
+}
+
 export function CoreHardwareLandmark({ world, highDetail, noBase = false }: { world: 'cpu' | 'gpu' | 'memory'; highDetail: boolean; noBase?: boolean }) {
   const contacts = useMemo<Piece[]>(() => {
     if (!highDetail) return [];
@@ -106,7 +110,7 @@ export function CoreHardwareLandmark({ world, highDetail, noBase = false }: { wo
   }, [world, highDetail]);
   const memoryChips = useMemo<Piece[]>(() => [-0.18, 0.17].flatMap(z => (highDetail ? [-0.23, -0.08, 0.12, 0.25] : [0]).map(x => ({ position: [x, 0.36, z + 0.04], size: [highDetail ? 0.11 : 0.46, 0.15, 0.035] } as Piece))), [highDetail]);
   return <group>
-    {!noBase && <mesh position={[0, 0.08, 0]}><boxGeometry args={[0.82, 0.12, 0.66]} /><meshStandardMaterial color="#245747" roughness={0.62} metalness={0.2} /></mesh>}
+    {!noBase && <CoreHardwareLandmarkBase />}
     {world === 'cpu' && highDetail && <ProcessorPackage />}
     {world === 'cpu' && !highDetail && <>
       <mesh position={[0, 0.22, 0]}><boxGeometry args={[0.57, 0.12, 0.57]} /><meshStandardMaterial color="#36584c" /></mesh>

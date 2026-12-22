@@ -11,37 +11,71 @@ const files: Partial<Record<SimulationComponentId, string>> = {
   motherboard: 'real-pc-pbr-candidate/motherboard.glb', case: 'real-pc-case-pbr-candidate/case.glb',
 };
 
+type LandmarkPlacement = {
+  path: string;
+  rotation: [number, number, number];
+  maxSpan: number;
+  baseY: number;
+  centerZ: number;
+};
+type AdventureModelPart = 'gpu' | 'cpu' | 'memory' | 'storage';
+const adventureModels: Record<AdventureModelPart, LandmarkPlacement> = {
+  // In the assembly export the fan face is -Y, the lids and NAND are +Z,
+  // and the DIMM length follows Y with contacts at the lower end of Z.
+  gpu: { path: 'msi-rtx4060-ventus-preview/gpu.glb', rotation: [-Math.PI, 0, 0], maxSpan: 0.78, baseY: 0.14, centerZ: 0 },
+  cpu: { path: 'ryzen-7500f-preview/cpu.glb', rotation: [-Math.PI / 2, 0, 0], maxSpan: 0.58, baseY: 0.14, centerZ: 0 },
+  memory: { path: 'corsair-vengeance-ddr5-preview/memory.glb', rotation: [-Math.PI / 2, 0, -Math.PI / 2], maxSpan: 0.68, baseY: 0.14, centerZ: 0 },
+  storage: { path: 'wd-sn580-preview/storage.glb', rotation: [-Math.PI / 2, 0, 0], maxSpan: 0.66, baseY: 0.16, centerZ: -0.115 },
+};
+
 class ModelBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
   render() { return this.state.failed ? this.props.fallback : this.props.children; }
 }
 
-function NormalizedModel({ path, presentation }: { path: string; presentation?: 'gpu-landmark' }) {
+function NormalizedModel({ path, placement }: { path: string; placement?: LandmarkPlacement }) {
   const { scene } = useLoader(GLTFLoader, `${import.meta.env.BASE_URL}models/${path}`);
   const model = useMemo(() => {
     const clone = scene.clone(true);
-    // VENTUS fans face -Y in the assembly asset. Show them to the overhead camera.
-    if (presentation === 'gpu-landmark') clone.rotation.x -= Math.PI;
-    const bounds = new THREE.Box3().setFromObject(clone);
+    const oriented = new THREE.Group();
+    oriented.add(clone);
+    if (placement) {
+      oriented.rotation.set(...placement.rotation);
+      // Terrain and beacons retain their own hit surfaces.
+      clone.traverse(object => { object.raycast = () => {}; });
+    }
+    const bounds = new THREE.Box3().setFromObject(oriented);
     const size = bounds.getSize(new THREE.Vector3());
     const center = bounds.getCenter(new THREE.Vector3());
-    const scale = (presentation === 'gpu-landmark' ? 0.78 : 1.05) / Math.max(size.x, size.y, size.z, 0.001);
-    const position: [number, number, number] = presentation === 'gpu-landmark'
-      ? [0, 0.14 + size.y * scale / 2, 0] : [0, 0.52, 0];
-    return { clone, center, scale, position };
-  }, [scene, presentation]);
+    const span = Math.max(size.x, size.y, size.z);
+    if (placement && (bounds.isEmpty() || !Number.isFinite(span) || span <= 0)) throw new Error('Invalid landmark bounds');
+    const scale = (placement?.maxSpan ?? 1.05) / Math.max(span, 0.001);
+    const position: [number, number, number] = placement
+      ? [0, placement.baseY + size.y * scale / 2, placement.centerZ] : [0, 0.52, 0];
+    return { oriented, center, scale, position };
+  }, [scene, placement]);
   return <group position={model.position} scale={model.scale} dispose={null}>
-    <primitive object={model.clone} position={[-model.center.x, -model.center.y, -model.center.z]} />
+    <group position={[-model.center.x, -model.center.y, -model.center.z]}>
+      <primitive object={model.oriented} />
+    </group>
   </group>;
 }
 
-export function ArenaHardwareModel({ type, enabled, fallback, presentation }: {
-  type: SimulationComponentId; enabled: boolean; fallback: ReactNode; presentation?: 'gpu-landmark';
+function LoadableHardwareModel({ path, enabled, fallback, placement }: {
+  path?: string; enabled: boolean; fallback: ReactNode; placement?: LandmarkPlacement;
 }) {
-  const path = presentation === 'gpu-landmark' && type === 'gpu' ? 'msi-rtx4060-ventus-preview/gpu.glb' : files[type];
   if (!enabled || !path) return <>{fallback}</>;
   return <ModelBoundary key={path} fallback={fallback}>
-    <Suspense fallback={fallback}><NormalizedModel path={path} presentation={presentation} /></Suspense>
+    <Suspense fallback={fallback}><NormalizedModel path={path} placement={placement} /></Suspense>
   </ModelBoundary>;
+}
+
+export function ArenaHardwareModel({ type, enabled, fallback }: { type: SimulationComponentId; enabled: boolean; fallback: ReactNode }) {
+  return <LoadableHardwareModel path={files[type]} enabled={enabled} fallback={fallback} />;
+}
+
+export function AdventureLandmarkModel({ type, enabled, fallback }: { type: AdventureModelPart; enabled: boolean; fallback: ReactNode }) {
+  const placement = adventureModels[type];
+  return <LoadableHardwareModel path={placement.path} enabled={enabled} fallback={fallback} placement={placement} />;
 }

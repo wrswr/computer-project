@@ -69,6 +69,12 @@ const componentNames: Record<SimulationComponentId, string> = {
   motherboard: '主板', case: '机箱', network: '网络', firmware: 'BIOS/UEFI',
   operatingSystem: '操作系统', driver: '驱动', display: '显示器',
 };
+const landmarkScanHints: Partial<Record<Mission['world'], { compare: SimulationComponentId; text: string }>> = {
+  cpu: { compare: 'memory', text: '观察处理器的金属顶盖。核对 CPU 的占用和扫描给出的其他指标，再对照内存信标，判断等待数据是否可能拖慢计算。' },
+  gpu: { compare: 'cpu', text: '找到双风扇下方的显卡板卡。把 GPU 占用和显存使用分开读，再与 CPU 信标的占用对照。' },
+  memory: { compare: 'storage', text: '观察地标上的内存条。核对工作集和内存压力，再查看存储信标，判断磁盘活动是否可能来自内存吃紧。' },
+  storage: { compare: 'memory', text: '在细节画面里辨认带金手指的 M.2 裸板和带两个线口的 SATA 盒。再将存储扫描与内存压力对照，区分存储自身异常和内存吃紧产生的磁盘活动。' },
+};
 const missionByWorld = Object.fromEntries(missions.map((mission) => [mission.world, mission])) as Record<Mission['world'], Mission>;
 const emptyMissionCopies: AdventureMissionCopies = {};
 const BUILTIN_ADVENTURE_CONTENT_VERSION = 'builtin-adventure-v1';
@@ -582,6 +588,9 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
   const remainingTicks = baseline ? Math.max(0, missionWindowTicks - (computer.tick - baseline.tick)) : missionWindowTicks;
   const predictionCorrect = predictionLocked && predictionResult === mission.expected && prediction === mission.expected;
   const observedComponents = useMemo(() => replayOpen ? [] : scanReceipts.map((receipt) => receipt.component), [replayOpen, scanReceipts]);
+  const landmarkHint = landmarkScanHints[mission.world];
+  const landmarkReceipt = landmarkHint && mission.component === mission.world && scanRoute.includes(landmarkHint.compare)
+    ? scanReceipts.find(receipt => receipt.component === mission.component) : undefined;
   const repairTicks = repairApproach === 'field-patch' ? fieldPatchTicks : fullRepairTicks;
   const hasWindowForAction = !missionFailed && !repairComplete && remainingTicks >= simulationStepTicks * 2;
   const canRepair = predictionCorrect && !missionFailed && remainingTicks >= repairTicks;
@@ -1586,6 +1595,11 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
                 )}
                 {scanNotice && <p role="status">{scanNotice}</p>}
                 {scanReceipts.length > 0 && <div className="adventure-combat-evidence"><b>扫描结果</b><span key={scanReceipts[scanReceipts.length - 1].tick + ':' + scanReceipts[scanReceipts.length - 1].component} className="adventure-evidence-chip">{scanReceipts[scanReceipts.length - 1].reading}</span></div>}
+                {landmarkReceipt && !predictionLocked && <details>
+                  <summary>对照地标与扫描</summary>
+                  <p>{landmarkReceipt.reading}。{landmarkReceipt.health < 65 && mission.world !== 'storage'
+                    ? '先记下这次结构异常，再核对路线上的另一条证据。' : landmarkHint?.text}</p>
+                </details>}
               </div>
               <div className={"adventure-console-column adventure-console-right" + (!scansComplete ? " adventure-console-right-hidden" : "")}>
             {scansComplete && !predictionCorrect && mission.world === 'driver' && <p>先比较系统载入与设备驱动的扫描读数。有余量时可扫描显示信标，核对输出链路和刷新上限，再锁定异常环节。</p>}

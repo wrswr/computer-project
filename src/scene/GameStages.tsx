@@ -10,11 +10,11 @@ import { useRenderProfile } from './render-quality';
 import { RenderQualityMonitor } from './RenderQualityMonitor';
 import { DefenseFeedback, useDefenseReducedMotion, type DefenseActionCue } from './DefenseFeedback';
 import type { SimulationComponentId } from '../simulation/engine';
-import { ArenaHardwareModel } from './ArenaHardwareModel';
+import { AdventureLandmarkModel, ArenaHardwareModel } from './ArenaHardwareModel';
 import { MotherboardTerrain } from './MotherboardTerrain';
 import { usePcbSurfaceTexture } from './pcb-surface-texture';
 import { RepairDroneModel } from './RepairDroneModel';
-import { CoreHardwareLandmark } from './CoreHardwareLandmarks';
+import { CoreHardwareLandmark, CoreHardwareLandmarkBase } from './CoreHardwareLandmarks';
 import { StorageThermalPowerLandmark } from './StorageThermalPowerLandmarks';
 import { PlatformLandmarkDetails } from './PlatformLandmarkDetails';
 
@@ -462,15 +462,14 @@ function HardwareLandmark({ world, failed, completed, highDetail, featured = fal
     {highDetail && [-0.25, -0.08, 0.09].map((x) => <mesh key={x} position={[x, 0.285, 0.19]}><boxGeometry args={[0.055, 0.025, 0.045]} /><meshBasicMaterial color="#66d6c4" toneMapped={false} /></mesh>)}
     {indicator}
   </group>;
-  if (world === 'gpu') return <group>
-    {board}
-    <ArenaHardwareModel type="gpu" enabled={highDetail && featured} presentation="gpu-landmark"
-      fallback={<CoreHardwareLandmark world="gpu" highDetail={highDetail} noBase />} />
+  if (world === 'gpu' || world === 'cpu' || world === 'memory') return <group>
+    {world === 'gpu' ? board : <CoreHardwareLandmarkBase />}
+    <AdventureLandmarkModel type={world} enabled={highDetail && featured}
+      fallback={<CoreHardwareLandmark world={world} highDetail={highDetail} noBase />} />
     {indicator}
   </group>;
   if (world === 'cooling' || world === 'psu') return <group><StorageThermalPowerLandmark world={world} highDetail={highDetail} />{indicator}</group>;
-  if (world === 'cpu' || world === 'memory') return <group><CoreHardwareLandmark world={world} highDetail={highDetail} />{indicator}</group>;
-  return <group><StorageThermalPowerLandmark world="storage" highDetail={highDetail} />{indicator}</group>;
+  return <group><StorageThermalPowerLandmark world="storage" highDetail={highDetail} featured={featured} />{indicator}</group>;
 }
 
 function DigitalLandmark({ world, color, failed, completed, highDetail }: {
