@@ -31,8 +31,8 @@ export type HardwarePartBase<C extends HardwareCategory | DisplayCategory> = {
   specCheckedAt?: string;
 };
 
-export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21;
-export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 21;
+export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22;
+export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 22;
 
 export function isHardwareCatalogVersion(value: unknown): value is HardwareCatalogVersion {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= CURRENT_HARDWARE_CATALOG_VERSION;
@@ -810,6 +810,22 @@ export const hardwareCatalog = {
       id: 'psu-sfx-650', category: 'psu', name: '650 W SFX 电源',
       summary: '额定 650 W · SFX · 模块化线材 · 8-pin / 12VHPWR', detail: '虚构的教学型号。SFX 是更小的电源外形规格，不能仅凭额定功率判断能否装入机箱；本型号线束家族独立，不能与其他模块化电源混用。', wattageW: 650, connectors: ['8-pin', '12VHPWR'], cableFamily: 'pcw-sfx-modular-650-v1', modular: true, formFactor: 'SFX',
     },
+    {
+      id: 'psu-corsair-cv650-cp9020236', category: 'psu', name: 'CORSAIR CV650 · CP-9020236-NA',
+      summary: '650 W · 80 PLUS Bronze · 固定线材 · ATX',
+      detail: '厂商型号 CP-9020236-NA。650 W 连续额定输出，80 PLUS Bronze，非模组固定线材，ATX 外形；官网标注机身长度 125 mm、ATX12V v2.31，+12 V 输出为 52 A / 624 W。原配 PCIe 线为 1 根线缆、带 2 个 6+2-pin 插头。目录的 8-pin 仅表示接口类别，现有规则不逐头验证；此固定线束不可拆换或与其他电源混用。',
+      wattageW: 650, connectors: ['8-pin'], cableFamily: 'corsair-cv650-cp9020236-na', modular: false, formFactor: 'ATX',
+      specSourceUrl: 'https://www.corsair.com/us/en/p/psu/cp-9020236-na/cv-series-cv650-650-watt-80-plus-bronze-certified-psu-cp-9020236-na',
+      specCheckedAt: '2026-12-22',
+    },
+    {
+      id: 'psu-corsair-rm750x-2021-cp9020199', category: 'psu', name: 'CORSAIR RM750x 2021 · CP-9020199-NA',
+      summary: '750 W · 80 PLUS Gold · 全模组 · ATX12V 2.4',
+      detail: '厂商型号 CP-9020199-NA。750 W 连续额定输出，80 PLUS Gold，全模组 Type 4 线材，ATX 外形。机身 160 × 150 × 86 mm，ATX12V v2.4 / EPS12V v2.92；2021 系列指南列出 2 根 PCIe 6+2-pin 线缆及 2 根 CPU/EPS 4+4-pin 线缆。模块化线材只与指定电源型号/线材家族配套，不能按插头外观混用。',
+      wattageW: 750, connectors: ['8-pin'], cableFamily: 'corsair-rm750x-2021-cp9020199-na', modular: true, formFactor: 'ATX',
+      specSourceUrl: 'https://www.corsair.com/us/en/p/psu/cp-9020199-na/rmx-series-rm750x-750-watt-80-plus-gold-fully-modular-atx-psu-cp-9020199-na',
+      specCheckedAt: '2026-12-22',
+    },
   ] satisfies PsuPart[],
   case: [
     {
@@ -930,6 +946,18 @@ export const caseCoolingCatalog: CaseCoolingPart[] = [
 ];
 
 export const powerCablingCatalog: PowerCablingPart[] = [
+  {
+    id: 'power-cables-corsair-cv650-cp9020236', category: 'powerCabling', name: 'CORSAIR CV650 CP-9020236 原配固定线束',
+    summary: '固定线材 · PCIe 6+2-pin 原配线缆 × 1 · 不可拆换',
+    detail: '按 Corsair 型号资料记录原配线束类别：ATX 24-pin、CPU/EPS 4+4-pin，以及 1 根 PCIe 6+2-pin 线缆（该线缆带两个 6+2-pin 插头）。线束固定连接于该电源，不可移植。插头数量写在说明里，既有练习模型只比较线束数和接口类别，不逐个验证插头是否已连接。',
+    compatiblePsuCableFamilies: ['corsair-cv650-cp9020236-na'], atx24PinConnected: true, cpuEpsConnector: 'EPS-8-pin', gpuConnectors: ['8-pin'], dedicatedGpuCables: 1, contactIntegrityPercent: 100,
+  },
+  {
+    id: 'power-cables-corsair-rm750x-2021-cp9020199', category: 'powerCabling', name: 'CORSAIR RM750x 2021 CP-9020199 原配模组线束',
+    summary: 'Type 4 模组线材 · PCIe 6+2-pin 专用线 × 2',
+    detail: '按 Corsair 2021 系列指南记录：ATX 24-pin、CPU/EPS 4+4-pin、2 根 PCIe 6+2-pin 线缆。仅作为 CP-9020199 线材家族的教学目录项；模块化 PSU 端针脚不保证跨型号相同，不得拿其他电源的线替代。既有模拟不核验插头逐个连接状态。',
+    compatiblePsuCableFamilies: ['corsair-rm750x-2021-cp9020199-na'], atx24PinConnected: true, cpuEpsConnector: 'EPS-8-pin', gpuConnectors: ['8-pin'], dedicatedGpuCables: 2, contactIntegrityPercent: 100,
+  },
   {
     id: 'power-cables-650-complete', category: 'powerCabling', name: '650 W 原配完整线束',
     summary: '模块化家族匹配 · ATX 24-pin / CPU EPS / GPU PCIe 均接好 · 接触完整度 100%',
@@ -1200,9 +1228,13 @@ export function getBuildCategories(challenge: BuildChallenge) {
   ];
 }
 
-export function getBuildParts(category: BuildComponentCategory, challenge?: BuildChallenge) {
+export function getBuildParts(
+  category: BuildComponentCategory,
+  challenge?: BuildChallenge,
+  catalogVersion: HardwareCatalogVersion = CURRENT_HARDWARE_CATALOG_VERSION,
+) {
   if (category === 'caseCooling') return caseCoolingCatalog;
-  if (category === 'powerCabling') return powerCablingCatalog;
+  if (category === 'powerCabling') return powerCablingCatalog.filter((part) => getBuildHardwarePart('powerCabling', part.id, catalogVersion) !== undefined);
   if (category === 'ssdCooling') return ssdCoolingCatalog;
   if (category === 'monitor') return monitorCatalog;
   if (category === 'videoCable') return videoCableCatalog;
@@ -1210,8 +1242,9 @@ export function getBuildParts(category: BuildComponentCategory, challenge?: Buil
   if (category === 'secondaryStorage') return secondaryStorageCatalog;
   if (category === 'networkAdapter') return networkAdapterCatalog;
   if (category === 'networkAntenna') return networkAntennaCatalog;
-  if (category === 'gpu') return hardwareCatalog.gpu.filter((part) => part.id !== 'gpu-integrated' ||
-    (challenge?.deviceFormFactor !== 'laptop' && challenge?.allowIntegratedGraphics === true));
+  if (category === 'gpu') return hardwareCatalog.gpu.filter((part) => getHardwarePart('gpu', part.id, catalogVersion) !== undefined && (part.id !== 'gpu-integrated' ||
+    (challenge?.deviceFormFactor !== 'laptop' && challenge?.allowIntegratedGraphics === true)));
+  if (category === 'psu') return hardwareCatalog.psu.filter((part) => getHardwarePart('psu', part.id, catalogVersion) !== undefined);
   return category === 'laptopPlatform' || category === 'laptopMemory' || category === 'battery' || category === 'adapter'
     ? laptopHardwareCatalog[category]
     : hardwareCatalog[category];
@@ -1238,6 +1271,7 @@ export function getBuildHardwarePart(
   id: string,
   catalogVersion: HardwareCatalogVersion = CURRENT_HARDWARE_CATALOG_VERSION,
 ): BuildHardwarePart | undefined {
+  if (category === 'powerCabling' && catalogVersion < 22 && ['power-cables-corsair-cv650-cp9020236', 'power-cables-corsair-rm750x-2021-cp9020199'].includes(id)) return undefined;
   if (category === 'caseCooling') {
     return catalogVersion >= 4 ? caseCoolingCatalog.find((part) => part.id === id) : undefined;
   }
@@ -1269,6 +1303,7 @@ export function getHardwarePart<C extends HardwareCategory>(
 ): PartOf<C> | undefined {
   const part = hardwareCatalog[category].find((item) => item.id === id);
   if (!part) return undefined;
+  if (category === 'psu' && catalogVersion < 22 && ['psu-corsair-cv650-cp9020236', 'psu-corsair-rm750x-2021-cp9020199'].includes(id)) return undefined;
   // Keep V21 GPU IDs hidden for every historical catalog, including the V1 GPU legacy-rules return below.
   if (category === 'gpu' && catalogVersion < 21 && ['gpu-rtx-4070-super-fe', 'gpu-rx-7800-xt-reference'].includes(id)) return undefined;
   if (category === 'cpu' && catalogVersion < 20 && ['cpu-r7-7700', 'cpu-i7-13700k'].includes(id)) return undefined;

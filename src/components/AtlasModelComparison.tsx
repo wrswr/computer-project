@@ -13,8 +13,8 @@ const labels: Record<Category, string> = {
 const categories: Category[] = ['cpu', 'gpu', 'memory', 'storage', 'motherboard', 'psu', 'cooler', 'battery'];
 const batteries = laptopHardwareCatalog.battery.filter((p): p is LaptopBatteryPart => p.category === 'battery');
 const lessons: Record<Category, string> = {
-  cpu: '插槽和内存代际决定平台适配。核心数与游戏等级不能直接换算成帧率。',
-  gpu: '显存容量影响高纹理工作集，渲染能力还取决于负载。接口和长度需要同时核对。',
+  cpu: '处理器是否带核显应看型号规格。核显使用系统内存，内存通道与带宽会影响可用图形吞吐；是否能输出画面还要看主板视频接口、固件和平台支持。',
+  gpu: '独显带自己的板载显存，核显通常从系统内存共享分配。共享量会随系统与负载变化，不能当成固定显存容量，也不能据此编造带宽。',
   memory: '容量影响多任务空间，代际决定插槽适配。条数不能单独证明已启用双通道。',
   storage: '接口与容量影响安装和空间。顺序读取不能直接换算为游戏帧率或随机访问速度。',
   motherboard: '插槽、内存代际和板型决定基础适配。M.2 与 SATA 可能共享通道，具体以主板手册为准。',
@@ -60,13 +60,24 @@ function describe(id: string, category: Category): Detail | undefined {
   }
   if (category === 'cpu') {
     const p = hardwareCatalog.cpu.find(p => p.id === id);
+    const igpu = p?.integratedGraphics;
+    const igpuRows: Row[] = igpu === undefined
+      ? [['核显状态', '目录未核实']]
+      : igpu === null
+        ? [['核显状态', '已确认无核显']]
+        : [
+            ['核显型号', igpu.name],
+            ['执行单元', igpu.unitCount === undefined ? '未知' : `${igpu.unitCount} ${igpu.unitType ?? '单元'}`],
+            ['核显内存', '共享系统内存，容量随系统配置与负载变化'],
+            ['显示输出条件', '需主板具备可用视频输出，并由固件/平台支持'],
+          ];
     return p && { part: p, rows: [['平台插槽', p.socket], ['内存支持', p.memoryGenerations.join(' / ')], ['核心数', String(p.cores)], ['目录功耗字段', `${p.tdpW} W`]],
-      teaching: [['游戏相对等级', String(p.tier)]] };
+      teaching: [...igpuRows, ['游戏相对等级', String(p.tier)]] };
   }
   if (category === 'gpu') {
     const p = hardwareCatalog.gpu.find(p => p.id === id);
-    if (p?.id === 'gpu-integrated') return { part: p, rows: [['图形内存', '共享系统内存'], ['供电', '随 CPU 供电']], teaching: [['性能', '取决于 CPU 与内存配置']] };
-    return p && { part: p, rows: [['显存', `${p.vramGb} GB`], ['长度', `${p.lengthMm} mm`], ['目录功耗字段', `${p.tdpW} W`], ['供电接口', p.powerConnector === 'none' ? 'PCIe 插槽供电' : p.powerConnector]],
+    if (p?.id === 'gpu-integrated') return { part: p, rows: [['图形方案', '通用核显选项，不代表具体 CPU 型号'], ['图形内存', '共享系统内存，分配量会变化'], ['供电', '随 CPU 平台供电']], teaching: [['内存影响', '容量、频率与通道配置会影响核显可用带宽'], ['显示输出', '还需主板视频接口与固件/平台支持']] };
+    return p && { part: p, rows: [['图形类型', '独立显卡'], ['专用显存', `${p.vramGb} GB`], ['长度', `${p.lengthMm} mm`], ['目录功耗字段', `${p.tdpW} W`], ['供电接口', p.powerConnector === 'none' ? 'PCIe 插槽供电' : p.powerConnector]],
       teaching: [['游戏相对等级', String(p.tier)]] };
   }
   if (category === 'memory') {
