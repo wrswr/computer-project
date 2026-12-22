@@ -15,6 +15,7 @@ import { MotherboardTerrain } from './MotherboardTerrain';
 import { usePcbSurfaceTexture } from './pcb-surface-texture';
 import { RepairDroneModel } from './RepairDroneModel';
 import { DefenseNodeModel } from './DefenseNodeModel';
+import { DefensePackets } from './DefensePackets';
 import { CoreHardwareLandmark, CoreHardwareLandmarkBase } from './CoreHardwareLandmarks';
 import { StorageThermalPowerLandmark } from './StorageThermalPowerLandmarks';
 import { PlatformLandmarkDetails } from './PlatformLandmarkDetails';
@@ -1003,53 +1004,6 @@ function DefenseReviewRoute({ lane, nodes, residual, simple }: { lane: DefenseLa
   </group>;
 }
 
-function IncomingPackets({ active, nodes, loads, residual, reduced }: {
-  active: boolean;
-  nodes: Array<{ lane: DefenseLane; level: number } | null>;
-  loads: Partial<Record<DefenseLane, number>>;
-  residual: Partial<Record<DefenseLane, number>>;
-  reduced: boolean;
-}) {
-  const packets = useMemo(() => defenseLanes.flatMap((lane, laneIndex) => {
-    const pressure = Math.max(loads[lane] ?? 0, residual[lane] ?? 0);
-    if (pressure <= 0) return [];
-    const count = pressure;
-    const leaking = residual[lane] ?? 0;
-    const slotIndex = nodes.findIndex((node) => node?.lane === lane);
-    return Array.from({ length: count }, (_, packetIndex) => ({
-      lane,
-      slotIndex,
-      blocked: slotIndex >= 0 && packetIndex < count - leaking,
-      delay: laneIndex * 0.12 + packetIndex * 0.055,
-    }));
-  }), [loads, residual, nodes]);
-  const refs = useRef<Array<THREE.Mesh | null>>([]);
-  useFrame(({ clock }) => {
-    packets.forEach((packet, index) => {
-      const mesh = refs.current[index];
-      if (!mesh) return;
-      const t = reduced ? Math.min(0.85, 0.2 + packet.delay) : (clock.elapsedTime * 0.55 + packet.delay) % 1;
-      const interceptorX = [-4.4, 0, 4.4][packet.slotIndex] ?? 7.05;
-      const pathDistance = t * 15.75;
-      const interceptAt = (interceptorX + 7.1) / 15.75;
-      mesh.visible = active && !(packet.blocked && t > interceptAt);
-      const turn = Math.max(0, (pathDistance - 14.2) / 1.55);
-      mesh.position.set(
-        -7.1 + Math.min(pathDistance, 14.2),
-        0.25 + Math.sin(t * Math.PI * 8) * 0.07,
-        THREE.MathUtils.lerp(defenseLaneRouteZ[packet.lane], -1.35, turn),
-      );
-      mesh.rotation.set(t * 4, t * 5, t * 3);
-      mesh.scale.setScalar(0.82 + Math.min(loads[packet.lane] ?? 0, 5) * 0.08);
-    });
-    refs.current.slice(packets.length).forEach((mesh) => { if (mesh) mesh.visible = false; });
-  });
-  return <>{packets.map((packet, index) => <mesh key={packet.lane + ':' + index} ref={(mesh) => { refs.current[index] = mesh; }} visible={false}>
-    <icosahedronGeometry args={[0.13, 0]} />
-    <meshStandardMaterial color={defenseLaneColors[packet.lane]} emissive={defenseLaneColors[packet.lane]} emissiveIntensity={0.48} toneMapped={false} />
-  </mesh>)}</>;
-}
-
 function DefenseBolts({ nodes, active, loads, residual, reduced }: {
   nodes: Array<{ lane: DefenseLane; level: number } | null>;
   active: boolean;
@@ -1179,7 +1133,7 @@ export function DefenseMapScene({ nodes, loads, residual, selectedSlot, reviewLa
       {nodes.map((node, index) => <DefenseTower key={index} x={[-4.4, 0, 4.4][index]} node={node} selected={selectedSlot === index} focused={focusedSlot === index} simple={profile.resolved === 'performance'} reviewSelected={Boolean(reviewLane && node?.lane === reviewLane)} proposal={proposedPlan?.slot === index ? { lane: proposedPlan.lane, kind: proposedPlan.kind } : null} onSelect={() => onSelectSlot(index)} />)}
       {reviewLane && <DefenseReviewRoute lane={reviewLane} nodes={nodes} residual={residual} simple={profile.resolved === 'performance'} />}
       {maintenanceMenu && <DefenseSlotMenuAnchor slot={selectedSlot} target={maintenanceMenu} />}
-      <IncomingPackets active={engaged} nodes={nodes} loads={loads} residual={residual} reduced={reduced} />
+      <DefensePackets active={engaged} nodes={nodes} loads={loads} residual={residual} reduced={reduced} />
       <DefenseBolts nodes={nodes} active={engaged} loads={loads} residual={residual} reduced={reduced} />
       <DefenseCore integrity={integrity} impact={impact} reduced={reduced} />
       <DefenseFeedback nodes={nodes} loads={loads} residual={residual} engaged={engaged} cue={actionCue} reduced={reduced} />
