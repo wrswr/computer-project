@@ -51,6 +51,14 @@ const referenceRadeonRx6800XtPhoto: ReferenceModel = {
   specSourceUrl: '',
   path: referenceAtlasModels['reference-radeon-rx6800xt-photo'].path,
 };
+const referenceNoctuaNhD14Photo: ReferenceModel = {
+  id: 'reference-noctua-nh-d14-photo',
+  name: 'Noctua NH-D14 · 照片纹理教学样件',
+  summary: '双塔风冷 · 120 mm + 140 mm 风扇 · 独立观察样件',
+  detail: '对应 Noctua NH-D14 外观参考，不代表当前具体装机散热器或已验证的平台兼容性。鳍片、热管、扣具和尺寸为近似几何，风扇正面局部使用照片投影。样件未通过资产 QA，不参与兼容评分。',
+  specSourceUrl: 'https://www.noctua.at/en/products/nh-d14/specifications',
+  path: referenceAtlasModels['reference-noctua-nh-d14-photo'].path,
+};
 const referenceBoards: ReferenceModel[] = [{
   id: 'reference-msi-pro-b650m-a-wifi',
   name: 'MSI PRO B650M-A WIFI',
@@ -215,6 +223,7 @@ export function AtlasModelViewer({ partId, name, initialModelId }: { partId: str
     : partId === 'storage' && modelId === referenceCorsairPhoto.id ? referenceCorsairPhoto
     : partId === 'gpu' && modelId === referenceGigabyteRtx3090Photo.id ? referenceGigabyteRtx3090Photo
     : partId === 'gpu' && modelId === referenceRadeonRx6800XtPhoto.id ? referenceRadeonRx6800XtPhoto
+    : partId === 'cooling' && modelId === referenceNoctuaNhD14Photo.id ? referenceNoctuaNhD14Photo
     : partId === 'motherboard' ? referenceBoards.find(board => board.id === modelId)
     : partId === 'battery' && modelId === referenceBattery.id ? referenceBattery
       : partId === 'battery' && modelId === referenceLenovoBattery.id ? referenceLenovoBattery
@@ -276,6 +285,7 @@ export function AtlasModelViewer({ partId, name, initialModelId }: { partId: str
         {partId === 'motherboard' && referenceBoards.map(board => <option key={board.id} value={board.id}>{board.name} · 独立参考</option>)}
         {partId === 'memory' && <option value={referenceHyperxPhoto.id}>{referenceHyperxPhoto.name} · 独立参考</option>}
         {partId === 'storage' && <option value={referenceCorsairPhoto.id}>{referenceCorsairPhoto.name} · 独立参考</option>}
+        {partId === 'cooling' && <option value={referenceNoctuaNhD14Photo.id}>{referenceNoctuaNhD14Photo.name} · 独立参考</option>}
         {partId === 'battery' && <>
           <option value={referenceBattery.id}>{referenceBattery.name} · 独立参考</option>
           <option value={referenceLenovoBattery.id}>{referenceLenovoBattery.name} · 独立参考</option>
@@ -291,7 +301,12 @@ export function AtlasModelViewer({ partId, name, initialModelId }: { partId: str
     {selected && <div className="atlas-model-viewer__spec">
       <strong>{selected.name}</strong><span>{selected.summary}</span><small>{selected.detail}</small>
       {partId === 'motherboard' && selectedReference && <small>从板面观察插槽，旋转查看背面与后置 I/O。模型保留导出的轴向和比例。</small>}
-      {selected.id === 'reference-asus-rog-z390f-photo' ? <div>
+      {selected.id === referenceNoctuaNhD14Photo.id ? <div>
+        <small>风扇面照片作者 Trisha（tc_manasan），Wikimedia Commons，CC BY 2.0。照片裁切、缩放并做圆形遮罩后投影在前风扇面，斜视可见平面纹理；其它结构为教学近似，尚未通过资产 QA。</small>
+        <a href="https://commons.wikimedia.org/wiki/File:NoctuaNH-D14_02_(5974681839).jpg" target="_blank" rel="noreferrer">风扇面照片来源 ↗</a>{' · '}
+        <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noreferrer">CC BY 2.0 ↗</a>{' · '}
+        <a href="https://www.noctua.at/en/products/nh-d14/specifications" target="_blank" rel="noreferrer">Noctua 规格 ↗</a>
+      </div> : selected.id === 'reference-asus-rog-z390f-photo' ? <div>
         <small>照片作者 PantheraLeo1359531，Wikimedia Commons，CC BY 4.0。照片经裁切、遮罩与缩放后映射至板面。</small>
         <a href="https://commons.wikimedia.org/wiki/File:Asus-ROG-Strix-Z390-F-Gaming-Motherboard_20201120_DSC6025.jpg" target="_blank" rel="noreferrer">板面照片 ↗</a>{' · '}
         <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0 ↗</a>{' · '}

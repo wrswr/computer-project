@@ -17,6 +17,7 @@ export const namedAtlasModels: Record<string, { category: AtlasModelCategory; pa
 
 // These models are for observation only and do not enter build compatibility rules.
 export const referenceAtlasModels = {
+  'reference-noctua-nh-d14-photo': { category: 'cooling', path: 'models/noctua-nh-d14-photo-study/cooler.glb' },
   'reference-hyperx-fury-ddr4-photo': { category: 'memory', path: 'models/hyperx-fury-ddr4-photo-study/memory.glb' },
   'reference-corsair-mp400-photo': { category: 'storage', path: 'models/corsair-mp400-photo-study/storage.glb' },
   'reference-radeon-rx6800xt-photo': { category: 'gpu', path: 'models/radeon-rx6800xt-photo-study/gpu.glb' },

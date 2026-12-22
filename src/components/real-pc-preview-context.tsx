@@ -41,6 +41,7 @@ type PreviewContext = {
   select: <P extends RealPcPreviewPart>(part: P, value: RealPcPreviewSelection[P]) => void;
   applyProductShowcase: (options?: {
     preserveParts?: readonly RealPcPreviewPart[];
+    standardParts?: readonly RealPcPreviewPart[];
     pbrParts?: readonly RealPcPreviewPart[];
   }) => void;
   reset: () => void;
@@ -48,8 +49,8 @@ type PreviewContext = {
 const Context = createContext<PreviewContext | null>(null);
 export const useOptionalRealPcPreview = () => useContext(Context);
 
-export function RealPcPreviewProvider({ children, defaultPsuCandidate = true, defaultMotherboardPbr = false }: { children: ReactNode; defaultPsuCandidate?: boolean; defaultMotherboardPbr?: boolean }) {
-  const defaultSelection = useMemo(() => createDefaultSelection(defaultPsuCandidate, defaultMotherboardPbr), [defaultMotherboardPbr, defaultPsuCandidate]);
+export function RealPcPreviewProvider({ children, defaultPsuCandidate = true, defaultMotherboardPbr = false, defaultOverrides }: { children: ReactNode; defaultPsuCandidate?: boolean; defaultMotherboardPbr?: boolean; defaultOverrides?: Partial<RealPcPreviewSelection> }) {
+  const defaultSelection = useMemo(() => ({ ...createDefaultSelection(defaultPsuCandidate, defaultMotherboardPbr), ...defaultOverrides }), [defaultMotherboardPbr, defaultOverrides, defaultPsuCandidate]);
   const previousDefault = useRef(defaultSelection);
   const [selection, setSelection] = useState<RealPcPreviewSelection>(() => ({ ...defaultSelection }));
   const [manualParts, setManualParts] = useState<ReadonlySet<RealPcPreviewPart>>(() => new Set());
@@ -97,14 +98,19 @@ export function RealPcPreviewProvider({ children, defaultPsuCandidate = true, de
       setManualParts(current => new Set([...current, part]));
       setSelection(current => ({ ...current, [part]: next }));
     },
-    applyProductShowcase: ({ preserveParts = [], pbrParts = [] } = {}) => {
+    applyProductShowcase: ({ preserveParts = [], standardParts = [], pbrParts = [] } = {}) => {
       const preserved = new Set(preserveParts);
+      const forcedStandard = new Set(standardParts);
       const requestedPbr = new Set(pbrParts);
       setReported(null);
       setSelection(current => {
         const next = { ...current };
         for (const part of realPcPreviewParts) {
           if (preserved.has(part)) continue;
+          if (forcedStandard.has(part)) {
+            Object.assign(next, { [part]: 'standard' });
+            continue;
+          }
           const option = realPcPreviewOptions.find(candidate => candidate.id === part);
           if (!option?.candidateAvailable) continue;
           const pbrAllowed = requestedPbr.has(part) &&

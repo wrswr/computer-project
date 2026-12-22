@@ -147,19 +147,22 @@ const candidateCabling = '/models/real-pc-cabling-candidate/powerCabling.glb';
 
 // Report only from committed model branches. Suspended or abandoned loads never
 // publish a display state, and the provider rejects obsolete resource keys.
-function useReportPreview(mode: 'current' | 'variants' | 'legacy' | 'unavailable', fallbackMask = '', enabled = true) {
+const noPreviewStandardParts: readonly (typeof realPcPreviewParts[number])[] = [];
+const integratedGpuStandardParts: readonly (typeof realPcPreviewParts[number])[] = ['gpu'];
+function useReportPreview(mode: 'current' | 'variants' | 'legacy' | 'unavailable', fallbackMask = '', enabled = true, standardParts: readonly (typeof realPcPreviewParts[number])[] = noPreviewStandardParts) {
   const preview = useOptionalRealPcPreview();
   const report = preview?.reportDisplay;
   const key = preview?.resourceKey;
   const selection = preview?.selection;
   useEffect(() => {
     if (!enabled || !report || !key || !selection) return;
+    const standard = new Set(standardParts);
     const display = Object.fromEntries(realPcPreviewParts.map(part => [part,
-      mode === 'legacy' || mode === 'unavailable' ? mode : selection[part] === 'standard' ? 'standard' :
+      mode === 'legacy' || mode === 'unavailable' ? mode : standard.has(part) || selection[part] === 'standard' ? 'standard' :
         mode === 'current' || fallbackMask.includes(part) ? 'standard-fallback' : selection[part] === 'pbr' ? 'pbr' : 'candidate',
     ])) as RealPcPreviewDisplay;
     report(key, display);
-  }, [enabled, report, key, selection, mode, fallbackMask]);
+  }, [enabled, report, key, selection, mode, fallbackMask, standardParts]);
 }
 
 class ModelBoundary extends Component<{ children: ReactNode; fallback: ReactNode }, { failed: boolean }> {
@@ -254,7 +257,7 @@ function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuC
   const displayStorage = useSata ? { ...storage, scene: sataInScene(storage.scene) } as GLTF
     : useKingstonNv3 ? { ...storage, scene: nv3InScene(storage.scene) } as GLTF : storage;
   const loaded = [board, ...parts.map(id => id === 'gpu' ? displayGpu : id === 'cpu' ? cpu : id === 'memory' ? memory : id === 'storage' ? displayStorage : id === 'psu' ? psu : id === 'cooler' ? cooler : id === 'case' ? chassis : id === 'sidePanel' ? side : id === 'backPanel' ? back : cabling)];
-  useReportPreview('variants', realPcPreviewParts.filter(part => fallbacks[part]).join('|'));
+  useReportPreview('variants', realPcPreviewParts.filter(part => fallbacks[part]).join('|'), true, props.gpuModelId === 'gpu-integrated' ? integratedGpuStandardParts : noPreviewStandardParts);
   useEffect(() => {
     if (props.storageModelId === kingstonNv3StorageId) props.onStorageModelStatus?.(kingstonNv3StorageId, useKingstonNv3 ? 'model' : 'fallback');
   }, [props.storageModelId, props.onStorageModelStatus, useKingstonNv3]);
@@ -320,7 +323,7 @@ function OwnedModel(props: RealPcModelProps) {
   const usePbrCandidate = standardSet && (preview
     ? preview.selection.motherboard === 'pbr'
     : import.meta.env.VITE_REAL_PC_PBR_CANDIDATE === 'true');
-  const useGpuCandidate = standardSet && (props.gpuModelId === 'gpu-arc-a380-cli' || props.gpuModelId === ventusGpuId || props.gpuModelId === pulse6600GpuId || props.gpuModelId === rx6800XtGpuId || (preview ? preview.selection.gpu === 'candidate' : import.meta.env.VITE_REAL_PC_GPU_CANDIDATE === 'true'));
+  const useGpuCandidate = standardSet && props.gpuModelId !== 'gpu-integrated' && (props.gpuModelId === 'gpu-arc-a380-cli' || props.gpuModelId === ventusGpuId || props.gpuModelId === pulse6600GpuId || props.gpuModelId === rx6800XtGpuId || (preview ? preview.selection.gpu === 'candidate' : import.meta.env.VITE_REAL_PC_GPU_CANDIDATE === 'true'));
   const useCpuCandidate = standardSet && (props.cpuModelId === ryzen7500fId || props.cpuModelId === ryzen8600gId || props.cpuModelId === intel12400Id || (preview ? preview.selection.cpu === 'candidate' : import.meta.env.VITE_REAL_PC_CPU_CANDIDATE === 'true'));
   const useMemoryCandidate = standardSet && (props.memoryModelId === corsairMemoryId || props.memoryModelId === kingstonDdr4MemoryId || (preview ? preview.selection.memory === 'candidate' : import.meta.env.VITE_REAL_PC_DIMM_CANDIDATE === 'true'));
   const storageInterface = props.storageInterface ?? (props.storageModelId === samsungStorageId ? 'SATA' : undefined);
