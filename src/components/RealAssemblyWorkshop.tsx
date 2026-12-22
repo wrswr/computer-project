@@ -1,7 +1,7 @@
 import { RealPcAssetBoundary } from '../scene/realPcV42/RealPcAssetBoundary';
 import { useFrame, useThree } from '@react-three/fiber';
 import { GameCanvas as Canvas } from '../scene/GameCanvas';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { StudioEnvironment } from '../scene/StudioEnvironment';
 import { AssemblyPartMarker } from '../scene/AssemblyPartMarker';
@@ -37,6 +37,8 @@ import { RealAssemblyChallengeCard, type AssemblyChallengeProgress } from './Rea
 import { RealPcPreviewProvider, isRealPcPreviewPart, realPcPreviewOptions, useRealPcPreview, type RealPcPreviewPart } from './real-pc-preview-context';
 import { workshopPresets, type WorkshopPresetId } from './real-pc-workshop-presets';
 import './RealAssemblyWorkshop.css';
+
+const AtlasModelViewer = lazy(() => import('./AtlasModelViewer').then(module => ({ default: module.AtlasModelViewer })));
 
 export type RealAssemblyModelProps = {
   cpuModelId?: string;
@@ -389,6 +391,7 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
   const isPerformance = profile.resolved === 'performance';
   const shadowSize = profile.resolved === 'cinematic' ? 1024 : 512;
   const [workshop, setWorkshop] = useState<RealPcWorkshopState>(() => createRealPcWorkshopState(true));
+  const [coolerReferenceOpen, setCoolerReferenceOpen] = useState(false);
   const [presetId, setPresetId] = useState<WorkshopPresetId>('standard');
   const preset = workshopPresets[presetId];
   const showcasePreservedParts: RealPcPreviewPart[] = presetId === 'standard' ? [] : ['cpu', 'gpu', 'memory', 'storage'];
@@ -455,13 +458,16 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
+        const referenceClose = dialogRef.current?.querySelector<HTMLButtonElement>('[data-close-cooler-reference]');
+        if (referenceClose) { referenceClose.click(); return; }
         const inspection = dialogRef.current?.querySelector<HTMLButtonElement>('[data-action="focus-selected"][aria-pressed="true"]');
         if (inspection) { inspection.click(); inspection.focus(); return; }
         onCloseRef.current();
         return;
       }
       if (event.key === 'Tab') {
-        const focusable = dialogRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), summary, a[href], input:not(:disabled), select:not(:disabled), [tabindex]:not([tabindex="-1"])');
+        const focusScope = dialogRef.current?.querySelector<HTMLElement>('[data-cooler-reference]') ?? dialogRef.current;
+        const focusable = focusScope?.querySelectorAll<HTMLElement>('button:not(:disabled), summary, a[href], input:not(:disabled), select:not(:disabled), [tabindex]:not([tabindex="-1"])');
         if (!focusable?.length) {
           event.preventDefault();
           return;
@@ -709,7 +715,22 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
           <small>{canSwitchPreset ? '切换会重置本工坊操作记录，保持断电。' : '请先退出挑战、完成或复位拆装并拔下外接电源，再切换配置。'}</small>
           <small>型号用于外观观察，装拆路径为 AM5 / M.2 教学近似。实际 BIOS、插槽与供电线材需核对设备规格。</small>
           {!previewAvailable && <small>当前回退模型版本仅支持标准练习架。</small>}
+          <button type="button" className="real-assembly-reference-toggle" aria-expanded={coolerReferenceOpen} aria-controls="real-assembly-cooler-reference" onClick={() => setCoolerReferenceOpen(open => !open)}>
+            {coolerReferenceOpen ? '关闭散热器观察位' : '独立观察 Noctua NH-D14 样件'}
+          </button>
         </section>
+
+        {coolerReferenceOpen && <section className="real-assembly-cooler-reference" id="real-assembly-cooler-reference" data-cooler-reference role="dialog" aria-modal="true" aria-label="独立散热器参考样件观察位">
+          <div className="real-assembly-cooler-reference__heading">
+            <div><strong>Noctua NH-D14 · 独立教学样件</strong><small>旋转近看双塔、风扇与热管。样件不代表本局已选 SKU，也不进入主装配位。</small></div>
+            <button type="button" autoFocus data-close-cooler-reference onClick={() => { setCoolerReferenceOpen(false); dialogRef.current?.querySelector<HTMLButtonElement>('.real-assembly-reference-toggle')?.focus(); }}>返回装拆工位</button>
+          </div>
+          <p>外观和尺寸为近似几何，风扇正面局部为 CC BY 2.0 照片投影。此观察位不改当前拆装步骤、选件、评分或规则。</p>
+          {isPerformance && <p role="status">当前性能档遵循图鉴的低资源策略，不创建额外 3D 画布。切换到均衡或精细档后可旋转观察；工坊主装配状态不会随画质切换复位。</p>}
+          <Suspense fallback={<p role="status">正在载入独立观察器…</p>}>
+            <AtlasModelViewer partId="cooling" name="Noctua NH-D14 参考样件" initialModelId="reference-noctua-nh-d14-photo" />
+          </Suspense>
+        </section>}
 
         {previewAvailable && <div className="real-assembly-preview-options" role="group" aria-label="写实模型预览选件">
           <div><strong>写实模型预览</strong><small>切换显示资源，不改变当前画质档。候选加载失败时自动使用标准模型。</small></div>

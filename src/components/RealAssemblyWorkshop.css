@@ -10,6 +10,7 @@
 }
 
 .real-assembly-dialog {
+  position: relative;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   width: min(1560px, 100%);
@@ -28,6 +29,14 @@
 .real-assembly-dialog.real-assembly-with-preview { grid-template-rows: auto auto minmax(0, 1fr) auto; }
 
 .real-assembly-preview-options { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 18px; border-block: 1px solid #35514f; background: #142a30; }
+.real-assembly-reference-toggle { min-height: 44px; padding: 7px 12px; border: 1px solid #5b827d; border-radius: 7px; background: #1b3d40; color: #d8f1e9; font: inherit; cursor: pointer; }
+.real-assembly-reference-toggle:focus-visible, .real-assembly-cooler-reference button:focus-visible { outline: 2px solid #a5f0d5; outline-offset: 2px; }
+.real-assembly-cooler-reference { position: absolute; inset: 0; z-index: 3; display: grid; align-content: start; gap: 10px; overflow-y: auto; margin: 0; padding: 18px; border: 1px solid #597b72; border-radius: 22px; background: #12252b; color: #d9ebe5; }
+.real-assembly-cooler-reference > p { margin: 0; color: #b7cdc5; line-height: 1.5; }
+.real-assembly-cooler-reference__heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.real-assembly-cooler-reference__heading > div { display: grid; gap: 4px; }
+.real-assembly-cooler-reference__heading small { color: #adc8bf; }
+.real-assembly-cooler-reference button { min-height: 44px; padding: 7px 12px; border: 1px solid #5b827d; border-radius: 7px; background: #1b3d40; color: #d8f1e9; font: inherit; cursor: pointer; }
 .real-assembly-preview-options > div { display: grid; gap: 2px; }
 .real-assembly-preview-options small { color: #a8c4bd; font-size: 12px; }
 .real-assembly-preview-options .real-assembly-product-showcase { padding-inline: 14px; border-color: rgba(111, 233, 215, 0.58); background: linear-gradient(135deg, #275b51, #214b59); font-weight: 700; }
