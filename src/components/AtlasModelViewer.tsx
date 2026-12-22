@@ -10,7 +10,11 @@ import './AtlasModelViewer.css';
 const Viewer = lazy(() => import('../scene/AtlasHardwareViewer'));
 const supported = new Set<string>(['cpu', 'gpu', 'memory', 'storage', 'motherboard', 'cooling', 'power', 'case']);
 // Reference-only model, intentionally outside the playable hardware catalog.
-const referenceBoard = {
+type ReferenceBoard = {
+  id: string; name: string; summary: string; detail: string; specSourceUrl: string;
+  specCheckedAt?: string; path: string; detailPath?: string;
+};
+const referenceBoards: ReferenceBoard[] = [{
   id: 'reference-msi-pro-b650m-a-wifi',
   name: 'MSI PRO B650M-A WIFI',
   summary: '独立参考型号 · micro-ATX · AM5',
@@ -18,7 +22,15 @@ const referenceBoard = {
   specSourceUrl: 'https://www.msi.com/Motherboard/PRO-B650M-A-WIFI/Specification',
   specCheckedAt: undefined as string | undefined,
   path: referenceAtlasModels['reference-msi-pro-b650m-a-wifi'].path,
-};
+  detailPath: 'models/msi-pro-b650m-a-wifi-preview/motherboard-semantic.glb',
+}, {
+  id: 'reference-msi-pro-b660m-a-ddr4',
+  name: 'MSI PRO B660M-A DDR4',
+  summary: '独立参考型号 · micro-ATX · LGA1700',
+  detail: '观察长方形 CPU 压框、DDR4 插槽、PCIe 与 M.2 的位置。M2_2 使用 SATA SSD 时 SATA8 不可用，具体以手册为准。此型号不参与装机评分。',
+  specSourceUrl: 'https://www.msi.com/Motherboard/PRO-B660M-A-DDR4/Specification',
+  path: referenceAtlasModels['reference-msi-pro-b660m-a-ddr4'].path,
+}];
 
 export function AtlasModelViewer({ partId, name }: { partId: string; name: string }) {
   const [open, setOpen] = useState(false);
@@ -41,10 +53,10 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
   if (!supported.has(partId)) return null;
   const category = isAtlasModelCategory(partId) ? partId : undefined;
   const catalog = category ? atlasCatalogParts(category) : [];
-  const selectedReference = partId === 'motherboard' && modelId === referenceBoard.id ? referenceBoard : undefined;
+  const selectedReference = partId === 'motherboard' ? referenceBoards.find(board => board.id === modelId) : undefined;
   const selected = selectedReference ?? catalog.find(part => part.id === modelId);
-  const modelPath = selectedReference && boardDetail
-    ? 'models/msi-pro-b650m-a-wifi-preview/motherboard-semantic.glb'
+  const modelPath = selectedReference?.detailPath && boardDetail
+    ? selectedReference.detailPath
     : selectedReference?.path ?? (category ? namedAtlasPath(category, modelId) : undefined);
   function send(action: ViewCommand['action']) { setCommand(previous => ({ id: (previous?.id ?? 0) + 1, action })); }
   return <section className="atlas-model-viewer">
@@ -57,7 +69,7 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
       }}>
         <option value="">通用结构示意</option>
         {catalog.map(part => <option key={part.id} value={part.id}>{part.name}{category && namedAtlasPath(category, part.id) ? ' · 专属模型' : ' · 通用示意'}</option>)}
-        {partId === 'motherboard' && <option value={referenceBoard.id}>{referenceBoard.name} · 独立参考</option>}
+        {partId === 'motherboard' && referenceBoards.map(board => <option key={board.id} value={board.id}>{board.name} · 独立参考</option>)}
       </select>
     </label>}
     {selected && <div className="atlas-model-viewer__spec">
@@ -66,7 +78,7 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
       {selected.specSourceUrl ? <a href={selected.specSourceUrl} target="_blank" rel="noreferrer">规格来源 · {selected.specCheckedAt ?? '日期未记录'} ↗</a>
         : <small>目录未提供厂商规格来源，参数按教学资料理解。</small>}
     </div>}
-    {selectedReference && <div className="atlas-model-viewer__spec">
+    {selectedReference?.detailPath && <div className="atlas-model-viewer__spec">
       <div className="atlas-model-viewer__controls">
         <button type="button" aria-pressed={!boardDetail} onClick={() => {
           if (!boardDetail) return;

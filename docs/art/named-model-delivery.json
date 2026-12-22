@@ -219,6 +219,21 @@
       "budget": { "triangles": 35000, "materials": 8, "images": 4 }
     },
     {
+      "id": "reference-msi-pro-b660m-a-ddr4",
+      "sourceDirectory": "docs/art/msi-pro-b660m-a-ddr4",
+      "sourceFiles": [{
+        "path": "docs/art/msi-pro-b660m-a-ddr4/pro-b660m-a-ddr4.blend",
+        "sha256": "69a14208da656e36485ddb87da452d753e19f7cbe7357267f80af8ac356adbff"
+      }],
+      "gameGlb": "public/models/msi-pro-b660m-a-ddr4-preview/motherboard.glb",
+      "sha256": "dbc0717257bfb7f9dd6f4179c0ed56a1d87b1092034099ba56b38a8387585588",
+      "sourceNotes": "docs/art/msi-pro-b660m-a-ddr4/README.md",
+      "provenance": "original-teaching-reconstruction",
+      "licenseBoundary": "公开规格与外观参考；厂商照片不随模型分发，商标与素材权利需单独核查",
+      "observed": { "triangles": 93195, "materials": 16, "images": 0 },
+      "budget": { "triangles": 100000, "materials": 16, "images": 4 }
+    },
+    {
       "id": "reference-msi-pro-b650m-a-wifi",
       "sourceDirectory": "docs/art/msi-pro-b650m-a-wifi",
       "sourceFiles": [

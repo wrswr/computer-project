@@ -13,6 +13,7 @@ import type { SimulationComponentId } from '../simulation/engine';
 import { ArenaHardwareModel } from './ArenaHardwareModel';
 import { MotherboardTerrain } from './MotherboardTerrain';
 import { usePcbSurfaceTexture } from './pcb-surface-texture';
+import { RepairDroneModel } from './RepairDroneModel';
 import { CoreHardwareLandmark } from './CoreHardwareLandmarks';
 import { StorageThermalPowerLandmark } from './StorageThermalPowerLandmarks';
 import { PlatformLandmarkDetails } from './PlatformLandmarkDetails';
@@ -257,7 +258,7 @@ function CircuitVent({ position, scale = 1 }: { position: [number, number, numbe
   );
 }
 
-function RepairDrone({ color, active, repairApproach, position = [-0.47, 0.48, 0.4], flightPath = [] }: { color: string; active: boolean; repairApproach: RepairApproach; position?: [number, number, number]; flightPath?: readonly (readonly [number, number])[] }) {
+function RepairDrone({ color, active, highDetail, repairApproach, position = [-0.47, 0.48, 0.4], flightPath = [] }: { color: string; active: boolean; highDetail: boolean; repairApproach: RepairApproach; position?: [number, number, number]; flightPath?: readonly (readonly [number, number])[] }) {
   const onDemand = useThree((state) => state.frameloop === 'demand');
   const drone = useRef<THREE.Group>(null);
   const aura = useRef<THREE.Group>(null);
@@ -325,6 +326,7 @@ function RepairDrone({ color, active, repairApproach, position = [-0.47, 0.48, 0
         <mesh rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.25, 0.34, 12]} /><meshBasicMaterial color={approachColor} transparent opacity={rush ? 0.86 : 0.48} toneMapped={false} /></mesh>
         <pointLight position={[0, 0.12, 0]} color={approachColor} intensity={rush ? 0.85 : 0.32} distance={1.35} />
       </group>}
+      {highDetail ? <RepairDroneModel active={active} color={color} leftRotor={leftRotor} rightRotor={rightRotor} /> : <>
       <mesh position={[0, 0.18, 0]} castShadow><boxGeometry args={[0.28, 0.27, 0.22]} /><meshStandardMaterial color="#f5d38a" metalness={0.18} roughness={0.46} /></mesh>
       <mesh position={[0, 0.4, 0]}><sphereGeometry args={[0.19, 8, 6]} /><meshStandardMaterial color="#f4e8c9" roughness={0.5} /></mesh>
       <mesh position={[0, 0.42, 0.16]}><boxGeometry args={[0.22, 0.075, 0.045]} /><meshStandardMaterial color="#1c4755" emissive={color} emissiveIntensity={active ? 0.72 : 0.35} /></mesh>
@@ -350,6 +352,7 @@ function RepairDrone({ color, active, repairApproach, position = [-0.47, 0.48, 0
       </group>)}
       <mesh position={[0, 0.64, 0]}><cylinderGeometry args={[0.025, 0.025, 0.16, 5]} /><meshStandardMaterial color="#d9d8bd" /></mesh>
       <mesh position={[0, 0.73, 0]}><sphereGeometry args={[0.055, 7, 5]} /><meshBasicMaterial color={active ? '#fff2a5' : color} /></mesh>
+      </>}
       {active && <pointLight position={[0, 0.38, 0.24]} color={approachColor} intensity={rush ? 0.82 : 0.44} distance={1.6} />}
     </group>
   );
@@ -787,7 +790,7 @@ function WorldIsland({ world, x, z, color, selected, spotlight, completed, avail
         <CircuitVent position={[0.25, 0.4, 0.42]} scale={0.52} />
       </>}
       {spotlight && ghostDronePath && <GhostTrail points={ghostDronePath} />}
-      {(spotlight || selected) && <RepairDrone color={color} active={spotlight || selected} repairApproach={repairApproach} position={dronePosition ? [dronePosition[0], 0.48, dronePosition[1]] : undefined} flightPath={droneFlightPath} />}
+      {(spotlight || selected) && <RepairDrone color={color} active={spotlight || selected} highDetail={highDetail} repairApproach={repairApproach} position={dronePosition ? [dronePosition[0], 0.48, dronePosition[1]] : undefined} flightPath={droneFlightPath} />}
       {spotlight && ghostDronePosition && <GhostDrone position={ghostDronePosition} />}
       {spotlight && beaconPosition && <MissionBeacon position={beaconPosition} color={color} dronePosition={dronePosition ?? [0, 0]} scanPulseId={scanPulseId} scannedPosition={scannedBeaconPosition} onScan={onScanBeacon} />}
       {spotlight && observedComponents && <EvidenceJudgmentTrace components={observedComponents} pulseId={judgmentPulseId} accepted={judgmentAccepted} highDetail={highDetail} />}

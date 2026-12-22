@@ -16,6 +16,7 @@ export const namedAtlasModels: Record<string, { category: AtlasModelCategory; pa
 // These models are for observation only and do not enter build compatibility rules.
 export const referenceAtlasModels = {
   'reference-msi-pro-b650m-a-wifi': { category: 'motherboard', path: 'models/msi-pro-b650m-a-wifi-preview/motherboard.glb' },
+  'reference-msi-pro-b660m-a-ddr4': { category: 'motherboard', path: 'models/msi-pro-b660m-a-ddr4-preview/motherboard.glb' },
 } as const;
 
 export function isAtlasModelCategory(id: string): id is AtlasModelCategory {
