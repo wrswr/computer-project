@@ -21,6 +21,7 @@ function TransferStation({ exercise, names }: {
   const [choice, setChoice] = useState<SimulationComponentId | null>(null);
   const [stage, setStage] = useState<'scout' | 'diagnosed' | 'retested'>('scout');
   const [feedback, setFeedback] = useState('');
+  const [showObservedComparison, setShowObservedComparison] = useState(false);
   const [comparison, setComparison] = useState<Array<{ component: SimulationComponentId; before: string; after: string }>>([]);
 
   function scan(component: SimulationComponentId) {
@@ -29,14 +30,23 @@ function TransferStation({ exercise, names }: {
     if (!result.accepted) { setFeedback(result.reason ?? '扫描未完成，请重试。'); return; }
     setMachine(result.state);
     setScanned(current => [...current, component]);
+    setShowObservedComparison(false);
     setFeedback('读数已回传。继续对照另一条链路。');
   }
   function diagnose() {
     if (!choice || scanned.length < 2 || !scanned.includes(choice)) return;
     if (choice !== exercise.cause) {
-      setFeedback('该判断与当前证据不符。对照其他链路，区分起因与连带表现后重试。');
+      const otherObserved = scanned.filter(component => component !== choice);
+      const comparisonPrompt = otherObserved.length
+        ? `再把「${names[choice]}」和「${names[otherObserved[0]]}」的已扫描读数放在一起，判断哪个信号能解释另一个的变化。`
+        : '再扫描一条相关链路，比较它与当前读数的先后和依赖关系。';
+      setFeedback(`当前证据还不足以支持「${names[choice]}」作为起因。${comparisonPrompt}只引用本轮已扫描结果，尚未扫描的项目不会提前揭示。`);
+      setComparison([]);
+      setShowObservedComparison(true);
       return;
     }
+    setComparison([]);
+    setShowObservedComparison(false);
     setStage('diagnosed');
     setFeedback('判断获得证据支持。执行教学修复并保持原工况复测。');
   }
@@ -51,7 +61,7 @@ function TransferStation({ exercise, names }: {
   }
   function reset() {
     setMachine(createTransferMachine(exercise));
-    setScanned([]); setChoice(null); setStage('scout'); setComparison([]); setFeedback('');
+    setScanned([]); setChoice(null); setStage('scout'); setComparison([]); setFeedback(''); setShowObservedComparison(false);
   }
 
   return <details className="adventure-transfer-practice">
@@ -83,6 +93,10 @@ function TransferStation({ exercise, names }: {
           <dt>{names[item.component]}</dt><dd>修复前 · {item.before}</dd><dd>复测后 · {item.after}</dd>
         </div>)}</dl>
         <button type="button" onClick={reset}>重新演练</button>
+      </section>}
+      {stage === 'scout' && showObservedComparison && <section className="adventure-transfer-misdirection" aria-label="已扫描证据对照">
+        <h3>本轮已扫描 · 对照后重试</h3>
+        <ul>{scanned.map(component => <li key={component}><strong>{names[component]}</strong><span>{readTransferEvidence(component, machine)}</span></li>)}</ul>
       </section>}
       {feedback && <p className="adventure-transfer-feedback" role="status">{feedback}</p>}
     </div>

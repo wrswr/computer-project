@@ -2,7 +2,7 @@
 .adventure-transfer-practice summary { cursor: pointer; min-height: 36px; align-content: center; font-weight: 700; }
 .adventure-transfer-practice p, .adventure-transfer-practice dd { font-size: 13px; line-height: 1.6; }
 .adventure-transfer-station { display: grid; gap: 10px; }
-.adventure-transfer-station > header, .adventure-transfer-judgment, .adventure-transfer-comparison { padding: 10px; border: 1px solid #426b60; border-radius: 8px; background: #102626; }
+.adventure-transfer-station > header, .adventure-transfer-judgment, .adventure-transfer-comparison, .adventure-transfer-misdirection { padding: 10px; border: 1px solid #426b60; border-radius: 8px; background: #102626; }
 .adventure-transfer-station > header { display: grid; gap: 4px; }
 .adventure-transfer-station > header span { color: #9ccdbc; font-size: 12px; }
 .adventure-transfer-scans { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 7px; }
@@ -14,4 +14,10 @@
 .adventure-transfer-practice button:disabled { cursor: default; opacity: .7; }
 .adventure-transfer-comparison dl > div { border-top: 1px solid #36564f; padding: 5px 0; }
 .adventure-transfer-comparison dd { margin: 2px 0; }
+.adventure-transfer-misdirection { border-color: #8b7650; }
+.adventure-transfer-misdirection h3 { margin: 0 0 7px; font-size: 14px; }
+.adventure-transfer-misdirection ul { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.adventure-transfer-misdirection li { display: grid; gap: 3px; padding: 7px; border-left: 2px solid #6fa894; background: #152e2d; }
+.adventure-transfer-misdirection li strong { color: #d7c18a; font-size: 12px; }
+.adventure-transfer-misdirection li span { font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
 .adventure-transfer-feedback { border-left: 3px solid #c6a66d; padding-left: 8px; }
