@@ -40,6 +40,7 @@ import { BuildPowerCoolingPrediction } from './BuildPowerCoolingPrediction';
 import { BuildCaseClearancePreview } from './BuildCaseClearancePreview';
 import { BuildPostSequence } from './BuildPostSequence';
 import { BuildStoragePrediction } from './BuildStoragePrediction';
+import { BuilderGpuPowerTopology } from './BuilderGpuPowerTopology';
 import { BuildGraphicsSelectionInfo, ProcessorGraphicsInfo } from './ProcessorGraphicsInfo';
 import './BuilderChallenge.css';
 
@@ -606,6 +607,13 @@ export function BuilderChallenge({
                     ? `${selectedPowerCabling.gpuConnectors.length > 0 ? [...new Set(selectedPowerCabling.gpuConnectors)].join('、') : '未列出 GPU 接口类别'} · 专用 GPU 线束数 ${selectedPowerCabling.dedicatedGpuCables}`
                     : '尚未选择线束样件'}</span></div>
                   <small>接口类别与线束数量是目录字段，不能证明型号所需插头数量齐全，也不代表已实际接好。逐型号数量及实际接线请按厂商手册和现场核对。</small>
+                  <BuilderGpuPowerTopology
+                    gpuId={selectedGpu.id}
+                    powerCableId={selectedPowerCabling?.id}
+                    cableCount={selectedPowerCabling && 'dedicatedGpuCables' in selectedPowerCabling ? selectedPowerCabling.dedicatedGpuCables : undefined}
+                    psuCableFamily={selectedPsu?.cableFamily}
+                    compatiblePsuCableFamilies={selectedPowerCabling && 'compatiblePsuCableFamilies' in selectedPowerCabling ? selectedPowerCabling.compatiblePsuCableFamilies : undefined}
+                  />
                   {selectedGpu.id === 'gpu-rx-6800-xt-reference' && <small>工作台照片参考使用 Vitaly Zdanevich 的实拍图，经裁切映射，许可为 <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>。<a href={`${import.meta.env.BASE_URL}models/radeon-rx6800xt-photo-study/ATTRIBUTION.md`} target="_blank" rel="noreferrer">查看照片来源与修改说明</a>。</small>}
                 </section>}
                 {id === 'gpu' && draftSelection.gpu === 'gpu-arc-a380-cli' && !isLaptopChallenge && <Suspense fallback={<p role="status">正在准备候选入口…</p>}><ArcA380Candidate /></Suspense>}

@@ -48,6 +48,21 @@
 .builder-layout .builder-gpu-power-note > div > span:first-child { color: #aebeb0; }
 .builder-layout .builder-gpu-power-note small { color: #bdc9b8; }
 
+.builder-layout .builder-gpu-power-topology {
+  display: grid;
+  gap: 5px;
+  margin-top: 4px;
+  padding: 9px 10px;
+  border: 1px solid rgba(145, 182, 154, 0.35);
+  border-radius: 7px;
+  background: rgba(10, 23, 23, 0.62);
+}
+.builder-layout .builder-gpu-power-topology p { margin: 0; }
+.builder-layout .builder-gpu-power-topology a { color: #a9e5d0; text-decoration: underline; text-underline-offset: 2px; }
+.builder-layout .builder-gpu-power-topology a:focus-visible { outline: 2px solid #9be8ce; outline-offset: 2px; }
+.builder-layout .builder-gpu-power-topology .bad-text { color: #ff9b89; }
+.builder-layout .builder-gpu-power-topology small { color: #b9c8bf; }
+
 .build-reference-note {
   margin: 12px 0;
   padding: 8px 12px;
