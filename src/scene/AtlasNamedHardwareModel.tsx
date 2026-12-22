@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Box3, Vector3, type Group, type Mesh, type Texture } from 'three';
-import type { ThreeEvent } from '@react-three/fiber';
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { boardGroupFor, type BoardGroupId } from './atlas-board-groups';
+import type { AtlasCpuFit, CpuFitStage } from './atlas-cpu-fit';
 
 export type AtlasModelStatus = 'loading' | 'ready' | 'failed';
 
@@ -25,12 +26,7 @@ function releaseModel(root: Group) {
   });
 }
 
-export function AtlasNamedHardwareModel({ path, onStatus, boardSelection, onBoardPick }: {
-  path: string;
-  onStatus: (status: AtlasModelStatus) => void;
-  boardSelection?: BoardGroupId | null;
-  onBoardPick?: (id: BoardGroupId) => void;
-}) {
+function useAtlasModel(path: string, onStatus: (status: AtlasModelStatus) => void) {
   const [model, setModel] = useState<{ root: Group; center: Vector3; scale: number } | null>(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -65,6 +61,85 @@ export function AtlasNamedHardwareModel({ path, onStatus, boardSelection, onBoar
       if (owned) releaseModel(owned);
     };
   }, [path, onStatus]);
+  return model;
+}
+
+export type AtlasCpuFitPreview = {
+  fit: AtlasCpuFit;
+  stage: CpuFitStage;
+  attempt: number;
+  onStatus: (status: AtlasModelStatus) => void;
+};
+
+function CpuFitModel({ fit, stage, onStatus }: AtlasCpuFitPreview) {
+  const model = useAtlasModel(fit.cpuPath, onStatus);
+  const invalidate = useThree(state => state.invalidate);
+  const pose = useRef<Group>(null);
+  const motion = useRef<{ from: Vector3; to: Vector3; startedAt: number } | null>(null);
+  const reducedMotion = useRef(false);
+
+  useLayoutEffect(() => {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => {
+      reducedMotion.current = preference.matches;
+      if (preference.matches && pose.current && motion.current) {
+        pose.current.position.copy(motion.current.to);
+        motion.current = null;
+        invalidate();
+      }
+    };
+    sync();
+    preference.addEventListener('change', sync);
+    return () => preference.removeEventListener('change', sync);
+  }, [invalidate]);
+
+  useLayoutEffect(() => {
+    if (!model || !pose.current) return;
+    const group = pose.current;
+    group.quaternion.fromArray(fit.cpuQuaternionXYZW).normalize();
+    group.scale.setScalar(fit.cpuScale);
+    const target = new Vector3().fromArray(stage === 'lowered' ? fit.demoStopPosition : fit.hoverPosition);
+    // Every descent starts on the same authored vertical path.
+    if (stage === 'lowered' && !reducedMotion.current) {
+      const from = new Vector3().fromArray(fit.hoverPosition);
+      group.position.copy(from);
+      motion.current = { from, to: target, startedAt: performance.now() };
+    } else {
+      group.position.copy(target);
+      motion.current = null;
+    }
+    invalidate();
+  }, [fit, invalidate, model, stage]);
+
+  useFrame(() => {
+    if (!motion.current || !pose.current) return;
+    const { from, to, startedAt } = motion.current;
+    const progress = Math.min(1, (performance.now() - startedAt) / 360);
+    pose.current.position.lerpVectors(from, to, progress * (2 - progress));
+    if (progress < 1) invalidate();
+    else motion.current = null;
+  });
+
+  if (!model) return null;
+  return <group ref={pose} visible={stage !== 'selected'}>
+    <primitive object={model.root} />
+  </group>;
+}
+
+export function AtlasNamedHardwareModel({ path, onStatus, boardSelection, onBoardPick, cpuFit }: {
+  path: string;
+  onStatus: (status: AtlasModelStatus) => void;
+  boardSelection?: BoardGroupId | null;
+  onBoardPick?: (id: BoardGroupId) => void;
+  cpuFit?: AtlasCpuFitPreview;
+}) {
+  const model = useAtlasModel(path, onStatus);
+  const fitSocketExists = Boolean(cpuFit && model?.root.getObjectByName(cpuFit.fit.socketNodeName));
+  const onCpuStatus = cpuFit?.onStatus;
+  const cpuAttempt = cpuFit?.attempt;
+  useEffect(() => {
+    if (model && onCpuStatus && !fitSocketExists) onCpuStatus('failed');
+  }, [cpuAttempt, fitSocketExists, model, onCpuStatus]);
   const highlight = useMemo(() => {
     if (!model || !boardSelection) return null;
     model.root.updateWorldMatrix(true, true);
@@ -87,6 +162,7 @@ export function AtlasNamedHardwareModel({ path, onStatus, boardSelection, onBoar
   return <group position={[0, 1.56, 0]} scale={model.scale} dispose={null}>
     <group position={[-model.center.x, -model.center.y, -model.center.z]}>
       <primitive object={model.root} onPointerDown={onBoardPick ? pick : undefined} />
+      {cpuFit && fitSocketExists && <CpuFitModel key={cpuFit.fit.cpuId + ':' + cpuFit.attempt} {...cpuFit} />}
       {highlight && <box3Helper args={[highlight, 0x52e0c4]} />}
     </group>
   </group>;

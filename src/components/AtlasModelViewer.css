@@ -3,6 +3,7 @@
 .atlas-model-viewer__canvas { height: 280px; min-width: 0; background: radial-gradient(ellipse, #31525a, #15262f); border-radius: 6px; overflow: hidden; }
 .atlas-model-viewer__controls { display: flex; flex-wrap: wrap; gap: 6px; }
 .atlas-model-viewer button { min-height: 44px; justify-self: start; padding: 6px 10px; border: 1px solid #517382; border-radius: 6px; background: #24404a; color: #e2f4f0; font: inherit; cursor: pointer; }
+.atlas-model-viewer button[aria-disabled="true"] { opacity: .55; cursor: default; }
 .atlas-model-viewer :focus-visible { outline: 2px solid #9de5ce; outline-offset: 2px; }
 .atlas-model-viewer__select, .atlas-model-viewer__spec { display: grid; gap: 5px; }
 .atlas-model-viewer__select select { min-height: 44px; width: 100%; color: #e2f4f0; background: #24404a; border: 1px solid #517382; border-radius: 6px; padding: 6px; }

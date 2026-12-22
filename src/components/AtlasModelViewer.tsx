@@ -4,6 +4,7 @@ import type { ViewCommand } from '../scene/AtlasHardwareViewer';
 import type { SimulationComponentId } from '../simulation/engine';
 import type { AtlasModelStatus } from '../scene/AtlasNamedHardwareModel';
 import { b660Groups, boardGroups, type BoardGroup, type BoardGroupId } from '../scene/atlas-board-groups';
+import { atlasCpuFitFor, type CpuFitStage } from '../scene/atlas-cpu-fit';
 import { atlasCatalogParts, isAtlasModelCategory, namedAtlasPath, referenceAtlasModels } from './atlas-model-catalog';
 import './AtlasModelViewer.css';
 
@@ -58,6 +59,9 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
   const [detailFailed, setDetailFailed] = useState(false);
   const [fineMaterial, setFineMaterial] = useState(false);
   const [fineFailed, setFineFailed] = useState(false);
+  const [cpuStage, setCpuStage] = useState<CpuFitStage | null>(null);
+  const [cpuStatus, setCpuStatus] = useState<AtlasModelStatus>('loading');
+  const [cpuAttempt, setCpuAttempt] = useState(0);
   const handleStatus = useCallback((next: AtlasModelStatus) => {
     if (fineMaterial && next === 'failed') {
       setFineMaterial(false);
@@ -66,6 +70,7 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
     } else if (boardDetail && next === 'failed') {
       setBoardDetail(false);
       setBoardSelection(null);
+      setCpuStage(null);
       setDetailFailed(true);
       setStatus('loading');
     } else setStatus(next);
@@ -85,6 +90,13 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
     ? selectedReference.detailPath
     : selectedReference?.path ?? (category ? namedAtlasPath(category, modelId) : undefined);
   const modelPath = fineMaterial && finePath ? finePath : standardPath;
+  const cpuFit = boardDetail && open && profile.resolved !== 'performance' && selectedReference
+    ? atlasCpuFitFor(selectedReference.id, modelPath, boardSelection) : undefined;
+  const cpuReady = status === 'ready' && cpuStatus === 'ready';
+  function selectBoardGroup(group: BoardGroupId | null) {
+    if (group !== boardSelection) setCpuStage(null);
+    setBoardSelection(group);
+  }
   function send(action: ViewCommand['action']) { setCommand(previous => ({ id: (previous?.id ?? 0) + 1, action })); }
   return <section className="atlas-model-viewer">
     <strong>{name} · 3D 近看</strong>
@@ -94,6 +106,7 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
         setModelId(event.target.value); setStatus('loading'); setCommand(null); setAttempt(0);
         setBoardDetail(false); setBoardSelection(null); setDetailFailed(false);
         setFineMaterial(event.target.value === kingstonMemoryId); setFineFailed(false);
+        setCpuStage(null);
       }}>
         <option value="">通用结构示意</option>
         {catalog.map(part => <option key={part.id} value={part.id}>{part.name}{category && namedAtlasPath(category, part.id) ? ' · 专属模型' : ' · 通用示意'}</option>)}
@@ -113,6 +126,7 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
           if (!boardDetail) return;
           setBoardDetail(false); setBoardSelection(null); setStatus('loading'); setDetailFailed(false);
           setFineMaterial(false); setFineFailed(false);
+          setCpuStage(null);
         }}>整体观察</button>
         <button type="button" aria-pressed={boardDetail} onClick={() => {
           if (boardDetail) return;
@@ -124,7 +138,7 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
       {detailFailed && <small role="status">分组模型不可用，已回退整体模型。</small>}
       {boardDetail && <>
         <label className="atlas-model-viewer__select">观察分组
-          <select value={boardSelection ?? ''} onChange={event => setBoardSelection((event.target.value || null) as BoardGroupId | null)}>
+          <select value={boardSelection ?? ''} onChange={event => selectBoardGroup((event.target.value || null) as BoardGroupId | null)}>
             <option value="">无选中分组</option>
             {groups.map(group => <option key={group.id} value={group.id}>{group.label}</option>)}
           </select>
@@ -137,21 +151,61 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
           setOpen(true); setStatus('loading'); setAttempt(0); setDetailFailed(false);
           setFineMaterial(Boolean(comparison.fineDetailPath) && profile.resolved === 'cinematic');
           setFineFailed(false);
+          setCpuStage(null);
         }}>对照 {comparison.name}</button>}
+        {cpuFit && <div className="atlas-model-viewer__spec">
+          <label className="atlas-model-viewer__select">选择对位处理器
+            <select value={cpuStage ? cpuFit.cpuId : ''} disabled={status !== 'ready'} onChange={event => {
+              setCpuStatus('loading');
+              setCpuStage(event.target.value ? 'selected' : null);
+            }}>
+              <option value="">仅查看插座</option>
+              <option value={cpuFit.cpuId}>{cpuFit.cpuName}</option>
+            </select>
+          </label>
+          <small>AM5 与 LGA1700 的处理器不可互换。真实安装请核对主板与处理器资料。</small>
+          <small>{cpuFit.mode === 'illustrative-seat' ? 'AM5 提供教学落座演示。' : 'LGA1700 提供插座上方的悬停对位演示。'}</small>
+          {cpuStage && <>
+            <div className="atlas-model-viewer__controls" role="group" aria-label="处理器对位操作">
+              <button type="button" aria-disabled={!cpuReady || cpuStage !== 'selected'} onClick={() => {
+                if (cpuReady && cpuStage === 'selected') setCpuStage('aligned');
+              }}>对准插座</button>
+              <button type="button" aria-disabled={!cpuReady || cpuStage !== 'aligned'} onClick={() => {
+                if (cpuReady && cpuStage === 'aligned') setCpuStage('lowered');
+              }}>
+                {cpuFit.mode === 'illustrative-seat' ? '下移至教学落座点' : '下移至悬停位'}
+              </button>
+              <button type="button" aria-disabled={!cpuReady || cpuStage === 'selected'} onClick={() => {
+                if (cpuReady && cpuStage !== 'selected') setCpuStage('selected');
+              }}>复位对位</button>
+            </div>
+            <small role="status">
+              {cpuStatus === 'failed' ? '处理器模型暂不可用，仍可查看主板。'
+                : !cpuReady ? '正在加载处理器示意…'
+                : cpuStage === 'selected' ? '选择「对准插座」查看处理器定位。'
+                : cpuStage === 'aligned' ? '处理器已对准插座上方。'
+                : cpuFit.mode === 'illustrative-seat' ? '教学落座演示。'
+                : '已对准插座上方，演示终点为悬停位。'}
+            </small>
+            {cpuStatus === 'failed' && <button type="button" onClick={() => {
+              setCpuStatus('loading'); setCpuAttempt(attempt => attempt + 1);
+            }}>重试处理器模型</button>}
+          </>}
+        </div>}
       </>}
     </div>}
     {finePath && profile.resolved !== 'performance' && <div className="atlas-model-viewer__spec">
       <div className="atlas-model-viewer__controls" role="group" aria-label={name + '表面材质'}>
         <button type="button" aria-pressed={!fineMaterial} onClick={() => {
-          if (fineMaterial) { setFineMaterial(false); setStatus('loading'); }
+          if (fineMaterial) { setFineMaterial(false); setStatus('loading'); setCpuStage(null); }
         }}>标准材质</button>
         <button type="button" aria-pressed={fineMaterial} onClick={() => {
-          if (!fineMaterial) { setFineMaterial(true); setFineFailed(false); setStatus('loading'); }
+          if (!fineMaterial) { setFineMaterial(true); setFineFailed(false); setStatus('loading'); setCpuStage(null); }
         }}>精细材质</button>
       </div>
       {fineFailed && <small role="status">精细材质加载失败，已切换到标准材质。</small>}
     </div>}
-    <button type="button" aria-expanded={open} onClick={() => { setOpen(!open); setCommand(null); }}>{open ? '关闭 3D 近看' : '打开 3D 近看'}</button>
+    <button type="button" aria-expanded={open} onClick={() => { setOpen(!open); setCommand(null); setCpuStage(null); }}>{open ? '关闭 3D 近看' : '打开 3D 近看'}</button>
     {open && <>
       {!modelPath && profile.resolved !== 'performance' && <small>使用通用结构示意，外形不对应所选具体型号。存储通用模型以 M.2 为例。</small>}
       {modelPath && profile.resolved !== 'performance' && status === 'loading' && <small role="status">正在加载型号模型…</small>}
@@ -163,7 +217,8 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
           part={partId === 'battery' ? 'battery' : (partId === 'power' ? 'psu' : partId) as SimulationComponentId} command={command}
           modelPath={modelPath} status={status} onStatus={handleStatus} attempt={attempt}
           boardSelection={boardDetail && selectedReference ? boardSelection : null}
-          onBoardPick={boardDetail && selectedReference ? setBoardSelection : undefined}
+          onBoardPick={boardDetail && selectedReference ? selectBoardGroup : undefined}
+          cpuFit={cpuFit && cpuStage && status === 'ready' ? { fit: cpuFit, stage: cpuStage, attempt: cpuAttempt, onStatus: setCpuStatus } : undefined}
         /></Suspense></div>
         <div className="atlas-model-viewer__controls" aria-label="模型视角控制">
           <button type="button" onClick={() => send('left')}>向左旋转</button>

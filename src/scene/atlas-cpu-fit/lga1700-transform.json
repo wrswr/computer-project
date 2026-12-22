@@ -1,0 +1,26 @@
+{
+  "boardId": "reference-msi-pro-b660m-a-ddr4",
+  "cpuId": "cpu-i5-12400",
+  "boardPath": "models/msi-pro-b660m-a-ddr4-preview/motherboard-semantic.glb",
+  "cpuPath": "models/intel-i5-12400-preview/cpu.glb",
+  "socketNodeName": "msi-b660m-cpu-socket-lga1700",
+  "space": "raw-board-gltf-local",
+  "hoverPosition": [
+    0,
+    0.025,
+    -0.045
+  ],
+  "cpuScale": 1.0,
+  "cpuQuaternionXYZW": [
+    0,
+    0.707106769,
+    0,
+    0.707106829
+  ],
+  "demoStopPosition": [
+    0,
+    0.00895,
+    -0.045000002
+  ],
+  "mode": "hover-only"
+}

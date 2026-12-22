@@ -1,0 +1,26 @@
+{
+  "boardId": "reference-msi-pro-b650m-a-wifi",
+  "cpuId": "cpu-r5-7500f",
+  "boardPath": "models/msi-pro-b650m-a-wifi-preview/motherboard-semantic.glb",
+  "cpuPath": "models/ryzen-7500f-preview/cpu.glb",
+  "socketNodeName": "msi-b650m-cpu-socket-am5",
+  "space": "raw-board-gltf-local",
+  "hoverPosition": [
+    -0.001,
+    0.025,
+    -0.035
+  ],
+  "cpuScale": 0.15748031496062992,
+  "cpuQuaternionXYZW": [
+    -0.707106769,
+    0,
+    0,
+    0.707106769
+  ],
+  "demoStopPosition": [
+    -0.001,
+    0.00413,
+    -0.035
+  ],
+  "mode": "illustrative-seat"
+}
