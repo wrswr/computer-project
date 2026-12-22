@@ -9,7 +9,7 @@ import { atlasCatalogParts, isAtlasModelCategory, namedAtlasPath, referenceAtlas
 import './AtlasModelViewer.css';
 
 const Viewer = lazy(() => import('../scene/AtlasHardwareViewer'));
-const supported = new Set<string>(['cpu', 'gpu', 'memory', 'storage', 'motherboard', 'cooling', 'power', 'case', 'battery', 'rtc']);
+const supported = new Set<string>(['cpu', 'gpu', 'memory', 'storage', 'motherboard', 'cooling', 'power', 'case', 'battery', 'rtc', 'network']);
 const kingstonMemoryId = 'memory-kingston-kf432c16bb1k2-32';
 const kingstonFinePath = 'models/kingston-kf432c16bb1k2-preview/memory-pbr.glb';
 // Reference-only model, intentionally outside the playable hardware catalog.
@@ -159,6 +159,10 @@ export function AtlasModelViewer({ partId, name, initialModelId }: { partId: str
   return <section className="atlas-model-viewer">
     <strong>{name} · 3D 近看</strong>
     <p>旋转观察部件外形与接口。专属模型依据型号外观制作，内部结构与尺寸细节为教学近似。</p>
+    {partId === 'network' && <div className="atlas-model-viewer__spec">
+      <strong>通用 PCIe 网卡 · 结构示意</strong>
+      <p>可旋转观察 RJ45 金属屏蔽口、控制器封装和 PCIe 金手指。独立 PCIe 网卡是插入扩展槽的板卡；集成网卡通常位于主板上，通过主板后置 RJ45 口连接，不会有独立 PCIe 金手指。该外观是通用教学样件，不代表具体型号或速率。</p>
+    </div>}
     {(catalog.length > 0 || partId === 'motherboard' || partId === 'battery' || partId === 'rtc' || partId === 'power') && <label className="atlas-model-viewer__select">观察型号
       <select value={modelId} onChange={event => {
         setModelId(event.target.value); setStatus('loading'); setCommand(null); setAttempt(0);
