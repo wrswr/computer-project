@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { contentManifestSchema } from '../../apps/api/content-manifest.mjs';
 import { parseWorldDocument } from '../../apps/api/adventure-content.mjs';
 import { inspectGlbAsset } from '../../apps/api/glb-qa.mjs';
@@ -6,6 +6,7 @@ import { toggleClinicRootCause as updateClinicRootCauses } from '../content/clin
 import type { ClinicComponentId, ComponentId, GameCase } from '../game/types';
 import type { BuildChallenge } from '../content/hardware';
 import { encodeStudioDraft, decodeStudioDraft, parseStudioDraftArchive, serializeStudioDraftArchive, type StudioDraftPayload } from '../storage/studio-draft';
+import { compareStudioDrafts } from './content-studio-draft-diff';
 import { AssetModelPreview } from './AssetModelPreview';
 import './ContentStudio.css';
 
@@ -473,6 +474,45 @@ export function ContentStudio() {
     clinicRootCauses.every((rootCause) => clinicPreviewSelections.includes(rootCause));
   const activeRelease = releases.find((release) => release.status === 'published');
   const usedVersions = useMemo(() => new Set(releases.map((release) => release.content_version)), [releases]);
+  const remoteDraftComparison = useMemo(() => workspace && remoteDraft
+    ? compareStudioDrafts(workspace, remoteDraft.payload)
+    : null, [workspace, remoteDraft]);
+  const [draftHashCheck, setDraftHashCheck] = useState<{
+    files: Map<string, File>; assets: Asset[]; remote: RemoteStudioDraft; issues: string[];
+  } | null>(null);
+  const draftFiles = workspace?.sourceFiles;
+  const draftAssets = workspace?.manifest.assets;
+  useEffect(() => {
+    if (!draftFiles || !draftAssets || !remoteDraft) return;
+    let cancelled = false;
+    const files = draftFiles;
+    const assets = draftAssets;
+    const remote = remoteDraft;
+    void (async () => {
+      const issues: string[] = [];
+      try {
+        const cloudFiles = decodeStudioDraft(remote.payload);
+        const cloudManifest = remote.payload.manifest as Partial<Manifest> | null;
+        for (const [label, assets, sources] of [
+          ['本机', assets, files],
+          ['云端', Array.isArray(cloudManifest?.assets) ? cloudManifest.assets : [], cloudFiles],
+        ] as const) {
+          for (const asset of assets) {
+            if (cancelled) return;
+            const file = sources.get(asset.path);
+            if (file && await sha256(await file.arrayBuffer()) !== asset.sha256.toLowerCase()) {
+              issues.push(`${label}素材「${asset.id}」的文件与清单哈希不一致。`);
+            }
+          }
+        }
+      } catch {
+        issues.push('无法校验素材文件哈希，差异预览可能不完整。');
+      }
+      if (!cancelled) setDraftHashCheck({ files, assets, remote, issues });
+    })();
+    return () => { cancelled = true; };
+  }, [draftFiles, draftAssets, remoteDraft]);
+  const currentHashCheck = draftHashCheck?.files === draftFiles && draftHashCheck?.assets === draftAssets && draftHashCheck?.remote === remoteDraft ? draftHashCheck : null;
 
   async function loadReleases(secret: string) {
     const response = await fetch('/api/admin/content/releases', { headers: { Authorization: `Bearer ${secret}`, Accept: 'application/json' }, cache: 'no-store' });
@@ -1084,7 +1124,21 @@ export function ContentStudio() {
                     <button type="button" disabled={draftBusy} onClick={() => void restoreWorkspaceBackup(entry)}>恢复此备份</button>
                     <button type="button" disabled={draftBusy} onClick={() => void deleteWorkspaceBackup(entry.key)}>删除备份</button></div>)}
                 </details>}
-                {remoteDraft && <div className="studio-saved-conflict" role="status"><div><strong>{personalDraftPreview ? '旧个人' : '共享'}草稿 v{remoteDraft.revision}</strong><p>更新于 {new Date(remoteDraft.updated_at).toLocaleString()}。恢复前会备份当前工坊内容。</p></div><div>
+                {remoteDraft && <div className="studio-saved-conflict"><div><strong>{personalDraftPreview ? '旧个人' : '共享'}草稿 v{remoteDraft.revision}</strong><p>更新于 {new Date(remoteDraft.updated_at).toLocaleString()}。恢复前会备份当前工坊内容。</p>
+                  {workspace && remoteDraftComparison ? <section aria-label="本机与云端草稿差异">
+                    <strong>本机与云端差异预览</strong>
+                    {!currentHashCheck && <p>正在核对素材文件哈希，结果可能尚不完整。</p>}
+                    {currentHashCheck && currentHashCheck.issues.length > 0 && <div role="alert"><ul>{currentHashCheck.issues.map((issue) => <li key={issue}>{issue}</li>)}</ul></div>}
+                    {remoteDraftComparison.issues.length > 0 && <div role="alert"><p>部分数据缺失或格式异常，结果不完整，建议先检查草稿。</p><ul>{remoteDraftComparison.issues.map((issue, index) => <li key={`${index}:${issue}`}>{issue}</li>)}</ul></div>}
+                    {remoteDraftComparison.manifestAreas.length > 0 && <p>清单设置有变更 · {remoteDraftComparison.manifestAreas.join('、')}</p>}
+                    {currentHashCheck && currentHashCheck.issues.length === 0 && remoteDraftComparison.issues.length === 0 && remoteDraftComparison.manifestAreas.length === 0 && remoteDraftComparison.differences.length === 0 && <p>按任务/素材 ID 和哈希比较后，未发现差异。列表顺序变化不计为正文变更。</p>}
+                    {remoteDraftComparison.differences.length > 0 && <><p>共 {remoteDraftComparison.differences.length} 项差异。此处仅供查看，不会自动恢复或覆盖。</p><ul>
+                      {remoteDraftComparison.differences.map((difference) => <li key={`${difference.category}:${difference.kind}:${difference.id}`}>
+                        {difference.category === 'world' ? '任务' : '素材'} · {difference.kind === 'added' ? '云端新增' : difference.kind === 'removed' ? '云端已删除' : '内容有变更'} · <code>{difference.id}</code> · {difference.areas.join('、')}
+                      </li>)}
+                    </ul></>}
+                  </section> : <p>请先载入本机工作区，才能比较两份草稿。查看云端内容不会改动当前数据。</p>}
+                </div><div>
                   <button type="button" disabled={draftBusy} onClick={restoreCloudDraft}>恢复云端草稿</button>
                   {workspace && !personalDraftPreview && <button type="button" disabled={draftBusy} onClick={() => void saveCloudDraft(remoteDraft.revision)}>用本机草稿覆盖共享草稿</button>}
                   <button type="button" disabled={draftBusy} onClick={() => setRemoteDraft(null)}>关闭</button>
