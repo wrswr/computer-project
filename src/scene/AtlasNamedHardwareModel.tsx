@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Box3, Vector3, type Group, type Mesh, type Texture } from 'three';
+import { Box3, Quaternion, Vector3, type Group, type Mesh, type Object3D, type Texture } from 'three';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { boardGroupFor, type BoardGroupId } from './atlas-board-groups';
@@ -69,14 +69,17 @@ export type AtlasCpuFitPreview = {
   stage: CpuFitStage;
   attempt: number;
   onStatus: (status: AtlasModelStatus) => void;
+  onResetAtPark?: () => void;
 };
 
-function CpuFitModel({ fit, stage, onStatus }: AtlasCpuFitPreview) {
+function CpuFitModel({ fit, stage, onStatus, onResetAtPark }: AtlasCpuFitPreview) {
   const model = useAtlasModel(fit.cpuPath, onStatus);
   const invalidate = useThree(state => state.invalidate);
   const pose = useRef<Group>(null);
-  const motion = useRef<{ from: Vector3; to: Vector3; startedAt: number } | null>(null);
+  const motion = useRef<{ from: Vector3; to: Vector3; startedAt: number; reset: boolean } | null>(null);
+  const onResetAtParkRef = useRef(onResetAtPark);
   const reducedMotion = useRef(false);
+  onResetAtParkRef.current = onResetAtPark;
 
   useLayoutEffect(() => {
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -84,8 +87,10 @@ function CpuFitModel({ fit, stage, onStatus }: AtlasCpuFitPreview) {
       reducedMotion.current = preference.matches;
       if (preference.matches && pose.current && motion.current) {
         pose.current.position.copy(motion.current.to);
+        const completedReset = motion.current.reset;
         motion.current = null;
         invalidate();
+        if (completedReset) onResetAtParkRef.current?.();
       }
     };
     sync();
@@ -98,15 +103,29 @@ function CpuFitModel({ fit, stage, onStatus }: AtlasCpuFitPreview) {
     const group = pose.current;
     group.quaternion.fromArray(fit.cpuQuaternionXYZW).normalize();
     group.scale.setScalar(fit.cpuScale);
-    const target = new Vector3().fromArray(stage === 'lowered' ? fit.demoStopPosition : fit.hoverPosition);
-    // Every descent starts on the same authored vertical path.
-    if (stage === 'lowered' && !reducedMotion.current) {
-      const from = new Vector3().fromArray(fit.hoverPosition);
+    let targetPosition: number[];
+    if (fit.workflow === 'guided-retention') {
+      targetPosition = stage === 'parked' || stage === 'lever-open' || stage === 'frame-open' || stage === 'resetting'
+        ? fit.cpuParkPosition
+        : stage === 'aligned' ? fit.cpuHoverPosition : fit.cpuDemoStopPosition;
+    } else targetPosition = stage === 'lowered' ? fit.demoStopPosition : fit.hoverPosition;
+    const target = new Vector3().fromArray(targetPosition);
+    const animate = fit.workflow === 'guided-retention'
+      ? stage === 'aligned' || stage === 'lowered' || stage === 'resetting'
+      : stage === 'lowered';
+    if (animate && !reducedMotion.current) {
+      const from = group.position.clone();
+      // A freshly loaded model begins at Park, even when the selected stage is later.
+      if (from.lengthSq() < 1e-12) {
+        if (fit.workflow === 'guided-retention') from.fromArray(fit.cpuParkPosition);
+        else from.fromArray(fit.hoverPosition);
+      }
       group.position.copy(from);
-      motion.current = { from, to: target, startedAt: performance.now() };
+      motion.current = { from, to: target, startedAt: performance.now(), reset: stage === 'resetting' };
     } else {
       group.position.copy(target);
       motion.current = null;
+      if (stage === 'resetting') onResetAtParkRef.current?.();
     }
     invalidate();
   }, [fit, invalidate, model, stage]);
@@ -117,13 +136,74 @@ function CpuFitModel({ fit, stage, onStatus }: AtlasCpuFitPreview) {
     const progress = Math.min(1, (performance.now() - startedAt) / 360);
     pose.current.position.lerpVectors(from, to, progress * (2 - progress));
     if (progress < 1) invalidate();
-    else motion.current = null;
+    else {
+      const completedReset = motion.current.reset;
+      motion.current = null;
+      if (completedReset) onResetAtParkRef.current?.();
+    }
   });
 
   if (!model) return null;
-  return <group ref={pose} visible={stage !== 'selected'}>
+  return <group ref={pose} visible={fit.workflow === 'guided-retention' || stage !== 'selected'}>
     <primitive object={model.root} />
   </group>;
+}
+
+function RetentionPose({ root, fit, stage }: { root: Group; fit: AtlasCpuFit; stage: CpuFitStage }) {
+  const invalidate = useThree(state => state.invalidate);
+  const reducedMotion = useRef(false);
+  const motion = useRef<{ parts: Array<{ node: Object3D; from: Quaternion; to: Quaternion; delay: number }>; startedAt: number } | null>(null);
+  useLayoutEffect(() => {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => {
+      reducedMotion.current = preference.matches;
+      if (preference.matches && motion.current) {
+        for (const part of motion.current.parts) part.node.quaternion.copy(part.to);
+        motion.current = null;
+        invalidate();
+      }
+    };
+    sync();
+    preference.addEventListener('change', sync);
+    return () => preference.removeEventListener('change', sync);
+  }, [invalidate]);
+  useLayoutEffect(() => {
+    if (fit.workflow !== 'guided-retention') return;
+    // Keep the mechanism in its current pose while the CPU returns to Park.
+    if (stage === 'resetting') { motion.current = null; return; }
+    const retentionFit = fit;
+    const parts = retentionFit.movingNodes.flatMap(spec => {
+      const node = root.getObjectByName(spec.name);
+      if (!node) return [];
+      const lever = spec.name.endsWith('release-lever-pivot');
+      const open = lever
+        ? stage !== 'parked'
+        : stage === 'frame-open' || stage === 'aligned' || stage === 'lowered';
+      const delay = stage === 'parked' && lever && node.quaternion.angleTo(new Quaternion()) > 0.01 ? 260 : 0;
+      return [{ node, from: node.quaternion.clone(), to: new Quaternion().setFromAxisAngle(new Vector3().fromArray(spec.axis), open ? spec.openRadians : 0), delay }];
+    });
+    if (parts.length !== retentionFit.movingNodes.length || reducedMotion.current) {
+      for (const part of parts) part.node.quaternion.copy(part.to);
+      motion.current = null;
+      invalidate();
+    } else {
+      motion.current = { parts, startedAt: performance.now() };
+      invalidate();
+    }
+  }, [fit, invalidate, root, stage]);
+  useFrame(() => {
+    if (!motion.current) return;
+    const elapsed = performance.now() - motion.current.startedAt;
+    let complete = true;
+    for (const part of motion.current.parts) {
+      const progress = Math.max(0, Math.min(1, (elapsed - part.delay) / 260));
+      part.node.quaternion.slerpQuaternions(part.from, part.to, progress * (2 - progress));
+      if (progress < 1) complete = false;
+    }
+    if (complete) motion.current = null;
+    else invalidate();
+  });
+  return null;
 }
 
 export function AtlasNamedHardwareModel({ path, onStatus, boardSelection, onBoardPick, cpuFit }: {
@@ -163,6 +243,7 @@ export function AtlasNamedHardwareModel({ path, onStatus, boardSelection, onBoar
     <group position={[-model.center.x, -model.center.y, -model.center.z]}>
       <primitive object={model.root} onPointerDown={onBoardPick ? pick : undefined} />
       {cpuFit && fitSocketExists && <CpuFitModel key={cpuFit.fit.cpuId + ':' + cpuFit.attempt} {...cpuFit} />}
+      {cpuFit?.fit.workflow === 'guided-retention' && <RetentionPose root={model.root} fit={cpuFit.fit} stage={cpuFit.stage} />}
       {highlight && <box3Helper args={[highlight, 0x52e0c4]} />}
     </group>
   </group>;

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { useRenderProfile } from '../scene/render-quality';
 import type { ViewCommand } from '../scene/AtlasHardwareViewer';
 import type { SimulationComponentId } from '../simulation/engine';
@@ -75,7 +75,12 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
       setStatus('loading');
     } else setStatus(next);
   }, [boardDetail, fineMaterial]);
+  const handleCpuStatus = useCallback((next: AtlasModelStatus) => {
+    setCpuStatus(next);
+    if (next === 'failed') setCpuStage(null);
+  }, []);
   const profile = useRenderProfile();
+  useEffect(() => { setCpuStage(null); }, [profile.resolved]);
   if (!supported.has(partId)) return null;
   const category = isAtlasModelCategory(partId) ? partId : undefined;
   const catalog = category ? atlasCatalogParts(category) : [];
@@ -89,7 +94,11 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
   const standardPath = selectedReference?.detailPath && boardDetail
     ? selectedReference.detailPath
     : selectedReference?.path ?? (category ? namedAtlasPath(category, modelId) : undefined);
-  const modelPath = fineMaterial && finePath ? finePath : standardPath;
+  const retentionActive = selectedReference?.id === 'reference-msi-pro-b660m-a-ddr4' &&
+    cpuStage !== null && cpuStage !== 'selected';
+  const modelPath = retentionActive
+    ? 'models/msi-pro-b660m-a-ddr4-preview/motherboard-retention.glb'
+    : fineMaterial && finePath ? finePath : standardPath;
   const cpuFit = boardDetail && open && profile.resolved !== 'performance' && selectedReference
     ? atlasCpuFitFor(selectedReference.id, modelPath, boardSelection) : undefined;
   const cpuReady = status === 'ready' && cpuStatus === 'ready';
@@ -157,17 +166,47 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
           <label className="atlas-model-viewer__select">选择对位处理器
             <select value={cpuStage ? cpuFit.cpuId : ''} disabled={status !== 'ready'} onChange={event => {
               setCpuStatus('loading');
-              setCpuStage(event.target.value ? 'selected' : null);
+              setCpuStage(event.target.value ? (cpuFit.workflow === 'guided-retention' ? 'parked' : 'selected') : null);
             }}>
               <option value="">仅查看插座</option>
               <option value={cpuFit.cpuId}>{cpuFit.cpuName}</option>
             </select>
           </label>
           <small>AM5 与 LGA1700 的处理器不可互换。真实安装请核对主板与处理器资料。</small>
-          <small>{cpuFit.mode === 'illustrative-seat' ? 'AM5 提供教学落座演示。' : 'LGA1700 提供插座上方的悬停对位演示。'}</small>
-          {cpuStage && <>
+          <small>{cpuFit.workflow === 'guided-retention'
+            ? 'B660M 候选演示拉杆与压框的教学顺序。CPU 只下移至开盖演示终点，不表示真实安装，也不演示闭盖。'
+            : cpuFit.mode === 'illustrative-seat' ? 'AM5 提供教学落座演示。' : 'LGA1700 固定压框版仅演示插座上方悬停对位。'}</small>
+          {cpuStage && cpuFit.workflow === 'guided-retention' && <>
+            <div className="atlas-model-viewer__controls" role="group" aria-label="B660M CPU 对位教学步骤">
+              <button type="button" aria-disabled={!cpuReady || cpuStage !== 'parked'} onClick={() => {
+                if (cpuReady && cpuStage === 'parked') setCpuStage('lever-open');
+              }}>打开释放拉杆</button>
+              <button type="button" aria-disabled={!cpuReady || cpuStage !== 'lever-open'} onClick={() => {
+                if (cpuReady && cpuStage === 'lever-open') setCpuStage('frame-open');
+              }}>打开压框</button>
+              <button type="button" aria-disabled={!cpuReady || cpuStage !== 'frame-open'} onClick={() => {
+                if (cpuReady && cpuStage === 'frame-open') setCpuStage('aligned');
+              }}>对准处理器</button>
+              <button type="button" aria-disabled={!cpuReady || cpuStage !== 'aligned'} onClick={() => {
+                if (cpuReady && cpuStage === 'aligned') setCpuStage('lowered');
+              }}>下移到悬停终点</button>
+              <button type="button" aria-disabled={!cpuReady || cpuStage === 'parked' || cpuStage === 'resetting'} onClick={() => {
+                if (cpuReady && cpuStage !== 'parked' && cpuStage !== 'resetting') setCpuStage('resetting');
+              }}>复位</button>
+            </div>
+            <small role="status">
+              {!cpuReady ? '正在加载 CPU 与开盖压框模型…'
+                : cpuStage === 'parked' ? 'CPU 位于压框扫掠范围上方。先抬起释放拉杆。'
+                : cpuStage === 'lever-open' ? '释放拉杆已打开。下一步可打开压框。'
+                : cpuStage === 'frame-open' ? '压框已打开。现在可对准插座。'
+                : cpuStage === 'aligned' ? 'CPU 已移至插座上方安全悬停位。可继续下移。'
+                : cpuStage === 'lowered' ? 'CPU 停在开盖对位演示终点。该位置不是安装完成状态。'
+                : '复位中：CPU 先返回 Park，随后关闭压框与释放拉杆。'}
+            </small>
+          </>}
+          {cpuStage && cpuFit.workflow !== 'guided-retention' && <>
             <div className="atlas-model-viewer__controls" role="group" aria-label="处理器对位操作">
-              <button type="button" aria-disabled={!cpuReady || cpuStage !== 'selected'} onClick={() => {
+              <button type="button" aria-disabled={!cpuReady || cpuStage === 'selected'} onClick={() => {
                 if (cpuReady && cpuStage === 'selected') setCpuStage('aligned');
               }}>对准插座</button>
               <button type="button" aria-disabled={!cpuReady || cpuStage !== 'aligned'} onClick={() => {
@@ -175,22 +214,23 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
               }}>
                 {cpuFit.mode === 'illustrative-seat' ? '下移至教学落座点' : '下移至悬停位'}
               </button>
-              <button type="button" aria-disabled={!cpuReady || cpuStage === 'selected'} onClick={() => {
+              <button type="button" aria-disabled={!cpuReady || cpuStage !== 'selected'} onClick={() => {
                 if (cpuReady && cpuStage !== 'selected') setCpuStage('selected');
               }}>复位对位</button>
             </div>
             <small role="status">
-              {cpuStatus === 'failed' ? '处理器模型暂不可用，仍可查看主板。'
-                : !cpuReady ? '正在加载处理器示意…'
+              {!cpuReady ? '正在加载处理器示意…'
                 : cpuStage === 'selected' ? '选择「对准插座」查看处理器定位。'
                 : cpuStage === 'aligned' ? '处理器已对准插座上方。'
                 : cpuFit.mode === 'illustrative-seat' ? '教学落座演示。'
                 : '已对准插座上方，演示终点为悬停位。'}
             </small>
-            {cpuStatus === 'failed' && <button type="button" onClick={() => {
-              setCpuStatus('loading'); setCpuAttempt(attempt => attempt + 1);
-            }}>重试处理器模型</button>}
           </>}
+          {!cpuStage && cpuStatus === 'failed' && <small role="status">处理器模型不可用，演示已复位；主板仍可浏览。</small>}
+          {cpuStatus === 'failed' && <button type="button" onClick={() => {
+            setCpuStatus('loading'); setCpuAttempt(attempt => attempt + 1);
+            setCpuStage(cpuFit.workflow === 'guided-retention' ? 'parked' : 'selected');
+          }}>重试处理器模型</button>}
         </div>}
       </>}
     </div>}
@@ -218,7 +258,7 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
           modelPath={modelPath} status={status} onStatus={handleStatus} attempt={attempt}
           boardSelection={boardDetail && selectedReference ? boardSelection : null}
           onBoardPick={boardDetail && selectedReference ? selectBoardGroup : undefined}
-          cpuFit={cpuFit && cpuStage && status === 'ready' ? { fit: cpuFit, stage: cpuStage, attempt: cpuAttempt, onStatus: setCpuStatus } : undefined}
+          cpuFit={cpuFit && cpuStage && status === 'ready' ? { fit: cpuFit, stage: cpuStage, attempt: cpuAttempt, onStatus: handleCpuStatus, onResetAtPark: () => setCpuStage('parked') } : undefined}
         /></Suspense></div>
         <div className="atlas-model-viewer__controls" aria-label="模型视角控制">
           <button type="button" onClick={() => send('left')}>向左旋转</button>
