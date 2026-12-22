@@ -82,6 +82,23 @@ function readRememberedRoom(): { roomCode: string; role: 'player' | 'spectator' 
   }
 }
 
+function rememberRoom(roomCode: string, role: 'player' | 'spectator') {
+  try {
+    localStorage.setItem('pc-world-multiplayer-room', JSON.stringify({ roomCode, role }));
+  } catch {
+    // Room play and live recovery remain available when browser storage is blocked.
+  }
+}
+
+function forgetRememberedRoom(roomCode?: string) {
+  try {
+    if (roomCode && readRememberedRoom()?.roomCode !== roomCode) return;
+    localStorage.removeItem('pc-world-multiplayer-room');
+  } catch {
+    // The current in-memory room view must still be cleared on storage failure.
+  }
+}
+
 function roleLabel(room: RoomState): string {
   if (room.role === 'spectator') return '观众席';
   return room.currentRole === 'engineer' ? '维修员 · 提交根因与处置' : '审核员 · 独立判断根因';
@@ -200,7 +217,7 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
             restoringRoom = null;
             setRestoreError(false);
             const role = payload.role === 'spectator' ? 'spectator' : 'player';
-            localStorage.setItem('pc-world-multiplayer-room', JSON.stringify({ roomCode: payload.roomCode, role }));
+            rememberRoom(payload.roomCode, role);
             setRoomCode(payload.roomCode);
             setNotice(role === 'spectator' ? '已进入观众席。投票不会改变正式结算分数。' : payload.quickMatch === true ? '已进入快速匹配队列，找到对手后自动开局。' : '已进入比赛房间。');
             return;
@@ -270,9 +287,7 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
             const code = typeof payload.code === 'string' ? payload.code : 'server_error';
             if (restoringRoom) {
               if (code === 'room_not_found' || code === 'room_closed') {
-                if (readRememberedRoom()?.roomCode === restoringRoom.roomCode) {
-                  localStorage.removeItem('pc-world-multiplayer-room');
-                }
+                forgetRememberedRoom(restoringRoom.roomCode);
                 restoringRoom = null;
                 clearRoomView();
                 setRoomCode('');
@@ -316,7 +331,7 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
             return;
           }
           if (payload.type === 'room_left') {
-            localStorage.removeItem('pc-world-multiplayer-room');
+            forgetRememberedRoom();
             clearRoomView();
             setNotice('已离开房间。');
             return;
