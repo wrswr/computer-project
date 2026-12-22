@@ -138,6 +138,7 @@ const candidatePsu = '/models/real-pc-psu-rm850x-rear-v2/psu.glb';
 const pbrPsu = '/models/real-pc-psu-pbr-candidate/psu.glb';
 const candidateCooler = '/models/real-pc-cooler-nff12-structural-v2/cooler.glb';
 const pbrCooler = '/models/real-pc-cooler-pbr-candidate/cooler.glb';
+const nhD14Cooler = '/models/noctua-nh-d14-photo-study/cooler.glb';
 const candidateCase = '/models/real-pc-case-front-bezel-v4/case.glb';
 const pbrCase = '/models/real-pc-case-pbr-candidate/case.glb';
 const candidateSide = '/models/real-pc-side-panel-metal-glass-v3/sidePanel.glb';
@@ -236,7 +237,7 @@ function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuC
     memoryCandidate: memoryCandidate ? (props.memoryModelId === corsairMemoryId ? corsairMemory : props.memoryModelId === kingstonDdr4MemoryId ? kingstonDdr4Memory : candidateMemory) : undefined,
     storageCandidate: storageCandidate ? (storageInterface === 'SATA' ? samsungStorage : props.storageModelId === kingstonNv3StorageId ? kingstonNv3Storage : props.storageModelId === wdSn580StorageId ? wdSn580Storage : candidateStorage) : undefined,
     psuCandidate: psuCandidate ? (psuPbr ? pbrPsu : candidatePsu) : undefined,
-    coolerCandidate: coolerCandidate ? (coolerPbr ? pbrCooler : candidateCooler) : undefined,
+    coolerCandidate: coolerCandidate ? (props.coolerModelId === 'cooler-noctua-nh-d14' ? nhD14Cooler : coolerPbr ? pbrCooler : candidateCooler) : undefined,
     caseCandidate: caseCandidate ? (casePbr ? pbrCase : candidateCase) : undefined,
     sidePanelCandidate: sideCandidate ? (sidePbr ? pbrSide : candidateSide) : undefined,
     backPanelCandidate: backCandidate ? candidateBack : undefined,
@@ -283,10 +284,10 @@ function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuC
     {fallbacks.storage && props.storageModelId === kingstonNv3StorageId && <RecoveryNotice retry={retryArc} message="Kingston NV3 型号外观加载失败，已回退到基础 M.2 形态示意。" />}
     {fallbacks.storage && storageInterface === 'M.2 NVMe' && props.storageModelId !== kingstonNv3StorageId && <RecoveryNotice retry={retryArc} message="M.2 NVMe 型号参考加载失败，已使用基础 M.2 形态示意。" />}
     {fallbacks.psu && <RecoveryNotice retry={retryArc} message="PSU 候选加载失败，已使用标准电源模型。" />}
-    {fallbacks.cooler && <RecoveryNotice retry={retryArc} message="CPU 散热器细节候选加载失败，已使用标准散热器。" />}
+    {fallbacks.cooler && <RecoveryNotice retry={retryArc} message={props.coolerModelId === 'cooler-noctua-nh-d14' ? 'NH-D14 教学近似模型加载失败，已回退标准散热器示意。' : 'CPU 散热器细节候选加载失败，已使用标准散热器。'} />}
     {fallbacks.case && <RecoveryNotice retry={retryArc} message="机箱风扇细节候选加载失败，已使用标准机箱。" />}
     {fallbacks.sidePanel && <RecoveryNotice retry={retryArc} message="玻璃侧板固定件候选加载失败，已使用标准侧板。" />}
-    <CurrentModel {...props} cpuAppearance={useIntel12400 ? 'intel-lga1700-reference' : undefined} memoryAppearance={useKingstonDdr4 ? 'kingston-ddr4-pair' : undefined} storageInterface={storageInterface} storageModelId={useSata ? samsungStorageId : undefined} storageAppearanceFallback={storageInterface === 'SATA' && !useSata} loaded={loaded} cloneMaterial={resource.cloneMaterial} /></>;
+    <CurrentModel {...props} coolerModelId={fallbacks.cooler ? undefined : props.coolerModelId} cpuAppearance={useIntel12400 ? 'intel-lga1700-reference' : undefined} memoryAppearance={useKingstonDdr4 ? 'kingston-ddr4-pair' : undefined} storageInterface={storageInterface} storageModelId={useSata ? samsungStorageId : undefined} storageAppearanceFallback={storageInterface === 'SATA' && !useSata} loaded={loaded} cloneMaterial={resource.cloneMaterial} /></>;
 }
 
 function Legacy({ resource, ...props }: RealPcModelProps & { resource: ModelAttempt }) {
@@ -309,7 +310,7 @@ function OwnedModel(props: RealPcModelProps) {
   const clearDisplay = preview?.clearDisplay;
   const previewKey = preview?.resourceKey;
   const [attempt, setAttempt] = useState(0);
-  const key = JSON.stringify([props.assetBase ?? defaultBase, props.boardRevision ?? 'blender', props.gpuModelId === 'gpu-arc-a380-cli' ? 'arc' : props.gpuModelId === ventusGpuId ? 'ventus' : props.gpuModelId === pulse6600GpuId ? 'pulse6600' : props.gpuModelId === rx6800XtGpuId ? 'rx6800xt' : '', props.cpuModelId === ryzen7500fId ? '7500f' : props.cpuModelId === ryzen8600gId ? '8600g' : props.cpuModelId === intel12400Id ? 'i5-12400' : '', props.memoryModelId === corsairMemoryId ? 'vengeance' : props.memoryModelId === kingstonDdr4MemoryId ? 'kingston-ddr4' : '', props.storageModelId ?? props.storageInterface ?? '', preview?.resourceKey ?? 'environment', attempt]);
+  const key = JSON.stringify([props.assetBase ?? defaultBase, props.boardRevision ?? 'blender', props.gpuModelId === 'gpu-arc-a380-cli' ? 'arc' : props.gpuModelId === ventusGpuId ? 'ventus' : props.gpuModelId === pulse6600GpuId ? 'pulse6600' : props.gpuModelId === rx6800XtGpuId ? 'rx6800xt' : '', props.cpuModelId === ryzen7500fId ? '7500f' : props.cpuModelId === ryzen8600gId ? '8600g' : props.cpuModelId === intel12400Id ? 'i5-12400' : '', props.memoryModelId === corsairMemoryId ? 'vengeance' : props.memoryModelId === kingstonDdr4MemoryId ? 'kingston-ddr4' : '', props.storageModelId ?? props.storageInterface ?? '', props.coolerModelId === 'cooler-noctua-nh-d14' ? 'nh-d14' : '', preview?.resourceKey ?? 'environment', attempt]);
   const retry = useCallback(() => {
     if (previewKey) clearDisplay?.(previewKey);
     if (props.cpuModelId === intel12400Id) props.onCpuModelStatus?.(intel12400Id, 'loading');
@@ -331,9 +332,9 @@ function OwnedModel(props: RealPcModelProps) {
   const usePsuCandidate = standardSet && (preview
     ? preview.selection.psu === 'candidate' || preview.selection.psu === 'pbr'
     : import.meta.env.VITE_REAL_PC_PSU_CANDIDATE === 'true');
-  const useCoolerCandidate = standardSet && (preview
+  const useCoolerCandidate = standardSet && (props.coolerModelId === 'cooler-noctua-nh-d14' || (preview
     ? preview.selection.cooler === 'candidate' || preview.selection.cooler === 'pbr'
-    : import.meta.env.VITE_REAL_PC_COOLER_CANDIDATE === 'true');
+    : import.meta.env.VITE_REAL_PC_COOLER_CANDIDATE === 'true'));
   const useCaseCandidate = standardSet && (preview
     ? preview.selection.case === 'candidate' || preview.selection.case === 'pbr'
     : import.meta.env.VITE_REAL_PC_CASE_CANDIDATE === 'true');

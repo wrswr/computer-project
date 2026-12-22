@@ -41,6 +41,8 @@ export interface RealPcModelProps {
   /** Use a form-factor placeholder when a SATA reference GLB is unavailable. */
   storageAppearanceFallback?: boolean;
   onStorageModelStatus?: (modelId: string, status: 'loading' | 'model' | 'fallback') => void;
+  /** Exact catalog identity for an approximate named cooler appearance. */
+  coolerModelId?: string;
   /** Hide the physical card when the builder uses CPU graphics. */
   hidePhysicalGpu?: boolean;
   /** 0 = detached, 1 = installed. Missing component values are treated as installed. */
@@ -300,15 +302,15 @@ function RealPcMovingPart({
  * lights, environment, controls, stage floor and assembly tray belong to the host Canvas.
  */
 export function RealPcModel({ progress, selected, onPick, hidePhysicalGpu, boardRevision = 'blender', storageInterface, storageAppearanceFallback,
-  storageModelId, assetBase = '/models/real-pc-v42-staging' }: RealPcModelProps) {
+  storageModelId, coolerModelId, assetBase = '/models/real-pc-v42-staging' }: RealPcModelProps) {
   const storageFormFactor = storageInterface ?? (storageModelId === 'storage-samsung-870-evo-1tb' ? 'SATA' : undefined);
   const blenderAssets = ['motherboard', ...blenderPartIds].map((id) => `${assetBase}/${id}.glb`);
   const loaded = useLoader(GLTFLoader, boardRevision === 'blender'
     ? blenderAssets : [REAL_PC_MODEL_URL]);
-  return <RealPcModelFromAssets progress={progress} selected={selected} onPick={onPick} hidePhysicalGpu={hidePhysicalGpu} boardRevision={boardRevision} storageInterface={storageFormFactor} storageModelId={storageModelId} storageAppearanceFallback={storageAppearanceFallback} assetBase={assetBase} loaded={loaded} />;
+  return <RealPcModelFromAssets progress={progress} selected={selected} onPick={onPick} hidePhysicalGpu={hidePhysicalGpu} boardRevision={boardRevision} storageInterface={storageFormFactor} storageModelId={storageModelId} coolerModelId={coolerModelId} storageAppearanceFallback={storageAppearanceFallback} assetBase={assetBase} loaded={loaded} />;
 }
 
-export function RealPcModelFromAssets({ progress, selected, onPick, storageInterface, storageModelId, storageAppearanceFallback = false, memoryAppearance, cpuAppearance, hidePhysicalGpu = false, boardRevision = 'blender', loaded, cloneMaterial }: RealPcModelProps & { loaded: GLTF[]; cloneMaterial?: MaterialCloner }) {
+export function RealPcModelFromAssets({ progress, selected, onPick, storageInterface, storageModelId, coolerModelId, storageAppearanceFallback = false, memoryAppearance, cpuAppearance, hidePhysicalGpu = false, boardRevision = 'blender', loaded, cloneMaterial }: RealPcModelProps & { loaded: GLTF[]; cloneMaterial?: MaterialCloner }) {
   const storageFormFactor = storageInterface ?? (storageModelId === 'storage-samsung-870-evo-1tb' ? 'SATA' : undefined);
   const [gltf, ...blenderParts] = loaded;
   const { fixed, parts } = useMemo(() => {
@@ -352,6 +354,16 @@ export function RealPcModelFromAssets({ progress, selected, onPick, storageInter
           referenceCpu.rotation.x = Math.PI / 2;
           referenceCpu.scale.setScalar(6.35);
           part.add(referenceCpu);
+        } else if (id === 'cooler' && coolerModelId === 'cooler-noctua-nh-d14') {
+          // Blender z-up exports to glTF Y-up. Rotating +90° around X maps
+          // the cooler base back onto this scene's XY board plane. The build
+          // script's contact plate bottom is z=.006 m at x=0,y=.003 m.
+          // Shift that point onto the existing cooler anchor at scale 6.35.
+          const nhD14 = asset.scene.clone(true);
+          nhD14.rotation.x = Math.PI / 2;
+          nhD14.scale.setScalar(6.35);
+          nhD14.position.set(0, -0.003 * 6.35, -0.006 * 6.35);
+          part.add(nhD14);
         } else {
           part.add(asset.scene.clone(true));
         }
@@ -396,7 +408,7 @@ export function RealPcModelFromAssets({ progress, selected, onPick, storageInter
 
     const allParts = new Map(partObjects);
     return { fixed: caseObject, parts: allParts };
-  }, [loaded, gltf.scene, boardRevision, cloneMaterial, storageFormFactor, memoryAppearance, cpuAppearance]);
+  }, [loaded, gltf.scene, boardRevision, cloneMaterial, storageFormFactor, memoryAppearance, cpuAppearance, coolerModelId]);
 
   useEffect(() => {
     for (const [id, part] of parts) {
