@@ -1,5 +1,6 @@
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 export type Piece = { position: [number, number, number]; size: [number, number, number]; angle?: number };
 
@@ -20,6 +21,45 @@ export function Pieces({ pieces, color, metalness = 0.25 }: { pieces: Piece[]; c
   return <instancedMesh ref={mesh} args={[undefined, undefined, pieces.length]}><boxGeometry /><meshStandardMaterial color={color} metalness={metalness} roughness={0.43} /></instancedMesh>;
 }
 
+// Teaching-scale AM5-style package with the characteristic cut-outs around the heat spreader.
+function ProcessorPackage() {
+  const substrate = useMemo(() => new RoundedBoxGeometry(0.59, 0.095, 0.59, 2, 0.018), []);
+  const lid = useMemo(() => {
+    const outline = new THREE.Shape();
+    const points = [
+      [-0.21,-0.21],[-0.12,-0.21],[-0.12,-0.16],[0.12,-0.16],[0.12,-0.21],[0.21,-0.21],
+      [0.21,-0.12],[0.16,-0.12],[0.16,0.12],[0.21,0.12],[0.21,0.21],[0.12,0.21],
+      [0.12,0.16],[-0.12,0.16],[-0.12,0.21],[-0.21,0.21],[-0.21,0.12],[-0.16,0.12],
+      [-0.16,-0.12],[-0.21,-0.12],
+    ];
+    points.forEach(([x, y], i) => i ? outline.lineTo(x, y) : outline.moveTo(x, y));
+    outline.closePath();
+    const geometry = new THREE.ExtrudeGeometry(outline, {
+      depth: 0.055, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 2, steps: 1,
+    });
+    geometry.rotateX(-Math.PI / 2);
+    return geometry;
+  }, []);
+  const capacitors = useMemo<Piece[]>(() => [-1, 1].flatMap(side =>
+    Array.from({ length: 8 }, (_, i) => ({
+      position: [side * 0.245, 0.29, -0.19 + i * 0.054] as [number, number, number],
+      size: [0.036, 0.025, 0.024] as [number, number, number],
+    }))
+  ), []);
+  const finish = useMemo<Piece[]>(() => Array.from({ length: 12 }, (_, i) => ({
+    position: [Math.sin(i * 4.1) * 0.095, 0.347, -0.11 + i * 0.02],
+    size: [0.07 + (i % 3) * 0.025, 0.001, 0.002],
+  })), []);
+  useEffect(() => () => { substrate.dispose(); lid.dispose(); }, [substrate, lid]);
+  return <group>
+    <mesh geometry={substrate} position={[0, 0.227, 0]} castShadow><meshStandardMaterial color="#315c47" roughness={0.58} metalness={0.18} /></mesh>
+    <mesh geometry={lid} position={[0, 0.283, 0]} castShadow><meshStandardMaterial color="#b8c3c5" metalness={0.82} roughness={0.3} /></mesh>
+    <Pieces pieces={capacitors} color="#bbaa86" metalness={0.4} />
+    <Pieces pieces={finish} color="#a7b4b5" metalness={0.72} />
+    <mesh position={[-0.25, 0.282, 0.25]}><boxGeometry args={[0.034, 0.009, 0.034]} /><meshStandardMaterial color="#d4ac60" metalness={0.7} /></mesh>
+  </group>;
+}
+
 export function CoreHardwareLandmark({ world, highDetail }: { world: 'cpu' | 'gpu' | 'memory'; highDetail: boolean }) {
   const contacts = useMemo<Piece[]>(() => {
     if (!highDetail) return [];
@@ -35,7 +75,8 @@ export function CoreHardwareLandmark({ world, highDetail }: { world: 'cpu' | 'gp
   const memoryChips = useMemo<Piece[]>(() => [-0.18, 0.17].flatMap(z => (highDetail ? [-0.23, -0.08, 0.12, 0.25] : [0]).map(x => ({ position: [x, 0.36, z + 0.04], size: [highDetail ? 0.11 : 0.46, 0.15, 0.035] } as Piece))), [highDetail]);
   return <group>
     <mesh position={[0, 0.08, 0]}><boxGeometry args={[0.82, 0.12, 0.66]} /><meshStandardMaterial color="#245747" roughness={0.62} metalness={0.2} /></mesh>
-    {world === 'cpu' && <>
+    {world === 'cpu' && highDetail && <ProcessorPackage />}
+    {world === 'cpu' && !highDetail && <>
       <mesh position={[0, 0.22, 0]}><boxGeometry args={[0.57, 0.12, 0.57]} /><meshStandardMaterial color="#36584c" /></mesh>
       <mesh position={[0, 0.3, 0]}><boxGeometry args={[0.43, 0.08, 0.43]} /><meshStandardMaterial color="#b8c6c7" metalness={0.7} roughness={0.3} /></mesh>
       <mesh position={[-0.16, 0.345, 0.16]}><boxGeometry args={[0.045, 0.012, 0.045]} /><meshBasicMaterial color="#dfb46a" /></mesh>

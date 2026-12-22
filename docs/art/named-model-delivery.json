@@ -219,6 +219,21 @@
       "budget": { "triangles": 35000, "materials": 8, "images": 4 }
     },
     {
+      "id": "reference-dell-7490-battery",
+      "sourceDirectory": "docs/art/dell-7490-battery",
+      "sourceFiles": [{
+        "path": "docs/art/dell-7490-battery/battery.blend",
+        "sha256": "88961d4a802149369c58e47d7eccb94d854f7a6864161af2896f6bd332ee7154"
+      }],
+      "gameGlb": "public/models/dell-7490-battery-preview/battery.glb",
+      "sha256": "d7ed25fbd0e6277752aad4301d1d52fdfad063b576e3e27f1b538bffd2e8e4ce1",
+      "sourceNotes": "docs/art/dell-7490-battery/README.md",
+      "provenance": "original-teaching-reconstruction",
+      "licenseBoundary": "公开规格与外观参考；厂商照片不随模型分发，商标与素材权利需单独核查",
+      "observed": { "triangles": 9254, "materials": 9, "images": 0 },
+      "budget": { "triangles": 20000, "materials": 16, "images": 4 }
+    },
+    {
       "id": "reference-msi-pro-b660m-a-ddr4",
       "sourceDirectory": "docs/art/msi-pro-b660m-a-ddr4",
       "sourceFiles": [{

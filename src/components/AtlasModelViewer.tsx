@@ -8,13 +8,13 @@ import { atlasCatalogParts, isAtlasModelCategory, namedAtlasPath, referenceAtlas
 import './AtlasModelViewer.css';
 
 const Viewer = lazy(() => import('../scene/AtlasHardwareViewer'));
-const supported = new Set<string>(['cpu', 'gpu', 'memory', 'storage', 'motherboard', 'cooling', 'power', 'case']);
+const supported = new Set<string>(['cpu', 'gpu', 'memory', 'storage', 'motherboard', 'cooling', 'power', 'case', 'battery']);
 // Reference-only model, intentionally outside the playable hardware catalog.
-type ReferenceBoard = {
+type ReferenceModel = {
   id: string; name: string; summary: string; detail: string; specSourceUrl: string;
   specCheckedAt?: string; path: string; detailPath?: string;
 };
-const referenceBoards: ReferenceBoard[] = [{
+const referenceBoards: ReferenceModel[] = [{
   id: 'reference-msi-pro-b650m-a-wifi',
   name: 'MSI PRO B650M-A WIFI',
   summary: '独立参考型号 · micro-ATX · AM5',
@@ -31,11 +31,19 @@ const referenceBoards: ReferenceBoard[] = [{
   specSourceUrl: 'https://www.msi.com/Motherboard/PRO-B660M-A-DDR4/Specification',
   path: referenceAtlasModels['reference-msi-pro-b660m-a-ddr4'].path,
 }];
+const referenceBattery: ReferenceModel = {
+  id: 'reference-dell-7490-battery',
+  name: 'Dell Latitude 7490 · KG7VF',
+  summary: '独立参考型号 · 60 Wh · 四芯',
+  detail: '观察封装、固定耳、线束与保护板。内部电芯及接头为教学示意，针序与尺寸以厂商资料为准。此型号不参与游戏电池兼容与评分。',
+  specSourceUrl: 'https://www.dell.com/en-gb/shop/-/apd/-/kg7vf/KG7VF',
+  path: referenceAtlasModels['reference-dell-7490-battery'].path,
+};
 
 export function AtlasModelViewer({ partId, name }: { partId: string; name: string }) {
   const [open, setOpen] = useState(false);
   const [command, setCommand] = useState<ViewCommand | null>(null);
-  const [modelId, setModelId] = useState('');
+  const [modelId, setModelId] = useState(() => partId === 'battery' ? referenceBattery.id : '');
   const [status, setStatus] = useState<AtlasModelStatus>('loading');
   const [attempt, setAttempt] = useState(0);
   const [boardDetail, setBoardDetail] = useState(false);
@@ -53,7 +61,8 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
   if (!supported.has(partId)) return null;
   const category = isAtlasModelCategory(partId) ? partId : undefined;
   const catalog = category ? atlasCatalogParts(category) : [];
-  const selectedReference = partId === 'motherboard' ? referenceBoards.find(board => board.id === modelId) : undefined;
+  const selectedReference = partId === 'motherboard' ? referenceBoards.find(board => board.id === modelId)
+    : partId === 'battery' && modelId === referenceBattery.id ? referenceBattery : undefined;
   const selected = selectedReference ?? catalog.find(part => part.id === modelId);
   const modelPath = selectedReference?.detailPath && boardDetail
     ? selectedReference.detailPath
@@ -62,7 +71,7 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
   return <section className="atlas-model-viewer">
     <strong>{name} · 3D 近看</strong>
     <p>旋转观察部件外形与接口。专属模型依据型号外观制作，内部结构与尺寸细节为教学近似。</p>
-    {(catalog.length > 0 || partId === 'motherboard') && <label className="atlas-model-viewer__select">观察型号
+    {(catalog.length > 0 || partId === 'motherboard' || partId === 'battery') && <label className="atlas-model-viewer__select">观察型号
       <select value={modelId} onChange={event => {
         setModelId(event.target.value); setStatus('loading'); setCommand(null); setAttempt(0);
         setBoardDetail(false); setBoardSelection(null); setDetailFailed(false);
@@ -70,11 +79,12 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
         <option value="">通用结构示意</option>
         {catalog.map(part => <option key={part.id} value={part.id}>{part.name}{category && namedAtlasPath(category, part.id) ? ' · 专属模型' : ' · 通用示意'}</option>)}
         {partId === 'motherboard' && referenceBoards.map(board => <option key={board.id} value={board.id}>{board.name} · 独立参考</option>)}
+        {partId === 'battery' && <option value={referenceBattery.id}>{referenceBattery.name} · 独立参考</option>}
       </select>
     </label>}
     {selected && <div className="atlas-model-viewer__spec">
       <strong>{selected.name}</strong><span>{selected.summary}</span><small>{selected.detail}</small>
-      {selectedReference && <small>从板面观察插槽，旋转查看背面与后置 I/O。模型保留导出的轴向和比例。</small>}
+      {partId === 'motherboard' && selectedReference && <small>从板面观察插槽，旋转查看背面与后置 I/O。模型保留导出的轴向和比例。</small>}
       {selected.specSourceUrl ? <a href={selected.specSourceUrl} target="_blank" rel="noreferrer">规格来源 · {selected.specCheckedAt ?? '日期未记录'} ↗</a>
         : <small>目录未提供厂商规格来源，参数按教学资料理解。</small>}
     </div>}
@@ -109,7 +119,7 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
       </div>}
       {profile.resolved === 'performance' ? <p role="status">当前为性能档，请使用写真工作台或文字档案。切换画质后可查看模型。</p> : <>
         <div className="atlas-model-viewer__canvas"><Suspense fallback={<p role="status">正在加载模型…</p>}><Viewer
-          part={(partId === 'power' ? 'psu' : partId) as SimulationComponentId} command={command}
+          part={partId === 'battery' ? 'battery' : (partId === 'power' ? 'psu' : partId) as SimulationComponentId} command={command}
           modelPath={modelPath} status={status} onStatus={handleStatus} attempt={attempt}
           boardSelection={boardDetail && selectedReference ? boardSelection : null}
           onBoardPick={boardDetail && selectedReference ? setBoardSelection : undefined}
