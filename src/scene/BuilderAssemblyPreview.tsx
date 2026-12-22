@@ -760,7 +760,7 @@ export function BuilderAssemblyPreview({ laptop, parts, missionTitle, missionBri
       {!laptop && gpuPowerConnector && (focusedPart?.id === 'gpu' || focusedPart?.id === 'powerCabling') &&
         <BuildGpuPowerInspection key={gpuPowerConnector} current={gpuPowerConnector} />}
       {realAssemblyOpen && <Suspense fallback={<div className="real-assembly-loading" role="status">正在加载真机拆装工坊与模型…</div>}>
-        <RealAssemblyWorkshop onClose={() => setRealAssemblyOpen(false)} renderModel={(modelProps) => <RealPcModel progress={modelProps.progress as Record<string, number>} selected={modelProps.selected} onPick={modelProps.onPick} />} />
+        <RealAssemblyWorkshop onClose={() => setRealAssemblyOpen(false)} renderModel={(modelProps) => <RealPcModel {...modelProps} progress={modelProps.progress as Record<string, number>} />} />
       </Suspense>}
     </section>
   );

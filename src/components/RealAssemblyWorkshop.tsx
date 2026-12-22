@@ -33,9 +33,14 @@ import {
 import { REAL_PC_PART_GUIDANCE } from './real-assembly-guidance';
 import { RealAssemblyChallengeCard, type AssemblyChallengeProgress } from './RealAssemblyChallengeCard';
 import { RealPcPreviewProvider, isRealPcPreviewPart, realPcPreviewOptions, realPcPreviewParts, useRealPcPreview } from './real-pc-preview-context';
+import { workshopPresets, type WorkshopPresetId } from './real-pc-workshop-presets';
 import './RealAssemblyWorkshop.css';
 
 export type RealAssemblyModelProps = {
+  cpuModelId?: string;
+  gpuModelId?: string;
+  memoryModelId?: string;
+  storageModelId?: string;
   progress: RealPcProgress;
   selected: RealPcPartId | string | null;
   onPick: (partId: string) => void;
@@ -380,6 +385,12 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
   const isPerformance = profile.resolved === 'performance';
   const shadowSize = profile.resolved === 'cinematic' ? 1024 : 512;
   const [workshop, setWorkshop] = useState<RealPcWorkshopState>(() => createRealPcWorkshopState(true));
+  const [presetId, setPresetId] = useState<WorkshopPresetId>('standard');
+  const preset = workshopPresets[presetId];
+  const modelIds = 'cpuModelId' in preset ? {
+    cpuModelId: preset.cpuModelId, gpuModelId: preset.gpuModelId,
+    memoryModelId: preset.memoryModelId, storageModelId: preset.storageModelId,
+  } : {};
   const [challengeStart, setChallengeStart] = useState<{ part: 'memory' | 'gpu'; historyIndex: number } | null>(null);
   const [reducedMotion, setReducedMotion] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [viewRequest, setViewRequest] = useState<{ view: WorkshopView; revision: number }>({ view: 'perspective', revision: 0 });
@@ -494,6 +505,18 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
     ? findAvailablePrerequisites(workshop.progress, selected, direction)
     : [];
   const allInstalled = !activePart && Object.values(workshop.progress).every((progress) => progress >= 0.999);
+  const canSwitchPreset = allInstalled && workshop.mode === 'manual' && !workshop.playing &&
+    !challengeStart && workshop.externalPowerDisconnected;
+  function switchPreset(next: WorkshopPresetId) {
+    if (!canSwitchPreset || next === presetId || (!previewAvailable && next !== 'standard')) return;
+    setPresetId(next);
+    setWorkshop(disconnectRealPcExternalPower(createRealPcWorkshopState(true)));
+    setModelReadyForProfile(null);
+    resetPreview();
+    setFocusRequest({ part: null, revision: 0 });
+    setCameraCommand(null);
+    setViewRequest(current => ({ view: 'perspective', revision: current.revision + 1 }));
+  }
   const allRemoved = !activePart && Object.values(workshop.progress).every((progress) => progress <= 0.001);
   const challengeActive = challengeStart !== null;
   const challengeActions = challengeStart === null ? [] : workshop.history.slice(challengeStart.historyIndex);
@@ -544,6 +567,7 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
   });
   const settledInstalledCount = REAL_PC_PART_IDS.filter((partId) => partId !== activePart && workshop.progress[partId] >= 0.999).length;
   const modelProps: RealAssemblyModelProps = {
+    ...modelIds,
     progress: workshop.progress,
     selected,
     onPick: (id) => {
@@ -586,7 +610,7 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
     });
     dialogRef.current?.querySelector<HTMLButtonElement>(`[data-part-id="${partId}"]`)?.focus();
   }
-  const modelReadyKey = `${profile.resolved}:${resourceKey}`;
+  const modelReadyKey = `${profile.resolved}:${resourceKey}:${presetId}`;
   const modelReady = modelReadyForProfile === modelReadyKey;
   const modelUnavailable = previewDisplay?.cpu === 'unavailable';
   const markModelReady = useCallback(() => setModelReadyForProfile(modelReadyKey), [modelReadyKey]);
@@ -603,22 +627,35 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
           <button type="button" className="real-assembly-close" data-real-workshop-close onClick={onClose} aria-label="关闭拆装工坊">关闭 ×</button>
         </header>
 
+        <section className="real-assembly-preview-options" aria-label="拆装练习配置">
+          <div><strong>练习配置</strong><small>{preset.description}</small></div>
+          <label>选择整机
+            <select value={presetId} disabled={!canSwitchPreset} onChange={event => switchPreset(event.target.value as WorkshopPresetId)}>
+              {Object.entries(workshopPresets).map(([id, entry]) => <option key={id} value={id} disabled={!previewAvailable && id !== 'standard'}>{entry.label}</option>)}
+            </select>
+          </label>
+          <small>{canSwitchPreset ? '切换会重置本工坊操作记录，保持断电。' : '请先退出挑战、完成或复位拆装并拔下外接电源，再切换配置。'}</small>
+          <small>型号用于外观观察，装拆路径为 AM5 / M.2 教学近似。实际 BIOS、插槽与供电线材需核对设备规格。</small>
+          {!previewAvailable && <small>当前回退模型版本仅支持标准练习架。</small>}
+        </section>
+
         {previewAvailable && <div className="real-assembly-preview-options" role="group" aria-label="写实模型预览选件">
           <div><strong>写实模型预览</strong><small>切换当前工坊的显示资源。候选加载失败时自动使用标准模型。</small></div>
           {realPcPreviewOptions.map(option => {
             const part = isRealPcPreviewPart(option.id) ? option.id : null;
-            const available = part !== null && option.candidateAvailable;
+            const namedPart = presetId !== 'standard' && (part === 'cpu' || part === 'gpu' || part === 'memory' || part === 'storage');
+            const available = part !== null && option.candidateAvailable && !namedPart;
             const selectedOption = part ? previewSelection[part] : 'standard';
             const display = part ? previewDisplay?.[part] : undefined;
             return <fieldset key={option.id}>
               <legend>{option.label}</legend>
-              <button type="button" aria-pressed={selectedOption === 'standard'} disabled={!part}
+              <button type="button" aria-pressed={selectedOption === 'standard'} disabled={!part || namedPart}
                 onClick={() => { if (part && selectedOption !== 'standard') { setModelReadyForProfile(null); selectPreview(part, 'standard'); } }}>标准</button>
               <button type="button" aria-pressed={selectedOption === 'candidate'} disabled={!available}
                 onClick={() => { if (part && available && selectedOption !== 'candidate') { setModelReadyForProfile(null); selectPreview(part, 'candidate'); } }}>{part === 'motherboard' ? 'VRM 候选' : '候选'}</button>
               {part === 'motherboard' && <button type="button" aria-pressed={selectedOption === 'pbr'}
                 onClick={() => { if (selectedOption !== 'pbr') { setModelReadyForProfile(null); selectPreview('motherboard', 'pbr'); } }}>PBR</button>}
-              <small>{!available ? '仅标准 · 候选待接入' : !display ? (selectedOption === 'pbr' ? 'PBR 加载中' : '加载中') :
+              <small>{namedPart ? '使用练习配置的型号' : !available ? '仅标准 · 候选待接入' : !display ? (selectedOption === 'pbr' ? 'PBR 加载中' : '加载中') :
                 display === 'standard-fallback' ? (selectedOption === 'pbr' ? 'PBR 加载失败 · 已回退标准' : '候选失败 · 已回退标准') :
                 display === 'legacy' ? '基础模型' : display === 'unavailable' ? '模型不可用' :
                   display === 'pbr' ? 'PBR 已加载' :
@@ -649,7 +686,7 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
               </mesh>
               <WorkshopContactShadow hasShadowMap={profile.shadows} />
               <group name="grounded-atx-assembly" position={[0, REAL_PC_MODEL_GROUND_OFFSET, 0]}>
-                <RealPcAssetBoundary key={resourceKey} fallback={null}>
+                <RealPcAssetBoundary key={resourceKey + ':' + presetId} fallback={null}>
                   {renderModel(modelProps)}
                   <ModelReadyObserver onReady={markModelReady} />
                 </RealPcAssetBoundary>
