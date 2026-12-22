@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import type { NotebookCamera, NotebookView } from '../scene/NotebookRepairScene';
 import { cpuMountStages } from './NotebookCpuMountSteps';
 import { NotebookWorkshopRoute } from './NotebookWorkshopRoute';
@@ -8,7 +8,7 @@ import './NotebookRepairWorkshop.css';
 const RepairScene = lazy(() => import('../scene/NotebookRepairScene').then((module) => ({ default: module.NotebookRepairScene })));
 
 const views: { id: NotebookView; label: string; images: string[]; note: string }[] = [
-  { id: 'integrated', label: '整机分层演示', images: [], note: '各部件按交接坐标分层显示。照片为各组样件的参考近景。底盖扣合、主板支承和螺丝长度、冷板压力及风道间隙、USB-C 插接、电池走线、铰链孔位和合盖扫掠均待整机核对。' },
+  { id: 'integrated', label: '整机分层演示', images: [], note: '这是分层教学演示，不代表真实机械装配已完成或兼容性已验证。各部件按交接坐标显示，照片为各组样件参考近景。底盖扣合、主板支承和螺丝长度、冷板压力及风道间隙、USB-C 插接、电池走线、铰链孔位和合盖扫掠均待整机核对。' },
   { id: 'shell', label: '机身分层', images: ['notebook-palmrest-inside', 'notebook-base-cover-inside'], note: '两件约 320 × 220 mm 的外壳沿同一轮廓展示，分层间距为观察示意。卡扣、孔位和装配深度仍待整机对位。' },
   { id: 'base', label: '底壳与螺丝', images: ['notebook-base-cover', 'notebook-base-cover-inside'], note: '观察散热格栅、防脱件、可取螺丝及周边扣位。' },
   { id: 'palmrest', label: 'C 面承力中框', images: ['notebook-palmrest', 'notebook-palmrest-inside'], note: '观察键盘及触控板开口、固定支架、螺柱和卡扣接收座。' },
@@ -151,6 +151,7 @@ function isAssemblyView(view: NotebookView): view is keyof typeof assemblyFlows 
 export function NotebookRepairWorkshop({ onBack, initialView = 'shell', backLabel = '返回整机装配舱' }: {
   onBack?: () => void; initialView?: NotebookView; backLabel?: string;
 }) {
+  type IntegratedPlayback = 'forward' | 'reverse' | null;
   const [view, setView] = useState<NotebookView>(initialView);
   const [showModel, setShowModel] = useState(false);
   const [preset, setPreset] = useState<NotebookCamera>('angle');
@@ -159,6 +160,8 @@ export function NotebookRepairWorkshop({ onBack, initialView = 'shell', backLabe
   const [batteryStep, setBatteryStep] = useState(0);
   const [assemblySteps, setAssemblySteps] = useState<Partial<Record<keyof typeof assemblyFlows, number>>>({});
   const [failedImages, setFailedImages] = useState<Record<string, true>>({});
+  const [integratedPlayback, setIntegratedPlayback] = useState<IntegratedPlayback>(null);
+  const [integratedPlaybackStatus, setIntegratedPlaybackStatus] = useState('可逐步查看分层关系，也可播放顺序或逆序演示。');
   const current = views.find((item) => item.id === view) ?? views[0];
   const assemblyView = isAssemblyView(view) ? view : null;
   const flow = assemblyView ? assemblyFlows[assemblyView] : view === 'cooling' ? coolingStages : view === 'battery' ? batteryStages : stages;
@@ -182,7 +185,50 @@ export function NotebookRepairWorkshop({ onBack, initialView = 'shell', backLabe
     }
   }
 
+  function startIntegratedPlayback(direction: Exclude<IntegratedPlayback, null>) {
+    setShowModel(true);
+    const endpoint = integratedStages.length - 1;
+    const target = direction === 'forward' ? endpoint : 0;
+    const start = direction === 'forward' ? 0 : endpoint;
+    const prefersReducedMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setIntegratedPlayback(null);
+    if (prefersReducedMotion) {
+      updateStep(target);
+      setIntegratedPlaybackStatus(direction === 'forward'
+        ? '已直接切换到顺序演示末段。系统启用了减少动态效果，仍可用逐步按钮查看各阶段。'
+        : '已直接切换到逆序演示末段。系统启用了减少动态效果，仍可用逐步按钮查看各阶段。');
+      return;
+    }
+    if (step === target) updateStep(start);
+    setIntegratedPlayback(direction);
+    setIntegratedPlaybackStatus(direction === 'forward' ? '顺序装配演示播放中。任意逐步操作都会暂停并交给你接管。' : '逆序拆解演示播放中。任意逐步操作都会暂停并交给你接管。');
+  }
+
+  function takeOverIntegratedPlayback(message = '已暂停演示，现在由你逐步操作。') {
+    setIntegratedPlayback(null);
+    setIntegratedPlaybackStatus(message);
+  }
+
+  useEffect(() => {
+    if (view !== 'integrated' || integratedPlayback === null) return;
+    const timer = window.setInterval(() => {
+      const endpoint = integratedStages.length - 1;
+      const atEnd = integratedPlayback === 'forward' ? step >= endpoint : step <= 0;
+      if (atEnd) {
+        setIntegratedPlayback(null);
+        setIntegratedPlaybackStatus(integratedPlayback === 'forward' ? '顺序演示完成。可逆序播放、逐步检查或复位。' : '逆序演示完成。可顺序播放、逐步检查或复位。');
+        return;
+      }
+      const next = step + (integratedPlayback === 'forward' ? 1 : -1);
+      setAssemblySteps((previous) => ({ ...previous, integrated: next }));
+      setPreset(next > 0 && next < 4 ? 'bottom' : 'angle');
+    }, 1100);
+    return () => window.clearInterval(timer);
+  }, [integratedPlayback, step, view]);
+
   function selectView(id: NotebookView) {
+    if (integratedPlayback !== null) setIntegratedPlaybackStatus('视图已切换，自动演示已暂停。返回整机分层演示后可手动操作或重新播放。');
+    setIntegratedPlayback(null);
     setView(id);
     if (id === 'integrated') {
       const active = assemblySteps.integrated ?? 0;
@@ -220,12 +266,25 @@ export function NotebookRepairWorkshop({ onBack, initialView = 'shell', backLabe
     {view !== 'board' && <div className="notebook-workshop-steps">
       <strong>{stepTitle} · {step + 1} / {flow.length}</strong>
       <p role="status">{stage.note}</p>
-      <div className="notebook-workshop-tabs">
+      {view === 'integrated' ? <div className="notebook-integrated-controls" role="group" aria-label="整机分层演示控制">
+        <div className="notebook-workshop-tabs">
+          <button type="button" onClick={() => startIntegratedPlayback('forward')}>一键顺序装配演示</button>
+          <button type="button" onClick={() => startIntegratedPlayback('reverse')}>一键逆序拆解演示</button>
+          {integratedPlayback && <button type="button" onClick={() => takeOverIntegratedPlayback()}>暂停并接管</button>}
+          <button type="button" onClick={() => { takeOverIntegratedPlayback('演示已复位到起始分层状态。'); updateStep(0); }}>复位到起始状态</button>
+        </div>
+        <div className="notebook-workshop-tabs">
+          <button type="button" disabled={step === 0} onClick={() => { takeOverIntegratedPlayback(); updateStep(step - 1); }}>上一步</button>
+          <button type="button" disabled={step >= flow.length - 1} onClick={() => { takeOverIntegratedPlayback(); updateStep(step + 1); }}>{stage.label}</button>
+        </div>
+        <p className="notebook-integrated-playback-status" role="status" aria-live="polite">{integratedPlaybackStatus}</p>
+      </div> : <div className="notebook-workshop-tabs">
         <button type="button" disabled={step === 0} onClick={() => updateStep(step - 1)}>上一步</button>
         <button type="button" onClick={() => updateStep((step + 1) % flow.length)}>{stage.label}</button>
-      </div>
+      </div>}
     </div>}
     {view === 'integrated' && <NotebookFaultPractice onObserve={(next) => {
+      takeOverIntegratedPlayback('练习操作已接管分层演示。');
       setAssemblySteps((previous) => ({ ...previous, integrated: next }));
       setPreset(next > 0 && next < 4 ? 'bottom' : 'angle');
     }} />}

@@ -705,9 +705,9 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
               <button type="button" aria-pressed={selectedOption === 'standard'} disabled={!part || namedPart}
                 onClick={() => { if (part && selectedOption !== 'standard') { setModelReadyForProfile(null); selectPreview(part, 'standard'); } }}>标准</button>
               <button type="button" aria-pressed={selectedOption === 'candidate'} disabled={!available}
-                onClick={() => { if (part && available && selectedOption !== 'candidate') { setModelReadyForProfile(null); selectPreview(part, 'candidate'); } }}>{part === 'motherboard' ? 'VRM 候选' : '候选'}</button>
-              {part === 'motherboard' && <button type="button" aria-pressed={selectedOption === 'pbr'}
-                onClick={() => { if (selectedOption !== 'pbr') { setModelReadyForProfile(null); selectPreview('motherboard', 'pbr'); } }}>PBR</button>}
+                onClick={() => { if (part && available && selectedOption !== 'candidate') { setModelReadyForProfile(null); selectPreview(part, 'candidate'); } }}>{part === 'motherboard' ? 'VRM 候选' : part === 'psu' ? '后板 V2' : '候选'}</button>
+              {(part === 'motherboard' || part === 'psu') && <button type="button" aria-pressed={selectedOption === 'pbr'}
+                onClick={() => { if (selectedOption !== 'pbr') { setModelReadyForProfile(null); selectPreview(part, 'pbr'); } }}>{part === 'psu' ? 'PBR V1' : 'PBR'}</button>}
               <small>{namedPart ? '使用练习配置的型号' : !available ? '仅标准 · 候选待接入' : !display ? (selectedOption === 'pbr' ? 'PBR 加载中' : '加载中') :
                 display === 'standard-fallback' ? (selectedOption === 'pbr' ? 'PBR 加载失败 · 已回退标准' : '候选失败 · 已回退标准') :
                 display === 'legacy' ? '基础模型' : display === 'unavailable' ? '模型不可用' :

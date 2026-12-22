@@ -21,11 +21,11 @@ export function isRealPcPreviewPart(id: string): id is RealPcPreviewPart {
   return realPcPreviewParts.some(part => part === id);
 }
 export type RealPcPreviewSelection = {
-  [P in RealPcPreviewPart]: 'standard' | 'candidate' | (P extends 'motherboard' ? 'pbr' : never);
+  [P in RealPcPreviewPart]: 'standard' | 'candidate' | (P extends 'motherboard' | 'psu' ? 'pbr' : never);
 };
 type DisplayState = 'standard' | 'candidate' | 'standard-fallback' | 'legacy' | 'unavailable';
 export type RealPcPreviewDisplay = {
-  [P in RealPcPreviewPart]: DisplayState | (P extends 'motherboard' ? 'pbr' : never);
+  [P in RealPcPreviewPart]: DisplayState | (P extends 'motherboard' | 'psu' ? 'pbr' : never);
 };
 const standard: RealPcPreviewSelection = { cpu: 'standard', gpu: 'standard', motherboard: 'standard', memory: 'standard', storage: 'standard', psu: 'standard', cooler: 'standard', case: 'standard', sidePanel: 'standard', backPanel: 'standard', powerCabling: 'standard' };
 type PreviewContext = {
@@ -59,7 +59,7 @@ export function RealPcPreviewProvider({ children }: { children: ReactNode }) {
     reportDisplay,
     clearDisplay,
     select: (part, next) => {
-      if (next === 'pbr' && part !== 'motherboard') return;
+      if (next === 'pbr' && part !== 'motherboard' && part !== 'psu') return;
       if (next === 'candidate' && !realPcPreviewOptions.some(option => option.id === part && option.candidateAvailable)) return;
       setReported(null);
       setSelection(current => ({ ...current, [part]: next }));
