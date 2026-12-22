@@ -31,8 +31,8 @@ export type HardwarePartBase<C extends HardwareCategory | DisplayCategory> = {
   specCheckedAt?: string;
 };
 
-export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35;
-export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 35;
+export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36;
+export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 36;
 
 export function isHardwareCatalogVersion(value: unknown): value is HardwareCatalogVersion {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= CURRENT_HARDWARE_CATALOG_VERSION;
@@ -807,6 +807,14 @@ export const hardwareCatalog = {
       specSourceUrl: 'https://www.amd.com/en/products/graphics/desktops/radeon/6000-series/amd-radeon-rx-6800-xt.html',
       specCheckedAt: '2026-12-22',
     },
+    {
+      id: 'gpu-asus-dual-rx-6600-xt', category: 'gpu', name: 'ASUS Dual Radeon RX 6600 XT OC 8GB',
+      summary: 'RDNA 2 · 8 GB GDDR6 · 243 mm · 单 8-pin · 教学参考规格',
+      detail: '具体型号 Dual-RX6600XT-O8G。ASUS 规格列出 243 × 134 × 49 mm、2.5 槽、8 GB GDDR6、1 个 8-pin。游戏性能等级、165 W 功耗估算与 500 W 系统电源目标为教学模型，不是实测或独立兼容验证。独立 Blender 外观参考尚未通过资产 QA，不用于机箱净空或实际装配结论。',
+      tier: 3, vramGb: 8, lengthMm: 243, tdpW: 165, requiredPsuW: 500, powerConnector: '8-pin',
+      specSourceUrl: 'https://www.asus.com/motherboards-components/graphics-cards/dual/dual-rx6600xt-o8g/techspec/',
+      specCheckedAt: '2026-12-23',
+    },
   ] satisfies GpuPart[],
   storage: [
     {
@@ -1484,6 +1492,7 @@ export function getHardwarePart<C extends HardwareCategory>(
 ): PartOf<C> | undefined {
   const part = hardwareCatalog[category].find((item) => item.id === id);
   if (!part) return undefined;
+  if (category === 'gpu' && catalogVersion < 36 && id === 'gpu-asus-dual-rx-6600-xt') return undefined;
   if (category === 'gpu' && catalogVersion < 33 && id === 'gpu-rx-6800-xt-reference') return undefined;
   if (category === 'psu' && catalogVersion < 22 && ['psu-corsair-cv650-cp9020236', 'psu-corsair-rm750x-2021-cp9020199'].includes(id)) return undefined;
   if (category === 'psu' && catalogVersion < 30 && id === 'psu-seasonic-focus-plus-gold-750-ssr750fx') return undefined;

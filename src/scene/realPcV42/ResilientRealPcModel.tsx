@@ -20,10 +20,12 @@ const pulse6600Gpu = '/models/sapphire-rx6600-pulse-preview/gpu.glb';
 const pulse6600GpuId = 'gpu-sapphire-rx-6600-pulse';
 const rx6800XtGpu = '/models/radeon-rx6800xt-photo-study/gpu.glb';
 const rx6800XtGpuId = 'gpu-rx-6800-xt-reference';
+const asus6600XtGpu = '/models/asus-dual-rx6600xt-photo-study/gpu.glb';
+const asus6600XtGpuId = 'gpu-asus-dual-rx-6600-xt';
 
-// The authoring sample uses metres, +Y fan face and +Z contact edge in
-// glTF coordinates. Rotate +Y to V4.2 +Z and +Z to the slot edge (-Y).
-// Fit uniformly to the standard part's X extent; preserve its local centre.
+// Photo-reference samples use metres and export with X length, Y height,
+// +Z fan face and -Z contact edge in glTF coordinates. Rotate +Z to V4.2
+// +Z and fit uniformly to the standard part's X extent, preserving center.
 // Bounds alignment is approximate. PCIe contact alignment, bracket clearance,
 // cable reach and pointer hit areas still require in-scene verification.
 const fittedArc = new WeakMap<Group, WeakMap<Group, Group>>();
@@ -54,10 +56,10 @@ function fitArcToStandard(candidate: Group, standard: Group): Group {
 // -Y front face become glTF X length, Y height and +Z front face. Keep that
 // orientation, then fit only to the existing scene card's bounds. This is a
 // visual placement transform, never a compatibility measurement.
-const fittedRx6800Xt = new WeakMap<Group, WeakMap<Group, Group>>();
-function fitRx6800XtToStandard(candidate: Group, standard: Group): Group {
-  let byStandard = fittedRx6800Xt.get(candidate);
-  if (!byStandard) { byStandard = new WeakMap(); fittedRx6800Xt.set(candidate, byStandard); }
+const fittedReferenceGpu = new WeakMap<Group, WeakMap<Group, Group>>();
+function fitReferenceGpuToStandard(candidate: Group, standard: Group): Group {
+  let byStandard = fittedReferenceGpu.get(candidate);
+  if (!byStandard) { byStandard = new WeakMap(); fittedReferenceGpu.set(candidate, byStandard); }
   const cached = byStandard.get(standard);
   if (cached) return cached;
   candidate.updateMatrixWorld(true);
@@ -232,7 +234,7 @@ function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuC
     sidePanel: `${base}/sidePanel.glb`, backPanel: `${base}/backPanel.glb`,
     powerCabling: `${base}/powerCabling.glb`,
     boardCandidate: pbrCandidate ? pbrBoard : vrmCandidate ? candidateBoard : undefined,
-    gpuCandidate: gpuCandidate ? (props.gpuModelId === 'gpu-arc-a380-cli' ? arcGpu : props.gpuModelId === ventusGpuId ? ventusGpu : props.gpuModelId === pulse6600GpuId ? pulse6600Gpu : props.gpuModelId === rx6800XtGpuId ? rx6800XtGpu : candidateGpu) : undefined,
+    gpuCandidate: gpuCandidate ? (props.gpuModelId === 'gpu-arc-a380-cli' ? arcGpu : props.gpuModelId === ventusGpuId ? ventusGpu : props.gpuModelId === pulse6600GpuId ? pulse6600Gpu : props.gpuModelId === rx6800XtGpuId ? rx6800XtGpu : props.gpuModelId === asus6600XtGpuId ? asus6600XtGpu : candidateGpu) : undefined,
     cpuCandidate: cpuCandidate ? (props.cpuModelId === ryzen7500fId ? ryzen7500f : props.cpuModelId === ryzen8600gId ? ryzen8600g : props.cpuModelId === intel12400Id ? intel12400 : candidateCpu) : undefined,
     memoryCandidate: memoryCandidate ? (props.memoryModelId === corsairMemoryId ? corsairMemory : props.memoryModelId === kingstonDdr4MemoryId ? kingstonDdr4Memory : candidateMemory) : undefined,
     storageCandidate: storageCandidate ? (storageInterface === 'SATA' ? samsungStorage : props.storageModelId === kingstonNv3StorageId ? kingstonNv3Storage : props.storageModelId === wdSn580StorageId ? wdSn580Storage : candidateStorage) : undefined,
@@ -250,7 +252,11 @@ function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuC
   }
   if (props.gpuModelId === rx6800XtGpuId && gpuCandidate && !resource.variantFallbacks().gpu) {
     const standard = resource.read('gpu', [`${base}/gpu.glb`])[0];
-    displayGpu = { ...gpu, scene: fitRx6800XtToStandard(gpu.scene, standard.scene) } as GLTF;
+    displayGpu = { ...gpu, scene: fitReferenceGpuToStandard(gpu.scene, standard.scene) } as GLTF;
+  }
+  if (props.gpuModelId === asus6600XtGpuId && gpuCandidate && !resource.variantFallbacks().gpu) {
+    const standard = resource.read('gpu', [`${base}/gpu.glb`])[0];
+    displayGpu = { ...gpu, scene: fitReferenceGpuToStandard(gpu.scene, standard.scene) } as GLTF;
   }
   const fallbacks = resource.variantFallbacks();
   const useSata = storageCandidate && storageInterface === 'SATA' && !fallbacks.storage;
@@ -275,6 +281,7 @@ function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuC
     {fallbacks.gpu && props.gpuModelId === ventusGpuId && <RecoveryNotice retry={retryArc} message="VENTUS 4060 候选加载失败，已使用标准显卡。" />}
     {fallbacks.gpu && props.gpuModelId === pulse6600GpuId && <RecoveryNotice retry={retryArc} message="PULSE RX 6600 候选加载失败，已使用标准显卡。" />}
     {fallbacks.gpu && props.gpuModelId === rx6800XtGpuId && <RecoveryNotice retry={retryArc} message="RX 6800 XT 公版照片参考加载失败，已回退标准显卡示意。" />}
+    {fallbacks.gpu && props.gpuModelId === asus6600XtGpuId && <RecoveryNotice retry={retryArc} message="ASUS Dual RX 6600 XT 教学外观加载失败，已回退标准显卡示意。" />}
     {fallbacks.cpu && props.cpuModelId === ryzen7500fId && <RecoveryNotice retry={retryArc} message="7500F 候选加载失败，已使用标准处理器。" />}
     {fallbacks.cpu && props.cpuModelId === ryzen8600gId && <RecoveryNotice retry={retryArc} message="8600G 候选加载失败，已使用标准处理器。" />}
     {fallbacks.cpu && props.cpuModelId === intel12400Id && <RecoveryNotice retry={retryArc} message="i5-12400 参考外观加载失败，已使用标准处理器模型。" />}
@@ -310,7 +317,7 @@ function OwnedModel(props: RealPcModelProps) {
   const clearDisplay = preview?.clearDisplay;
   const previewKey = preview?.resourceKey;
   const [attempt, setAttempt] = useState(0);
-  const key = JSON.stringify([props.assetBase ?? defaultBase, props.boardRevision ?? 'blender', props.gpuModelId === 'gpu-arc-a380-cli' ? 'arc' : props.gpuModelId === ventusGpuId ? 'ventus' : props.gpuModelId === pulse6600GpuId ? 'pulse6600' : props.gpuModelId === rx6800XtGpuId ? 'rx6800xt' : '', props.cpuModelId === ryzen7500fId ? '7500f' : props.cpuModelId === ryzen8600gId ? '8600g' : props.cpuModelId === intel12400Id ? 'i5-12400' : '', props.memoryModelId === corsairMemoryId ? 'vengeance' : props.memoryModelId === kingstonDdr4MemoryId ? 'kingston-ddr4' : '', props.storageModelId ?? props.storageInterface ?? '', props.coolerModelId === 'cooler-noctua-nh-d14' ? 'nh-d14' : '', preview?.resourceKey ?? 'environment', attempt]);
+  const key = JSON.stringify([props.assetBase ?? defaultBase, props.boardRevision ?? 'blender', props.gpuModelId === 'gpu-arc-a380-cli' ? 'arc' : props.gpuModelId === ventusGpuId ? 'ventus' : props.gpuModelId === pulse6600GpuId ? 'pulse6600' : props.gpuModelId === rx6800XtGpuId ? 'rx6800xt' : props.gpuModelId === asus6600XtGpuId ? 'asus-rx6600xt' : '', props.cpuModelId === ryzen7500fId ? '7500f' : props.cpuModelId === ryzen8600gId ? '8600g' : props.cpuModelId === intel12400Id ? 'i5-12400' : '', props.memoryModelId === corsairMemoryId ? 'vengeance' : props.memoryModelId === kingstonDdr4MemoryId ? 'kingston-ddr4' : '', props.storageModelId ?? props.storageInterface ?? '', props.coolerModelId === 'cooler-noctua-nh-d14' ? 'nh-d14' : '', preview?.resourceKey ?? 'environment', attempt]);
   const retry = useCallback(() => {
     if (previewKey) clearDisplay?.(previewKey);
     if (props.cpuModelId === intel12400Id) props.onCpuModelStatus?.(intel12400Id, 'loading');
@@ -324,7 +331,7 @@ function OwnedModel(props: RealPcModelProps) {
   const usePbrCandidate = standardSet && (preview
     ? preview.selection.motherboard === 'pbr'
     : import.meta.env.VITE_REAL_PC_PBR_CANDIDATE === 'true');
-  const useGpuCandidate = standardSet && props.gpuModelId !== 'gpu-integrated' && (props.gpuModelId === 'gpu-arc-a380-cli' || props.gpuModelId === ventusGpuId || props.gpuModelId === pulse6600GpuId || props.gpuModelId === rx6800XtGpuId || (preview ? preview.selection.gpu === 'candidate' : import.meta.env.VITE_REAL_PC_GPU_CANDIDATE === 'true'));
+  const useGpuCandidate = standardSet && props.gpuModelId !== 'gpu-integrated' && (props.gpuModelId === 'gpu-arc-a380-cli' || props.gpuModelId === ventusGpuId || props.gpuModelId === pulse6600GpuId || props.gpuModelId === rx6800XtGpuId || props.gpuModelId === asus6600XtGpuId || (preview ? preview.selection.gpu === 'candidate' : import.meta.env.VITE_REAL_PC_GPU_CANDIDATE === 'true'));
   const useCpuCandidate = standardSet && (props.cpuModelId === ryzen7500fId || props.cpuModelId === ryzen8600gId || props.cpuModelId === intel12400Id || (preview ? preview.selection.cpu === 'candidate' : import.meta.env.VITE_REAL_PC_CPU_CANDIDATE === 'true'));
   const useMemoryCandidate = standardSet && (props.memoryModelId === corsairMemoryId || props.memoryModelId === kingstonDdr4MemoryId || (preview ? preview.selection.memory === 'candidate' : import.meta.env.VITE_REAL_PC_DIMM_CANDIDATE === 'true'));
   const storageInterface = props.storageInterface ?? (props.storageModelId === samsungStorageId ? 'SATA' : undefined);
