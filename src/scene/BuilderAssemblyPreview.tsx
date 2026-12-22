@@ -20,18 +20,6 @@ const NotebookRepairWorkshop = lazy(() => import('../components/NotebookRepairWo
 const RealPcModel = lazy(() => import('./RealPcModelEntry').then((module) => ({ default: module.RealPcModelEntry })));
 const AtlasModelViewer = lazy(() => import('../components/AtlasModelViewer').then((module) => ({ default: module.AtlasModelViewer })));
 
-function MsiBoardReference() {
-  const [open, setOpen] = useState(false);
-  return <details className="assembly-board-reference" onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary>MSI PRO B650M-A WIFI · 独立结构近看</summary>
-    <p>此处打开 MSI mATX 板卡的独立模型观察。它不会替换当前 ATX 装配底板，也不会改变 CPU、内存、M.2 或 PCIe 的装配锚点。</p>
-    <p>主装配画面继续使用通用 V4.2 锚点，以维持可动件关系。独立模型是教学外观近似，板面尺寸与坐标不等同当前装配布局，实际净空未验证。</p>
-    {open && <Suspense fallback={<p role="status">正在载入主板近看控件…</p>}>
-      <AtlasModelViewer partId="motherboard" name="MSI PRO B650M-A WIFI 独立参考" initialModelId="reference-msi-pro-b650m-a-wifi" />
-    </Suspense>}
-  </details>;
-}
-
 const builderPreviewDefaults: Partial<RealPcPreviewSelection> = {
   cpu: import.meta.env.VITE_REAL_PC_CPU_CANDIDATE === 'true' ? 'candidate' : 'standard',
   gpu: import.meta.env.VITE_REAL_PC_GPU_CANDIDATE === 'true' ? 'candidate' : 'standard',
@@ -759,6 +747,7 @@ function BuilderAssemblyPreviewContent({ laptop, parts, missionTitle, missionBri
   const [storageInspectionOpen, setStorageInspectionOpen] = useState(false);
   const [realAssemblyOpen, setRealAssemblyOpen] = useState(false);
   const [notebookWorkshopOpen, setNotebookWorkshopOpen] = useState(false);
+  const [msiBoardInspecting, setMsiBoardInspecting] = useState(false);
   const [rearRequested, setRearRequested] = useState(false);
   const [closeupPart, setCloseupPart] = useState<RealPartCloseup | null>(null);
   const rear = rearRequested && parts.some(part => part.id === 'powerCabling');
@@ -771,6 +760,9 @@ function BuilderAssemblyPreviewContent({ laptop, parts, missionTitle, missionBri
   const realView = supportsRealView && preferRealView && focusedInRealView && !inspectingStorage;
   const selectedBoardId = parts.find((part) => part.id === 'motherboard')?.selectedId;
   const canInspectMsiBoard = realView && focusedPartId === 'motherboard' && selectedBoardId === 'board-msi-pro-b650m-a-wifi';
+  useEffect(() => {
+    if (msiBoardInspecting && !canInspectMsiBoard) setMsiBoardInspecting(false);
+  }, [msiBoardInspecting, canInspectMsiBoard]);
   const panelOpen = panelOverride && panelOverride.part === focusedPartId ? panelOverride.open
     : Boolean(focusedPartId && realPreviewParts.has(focusedPartId) && focusedPartId !== 'case' && focusedPartId !== 'psu');
   function togglePanel() {
@@ -843,6 +835,7 @@ function BuilderAssemblyPreviewContent({ laptop, parts, missionTitle, missionBri
         </div>
         {supportsRealView && focusedInRealView && !inspectingStorage && <button type="button" className="assembly-view-toggle" aria-pressed={realView} onClick={() => { if (realView) setCloseupPart(null); setPreferRealView(!realView); }}>{realView ? '切换示意视图' : '切换真机视图'}</button>}
         {supportsRealView && realView && !inspectingStorage && <button type="button" className="assembly-view-toggle" aria-pressed={productShowcaseActive} onClick={() => productShowcaseActive ? resetPreview() : applyProductShowcase({ preserveParts: preserveShowcaseParts, standardParts: standardShowcaseParts, pbrParts: profile.resolved === 'cinematic' ? ['motherboard'] : [] })}>{productShowcaseActive ? '恢复默认外观' : '产品展示'}</button>}
+        {canInspectMsiBoard && !msiBoardInspecting && <button type="button" className="assembly-view-toggle" onClick={() => setMsiBoardInspecting(true)}>进入 MSI 主板近看</button>}
         {realView && parts.some(part => part.id === 'powerCabling') && <button type="button" className="assembly-view-toggle assembly-rear-toggle" aria-pressed={rear} onClick={() => { setCloseupPart(null); setRearRequested(!rear); }}>{rear ? '返回正面' : '查看背线'}</button>}
         {realView && !rear && <button type="button" className="assembly-view-toggle assembly-panel-toggle" aria-pressed={panelOpen} onClick={() => { setCloseupPart(null); togglePanel(); }}>{panelOpen ? '合上侧板' : '打开侧板'}</button>}
         {supportsRealView && (['gpu', 'memory'] as const).filter((id) => parts.some((part) => part.id === id && part.name)).map((id) => {
@@ -863,7 +856,11 @@ function BuilderAssemblyPreviewContent({ laptop, parts, missionTitle, missionBri
         {laptop && !notebookWorkshopOpen && <button className="assembly-workshop-launch" type="button" onClick={() => setNotebookWorkshopOpen(true)}>笔记本维修工作台 <span>↗</span></button>}
       </div>
       {hasStorageInspection && <button className="secondary-button assembly-inspection-toggle" type="button" aria-pressed={inspectingStorage} onClick={() => { setCloseupPart(null); setStorageInspectionOpen((open) => !open); }}>{inspectingStorage ? '返回整机装配' : '检查 M.2 散热'}</button>}
-      {laptop && notebookWorkshopOpen ? <Suspense fallback={<p role="status">正在加载笔记本维修工作台…</p>}><NotebookRepairWorkshop onBack={() => setNotebookWorkshopOpen(false)} /></Suspense> : <div className={`assembly-stage-world${realView ? ' assembly-stage-world-real' : ''}`}>
+      {msiBoardInspecting && canInspectMsiBoard ? <div className="assembly-stage-world assembly-stage-world-msi-reference">
+        <Suspense fallback={<p role="status">正在载入 MSI 主板近看…</p>}>
+          <AtlasModelViewer key={selectedBoardId} partId="motherboard" name="MSI PRO B650M-A WIFI 独立参考" initialModelId="reference-msi-pro-b650m-a-wifi" initiallyOpen onExit={() => setMsiBoardInspecting(false)} />
+        </Suspense>
+      </div> : laptop && notebookWorkshopOpen ? <Suspense fallback={<p role="status">正在加载笔记本维修工作台…</p>}><NotebookRepairWorkshop onBack={() => setNotebookWorkshopOpen(false)} /></Suspense> : <div className={`assembly-stage-world${realView ? ' assembly-stage-world-real' : ''}`}>
         <Canvas key={profile.resolved} frameloop={realAssemblyOpen ? 'never' : realView ? 'demand' : 'always'} shadows={profile.shadows ? 'percentage' : false} orthographic camera={{ position: [4.6, 3.55, 6.5], zoom: 66, near: 0.1, far: 100 }} dpr={[1, profile.pixelRatioCap]} gl={{ antialias: profile.antialias, alpha: false, powerPreference: profile.resolved === 'performance' ? 'low-power' : 'high-performance' }}>
           <AssemblyScene laptop={laptop} parts={parts} passed={passed} submitted={submitted} focusedPartId={focusedPartId} onFocusPart={focusPart} inspectingStorage={inspectingStorage} realView={realView} productShowcase={productShowcaseActive} rear={rear} panelOpen={panelOpen} closeupPart={realView && !rear ? closeupPart : null} onStorageModelStatus={onStorageModelStatus} onMemoryModelStatus={onMemoryModelStatus} onCpuModelStatus={onCpuModelStatus} onTogglePanel={() => { setCloseupPart(null); togglePanel(); }} />
         </Canvas>
@@ -901,7 +898,6 @@ function BuilderAssemblyPreviewContent({ laptop, parts, missionTitle, missionBri
           <small>尺寸来自当前选件目录；标尺为装配示意，不代表实机比例。替换前请核对该型号公开规格。</small>
         </aside>}
       </div>}
-      {canInspectMsiBoard && <MsiBoardReference />}
       {stagePart?.choices && <div className={`assembly-focus-picker ${focusedPart ? 'assembly-focus-picker-active' : 'assembly-focus-picker-preview'} ${stagePart.issue ? 'assembly-focus-picker-issue' : ''}`}>
         <div className="assembly-focus-picker-heading">
           <label htmlFor="builder-stage-part-select">{focusedPart ? '正在操作' : '建议检查'} · {stagePart.label}</label>

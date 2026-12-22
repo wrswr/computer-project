@@ -175,8 +175,8 @@ const referenceGenericLegacyPsu: ReferenceModel = {
   path: referenceAtlasModels['reference-generic-legacy-psu-photo-study'].path,
 };
 
-export function AtlasModelViewer({ partId, name, initialModelId }: { partId: string; name: string; initialModelId?: string }) {
-  const [open, setOpen] = useState(false);
+export function AtlasModelViewer({ partId, name, initialModelId, initiallyOpen = false, onExit }: { partId: string; name: string; initialModelId?: string; initiallyOpen?: boolean; onExit?: () => void }) {
+  const [open, setOpen] = useState(initiallyOpen);
   const [command, setCommand] = useState<ViewCommand | null>(null);
   const [modelId, setModelId] = useState(() => initialModelId ?? (partId === 'battery' ? referenceBattery.id : partId === 'rtc' ? referenceCoinCell.id : ''));
   const [status, setStatus] = useState<AtlasModelStatus>('loading');
@@ -581,7 +581,7 @@ export function AtlasModelViewer({ partId, name, initialModelId }: { partId: str
       </div>
       {fineFailed && <small role="status">精细材质加载失败，已切换到标准材质。</small>}
     </div>}
-    <button type="button" aria-expanded={open} onClick={() => { setOpen(!open); setCommand(null); setCpuStage(null); if (open) { setCoinCellStage('seated'); setCoinCellPowerOffAcknowledged(false); } }}>{open ? '关闭 3D 近看' : '打开 3D 近看'}</button>
+    <button type="button" aria-expanded={open} onClick={() => { const closing = open; setOpen(!open); setCommand(null); setCpuStage(null); if (closing) { setCoinCellStage('seated'); setCoinCellPowerOffAcknowledged(false); onExit?.(); } }}>{open ? onExit ? '返回装机舞台' : '关闭 3D 近看' : '打开 3D 近看'}</button>
     {open && <>
       {!modelPath && profile.resolved !== 'performance' && <small>使用通用结构示意，外形不对应所选具体型号。存储通用模型以 M.2 为例。</small>}
       {modelPath && profile.resolved !== 'performance' && status === 'loading' && <small role="status">正在加载型号模型…</small>}
