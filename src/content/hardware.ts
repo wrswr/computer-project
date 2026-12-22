@@ -31,8 +31,8 @@ export type HardwarePartBase<C extends HardwareCategory | DisplayCategory> = {
   specCheckedAt?: string;
 };
 
-export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30;
-export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 30;
+export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31;
+export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 31;
 
 export function isHardwareCatalogVersion(value: unknown): value is HardwareCatalogVersion {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= CURRENT_HARDWARE_CATALOG_VERSION;
@@ -131,6 +131,8 @@ export type CaseCoolingPart = {
   fanCount: number;
   airflowCfm: number;
   connector: '3-pin DC' | '4-pin PWM';
+  specSourceUrl?: string;
+  specCheckedAt?: string;
 };
 export type PowerCablingPart = {
   id: string;
@@ -1008,6 +1010,20 @@ export function getClinicReplacementParts(category: ClinicReplacementCategory) {
 
 export const caseCoolingCatalog: CaseCoolingPart[] = [
   {
+    id: 'case-fan-noctua-nf-a12x25-pwm', category: 'caseCooling', name: 'Noctua NF-A12x25 PWM 单风扇',
+    summary: '1 × 120 mm · 厂商最大风量 60.09 CFM · 4-pin PWM',
+    detail: '真实单风扇型号 NF-A12x25 PWM（不是双风扇或散热器套装）。Noctua 标称最大风量 102.1 m³/h / 60.09 CFM，最高 2000 rpm，最大噪声 22.6 dB(A)，最大静压 2.34 mm H₂O，4-pin PWM。目录 airflowCfm 是厂商最大规格，不代表装入任意机箱后的实际风量；噪声/静压仅作规格认知，未进入本局评分。',
+    fanSizeMm: 120, fanCount: 1, airflowCfm: 60.09, connector: '4-pin PWM',
+    specSourceUrl: 'https://www.noctua.at/en/products/nf-a12x25-pwm/specifications', specCheckedAt: '2026-12-22',
+  },
+  {
+    id: 'case-fan-arctic-p12-pwm-pst', category: 'caseCooling', name: 'ARCTIC P12 PWM PST 单风扇',
+    summary: '1 × 120 mm · 厂商最大风量 56.30 CFM · 4-pin PWM PST',
+    detail: '真实单风扇型号 P12 PWM PST（不是三风扇装）。ARCTIC 标称最大风量 95.70 m³/h / 56.30 CFM，转速 200–1800 rpm，最大静压 2.20 mm H₂O、噪声 0.3 Sone；4-pin PWM 输入另带 PST 4-pin 输出插座，可串接兼容风扇。目录 connector 只表示 PWM 类别，不模拟串接电流预算或主板针脚负载。最大风量是厂商规格，不等于实际机箱风量，也不能单独用于同一风道的实际性能结论。',
+    fanSizeMm: 120, fanCount: 1, airflowCfm: 56.30, connector: '4-pin PWM',
+    specSourceUrl: 'https://www.arctic.de/en/P12-PWM-PST/ACFAN00120A', specCheckedAt: '2026-12-22',
+  },
+  {
     id: 'case-fans-120-2pack', category: 'caseCooling', name: '120 mm 双风扇基础套件',
     summary: '2 × 120 mm · 额定合计 76 CFM · 3-pin DC',
     detail: '适合入门机箱的前进后出基础风道。额定 CFM 是自由空气规格的简化总值；本局把它作为教学参数，不等同实际机箱风量。',
@@ -1341,7 +1357,7 @@ export function getBuildParts(
   challenge?: BuildChallenge,
   catalogVersion: HardwareCatalogVersion = CURRENT_HARDWARE_CATALOG_VERSION,
 ) {
-  if (category === 'caseCooling') return caseCoolingCatalog;
+  if (category === 'caseCooling') return caseCoolingCatalog.filter((part) => getBuildHardwarePart('caseCooling', part.id, catalogVersion) !== undefined);
   if (category === 'powerCabling') return powerCablingCatalog.filter((part) => getBuildHardwarePart('powerCabling', part.id, catalogVersion) !== undefined);
   if (category === 'ssdCooling') return ssdCoolingCatalog;
   if (category === 'monitor') return monitorCatalog.filter((part) => getBuildHardwarePart('monitor', part.id, catalogVersion) !== undefined);
@@ -1386,6 +1402,7 @@ export function getBuildHardwarePart(
 ): BuildHardwarePart | undefined {
   if (category === 'powerCabling' && catalogVersion < 22 && ['power-cables-corsair-cv650-cp9020236', 'power-cables-corsair-rm750x-2021-cp9020199'].includes(id)) return undefined;
   if (category === 'powerCabling' && catalogVersion < 30 && id === 'power-cables-seasonic-focus-plus-gold-750-ssr750fx') return undefined;
+  if (category === 'caseCooling' && catalogVersion < 31 && ['case-fan-noctua-nf-a12x25-pwm', 'case-fan-arctic-p12-pwm-pst'].includes(id)) return undefined;
   if (category === 'caseCooling') {
     return catalogVersion >= 4 ? caseCoolingCatalog.find((part) => part.id === id) : undefined;
   }
