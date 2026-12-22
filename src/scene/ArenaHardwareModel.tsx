@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import type { SimulationComponentId } from '../simulation/engine';
 
 const files: Partial<Record<SimulationComponentId, string>> = {
-  cpu: 'real-pc-cpu-pbr-candidate/cpu.glb', gpu: 'real-pc-gpu-v2-candidate/gpu.glb',
+  cpu: 'real-pc-cpu-pbr-candidate/cpu.glb', gpu: 'msi-rtx4060-ventus-top-edge-v2-preview/gpu.glb',
   memory: 'real-pc-dimm-pbr-candidate/memory.glb', storage: 'real-pc-nvme-pbr-candidate/storage.glb',
   cooling: 'real-pc-cooler-nff12-structural-v2/cooler.glb', psu: 'real-pc-psu-rm850x-rear-v2/psu.glb',
   motherboard: 'real-pc-pbr-candidate/motherboard.glb', case: 'real-pc-case-intake-mesh-v2/case.glb',
@@ -22,7 +22,7 @@ type AdventureModelPart = 'gpu' | 'cpu' | 'memory' | 'storage' | 'cooling' | 'ps
 const adventureModels: Record<AdventureModelPart, LandmarkPlacement> = {
   // In the assembly export the fan face is -Y, the lids and NAND are +Z,
   // and the DIMM length follows Y with contacts at the lower end of Z.
-  gpu: { path: 'msi-rtx4060-ventus-preview/gpu.glb', rotation: [-Math.PI, 0, 0], maxSpan: 0.78, baseY: 0.14, centerZ: 0 },
+  gpu: { path: 'msi-rtx4060-ventus-top-edge-v2-preview/gpu.glb', rotation: [-Math.PI, 0, 0], maxSpan: 0.78, baseY: 0.14, centerZ: 0 },
   cpu: { path: 'ryzen-7500f-preview/cpu.glb', rotation: [-Math.PI / 2, 0, 0], maxSpan: 0.58, baseY: 0.14, centerZ: 0 },
   memory: { path: 'corsair-vengeance-ddr5-preview/memory.glb', rotation: [-Math.PI / 2, 0, -Math.PI / 2], maxSpan: 0.68, baseY: 0.14, centerZ: 0 },
   storage: { path: 'wd-sn580-preview/storage.glb', rotation: [-Math.PI / 2, 0, 0], maxSpan: 0.66, baseY: 0.16, centerZ: -0.115 },
@@ -38,7 +38,7 @@ class ModelBoundary extends Component<{ fallback: ReactNode; children: ReactNode
   render() { return this.state.failed ? this.props.fallback : this.props.children; }
 }
 
-function NormalizedModel({ path, placement }: { path: string; placement?: LandmarkPlacement }) {
+function NormalizedModel({ path, placement, ignoreModelRaycast = false }: { path: string; placement?: LandmarkPlacement; ignoreModelRaycast?: boolean }) {
   const { scene } = useLoader(GLTFLoader, `${import.meta.env.BASE_URL}models/${path}`);
   const model = useMemo(() => {
     const clone = scene.clone(true);
@@ -46,9 +46,9 @@ function NormalizedModel({ path, placement }: { path: string; placement?: Landma
     oriented.add(clone);
     if (placement) {
       oriented.rotation.set(...placement.rotation);
-      // Terrain and beacons retain their own hit surfaces.
-      clone.traverse(object => { object.raycast = () => {}; });
     }
+    // Adventure terrain and beacons retain their own hit surfaces.
+    if (ignoreModelRaycast) clone.traverse(object => { object.raycast = () => {}; });
     const bounds = new THREE.Box3().setFromObject(oriented);
     const size = bounds.getSize(new THREE.Vector3());
     const center = bounds.getCenter(new THREE.Vector3());
@@ -58,7 +58,7 @@ function NormalizedModel({ path, placement }: { path: string; placement?: Landma
     const position: [number, number, number] = placement
       ? [0, placement.baseY + size.y * scale / 2, placement.centerZ] : [0, 0.52, 0];
     return { oriented, center, scale, position };
-  }, [scene, placement]);
+  }, [scene, placement, ignoreModelRaycast]);
   return <group position={model.position} scale={model.scale} dispose={null}>
     <group position={[-model.center.x, -model.center.y, -model.center.z]}>
       <primitive object={model.oriented} />
@@ -66,20 +66,20 @@ function NormalizedModel({ path, placement }: { path: string; placement?: Landma
   </group>;
 }
 
-function LoadableHardwareModel({ path, enabled, fallback, placement }: {
-  path?: string; enabled: boolean; fallback: ReactNode; placement?: LandmarkPlacement;
+function LoadableHardwareModel({ path, enabled, fallback, placement, ignoreModelRaycast }: {
+  path?: string; enabled: boolean; fallback: ReactNode; placement?: LandmarkPlacement; ignoreModelRaycast?: boolean;
 }) {
   if (!enabled || !path) return <>{fallback}</>;
   return <ModelBoundary key={path} fallback={fallback}>
-    <Suspense fallback={fallback}><NormalizedModel path={path} placement={placement} /></Suspense>
+    <Suspense fallback={fallback}><NormalizedModel path={path} placement={placement} ignoreModelRaycast={ignoreModelRaycast} /></Suspense>
   </ModelBoundary>;
 }
 
 export function ArenaHardwareModel({ type, enabled, fallback }: { type: SimulationComponentId; enabled: boolean; fallback: ReactNode }) {
-  return <LoadableHardwareModel path={files[type]} enabled={enabled} fallback={fallback} />;
+  return <LoadableHardwareModel path={files[type]} enabled={enabled} fallback={fallback} placement={type === 'gpu' ? adventureModels.gpu : undefined} />;
 }
 
 export function AdventureLandmarkModel({ type, enabled, fallback }: { type: AdventureModelPart; enabled: boolean; fallback: ReactNode }) {
   const placement = adventureModels[type];
-  return <LoadableHardwareModel path={placement.path} enabled={enabled} fallback={fallback} placement={placement} />;
+  return <LoadableHardwareModel path={placement.path} enabled={enabled} fallback={fallback} placement={placement} ignoreModelRaycast />;
 }

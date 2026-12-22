@@ -5,7 +5,7 @@ export const namedAtlasModels: Record<string, { category: AtlasModelCategory; pa
   'cpu-r5-7500f': { category: 'cpu', path: 'models/ryzen-7500f-preview/cpu.glb' },
   'cpu-r5-8600g': { category: 'cpu', path: 'models/ryzen-8600g-preview/cpu.glb' },
   'cpu-i5-12400': { category: 'cpu', path: 'models/intel-i5-12400-preview/cpu.glb' },
-  'gpu-rtx-4060': { category: 'gpu', path: 'models/msi-rtx4060-ventus-preview/gpu.glb' },
+  'gpu-rtx-4060': { category: 'gpu', path: 'models/msi-rtx4060-ventus-top-edge-v2-preview/gpu.glb' },
   'gpu-sapphire-rx-6600-pulse': { category: 'gpu', path: 'models/sapphire-rx6600-pulse-preview/gpu.glb' },
   'gpu-arc-a380-cli': { category: 'gpu', path: 'models/arc-a380-preview/gpu.glb' },
   'memory-corsair-cmk32gx5m2b6000c36': { category: 'memory', path: 'models/corsair-vengeance-ddr5-preview/memory.glb' },
