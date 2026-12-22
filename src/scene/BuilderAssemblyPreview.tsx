@@ -486,11 +486,11 @@ function HarnessLight({ root, warning }: { root: React.RefObject<Group | null>; 
 }
 
 type ModelVisualStatus = 'loading' | 'model' | 'fallback';
-function RealPcPreviewModel({ progress, selected, issue, rear, cableIssue, onPick, onStorageModelStatus, onMemoryModelStatus, gpuModelId, cpuModelId, memoryModelId, storageModelId }: { gpuModelId?: string; cpuModelId?: string; memoryModelId?: string; storageModelId?: string; onStorageModelStatus?: (modelId: string, status: ModelVisualStatus) => void; onMemoryModelStatus?: (modelId: string, status: ModelVisualStatus) => void; rear: boolean; cableIssue: boolean; progress: Record<string, number>; selected: BuildComponentCategory | null; issue: boolean; onPick: (id: string) => void }) {
+function RealPcPreviewModel({ progress, selected, issue, rear, cableIssue, onPick, onStorageModelStatus, onMemoryModelStatus, onCpuModelStatus, gpuModelId, cpuModelId, memoryModelId, storageModelId }: { gpuModelId?: string; cpuModelId?: string; memoryModelId?: string; storageModelId?: string; onStorageModelStatus?: (modelId: string, status: ModelVisualStatus) => void; onMemoryModelStatus?: (modelId: string, status: ModelVisualStatus) => void; onCpuModelStatus?: (modelId: string, status: ModelVisualStatus) => void; rear: boolean; cableIssue: boolean; progress: Record<string, number>; selected: BuildComponentCategory | null; issue: boolean; onPick: (id: string) => void }) {
   const root = useRef<Group>(null);
   const storageInterface = storageModelId ? getBuildHardwarePart('storage', storageModelId)?.interface : undefined;
   return <group ref={root} position={[0, 1.52, 0]}>
-    <RealPcModel progress={progress} selected={selected} onPick={onPick} onStorageModelStatus={onStorageModelStatus} onMemoryModelStatus={onMemoryModelStatus} gpuModelId={gpuModelId} cpuModelId={cpuModelId} memoryModelId={memoryModelId} storageModelId={storageModelId} storageInterface={storageInterface} hidePhysicalGpu={gpuModelId === 'gpu-integrated'} />
+    <RealPcModel progress={progress} selected={selected} onPick={onPick} onStorageModelStatus={onStorageModelStatus} onMemoryModelStatus={onMemoryModelStatus} onCpuModelStatus={onCpuModelStatus} gpuModelId={gpuModelId} cpuModelId={cpuModelId} memoryModelId={memoryModelId} storageModelId={storageModelId} storageInterface={storageInterface} hidePhysicalGpu={gpuModelId === 'gpu-integrated'} />
     {progress.cpu >= 1 && <RealPcLocator category="cpu" label="CPU" anchor={[-0.62, 0.54, 0.1]} badgeOffset={[0.4, 0.28, 0]} selected={selected === 'cpu'} issue={issue && selected === 'cpu'} onPick={onPick} />}
     {storageInterface === 'SATA'
       ? <StorageModelLocator formFactor="SATA" installed={progress.storage >= 1} selected={selected === 'storage'} issue={issue && selected === 'storage'} onPick={onPick} />
@@ -612,7 +612,7 @@ const realPartCloseupTargets: Record<RealPartCloseup, { target: [number, number,
   memory: { target: [0.03, 1.97, -0.42], camera: [0.48, 2.42, 1.8], zoom: 2.6 },
 };
 
-function AssemblyScene({ laptop, parts, passed, submitted, focusedPartId, onFocusPart, inspectingStorage, realView, panelOpen, rear, closeupPart, onTogglePanel, onStorageModelStatus, onMemoryModelStatus }: Pick<BuilderAssemblyPreviewProps, 'laptop' | 'parts' | 'passed' | 'submitted' | 'focusedPartId' | 'onFocusPart'> & { inspectingStorage: boolean; realView: boolean; panelOpen: boolean; rear: boolean; closeupPart: RealPartCloseup | null; onTogglePanel: () => void; onStorageModelStatus?: (modelId: string, status: ModelVisualStatus) => void; onMemoryModelStatus?: (modelId: string, status: ModelVisualStatus) => void }) {
+function AssemblyScene({ laptop, parts, passed, submitted, focusedPartId, onFocusPart, inspectingStorage, realView, panelOpen, rear, closeupPart, onTogglePanel, onStorageModelStatus, onMemoryModelStatus, onCpuModelStatus }: Pick<BuilderAssemblyPreviewProps, 'laptop' | 'parts' | 'passed' | 'submitted' | 'focusedPartId' | 'onFocusPart'> & { inspectingStorage: boolean; realView: boolean; panelOpen: boolean; rear: boolean; closeupPart: RealPartCloseup | null; onTogglePanel: () => void; onStorageModelStatus?: (modelId: string, status: ModelVisualStatus) => void; onMemoryModelStatus?: (modelId: string, status: ModelVisualStatus) => void; onCpuModelStatus?: (modelId: string, status: ModelVisualStatus) => void }) {
   const passedColor = submitted ? '#7affcb' : '#3acbb6';
   const boardId = parts.find(part => part.id === 'motherboard')?.selectedId;
   const board = boardId ? getBuildHardwarePart('motherboard', boardId) : undefined;
@@ -647,7 +647,7 @@ function AssemblyScene({ laptop, parts, passed, submitted, focusedPartId, onFocu
         ? <StorageInspection parts={parts} focusedPartId={focusedPartId} onFocusPart={onFocusPart} />
         : laptop ? <LaptopAssembly parts={parts} focusedPartId={focusedPartId} onFocusPart={onFocusPart} /> : realView ?
           <RealPcAssetBoundary fallback={<PcAssembly parts={parts} focusedPartId={focusedPartId} onFocusPart={onFocusPart} />}>
-              <RealPcPreviewModel gpuModelId={parts.find(part => part.id === 'gpu')?.selectedId} cpuModelId={cpuModelId} memoryModelId={parts.find(part => part.id === 'memory')?.selectedId} storageModelId={parts.find(part => part.id === 'storage')?.selectedId} onStorageModelStatus={onStorageModelStatus} onMemoryModelStatus={onMemoryModelStatus} rear={rear} cableIssue={Boolean(parts.find(part => part.id === 'powerCabling')?.issue)} progress={realProgress} selected={focusedPartId} issue={Boolean(parts.find((part) => part.id === focusedPartId)?.issue)} onPick={(id) => {
+              <RealPcPreviewModel gpuModelId={parts.find(part => part.id === 'gpu')?.selectedId} cpuModelId={cpuModelId} memoryModelId={parts.find(part => part.id === 'memory')?.selectedId} storageModelId={parts.find(part => part.id === 'storage')?.selectedId} onStorageModelStatus={onStorageModelStatus} onMemoryModelStatus={onMemoryModelStatus} onCpuModelStatus={onCpuModelStatus} rear={rear} cableIssue={Boolean(parts.find(part => part.id === 'powerCabling')?.issue)} progress={realProgress} selected={focusedPartId} issue={Boolean(parts.find((part) => part.id === focusedPartId)?.issue)} onPick={(id) => {
                 if (id === 'sidePanel') { onTogglePanel(); return; }
                 const category = id === 'backPanel' ? 'case' : id as BuildComponentCategory;
                 if (realPreviewParts.has(category) && parts.some((part) => part.id === category)) onFocusPart(category);
@@ -717,11 +717,15 @@ export function BuilderAssemblyPreview({ laptop, parts, missionTitle, missionBri
   const profile = useRenderProfile();
   const [storageModelVisualStatus, setStorageModelVisualStatus] = useState<{ modelId: string; status: ModelVisualStatus } | null>(null);
   const [memoryModelVisualStatus, setMemoryModelVisualStatus] = useState<{ modelId: string; status: ModelVisualStatus } | null>(null);
+  const [cpuModelVisualStatus, setCpuModelVisualStatus] = useState<{ modelId: string; status: ModelVisualStatus } | null>(null);
   const onStorageModelStatus = useMemo(() => (modelId: string, status: ModelVisualStatus) => {
     setStorageModelVisualStatus({ modelId, status });
   }, []);
   const onMemoryModelStatus = useMemo(() => (modelId: string, status: ModelVisualStatus) => {
     setMemoryModelVisualStatus({ modelId, status });
+  }, []);
+  const onCpuModelStatus = useMemo(() => (modelId: string, status: ModelVisualStatus) => {
+    setCpuModelVisualStatus({ modelId, status });
   }, []);
   const [storageInspectionOpen, setStorageInspectionOpen] = useState(false);
   const [realAssemblyOpen, setRealAssemblyOpen] = useState(false);
@@ -766,6 +770,8 @@ export function BuilderAssemblyPreview({ laptop, parts, missionTitle, missionBri
   const selectedStorage = selectedStorageId ? getBuildHardwarePart('storage', selectedStorageId) : undefined;
   const selectedMemoryId = parts.find(part => part.id === 'memory')?.selectedId;
   const kingstonMemoryModelSelected = selectedMemoryId === 'memory-kingston-kf432c16bb1k2-32';
+  const selectedCpuId = parts.find(part => part.id === 'cpu')?.selectedId;
+  const intelReferenceSelected = selectedCpuId === 'cpu-i5-12400';
   const storageAppearanceHint = selectedStorageId === 'storage-kingston-nv3-1tb'
     ? storageModelVisualStatus?.modelId === selectedStorageId && storageModelVisualStatus.status === 'model'
       ? 'Kingston NV3 型号外观 · 教学近似'
@@ -811,13 +817,14 @@ export function BuilderAssemblyPreview({ laptop, parts, missionTitle, missionBri
       {hasStorageInspection && <button className="secondary-button assembly-inspection-toggle" type="button" aria-pressed={inspectingStorage} onClick={() => { setCloseupPart(null); setStorageInspectionOpen((open) => !open); }}>{inspectingStorage ? '返回整机装配' : '检查 M.2 散热'}</button>}
       {laptop && notebookWorkshopOpen ? <Suspense fallback={<p role="status">正在加载笔记本维修工作台…</p>}><NotebookRepairWorkshop onBack={() => setNotebookWorkshopOpen(false)} /></Suspense> : <div className={`assembly-stage-world${realView ? ' assembly-stage-world-real' : ''}`}>
         <Canvas key={profile.resolved} frameloop={realAssemblyOpen ? 'never' : realView ? 'demand' : 'always'} shadows={profile.shadows ? 'percentage' : false} orthographic camera={{ position: [4.6, 3.55, 6.5], zoom: 66, near: 0.1, far: 100 }} dpr={[1, profile.pixelRatioCap]} gl={{ antialias: profile.antialias, alpha: false, powerPreference: profile.resolved === 'performance' ? 'low-power' : 'high-performance' }}>
-          <AssemblyScene laptop={laptop} parts={parts} passed={passed} submitted={submitted} focusedPartId={focusedPartId} onFocusPart={focusPart} inspectingStorage={inspectingStorage} realView={realView} rear={rear} panelOpen={panelOpen} closeupPart={realView && !rear ? closeupPart : null} onStorageModelStatus={onStorageModelStatus} onMemoryModelStatus={onMemoryModelStatus} onTogglePanel={() => { setCloseupPart(null); togglePanel(); }} />
+          <AssemblyScene laptop={laptop} parts={parts} passed={passed} submitted={submitted} focusedPartId={focusedPartId} onFocusPart={focusPart} inspectingStorage={inspectingStorage} realView={realView} rear={rear} panelOpen={panelOpen} closeupPart={realView && !rear ? closeupPart : null} onStorageModelStatus={onStorageModelStatus} onMemoryModelStatus={onMemoryModelStatus} onCpuModelStatus={onCpuModelStatus} onTogglePanel={() => { setCloseupPart(null); togglePanel(); }} />
         </Canvas>
       <div className="assembly-stage-caption"><span>{inspectingStorage ? '左侧 · M.2 固态硬盘' : `安装槽位 ${installedCount}/${parts.length}`}</span><span>{inspectingStorage ? '右侧 · M.2 散热片' : realView && focusedPart
         ? `${focusedPart.label} · ${focusedPart.issue ? '冲突 · 查看选件提示' : focusedPart.name ? '已就位' : '未选型 · 等待装入'}${focusedPart.id === 'powerCabling' ? ' · 查看背线' : ''}`
         : realView && rear ? '已打开背板 · 点选亮起的线束检查接头' : realView ? 'ATX 通用模型 · 拖拽旋转 · 滚轮缩放 · 点选部件' : '点选 3D 部件或下方槽位定位配置'}</span></div>
         {realView && focusedPart?.id === 'storage' && storageAppearanceHint && <div className="assembly-stage-storage-note" role="status">{selectedStorage?.interface} · {storageAppearanceHint}。示意外形不参与兼容判定或评分。</div>}
         {realView && focusedPart?.id === 'memory' && kingstonMemoryModelSelected && <div className="assembly-stage-storage-note" role="status">{memoryModelVisualStatus?.modelId === selectedMemoryId && memoryModelVisualStatus.status === 'model' ? 'Kingston FURY Beast DDR4 · 2×16 GB 套装，以两条单条模型展示' : memoryModelVisualStatus?.modelId === selectedMemoryId && memoryModelVisualStatus.status === 'fallback' ? 'Kingston FURY Beast DDR4 · 当前显示标准内存示意' : 'Kingston FURY Beast DDR4 · 型号外观加载中'}。模型用于外形教学，插槽贴合未验证，不参与兼容判定或评分。</div>}
+        {realView && focusedPart?.id === 'cpu' && intelReferenceSelected && <div className="assembly-stage-storage-note" role="status">{cpuModelVisualStatus?.modelId === selectedCpuId && cpuModelVisualStatus.status === 'model' ? 'Intel Core i5-12400 外观参考已加载，停留在独立待装观察位' : cpuModelVisualStatus?.modelId === selectedCpuId && cpuModelVisualStatus.status === 'fallback' ? 'i5-12400 参考模型不可用，当前显示标准 CPU 模型' : 'i5-12400 参考外观加载中'}。该处理器为 LGA1700，当前装配场景为 AM5；它不会随装配动作进入插座，兼容冲突与评分仍由原规则处理。</div>}
         <aside className={`assembly-mission-overlay ${missionGap ? 'assembly-mission-overlay-issue' : ''}`} aria-label="本局任务目标">
           <span>MISSION / BUILD OBJECTIVE</span>
           <strong>{missionTitle}</strong>

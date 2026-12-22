@@ -29,6 +29,8 @@ export type RealPcPartId =
 export interface RealPcModelProps {
   gpuModelId?: string;
   cpuModelId?: string;
+  cpuAppearance?: 'intel-lga1700-reference';
+  onCpuModelStatus?: (modelId: string, status: 'loading' | 'model' | 'fallback') => void;
   /** Optional catalog identity for a model-specific memory kit. */
   memoryModelId?: string;
   /** Set only when the named memory GLB loaded, to opt into its paired scene placement. */
@@ -183,6 +185,7 @@ function RealPcMovingPart({
   onPick,
   candidate,
   sataStorage,
+  referenceOnly = false,
 }: {
   id: RealPcPartId;
   part: PartObject;
@@ -191,6 +194,7 @@ function RealPcMovingPart({
   onPick: (id: string) => void;
   candidate: boolean;
   sataStorage: boolean;
+  referenceOnly?: boolean;
 }) {
   const wrapper = useRef<Group>(null);
   const detachedPosition = useMemo(() => new Vector3(...part.definition.detached), [part.definition]);
@@ -215,6 +219,11 @@ function RealPcMovingPart({
   useFrame(() => {
     const target = wrapper.current;
     if (!target) return;
+    if (referenceOnly) {
+      target.position.copy(detachedPosition);
+      target.quaternion.copy(detachedRotation);
+      return;
+    }
     const rawProgress = progress[id] ?? 1;
     const t = Math.min(1, Math.max(0, Number.isFinite(rawProgress) ? rawProgress : 1));
     if (candidate && id === 'powerCabling') {
@@ -289,7 +298,7 @@ export function RealPcModel({ progress, selected, onPick, hidePhysicalGpu, board
   return <RealPcModelFromAssets progress={progress} selected={selected} onPick={onPick} hidePhysicalGpu={hidePhysicalGpu} boardRevision={boardRevision} storageInterface={storageFormFactor} storageModelId={storageModelId} storageAppearanceFallback={storageAppearanceFallback} assetBase={assetBase} loaded={loaded} />;
 }
 
-export function RealPcModelFromAssets({ progress, selected, onPick, storageInterface, storageModelId, storageAppearanceFallback = false, memoryAppearance, hidePhysicalGpu = false, boardRevision = 'blender', loaded, cloneMaterial }: RealPcModelProps & { loaded: GLTF[]; cloneMaterial?: MaterialCloner }) {
+export function RealPcModelFromAssets({ progress, selected, onPick, storageInterface, storageModelId, storageAppearanceFallback = false, memoryAppearance, cpuAppearance, hidePhysicalGpu = false, boardRevision = 'blender', loaded, cloneMaterial }: RealPcModelProps & { loaded: GLTF[]; cloneMaterial?: MaterialCloner }) {
   const storageFormFactor = storageInterface ?? (storageModelId === 'storage-samsung-870-evo-1tb' ? 'SATA' : undefined);
   const [gltf, ...blenderParts] = loaded;
   const { fixed, parts } = useMemo(() => {
@@ -326,6 +335,13 @@ export function RealPcModelFromAssets({ progress, selected, onPick, storageInter
             module.position.x = x;
             part.add(module);
           }
+        } else if (id === 'cpu' && cpuAppearance === 'intel-lga1700-reference') {
+          // The named GLB is metre-based, centered, and has its face in XZ.
+          // Rotate to the ATX scene's XY board plane, then match its 6.35 scale.
+          const referenceCpu = asset.scene.clone(true);
+          referenceCpu.rotation.x = Math.PI / 2;
+          referenceCpu.scale.setScalar(6.35);
+          part.add(referenceCpu);
         } else {
           part.add(asset.scene.clone(true));
         }
@@ -370,7 +386,7 @@ export function RealPcModelFromAssets({ progress, selected, onPick, storageInter
 
     const allParts = new Map(partObjects);
     return { fixed: caseObject, parts: allParts };
-  }, [loaded, gltf.scene, boardRevision, cloneMaterial, storageFormFactor, memoryAppearance]);
+  }, [loaded, gltf.scene, boardRevision, cloneMaterial, storageFormFactor, memoryAppearance, cpuAppearance]);
 
   useEffect(() => {
     for (const [id, part] of parts) {
@@ -411,6 +427,7 @@ export function RealPcModelFromAssets({ progress, selected, onPick, storageInter
           onPick={onPick}
           candidate={boardRevision === 'blender'}
           sataStorage={id === 'storage' && storageFormFactor === 'SATA' && !storageAppearanceFallback}
+          referenceOnly={id === 'cpu' && cpuAppearance === 'intel-lga1700-reference'}
         />
       ))}
       {installTarget && (selected === 'memory' || selected === 'gpu') &&
