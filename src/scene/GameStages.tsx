@@ -17,6 +17,7 @@ import { RepairDroneModel } from './RepairDroneModel';
 import { DefenseNodeModel } from './DefenseNodeModel';
 import { DefensePackets } from './DefensePackets';
 import { OceanWaterSurface } from './OceanWaterSurface';
+import { ArenaTestDeck } from './ArenaTestDeck';
 import { CoreHardwareLandmark, CoreHardwareLandmarkBase } from './CoreHardwareLandmarks';
 import { StorageThermalPowerLandmark } from './StorageThermalPowerLandmarks';
 import { PlatformLandmarkDetails } from './PlatformLandmarkDetails';
@@ -1304,6 +1305,7 @@ export function ArenaScene({ selected, predictionLocked, completed, onPick, acti
       <ambientLight intensity={1.3} />
       <directionalLight castShadow position={[-5, 9, 6]} intensity={2} color="#fff0dc" shadow-mapSize-width={1024} shadow-mapSize-height={1024} />
       <mesh position={[0, -0.3, 0]}><cylinderGeometry args={[6.5, 6.9, 0.42, 8]} /><meshStandardMaterial color="#253c4d" /></mesh>
+      <ArenaTestDeck simple={profile.resolved === 'performance'} />
       <ArenaDeckTraces />
       <mesh position={[0, -0.055, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[5.55, 5.64, 13]} /><meshBasicMaterial color={completed ? '#69f0c5' : predictionLocked ? '#ffd06b' : '#52778b'} /></mesh>
       <mesh position={[0, 0.1, 0]}><cylinderGeometry args={[1.05, 1.25, 0.38, 6]} /><meshStandardMaterial color="#395e6a" /></mesh>
