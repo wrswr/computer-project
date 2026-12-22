@@ -660,21 +660,20 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
 
   function renderFirstRunGuide() {
     if (!firstRunGuideOpen || rankedRunId || replayOpen || missionFailed || !prepared) return null;
-    const step = repairComplete ? 3 : predictionCorrect ? 2 : scansComplete ? 1 : 0;
+    const step = predictionCorrect ? 2 : scansComplete ? 1 : 0;
     const estimate = (approach: RepairApproach) =>
       scoreAdventureMission(approach, wrongPredictionCount, observationCount, Math.max(0, scanReceipts.length - scanRoute.length));
     const tip = [
-      `还需扫描 ${remainingRequiredScans} 处，每次耗时 ${simulationStepTicks / 10} 秒。沿剩余路线自动飞行另需约 ${(scanPathSteps * droneMoveTicks / 10).toFixed(1)} 秒。总线透视不耗时。`,
-      `当前预计 ${projectedScore} 分。先比对读数再锁定部件，误判、重复推演和额外扫描都会影响得分。`,
-      `标准维修耗时 ${fullRepairTicks / 10} 秒，预计 ${estimate('full')} 分。快速维修耗时 ${fieldPatchTicks / 10} 秒，预计 ${estimate('field-patch')} 分。先看复测条件再选。`,
-      savedReplay ? '点“回放最佳成绩”，看看飞行和扫描怎样消耗时间。正式排位另由服务器复算。' : '保存最佳成绩后，可回放操作，比较飞行和扫描的用时。',
+      `下一处目标是 ${componentNames[scanTarget]}（已取证 ${scanReceipts.length} / ${scanRoute.length}）。点场景里发光信标，或 Tab 到“扫描${componentNames[scanTarget]}”后按 Enter；无人机会自动飞抵。每次扫描耗时 ${simulationStepTicks / 10} 秒，沿剩余路线飞行约 ${(scanPathSteps * droneMoveTicks / 10).toFixed(1)} 秒。`,
+      `已收集 ${scanReceipts.length} 项证据。先比对读数，再在左侧选择最能解释异常的部件并锁定判断；误判后仍可改选。当前预计 ${projectedScore} 分，重复推演与额外扫描也会影响得分。`,
+      `选择维修方案后按“执行维修并复测”。标准维修耗时 ${fullRepairTicks / 10} 秒，预计 ${estimate('full')} 分；快速维修耗时 ${fieldPatchTicks / 10} 秒，预计 ${estimate('field-patch')} 分。先看本关复测条件，再决定稳态或抢时。`,
     ][step];
     return <section className="adventure-first-run-guide" aria-label="首局远征简报">
       <div aria-live="polite" aria-atomic="true">
-        <strong>{step + 1} / 4 · {['侦察预算', '判断根因', '维修取舍', '战报回放'][step]}</strong>
+        <strong>{step + 1} / 3 · {['执行扫描', '判断根因', '维修复测'][step]}</strong>
         <p>{tip}</p>
       </div>
-      <button type="button" onClick={dismissFirstRunGuide}>{step === 3 ? '完成简报' : '跳过引导'}</button>
+      <button type="button" onClick={dismissFirstRunGuide}>跳过引导</button>
     </section>;
   }
   const encounterActive = prepared && !missionFailed && !repairComplete;
@@ -1132,7 +1131,7 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
       setReturnedRoute({ from: selectedWorld, to: routeTarget.world });
     }
     setReviewRetest(contractAfterRepair.current);
-    if (firstRunGuideOpen && !busXrayManuallyChanged.current) setBusXrayEnabled(false);
+    dismissFirstRunGuide();
     const score = scoreAdventureMission(repairApproach, wrongPredictionCount, observationCount, scanReceipts.length - scanRoute.length);
     if (renderProfile.resolved !== 'performance' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       setClearPulseWorld(selectedWorld);

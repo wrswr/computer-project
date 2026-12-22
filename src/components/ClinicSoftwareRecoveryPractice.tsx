@@ -4,7 +4,7 @@ import type { SimulationMetrics } from '../simulation/engine';
 import { getRootCauses, type GameCase } from '../game/types';
 import './ClinicSoftwareRecoveryPractice.css';
 
-type Scenario = { backup: string; restore: string; tempting: string; correction: string; retest: string };
+type Scenario = { backup: string; restore: string; tempting: string; correction: string; retest: string; alternativeFeedback?: string };
 const scenarios: Record<string, Scenario> = {
   'PC-118': { backup: '保存网络配置与 DNS 查询日志', restore: '恢复经过批准的 DNS 配置', tempting: '重装网卡驱动', correction: '网关与公网 IP 已可达，先处理域名解析路径。', retest: '保持网线不变，再查询同一游戏域名' },
   'PC-119': { backup: '保存更新历史并确认可用还原点', restore: '回滚已定位的单个兼容更新', tempting: '同时改电压和驱动', correction: '同时改动会失去更新回归的对照依据。', retest: '保持画质和负载，复测 CPU 策略上限与帧率' },
@@ -15,6 +15,10 @@ const scenarios: Record<string, Scenario> = {
   'PC-151': { backup: '记录风扇曲线与原负载温度', restore: '恢复已知稳定的风扇曲线', tempting: '同时更换 CPU 并改电压', correction: '先隔离风扇策略变量，保留硬件对照。', retest: '保持相同持续负载，复测温度与降频' },
   'PC-161': { backup: '保存板型、修订号与恢复日志', restore: '验证匹配映像及受支持恢复方式后恢复固件', tempting: '使用名称相近的其他板型映像', correction: '板型和修订号必须匹配，恢复期间保持稳定供电。', retest: '保持硬件配置，复测 POST 与启动状态' },
   'PC-164': { backup: '保存恢复日志、控制器 ID 与驱动版本', restore: '恢复匹配控制器和系统版本的签名驱动', tempting: '先格式化已识别的系统盘', correction: '磁盘已识别且健康，格式化会丢失数据；先修复启动驱动。', retest: '保持启动项不变，复测驱动加载与系统就绪' },
+  'PC-106': { backup: '保存驱动版本、渲染超时事件和复测基线', restore: '回滚到已知稳定版 55.2.1 并重建图形配置', tempting: '重新安装预览版 56.0-beta', correction: 'GPU 温度与供电正常；预览驱动再次触发兼容渲染回退。', retest: '保留原显卡和画质，运行同一 seed 游戏负载，复测硬件加速与帧率', alternativeFeedback: '该预览版已经与渲染超时时间吻合。重复安装会保留同一故障路径；先回滚到已知稳定驱动，显卡硬件保持不变。' },
+  'PC-107': { backup: '保存系统卷标、BCD 启动项和当前 UEFI 启动顺序', restore: '在虚拟恢复环境核对系统卷后重建 BCD 启动配置', tempting: '重置 UEFI 并更换 NVMe 系统盘', correction: 'POST 已通过且固件能识别健康系统盘；故障是系统引导项引用了不存在的卷标。', retest: '保留原系统盘与启动顺序，复测同一启动链是否进入系统', alternativeFeedback: '重置已正常的 UEFI 或更换健康磁盘不会修正 BCD 卷标引用。先保留基线，在虚拟恢复环境核对卷标并重建启动项。' },
+  'PC-109': { backup: '先保存教学存档并记录卷挂载状态、空间和设备健康读数', restore: '在虚拟恢复环境检查并修复文件系统元数据，再恢复读写挂载', tempting: '只删除文件腾出更多空间', correction: '卷仍有 120 GB 空余；元数据异常触发只读保护，清理空间无法恢复写入。', retest: '保持同一游戏与存档写入任务，复测写入状态及存储活动', alternativeFeedback: '空间充足，问题来自文件系统元数据不一致。单纯删文件不能解除只读挂载；先备份教学存档，再按恢复日志检查和修复。' },
+  'PC-162': { backup: '保存 USB 驱动签名/版本、DPC 队列、链路状态和帧率基线', restore: '回退到签名稳定版 3.8.4 并重建设备过滤器', tempting: '拆机更换正常的 USB 线缆', correction: '设备链路稳定且无重枚举，异常来自更新后的驱动处理队列。', retest: '保留采集设备与线缆，运行相同外设和游戏负载，复测 DPC 队列与帧率', alternativeFeedback: 'USB 链路与重试率正常，换线会扩大维修范围，却不会改变驱动 DPC 延迟。保留线缆，回退签名稳定版后再复测。' },
 };
 
 // Signatures of the reviewed teaching content. A reused ID alone cannot unlock a scenario.
@@ -28,6 +32,10 @@ const reviewedSignatures: Record<string, string> = {
   'PC-154': '7ac2928dd57ef2b34571e120e745483399dedc66d183f4835bd2498ece43740a',
   'PC-161': '8502bb3cd2da5ff6b138272681c5bd0d3534d50e0fad7b2e0a827202feac7cd7',
   'PC-164': '3635880c080009cbcd2a6b5533290d7728326c69b75c15f16ba58ba6eb41f4fc',
+  'PC-106': 'c3a373e9b53f162c41eed58da6b1822bdb014e1e26b6713da5cfb8e1de93da3d',
+  'PC-107': '0a74efc9c3e4fb73eaa686ee1cf22610e483a18f890ca1fab52e917b3d93e568',
+  'PC-109': 'c8caa035927e7dff361deb56b54b40bf8329ff858b047885158634a07de78c0b',
+  'PC-162': '9c69f3ddfcf38aae058ea128fa202ec934565d9ff07b71a158369fbfb90e3def',
 };
 
 function canonical(value: unknown): string {
@@ -76,7 +84,8 @@ export function ClinicSoftwareRecoveryPractice({ record }: { record: ClinicCaseR
 }
 
 type ReadingKey = 'dnsResolutionMs' | 'osCpuPerformanceLimitPercent' | 'storageDriverReadCapacityMbps' |
-  'bootStatus' | 'cpuTemperature' | 'cpuThrottle' | 'cpuUtilization' | 'fps' | 'memoryCommitLimitGb';
+  'bootStatus' | 'cpuTemperature' | 'cpuThrottle' | 'cpuUtilization' | 'fps' | 'memoryCommitLimitGb' |
+  'gpuUtilization' | 'storageActivity' | 'processSchedulerQueueDelayMs';
 const readingKeys: Record<string, Array<{ key: ReadingKey; label: string; unit?: string }>> = {
   'PC-118': [{ key: 'dnsResolutionMs', label: '域名解析耗时', unit: 'ms' }],
   'PC-119': [{ key: 'osCpuPerformanceLimitPercent', label: 'CPU 策略上限', unit: '%' }, { key: 'fps', label: '帧率', unit: 'FPS' }],
@@ -87,6 +96,10 @@ const readingKeys: Record<string, Array<{ key: ReadingKey; label: string; unit?:
   'PC-154': [{ key: 'memoryCommitLimitGb', label: '提交上限', unit: 'GB' }],
   'PC-161': [{ key: 'bootStatus', label: '启动状态' }],
   'PC-164': [{ key: 'bootStatus', label: '启动状态' }],
+  'PC-106': [{ key: 'fps', label: '游戏帧率', unit: 'FPS' }, { key: 'gpuUtilization', label: 'GPU 占用', unit: '%' }],
+  'PC-107': [{ key: 'bootStatus', label: '启动状态' }],
+  'PC-109': [{ key: 'storageActivity', label: '存储活动', unit: '%' }],
+  'PC-162': [{ key: 'fps', label: '游戏帧率', unit: 'FPS' }, { key: 'processSchedulerQueueDelayMs', label: '驱动/任务队列延迟', unit: 'ms' }],
 };
 
 function readingValue(metrics: SimulationMetrics, key: ReadingKey, unit?: string) {
@@ -117,7 +130,9 @@ function RecoveryWorkstation({ record }: { record: ClinicCaseRecord }) {
   }
   function preview(change: Change) {
     setStation(current => ({ ...current, preview: change, result: 'unverified',
-      notice: '仅预览变更，当前模拟状态尚未改变。' }));
+      notice: change === 'alternative'
+        ? scenario.alternativeFeedback ?? '该选项与已记录证据不匹配，当前只是预览，尚未改变模拟状态。'
+        : '仅预览本案对应的最小范围变更，当前模拟状态尚未改变。' }));
   }
   function apply() {
     setStation(current => !current.snapshot || !current.preview || current.applied ? current : ({
@@ -153,7 +168,7 @@ function RecoveryWorkstation({ record }: { record: ClinicCaseRecord }) {
         {station.preview && <div className="clinic-recovery-preview">
           <strong>变更预览</strong>
           <p>基线 → {station.preview === 'approved' ? scenario.restore : scenario.tempting}</p>
-          <p>{station.preview === 'approved' ? '仅实施本案对应的单项恢复。' : '此操作可能引入额外风险或无法解决已定位的问题。'}</p>
+          <p>{station.preview === 'approved' ? '仅实施本案对应的单项恢复。' : scenario.alternativeFeedback ?? '此操作可能引入额外风险或无法解决已定位的问题。'}</p>
           <button type="button" onClick={apply}>应用模拟变更</button>
           <button type="button" onClick={() => setStation(current => ({ ...current, preview: null, notice: '已取消预览。' }))}>取消预览</button>
         </div>}
