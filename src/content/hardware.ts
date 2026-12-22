@@ -31,8 +31,8 @@ export type HardwarePartBase<C extends HardwareCategory | DisplayCategory> = {
   specCheckedAt?: string;
 };
 
-export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23;
-export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 23;
+export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24;
+export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 24;
 
 export function isHardwareCatalogVersion(value: unknown): value is HardwareCatalogVersion {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= CURRENT_HARDWARE_CATALOG_VERSION;
@@ -643,6 +643,20 @@ export const hardwareCatalog = {
       detail: '16 GB 桌面 UDIMM 单条。实际运行速率受处理器和主板支持限制，双通道需按平台要求配置。',
       generation: 'DDR5', capacityGb: 16, sticks: 1, ratedMtps: 5600, ratedProfile: 'JEDEC',
       specSourceUrl: 'https://cdn.cs.1worldsync.com/69/c8/69c86711-a7da-491a-8a77-eb91f49c0e25.pdf', specCheckedAt: '2026-12-20',
+    },
+    {
+      id: 'memory-kingston-kf432c16bb1-16', category: 'memory', name: 'Kingston FURY Beast KF432C16BB1/16',
+      summary: 'DDR4 · 1 × 16 GB · XMP 3200 MT/s · JEDEC 2400 MT/s',
+      detail: '单条 16 GB DDR4-3200 CL16 UDIMM。厂商数据表将 3200 MT/s 16-18-18 @ 1.35 V 列为 XMP 2.0 档，SPD 默认 JEDEC 为 DDR4-2400 CL17 @ 1.2 V；单条不等于双通道。游戏 tier 为教学等级，不代表实测性能。',
+      generation: 'DDR4', capacityGb: 16, sticks: 1, ratedMtps: 3200, ratedProfile: 'XMP',
+      specSourceUrl: 'https://www.kingston.com/datasheets/kf432c16bb1_16.pdf', specCheckedAt: '2026-12-22',
+    },
+    {
+      id: 'memory-kingston-kf556c40bbk2-64', category: 'memory', name: 'Kingston FURY Beast KF556C40BBK2-64',
+      summary: 'DDR5 · 2 × 32 GB · XMP 5600 MT/s · JEDEC 4800 MT/s',
+      detail: '64 GB DDR5-5600 CL40 双条套装。厂商数据表列 XMP 3.0 5600 MT/s 40-40-40 @ 1.25 V，SPD 默认 JEDEC 为 DDR5-4800 40-39-39 @ 1.1 V；支持 Intel XMP，不标注为 AMD EXPO 套装。双条要安装在主板建议槽位，仍需查看 CPU 与主板对容量和速率的支持。游戏 tier 为教学等级，不代表实测性能。',
+      generation: 'DDR5', capacityGb: 64, sticks: 2, ratedMtps: 5600, ratedProfile: 'XMP',
+      specSourceUrl: 'https://www.kingston.com/dataSheets/KF556C40BBK2-64.pdf', specCheckedAt: '2026-12-22',
     },
     {
       id: 'memory-ddr5-16-single', category: 'memory', name: 'DDR5-5600 16 GB 单条',
@@ -1260,6 +1274,7 @@ export function getBuildParts(
   if (category === 'networkAntenna') return networkAntennaCatalog;
   if (category === 'gpu') return hardwareCatalog.gpu.filter((part) => getHardwarePart('gpu', part.id, catalogVersion) !== undefined && (part.id !== 'gpu-integrated' ||
     (challenge?.deviceFormFactor !== 'laptop' && challenge?.allowIntegratedGraphics === true)));
+  if (category === 'memory') return hardwareCatalog.memory.filter((part) => getHardwarePart('memory', part.id, catalogVersion) !== undefined);
   if (category === 'psu') return hardwareCatalog.psu.filter((part) => getHardwarePart('psu', part.id, catalogVersion) !== undefined);
   if (category === 'cooler') return hardwareCatalog.cooler.filter((part) => getHardwarePart('cooler', part.id, catalogVersion) !== undefined);
   return category === 'laptopPlatform' || category === 'laptopMemory' || category === 'battery' || category === 'adapter'
@@ -1321,6 +1336,7 @@ export function getHardwarePart<C extends HardwareCategory>(
   const part = hardwareCatalog[category].find((item) => item.id === id);
   if (!part) return undefined;
   if (category === 'psu' && catalogVersion < 22 && ['psu-corsair-cv650-cp9020236', 'psu-corsair-rm750x-2021-cp9020199'].includes(id)) return undefined;
+  if (category === 'memory' && catalogVersion < 24 && ['memory-kingston-kf432c16bb1-16', 'memory-kingston-kf556c40bbk2-64'].includes(id)) return undefined;
   if (category === 'cooler' && catalogVersion < 23 && ['cooler-deepcool-ak400-r-ak400-bknnmn-g-1', 'cooler-deepcool-ak620-r-ak620-bknnmt-g'].includes(id)) return undefined;
   // Keep V21 GPU IDs hidden for every historical catalog, including the V1 GPU legacy-rules return below.
   if (category === 'gpu' && catalogVersion < 21 && ['gpu-rtx-4070-super-fe', 'gpu-rx-7800-xt-reference'].includes(id)) return undefined;
