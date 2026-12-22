@@ -1,0 +1,20 @@
+.clinic-power-reference {
+  margin-block: 10px;
+  padding: 0 10px 9px;
+  border: 1px solid #4b655e;
+  border-radius: 8px;
+  background: #17272a;
+  color: #d8e9e3;
+}
+.clinic-power-reference > summary {
+  min-height: 44px;
+  align-content: center;
+  color: #b8e4d3;
+  font-weight: 700;
+  cursor: pointer;
+}
+.clinic-power-reference > p,
+.clinic-power-reference > small { display: block; margin: 8px 0; line-height: 1.5; }
+.clinic-power-reference > small { color: #afc3bc; }
+.clinic-power-reference :focus-visible { outline: 2px solid #90e4cb; outline-offset: 2px; }
+.clinic-power-reference .atlas-model-viewer { margin-top: 10px; }

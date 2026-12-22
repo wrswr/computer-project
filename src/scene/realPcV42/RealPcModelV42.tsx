@@ -2,6 +2,8 @@ import { configurePartShadows } from '../realPcShadows';
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useLoader, type ThreeEvent } from '@react-three/fiber';
 import {
+  BufferGeometry,
+  Float32BufferAttribute,
   Group,
   Mesh,
   MeshStandardMaterial,
@@ -136,6 +138,34 @@ function clonePartMaterials(root: Object3D, clone: MaterialCloner = source => so
       if (material.transparent && material.name === 'Smoked tempered glass') material.forceSinglePass = true;
     }
   });
+}
+
+function makeInstallLocatorGeometry(partId: 'memory' | 'gpu') {
+  const geometry = new BufferGeometry();
+  const halfX = partId === 'gpu' ? 0.34 : 0.2;
+  const halfY = partId === 'gpu' ? 0.16 : 0.13;
+  const arm = 0.065;
+  const vertices: number[] = [];
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+    const x = sx * halfX, y = sy * halfY;
+    vertices.push(x, y, 0, x - sx * arm, y, 0, x, y, 0, x, y - sy * arm, 0);
+  }
+  vertices.push(-0.045, 0, 0, 0.045, 0, 0, 0, -0.045, 0, 0, 0.045, 0);
+  geometry.setAttribute('position', new Float32BufferAttribute(vertices, 3));
+  return geometry;
+}
+
+function InstallTargetLocator({ partId, position }: { partId: 'memory' | 'gpu'; position: Vector3 }) {
+  const geometry = useMemo(() => makeInstallLocatorGeometry(partId), [partId]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  const normalOffset = partId === 'memory' ? 0.14 : 0.075;
+  return (
+    <group position={[position.x, position.y, position.z + normalOffset]} name={`install-target-${partId}`}>
+      <lineSegments geometry={geometry} raycast={() => undefined} renderOrder={10}>
+        <lineBasicMaterial color="#72f4d0" transparent opacity={0.92} depthWrite={false} toneMapped={false} />
+      </lineSegments>
+    </group>
+  );
 }
 
 function RealPcMovingPart({
@@ -332,6 +362,10 @@ export function RealPcModelFromAssets({ progress, selected, onPick, storageModel
     }
   }, [parts, selected]);
 
+  const installTarget = (selected === 'memory' || selected === 'gpu') &&
+    !(hidePhysicalGpu && selected === 'gpu') && (progress[selected] ?? 1) < 0.999
+    ? parts.get(selected) : null;
+
   return (
     <group name="real-pc-atx-model">
       <primitive
@@ -353,6 +387,8 @@ export function RealPcModelFromAssets({ progress, selected, onPick, storageModel
           sataStorage={id === 'storage' && storageModelId === 'storage-samsung-870-evo-1tb'}
         />
       ))}
+      {installTarget && (selected === 'memory' || selected === 'gpu') &&
+        <InstallTargetLocator key={`install-target-${selected}`} partId={selected} position={installTarget.installedPosition} />}
     </group>
   );
 }

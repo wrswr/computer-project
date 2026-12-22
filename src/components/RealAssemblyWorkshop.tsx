@@ -621,6 +621,7 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
     selected,
     onPick: (id) => {
       if (id === 'case') {
+        setAlignmentPreview(null);
         setWorkshop((current) => ({ ...current, message: '机架为固定结构；选择可移动部件进行拆装。' }));
         return;
       }
@@ -756,6 +757,8 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
               <strong>{getRealPcPartLabel(selected)} · {activePart === selected
                 ? `${workshop.playing ? '正在' : '暂停'}${direction === 'install' ? '装入' : '拆出'}`
                 : selectedProgress >= 0.999 ? '已安装' : selectedProgress <= 0.001 ? '在托盘' : '移动中'}</strong>
+              {(selected === 'memory' || selected === 'gpu') && selectedProgress < 0.999 &&
+                <span>青色准星指向模型落位中心，不代表插槽边界尺寸。</span>}
               <span>{manualBlocker && !activePart ? manualBlocker : selected === 'powerCabling'
                 ? '沿背线侧查看供电线束。'
                 : activePart === selected ? `${guidance.pathHint ?? '角标跟随零件移动。'}`

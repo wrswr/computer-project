@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from 'react';
 import { ClinicPowerConnectorLabels } from './ClinicPowerConnectorLabels';
+import { ClinicPowerConnectorReference } from './ClinicPowerConnectorReference';
 import { ClinicPcieRetention } from './ClinicPcieRetention';
 import { ClinicM2HeatsinkInspection } from './ClinicM2HeatsinkInspection';
 import { SataDriveIoInspection } from './SataDriveIoInspection';
@@ -58,6 +59,7 @@ function RepairReference({ reference }: { reference: PartReference }) {
   const [view, setView] = useState<'photo' | 'seated' | 'removed'>('photo');
   const [showDimm, setShowDimm] = useState(false);
   const [dimmStep, setDimmStep] = useState<DimmStep>('align');
+  const [powerReferenceOpen, setPowerReferenceOpen] = useState(false);
   const dimmReference = reference.image === 'dimm-slot';
   const visualConnector = reference.image === 'gpu-pcie-6plus2' || reference.image === 'eps8' || reference.image === 'atx24'
     ? reference.image : null;
@@ -67,9 +69,10 @@ function RepairReference({ reference }: { reference: PartReference }) {
     {open && <>
       {visualConnector && <div className="clinic-repair-closeup-controls" role="group" aria-label="供电接口检查视图">
         <button type="button" aria-pressed={view === 'photo'} onClick={() => setView('photo')}>近景</button>
-        <button type="button" aria-pressed={view === 'seated'} onClick={() => setView('seated')}>锁止示意</button>
-        <button type="button" aria-pressed={view === 'removed'} onClick={() => setView('removed')}>分离观察</button>
+        <button type="button" aria-pressed={view === 'seated'} disabled={powerReferenceOpen} onClick={() => setView('seated')}>锁止示意</button>
+        <button type="button" aria-pressed={view === 'removed'} disabled={powerReferenceOpen} onClick={() => setView('removed')}>分离观察</button>
       </div>}
+      {powerReferenceOpen && <small>收起通用接口对照后，可恢复本案近景视图。</small>}
       {dimmReference && <div className="clinic-repair-closeup-controls">
         <button type="button" aria-pressed={showDimm} onClick={() => setShowDimm(!showDimm)}>{showDimm ? '返回近景图' : '查看 3D 插槽安装'}</button>
       </div>}
@@ -81,7 +84,7 @@ function RepairReference({ reference }: { reference: PartReference }) {
         fetchPriority="low"
         onError={() => setPhotoFailed(true)}
       />}
-      {visualConnector && view !== 'photo' && <div className="clinic-repair-closeup-scene">
+      {visualConnector && view !== 'photo' && !powerReferenceOpen && <div className="clinic-repair-closeup-scene">
         <Suspense fallback={<p role="status">正在加载供电接口…</p>}>
           <ConnectorScene connector={visualConnector} pose={view} />
         </Suspense>
@@ -98,6 +101,10 @@ function RepairReference({ reference }: { reference: PartReference }) {
         <small>单槽示意用于辨认插入方向和卡扣，双通道仍由病例原有的槽位与复测规则判定。</small>
       </>}
       <ClinicPowerConnectorLabels current={reference.image} />
+      {visualConnector && <ClinicPowerConnectorReference onOpenChange={isOpen => {
+        setPowerReferenceOpen(isOpen);
+        if (isOpen) setView('photo');
+      }} />}
       <p>{reference.clue}</p>
       {visualConnector && view === 'removed' && <p>分离姿态用于辨认触点。病例内仍需完成原有断电检查与维修操作。</p>}
       <small>通用教学结构示意，故障状态和数值以本案检测读数为准。</small>

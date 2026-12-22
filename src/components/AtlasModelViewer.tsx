@@ -79,10 +79,10 @@ const referencePowerConnectorStudy: ReferenceModel = {
   path: referenceAtlasModels['reference-power-connector-study'].path,
 };
 
-export function AtlasModelViewer({ partId, name }: { partId: string; name: string }) {
+export function AtlasModelViewer({ partId, name, initialModelId }: { partId: string; name: string; initialModelId?: string }) {
   const [open, setOpen] = useState(false);
   const [command, setCommand] = useState<ViewCommand | null>(null);
-  const [modelId, setModelId] = useState(() => partId === 'battery' ? referenceBattery.id : partId === 'rtc' ? referenceCoinCell.id : '');
+  const [modelId, setModelId] = useState(() => initialModelId ?? (partId === 'battery' ? referenceBattery.id : partId === 'rtc' ? referenceCoinCell.id : ''));
   const [status, setStatus] = useState<AtlasModelStatus>('loading');
   const [attempt, setAttempt] = useState(0);
   const [boardDetail, setBoardDetail] = useState(false);

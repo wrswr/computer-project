@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ClinicPowerConnectorLabels } from './ClinicPowerConnectorLabels';
+import { ClinicPowerConnectorReference } from './ClinicPowerConnectorReference';
 import { ClinicFanWiringInspection } from './ClinicFanWiringInspection';
 import { FrontUsbHeaderInspection } from './FrontUsbHeaderInspection';
 import { SataDriveIoInspection } from './SataDriveIoInspection';
@@ -75,6 +76,7 @@ function ScanReference({ reference }: { reference: (typeof references)[string] }
         onError={() => setPhotoFailed(true)}
       />}
       <ClinicPowerConnectorLabels current={reference.image} />
+      {(reference.image === 'atx24' || reference.image === 'eps8' || reference.image === 'gpu-pcie-6plus2') && <ClinicPowerConnectorReference />}
       <ol>{reference.checks.map((check) => <li key={check}>{check}</li>)}</ol>
       <small>结构参照适用于正常与异常部件。请根据本案扫描读数自行判断。</small>
     </>}
