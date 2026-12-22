@@ -425,6 +425,8 @@ export function ContentStudio() {
   const [workspaceBackups, setWorkspaceBackups] = useState<WorkspaceBackup[]>([]);
   const [draftScope, setDraftScope] = useState('');
   const [draftRevision, setDraftRevision] = useState(0);
+  const [sharedDraftUpdateRevision, setSharedDraftUpdateRevision] = useState<number | null>(null);
+  const [draftBroadcastSupported, setDraftBroadcastSupported] = useState<boolean | null>(null);
   const [draftBusy, setDraftBusy] = useState(false);
   const [selectedWorldId, setSelectedWorldId] = useState('');
   const [worldSearch, setWorldSearch] = useState('');
@@ -446,6 +448,7 @@ export function ContentStudio() {
   const filesInput = useRef<HTMLInputElement | null>(null);
   const portableInput = useRef<HTMLInputElement | null>(null);
   const contentVersionInput = useRef<HTMLInputElement | null>(null);
+  const draftBroadcastChannel = useRef<BroadcastChannel | null>(null);
   const bindDirectoryInput = useCallback((input: HTMLInputElement | null) => {
     directoryInput.current = input;
     input?.setAttribute('webkitdirectory', '');
@@ -513,6 +516,40 @@ export function ContentStudio() {
     return () => { cancelled = true; };
   }, [draftFiles, draftAssets, remoteDraft]);
   const currentHashCheck = draftHashCheck?.files === draftFiles && draftHashCheck?.assets === draftAssets && draftHashCheck?.remote === remoteDraft ? draftHashCheck : null;
+  const knownSharedDraftRevision = Math.max(draftRevision, personalDraftPreview ? 0 : remoteDraft?.revision ?? 0);
+
+  useEffect(() => {
+    setSharedDraftUpdateRevision(null);
+    if (!connected || !permissions.canPublish || !draftScope) {
+      draftBroadcastChannel.current = null;
+      setDraftBroadcastSupported(null);
+      return;
+    }
+    if (typeof BroadcastChannel === 'undefined') {
+      setDraftBroadcastSupported(false);
+      return;
+    }
+    let channel: BroadcastChannel;
+    try {
+      // The scope is a credential digest. Broadcast only the revision, never the credential or draft payload.
+      channel = new BroadcastChannel(`pc-world-content-draft:${draftScope}`);
+    } catch {
+      setDraftBroadcastSupported(false);
+      return;
+    }
+    draftBroadcastChannel.current = channel;
+    setDraftBroadcastSupported(true);
+    channel.onmessage = (event: MessageEvent<unknown>) => {
+      if (!isRecord(event.data) || event.data.type !== 'shared-draft-saved' || event.data.scope !== draftScope ||
+          !Number.isSafeInteger(event.data.revision) || (event.data.revision as number) <= knownSharedDraftRevision) return;
+      const revision = event.data.revision as number;
+      setSharedDraftUpdateRevision(current => current === null ? revision : Math.max(current, revision));
+    };
+    return () => {
+      if (draftBroadcastChannel.current === channel) draftBroadcastChannel.current = null;
+      channel.close();
+    };
+  }, [connected, permissions.canPublish, draftScope, knownSharedDraftRevision]);
 
   async function loadReleases(secret: string) {
     const response = await fetch('/api/admin/content/releases', { headers: { Authorization: `Bearer ${secret}`, Accept: 'application/json' }, cache: 'no-store' });
@@ -556,6 +593,7 @@ export function ContentStudio() {
       setToken(candidate);
       setConnected(true);
       setDraftScope(scope);
+      setSharedDraftUpdateRevision(null);
       setSavedConflictDraft(savedDraft);
       setWorkspaceBackups(backups);
       setNotice(savedDraft
@@ -576,6 +614,8 @@ export function ContentStudio() {
     setConnected(false);
     setToken('');
     setDraftScope('');
+    setSharedDraftUpdateRevision(null);
+    setDraftBroadcastSupported(null);
     setWorkspace(null);
     setValidated(null);
     setIssues([]);
@@ -610,6 +650,7 @@ export function ContentStudio() {
       const draft = await fetchCloudDraft(personal);
       setPersonalDraftPreview(personal);
       setRemoteDraft(draft);
+      if (!personal) setSharedDraftUpdateRevision(null);
       setNotice(draft ? `${personal ? '旧个人' : '共享'}草稿 v${draft.revision} 已读取，请选择恢复或保留本机内容。` : personal ? '此管理口令尚无旧个人草稿。' : '尚无共享草稿。');
     } catch (error) { setNotice(error instanceof Error ? error.message : '读取云端草稿失败。'); }
     finally { setDraftBusy(false); }
@@ -636,6 +677,10 @@ export function ContentStudio() {
         throw new Error(apiError(data, `保存云端草稿失败（${response.status}）。`));
       setDraftRevision(data.draft.revision as number);
       setRemoteDraft(null);
+      setSharedDraftUpdateRevision(null);
+      try {
+        draftBroadcastChannel.current?.postMessage({ type: 'shared-draft-saved', scope: draftScope, revision: data.draft.revision });
+      } catch { setDraftBroadcastSupported(false); }
       setNotice(`共享草稿 v${data.draft.revision} 已保存，其他有发布权限的管理员可读取。`);
     } catch (error) { setNotice(error instanceof Error ? error.message : '保存云端草稿失败。'); }
     finally { setDraftBusy(false); }
@@ -1110,6 +1155,14 @@ export function ContentStudio() {
                   <button type="button" className="studio-secondary-button" disabled={draftBusy || busy} onClick={() => void inspectCloudDraft(true)}>读取旧个人草稿</button>
                   <button type="button" className="studio-primary-button" disabled={draftBusy || busy || !workspace} onClick={() => void saveCloudDraft()}>{draftBusy ? '处理中…' : '保存到云端'}</button>
                 </div>
+                {draftBroadcastSupported === false && <p role="status">此浏览器无法提供可靠的跨标签更新提醒。可随时手动点“查看共享草稿”读取最新版本。</p>}
+                {sharedDraftUpdateRevision !== null && <div className="studio-saved-conflict" role="status"><div>
+                  <strong>共享草稿已在其他标签更新到 v{sharedDraftUpdateRevision}</strong>
+                  <p>本机编辑保持不变。读取最新版只会载入差异预览，不会自动恢复或覆盖。</p>
+                </div><div>
+                  <button type="button" disabled={draftBusy || busy} onClick={() => void inspectCloudDraft()}>读取最新版并比较</button>
+                  <button type="button" className="studio-discard-draft" onClick={() => setSharedDraftUpdateRevision(null)}>稍后处理</button>
+                </div></div>}
                 <div className="studio-editor-actions">
                   <input ref={portableInput} type="file" accept=".json,application/json" hidden onChange={event => void stagePortableDraft(event)} />
                   <button type="button" className="studio-secondary-button" disabled={draftBusy || busy || !workspace} onClick={() => void downloadPortableDraft()}>下载草稿文件</button>
