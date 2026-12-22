@@ -63,6 +63,13 @@ const referenceBoards: ReferenceModel[] = [{
   path: referenceAtlasModels['reference-msi-pro-b660m-a-ddr4'].path,
   detailPath: 'models/msi-pro-b660m-a-ddr4-preview/motherboard-semantic.glb',
   groups: b660Groups,
+}, {
+  id: 'reference-asus-rog-z390f-photo',
+  name: 'ASUS ROG Strix Z390-F Gaming · 实拍纹理样件',
+  summary: 'ATX · Intel Z390 · LGA1151 · DDR4 · 独立参考',
+  detail: '板面采用裁切后的实拍照片，插座、DIMM 和部分 PCIe 槽为近似几何。散热片与后置接口主要由照片呈现，背面为示意基板。此样件不参与装机兼容与评分。',
+  specSourceUrl: 'https://dlcdnets.asus.com/pub/ASUS/mb/LGA1151/ROG_STRIX_Z390-F_GAMING/E14842_ROG_STRIX_Z390-F_GAMING_UM_V2_WEB.pdf',
+  path: referenceAtlasModels['reference-asus-rog-z390f-photo'].path,
 }];
 const referenceBattery: ReferenceModel = {
   id: 'reference-dell-7490-battery',
@@ -264,7 +271,12 @@ export function AtlasModelViewer({ partId, name, initialModelId }: { partId: str
     {selected && <div className="atlas-model-viewer__spec">
       <strong>{selected.name}</strong><span>{selected.summary}</span><small>{selected.detail}</small>
       {partId === 'motherboard' && selectedReference && <small>从板面观察插槽，旋转查看背面与后置 I/O。模型保留导出的轴向和比例。</small>}
-      {selected.id === referenceHyperxPhoto.id ? <div>
+      {selected.id === 'reference-asus-rog-z390f-photo' ? <div>
+        <small>照片作者 PantheraLeo1359531，Wikimedia Commons，CC BY 4.0。照片经裁切、遮罩与缩放后映射至板面。</small>
+        <a href="https://commons.wikimedia.org/wiki/File:Asus-ROG-Strix-Z390-F-Gaming-Motherboard_20201120_DSC6025.jpg" target="_blank" rel="noreferrer">板面照片 ↗</a>{' · '}
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0 ↗</a>{' · '}
+        <a href="https://dlcdnets.asus.com/pub/ASUS/mb/LGA1151/ROG_STRIX_Z390-F_GAMING/E14842_ROG_STRIX_Z390-F_GAMING_UM_V2_WEB.pdf" target="_blank" rel="noreferrer">ASUS 主板手册 ↗</a>
+      </div> : selected.id === referenceHyperxPhoto.id ? <div>
         <small>照片作者 PantheraLeo1359531，Wikimedia Commons，CC BY 4.0。已裁切、去除背景并缩放，映射至模型正反面。</small>
         <a href="https://commons.wikimedia.org/wiki/File:HyperX_Fury_DDR4-RAM_20210611_Vorderseite.png" target="_blank" rel="noreferrer">正面照片 ↗</a>{' · '}
         <a href="https://commons.wikimedia.org/wiki/File:HyperX_Fury_DDR4-RAM_20210611_R%C3%BCckseite.png" target="_blank" rel="noreferrer">背面照片 ↗</a>{' · '}
