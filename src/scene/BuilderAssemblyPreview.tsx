@@ -59,6 +59,10 @@ export type AssemblyPreviewPart = {
   miniItxBoard?: boolean;
   sfxPsu?: boolean;
   lowProfileCooler?: boolean;
+  gpuLengthMm?: number;
+  gpuClearanceMm?: number;
+  coolerHeightMm?: number;
+  coolerClearanceMm?: number;
   selectedId?: string;
   choices?: Array<{ id: string; name: string }>;
   issueMessage?: string;
@@ -244,8 +248,12 @@ function PcAssembly({ parts, focusedPartId, onFocusPart }: Pick<BuilderAssemblyP
   const networkAntenna = partById.networkAntenna;
   const monitor = partById.monitor;
   const videoCable = partById.videoCable;
+  const gpuPart = partById.gpu;
+  const coolerPart = partById.cooler;
   const fanCount = Math.min(caseCooling?.fanCount ?? 0, 3);
   const compactCase = partById.case?.compactCase === true;
+  const gpuClearanceConflict = gpuPart?.gpuLengthMm !== undefined && gpuPart.gpuClearanceMm !== undefined && gpuPart.gpuLengthMm > gpuPart.gpuClearanceMm;
+  const coolerClearanceConflict = coolerPart?.coolerHeightMm !== undefined && coolerPart.coolerClearanceMm !== undefined && coolerPart.coolerHeightMm > coolerPart.coolerClearanceMm;
   const fanRadius = caseCooling?.fanSizeMm === 140 ? 0.29 : 0.245;
   const fanYPositions = Array.from({ length: fanCount }, (_, index) => 1.26 + (index - (fanCount - 1) / 2) * 0.66);
   const install = (part: AssemblyPreviewPart | undefined, position: [number, number, number], size: [number, number, number]) => part
@@ -286,8 +294,28 @@ function PcAssembly({ parts, focusedPartId, onFocusPart }: Pick<BuilderAssemblyP
           : <mesh castShadow><boxGeometry args={[0.46, 0.64, 0.38]} /><meshStandardMaterial color={partById.cooler.issue ? '#ff5b58' : partPalette.cooler} emissive={partById.cooler.issue ? '#ff5b58' : '#26647f'} emissiveIntensity={partById.cooler.issue ? 0.62 : focusedPartId === 'cooler' ? 0.75 : 0.35} metalness={0.58} /></mesh>}
         <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.28, 0.025, 5, 12]} /><meshBasicMaterial color={partById.cooler.issue ? '#ffd3c7' : '#c5fbff'} /></mesh>
       </group>}
+      {coolerClearanceConflict && coolerPart?.coolerHeightMm !== undefined && coolerPart.coolerClearanceMm !== undefined && (() => {
+        const railBottom = 1.42;
+        const railTop = 2.1;
+        const limit = railBottom + (railTop - railBottom) * Math.max(0, Math.min(1, coolerPart.coolerClearanceMm / coolerPart.coolerHeightMm));
+        return <group>
+          <mesh raycast={() => {}} position={[-0.83, (railBottom + railTop) / 2, 0.24]}><boxGeometry args={[0.025, railTop - railBottom, 0.025]} /><meshBasicMaterial color="#8eaaa9" /></mesh>
+          <mesh raycast={() => {}} position={[-0.83, (limit + railTop) / 2, 0.265]}><boxGeometry args={[0.08, Math.max(0.035, railTop - limit), 0.045]} /><meshStandardMaterial color="#ff655e" emissive="#db342e" emissiveIntensity={0.9} transparent opacity={0.78} /></mesh>
+          <mesh raycast={() => {}} position={[-0.83, limit, 0.29]}><boxGeometry args={[0.2, 0.025, 0.045]} /><meshBasicMaterial color="#ffd985" /></mesh>
+        </group>;
+      })()}
       {partById.memory && [-0.02, 0.19].map((x) => <InstallPart key={x} part={partById.memory!} position={[x, 1.75, -0.08]} size={[0.11, 0.61, 0.18]} focused={focusedPartId === 'memory'} onFocusPart={onFocusPart} />)}
       {install(partById.gpu, [0.3, 0.72, 0.04], [1.94, 0.42, 0.58])}
+      {gpuClearanceConflict && gpuPart?.gpuLengthMm !== undefined && gpuPart.gpuClearanceMm !== undefined && (() => {
+        const start = -0.67;
+        const end = 1.27;
+        const limit = start + (end - start) * Math.max(0, Math.min(1, gpuPart.gpuClearanceMm / gpuPart.gpuLengthMm));
+        return <group>
+          <mesh raycast={() => {}} position={[(start + end) / 2, 0.98, 0.4]}><boxGeometry args={[end - start, 0.025, 0.025]} /><meshBasicMaterial color="#8eaaa9" /></mesh>
+          <mesh raycast={() => {}} position={[(limit + end) / 2, 0.98, 0.425]}><boxGeometry args={[Math.max(0.035, end - limit), 0.08, 0.045]} /><meshStandardMaterial color="#ff655e" emissive="#db342e" emissiveIntensity={0.9} transparent opacity={0.78} /></mesh>
+          <mesh raycast={() => {}} position={[limit, 0.98, 0.45]}><boxGeometry args={[0.025, 0.2, 0.045]} /><meshBasicMaterial color="#ffd985" /></mesh>
+        </group>;
+      })()}
       {partById.captureCard && <group position={[0.05, 0.23, 0.18]} onClick={(event) => { event.stopPropagation(); onFocusPart('captureCard'); }}>
         <mesh castShadow><boxGeometry args={[1.28, 0.16, 0.25]} /><meshStandardMaterial color={partById.captureCard.issue ? '#ff5b58' : partPalette.captureCard} emissive={partById.captureCard.issue ? '#ff5b58' : '#713ca3'} emissiveIntensity={partById.captureCard.issue ? 0.72 : focusedPartId === 'captureCard' ? 0.78 : 0.28} metalness={0.54} roughness={0.34} /></mesh>
         <mesh position={[-0.59, 0, 0.05]}><boxGeometry args={[0.08, 0.25, 0.32]} /><meshStandardMaterial color={partById.captureCard.issue ? '#ff766c' : '#bac4ca'} metalness={0.72} roughness={0.3} /></mesh>
@@ -684,6 +712,16 @@ export function BuilderAssemblyPreview({ laptop, parts, missionTitle, missionBri
   const installedCount = parts.filter((part) => Boolean(part.name)).length;
   const emptyCount = parts.length - installedCount;
   const storageNeedsInspection = parts.some((part) => part.id === 'ssdCooling' && part.issue);
+  const clearanceWarnings = parts.flatMap<{ id: 'gpu' | 'cooler'; label: string; actual: number; limit: number; unit: string }>((part) => {
+    if (!part.issue) return [];
+    if (part.id === 'gpu' && part.gpuLengthMm !== undefined && part.gpuClearanceMm !== undefined && part.gpuLengthMm > part.gpuClearanceMm) {
+      return [{ id: 'gpu' as const, label: '显卡长度', actual: part.gpuLengthMm, limit: part.gpuClearanceMm, unit: 'mm' }];
+    }
+    if (part.id === 'cooler' && part.coolerHeightMm !== undefined && part.coolerClearanceMm !== undefined && part.coolerHeightMm > part.coolerClearanceMm) {
+      return [{ id: 'cooler' as const, label: '散热器高度', actual: part.coolerHeightMm, limit: part.coolerClearanceMm, unit: 'mm' }];
+    }
+    return [];
+  });
   const focusedPart = parts.find((part) => part.id === focusedPartId);
   const gpuPowerConnector = parts.find((part) => part.id === 'gpu')?.gpuPowerConnector;
   const stagePart = focusedPart ?? parts.find((part) => part.issue) ?? parts[0];
@@ -737,6 +775,15 @@ export function BuilderAssemblyPreview({ laptop, parts, missionTitle, missionBri
             onFocusPart('ssdCooling');
           }}>查看 M.2 散热片 <span aria-hidden="true">↗</span></button>}
         </aside>
+        {clearanceWarnings.length > 0 && <aside className="assembly-clearance-locator" aria-label="机箱空间冲突定位">
+          <strong>空间冲突定位</strong>
+          {clearanceWarnings.map((warning) => <div key={warning.id}>
+            <span>{warning.label} · {warning.actual} {warning.unit} / 可用 {warning.limit} {warning.unit}</span>
+            <b>超出 {warning.actual - warning.limit} {warning.unit}</b>
+            <button type="button" onClick={() => focusPart(warning.id)}>定位并查看候选</button>
+          </div>)}
+          <small>尺寸来自当前选件目录；标尺为装配示意，不代表实机比例。替换前请核对该型号公开规格。</small>
+        </aside>}
       </div>}
       {stagePart?.choices && <div className={`assembly-focus-picker ${focusedPart ? 'assembly-focus-picker-active' : 'assembly-focus-picker-preview'} ${stagePart.issue ? 'assembly-focus-picker-issue' : ''}`}>
         <div className="assembly-focus-picker-heading">

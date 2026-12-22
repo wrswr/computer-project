@@ -13,6 +13,7 @@ import {
 import { ArenaScene, type ArenaSceneCue } from '../scene/GameStages';
 import { ArenaPlanReview } from './ArenaPlanReview';
 import { ArenaTacticalConsole } from './ArenaTacticalConsole';
+import { ArenaReplayTimeline } from './ArenaReplayTimeline';
 import './PrecisionArenaFeedback.css';
 import { playGameSfx, type GameSfxCue } from '../audio/game-sfx';
 import {
@@ -702,6 +703,14 @@ export function PrecisionArena({ initialScenarioId, checkpoint, onCheckpointChan
               {!rankedRound && <button className="secondary-button" onClick={rollPracticeVariant}>随机变式挑战</button>}
               {(rankedRound || !recoveryDespiteWrongDiagnosis) && <button className="primary-button" onClick={() => restartPractice()} disabled={rankedSubmitting}>再来一局</button>}
             </div>}
+            {result && <ArenaReplayTimeline
+              initialState={challenge.initialState}
+              actions={actions}
+              finalTick={result.finalTick}
+              goal={scenario.goal}
+              labelAction={actionLabel}
+              labelSignal={signalLabel}
+            />}
             {!result && rankedRound && <div className="arena-replay-row"><button className="text-button" onClick={() => restartPractice()} disabled={rankedSubmitting}>退出排位 · 改为本地练习</button></div>}
           </section>
         </div>

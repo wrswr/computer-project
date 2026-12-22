@@ -1,0 +1,88 @@
+.arena-replay-timeline {
+  margin-top: 1rem;
+  border: 1px solid rgba(114, 174, 199, .24);
+  border-radius: 14px;
+  background: rgba(9, 20, 29, .62);
+  color: #d9e8ed;
+}
+
+.arena-replay-timeline > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .6rem .85rem;
+  cursor: pointer;
+  font-weight: 750;
+  list-style-position: inside;
+}
+
+.arena-replay-timeline > summary span,
+.arena-replay-range-label,
+.arena-replay-frame-heading span,
+.arena-replay-frame-metrics span,
+.arena-replay-timeline-note,
+.arena-replay-timeline-hint {
+  color: #91aab5;
+  font-size: .82rem;
+}
+
+.arena-replay-timeline-hint,
+.arena-replay-timeline-empty {
+  margin: 0;
+  padding: 0 .9rem .9rem;
+}
+
+.arena-replay-timeline-empty { color: #f4c988; }
+
+.arena-replay-timeline-body { padding: 0 .85rem .9rem; }
+
+.arena-replay-timeline-track {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: .5rem;
+}
+
+.arena-replay-stop {
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: .2rem;
+  padding: .5rem .65rem;
+  border: 1px solid rgba(114, 174, 199, .22);
+  border-radius: 10px;
+  background: #101e28;
+  color: #d9e8ed;
+  text-align: left;
+  cursor: pointer;
+}
+
+.arena-replay-stop small { color: #91aab5; line-height: 1.35; }
+.arena-replay-stop.is-current { border-color: #55d7c4; background: rgba(32, 102, 101, .25); }
+.arena-replay-timeline button:focus-visible,
+.arena-replay-range:focus-visible,
+.arena-replay-timeline > summary:focus-visible { outline: 3px solid #f4c16a; outline-offset: 2px; }
+
+.arena-replay-range-label { display: block; margin: .8rem 0 .25rem; }
+.arena-replay-range { display: block; width: 100%; min-height: 32px; accent-color: #55d7c4; }
+
+.arena-replay-frame {
+  padding: .7rem;
+  border: 1px solid rgba(114, 174, 199, .18);
+  border-radius: 10px;
+  background: rgba(16, 30, 40, .8);
+}
+
+.arena-replay-frame-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; }
+.arena-replay-frame-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: .55rem; margin-top: .6rem; }
+.arena-replay-frame-metrics > div { display: grid; gap: .2rem; }
+.arena-replay-frame-metrics small { color: #91aab5; font-size: .78rem; }
+.arena-replay-frame-metrics strong { font-variant-numeric: tabular-nums; }
+.arena-replay-frame p { margin: .65rem 0 0; color: #afc4cd; }
+.arena-replay-timeline-note { margin: .55rem 0 0; line-height: 1.5; }
+
+@media (prefers-reduced-motion: reduce) {
+  .arena-replay-timeline *, .arena-replay-timeline *::before, .arena-replay-timeline *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

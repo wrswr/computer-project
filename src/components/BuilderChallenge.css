@@ -181,6 +181,33 @@
   display: none;
 }
 
+.assembly-clearance-locator {
+  position: absolute;
+  z-index: 4;
+  top: 9px;
+  right: 9px;
+  display: grid;
+  gap: 6px;
+  width: min(260px, 44%);
+  max-height: calc(100% - 46px);
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 9px;
+  border: 1px solid rgba(255, 112, 99, .42);
+  border-radius: 8px;
+  color: #e6d7d1;
+  background: linear-gradient(145deg, rgba(31, 21, 25, .96), rgba(17, 25, 31, .95));
+  box-shadow: 0 8px 22px rgba(3, 8, 12, .3);
+  pointer-events: auto;
+}
+.assembly-clearance-locator > strong { color: #ffb0a2; font-size: 13px; }
+.assembly-clearance-locator > div { display: grid; gap: 3px; padding-top: 5px; border-top: 1px solid rgba(246, 125, 106, .18); }
+.assembly-clearance-locator > div span, .assembly-clearance-locator > small { color: #d0bdb5; font-size: 12px; line-height: 1.5; }
+.assembly-clearance-locator > div b { color: #ffc26f; font: 700 12px "Cascadia Code", monospace; }
+.assembly-clearance-locator button { min-height: 36px; padding: 5px 7px; border: 1px solid rgba(255, 130, 111, .4); border-radius: 5px; color: #ffe1d8; background: rgba(102, 42, 39, .35); font: inherit; font-size: 12px; cursor: pointer; }
+.assembly-clearance-locator button:hover { border-color: #ffab8f; background: rgba(139, 55, 49, .52); }
+.assembly-clearance-locator button:focus-visible { outline: 2px solid #ffe29c; outline-offset: 2px; }
+
 .builder-layout .builder-challenge-switch {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -308,6 +335,12 @@
     height: clamp(205px, 60vw, 235px);
     margin-inline: 6px;
   }
+
+  .assembly-clearance-locator { width: min(190px, 51%); padding: 8px; }
+  .assembly-clearance-locator > strong { font-size: 11px; }
+  .assembly-clearance-locator > div span, .assembly-clearance-locator > small { font-size: 9px; }
+  .assembly-clearance-locator > div b { font-size: 10px; }
+  .assembly-clearance-locator button { min-height: 44px; font-size: 11px; }
 
   .builder-layout .assembly-stage-caption {
     right: 8px;
