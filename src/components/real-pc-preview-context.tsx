@@ -21,11 +21,11 @@ export function isRealPcPreviewPart(id: string): id is RealPcPreviewPart {
   return realPcPreviewParts.some(part => part === id);
 }
 export type RealPcPreviewSelection = {
-  [P in RealPcPreviewPart]: 'standard' | 'candidate' | (P extends 'motherboard' | 'psu' | 'cooler' | 'case' ? 'pbr' : never);
+  [P in RealPcPreviewPart]: 'standard' | 'candidate' | (P extends 'motherboard' | 'psu' | 'cooler' | 'case' | 'sidePanel' ? 'pbr' : never);
 };
 type DisplayState = 'standard' | 'candidate' | 'standard-fallback' | 'legacy' | 'unavailable';
 export type RealPcPreviewDisplay = {
-  [P in RealPcPreviewPart]: DisplayState | (P extends 'motherboard' | 'psu' | 'cooler' | 'case' ? 'pbr' : never);
+  [P in RealPcPreviewPart]: DisplayState | (P extends 'motherboard' | 'psu' | 'cooler' | 'case' | 'sidePanel' ? 'pbr' : never);
 };
 function createDefaultSelection(psuCandidate: boolean, motherboardPbr: boolean): RealPcPreviewSelection {
   return { cpu: 'standard', gpu: 'standard', motherboard: motherboardPbr ? 'pbr' : 'standard', memory: 'standard', storage: 'standard', psu: psuCandidate ? 'candidate' : 'standard', cooler: 'standard', case: 'standard', sidePanel: 'standard', backPanel: 'standard', powerCabling: 'standard' };
@@ -83,7 +83,7 @@ export function RealPcPreviewProvider({ children, defaultPsuCandidate = true, de
     reportDisplay,
     clearDisplay,
     select: (part, next) => {
-      if (next === 'pbr' && part !== 'motherboard' && part !== 'psu' && part !== 'cooler' && part !== 'case') return;
+      if (next === 'pbr' && part !== 'motherboard' && part !== 'psu' && part !== 'cooler' && part !== 'case' && part !== 'sidePanel') return;
       if (next === 'candidate' && !realPcPreviewOptions.some(option => option.id === part && option.candidateAvailable)) return;
       setReported(null);
       setManualParts(current => new Set([...current, part]));
