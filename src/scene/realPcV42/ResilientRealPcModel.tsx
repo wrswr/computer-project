@@ -78,7 +78,8 @@ function sataInScene(source: Group): Group {
 }
 const candidatePsu = '/models/real-pc-psu-rm850x-rear-v2/psu.glb';
 const pbrPsu = '/models/real-pc-psu-pbr-candidate/psu.glb';
-const candidateCooler = '/models/real-pc-cooler-pbr-candidate/cooler.glb';
+const candidateCooler = '/models/real-pc-cooler-nff12-structural-v2/cooler.glb';
+const pbrCooler = '/models/real-pc-cooler-pbr-candidate/cooler.glb';
 const candidateCase = '/models/real-pc-case-pbr-candidate/case.glb';
 const candidateSide = '/models/real-pc-side-panel-pbr-candidate/sidePanel.glb';
 const candidateBack = '/models/real-pc-back-panel-pbr-candidate/backPanel.glb';
@@ -142,8 +143,8 @@ function Current({ resource, ...props }: RealPcModelProps & { resource: ModelAtt
   return <CurrentModel {...props} storageModelId={undefined} loaded={loaded} cloneMaterial={resource.cloneMaterial} />;
 }
 
-function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuCandidate, cpuCandidate, memoryCandidate, storageCandidate, psuCandidate, psuPbr, coolerCandidate, caseCandidate, sideCandidate, backCandidate, cablingCandidate, ...props }: RealPcModelProps & {
-  resource: ModelAttempt; retryArc: () => void; vrmCandidate: boolean; pbrCandidate: boolean; gpuCandidate: boolean; cpuCandidate: boolean; memoryCandidate: boolean; storageCandidate: boolean; psuCandidate: boolean; psuPbr: boolean; coolerCandidate: boolean; caseCandidate: boolean; sideCandidate: boolean; backCandidate: boolean; cablingCandidate: boolean;
+function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuCandidate, cpuCandidate, memoryCandidate, storageCandidate, psuCandidate, psuPbr, coolerCandidate, coolerPbr, caseCandidate, sideCandidate, backCandidate, cablingCandidate, ...props }: RealPcModelProps & {
+  resource: ModelAttempt; retryArc: () => void; vrmCandidate: boolean; pbrCandidate: boolean; gpuCandidate: boolean; cpuCandidate: boolean; memoryCandidate: boolean; storageCandidate: boolean; psuCandidate: boolean; psuPbr: boolean; coolerCandidate: boolean; coolerPbr: boolean; caseCandidate: boolean; sideCandidate: boolean; backCandidate: boolean; cablingCandidate: boolean;
 }) {
   const base = props.assetBase ?? defaultBase;
   const [board, gpu, cpu, memory, storage, psu, cooler, chassis, side, back, cabling] = resource.readVariants({
@@ -160,7 +161,7 @@ function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuC
     memoryCandidate: memoryCandidate ? (props.memoryModelId === corsairMemoryId ? corsairMemory : candidateMemory) : undefined,
     storageCandidate: storageCandidate ? (props.storageModelId === samsungStorageId ? samsungStorage : props.storageModelId === wdSn580StorageId ? wdSn580Storage : candidateStorage) : undefined,
     psuCandidate: psuCandidate ? (psuPbr ? pbrPsu : candidatePsu) : undefined,
-    coolerCandidate: coolerCandidate ? candidateCooler : undefined,
+    coolerCandidate: coolerCandidate ? (coolerPbr ? pbrCooler : candidateCooler) : undefined,
     caseCandidate: caseCandidate ? candidateCase : undefined,
     sidePanelCandidate: sideCandidate ? candidateSide : undefined,
     backPanelCandidate: backCandidate ? candidateBack : undefined,
@@ -176,7 +177,8 @@ function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuC
   const displayStorage = useSata ? { ...storage, scene: sataInScene(storage.scene) } as GLTF : storage;
   const loaded = [board, ...parts.map(id => id === 'gpu' ? displayGpu : id === 'cpu' ? cpu : id === 'memory' ? memory : id === 'storage' ? displayStorage : id === 'psu' ? psu : id === 'cooler' ? cooler : id === 'case' ? chassis : id === 'sidePanel' ? side : id === 'backPanel' ? back : cabling)];
   useReportPreview('variants', realPcPreviewParts.filter(part => fallbacks[part]).join('|'));
-  return <>{fallbacks.gpu && props.gpuModelId === 'gpu-arc-a380-cli' && <RecoveryNotice retry={retryArc} message="A380 候选加载失败，已使用标准显卡。" />}
+  return <>{fallbacks.motherboard && <RecoveryNotice retry={retryArc} message={pbrCandidate ? '主板 PBR 候选加载失败，已使用标准主板。' : '主板 VRM 候选加载失败，已使用标准主板。'} />}
+    {fallbacks.gpu && props.gpuModelId === 'gpu-arc-a380-cli' && <RecoveryNotice retry={retryArc} message="A380 候选加载失败，已使用标准显卡。" />}
     {fallbacks.gpu && props.gpuModelId === ventusGpuId && <RecoveryNotice retry={retryArc} message="VENTUS 4060 候选加载失败，已使用标准显卡。" />}
     {fallbacks.gpu && props.gpuModelId === pulse6600GpuId && <RecoveryNotice retry={retryArc} message="PULSE RX 6600 候选加载失败，已使用标准显卡。" />}
     {fallbacks.cpu && props.cpuModelId === ryzen7500fId && <RecoveryNotice retry={retryArc} message="7500F 候选加载失败，已使用标准处理器。" />}
@@ -185,6 +187,7 @@ function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuC
     {fallbacks.storage && props.storageModelId === samsungStorageId && <RecoveryNotice retry={retryArc} message="870 EVO 候选加载失败，已使用标准存储模型。" />}
     {fallbacks.storage && props.storageModelId === wdSn580StorageId && <RecoveryNotice retry={retryArc} message="SN580 候选加载失败，已使用标准 M.2 模型。" />}
     {fallbacks.psu && <RecoveryNotice retry={retryArc} message="PSU 候选加载失败，已使用标准电源模型。" />}
+    {fallbacks.cooler && <RecoveryNotice retry={retryArc} message="CPU 散热器细节候选加载失败，已使用标准散热器。" />}
     <CurrentModel {...props} storageModelId={useSata ? samsungStorageId : undefined} loaded={loaded} cloneMaterial={resource.cloneMaterial} /></>;
 }
 
@@ -221,7 +224,7 @@ function OwnedModel(props: RealPcModelProps) {
     ? preview.selection.psu === 'candidate' || preview.selection.psu === 'pbr'
     : import.meta.env.VITE_REAL_PC_PSU_CANDIDATE === 'true');
   const useCoolerCandidate = standardSet && (preview
-    ? 'cooler' in preview.selection && preview.selection.cooler === 'candidate'
+    ? preview.selection.cooler === 'candidate' || preview.selection.cooler === 'pbr'
     : import.meta.env.VITE_REAL_PC_COOLER_CANDIDATE === 'true');
   const useCaseCandidate = standardSet && (preview
     ? 'case' in preview.selection && preview.selection.case === 'candidate'
@@ -246,7 +249,7 @@ function OwnedModel(props: RealPcModelProps) {
     }>
       {useVrmCandidate || usePbrCandidate || useGpuCandidate || useCpuCandidate || useMemoryCandidate || useStorageCandidate || usePsuCandidate || useCoolerCandidate || useCaseCandidate || useSideCandidate || useBackCandidate || useCablingCandidate
         ? <ModelBoundary fallback={<Current {...props} resource={resource} />}>
-            <CandidateCurrent {...props} retryArc={retry} resource={resource} vrmCandidate={useVrmCandidate} pbrCandidate={usePbrCandidate} gpuCandidate={useGpuCandidate} cpuCandidate={useCpuCandidate} memoryCandidate={useMemoryCandidate} storageCandidate={useStorageCandidate} psuCandidate={usePsuCandidate} psuPbr={preview?.selection.psu === 'pbr'} coolerCandidate={useCoolerCandidate} caseCandidate={useCaseCandidate} sideCandidate={useSideCandidate} backCandidate={useBackCandidate} cablingCandidate={useCablingCandidate} />
+            <CandidateCurrent {...props} retryArc={retry} resource={resource} vrmCandidate={useVrmCandidate} pbrCandidate={usePbrCandidate} gpuCandidate={useGpuCandidate} cpuCandidate={useCpuCandidate} memoryCandidate={useMemoryCandidate} storageCandidate={useStorageCandidate} psuCandidate={usePsuCandidate} psuPbr={preview?.selection.psu === 'pbr'} coolerCandidate={useCoolerCandidate} coolerPbr={preview?.selection.cooler === 'pbr'} caseCandidate={useCaseCandidate} sideCandidate={useSideCandidate} backCandidate={useBackCandidate} cablingCandidate={useCablingCandidate} />
           </ModelBoundary>
         : <Current {...props} resource={resource} />}
     </ModelBoundary>

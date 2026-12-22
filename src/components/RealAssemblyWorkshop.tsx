@@ -377,7 +377,9 @@ function findAvailablePrerequisites(
 }
 
 export function RealAssemblyWorkshop(props: RealAssemblyWorkshopProps) {
-  return <RealPcPreviewProvider defaultPsuCandidate={import.meta.env.VITE_REAL_PC_MODEL_VERSION !== 'v41'}><RealAssemblyWorkshopContent {...props} /></RealPcPreviewProvider>;
+  const profile = useRenderProfile();
+  const previewAvailable = import.meta.env.VITE_REAL_PC_MODEL_VERSION !== 'v41';
+  return <RealPcPreviewProvider defaultPsuCandidate={previewAvailable} defaultMotherboardPbr={previewAvailable && profile.resolved === 'cinematic'}><RealAssemblyWorkshopContent {...props} /></RealPcPreviewProvider>;
 }
 
 function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorkshopProps) {
@@ -705,8 +707,8 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
               <button type="button" aria-pressed={selectedOption === 'standard'} disabled={!part || namedPart}
                 onClick={() => { if (part && selectedOption !== 'standard') { setModelReadyForProfile(null); selectPreview(part, 'standard'); } }}>标准</button>
               <button type="button" aria-pressed={selectedOption === 'candidate'} disabled={!available}
-                onClick={() => { if (part && available && selectedOption !== 'candidate') { setModelReadyForProfile(null); selectPreview(part, 'candidate'); } }}>{part === 'motherboard' ? 'VRM 候选' : part === 'psu' ? '后板 V2' : '候选'}</button>
-              {(part === 'motherboard' || part === 'psu') && <button type="button" aria-pressed={selectedOption === 'pbr'} disabled={!previewAvailable}
+                onClick={() => { if (part && available && selectedOption !== 'candidate') { setModelReadyForProfile(null); selectPreview(part, 'candidate'); } }}>{part === 'motherboard' ? 'VRM 候选' : part === 'psu' ? '后板 V2' : part === 'cooler' ? '结构 V2' : '候选'}</button>
+              {(part === 'motherboard' || part === 'psu' || part === 'cooler') && <button type="button" aria-pressed={selectedOption === 'pbr'} disabled={!previewAvailable}
                 onClick={() => { if (selectedOption !== 'pbr') { setModelReadyForProfile(null); selectPreview(part, 'pbr'); } }}>{part === 'psu' ? 'PBR V1' : 'PBR'}</button>}
               <small>{namedPart ? '使用练习配置的型号' : !available ? '仅标准 · 候选待接入' : !display ? (selectedOption === 'pbr' ? 'PBR 加载中' : '加载中') :
                 display === 'standard-fallback' ? (selectedOption === 'pbr' ? 'PBR 加载失败 · 已回退标准' : '候选失败 · 已回退标准') :
