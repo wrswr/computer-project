@@ -35,6 +35,7 @@ export interface RealPcModelProps {
   storageInterface?: 'SATA' | 'M.2 NVMe';
   /** Use a form-factor placeholder when a SATA reference GLB is unavailable. */
   storageAppearanceFallback?: boolean;
+  onStorageModelStatus?: (modelId: string, status: 'loading' | 'model' | 'fallback') => void;
   /** Hide the physical card when the builder uses CPU graphics. */
   hidePhysicalGpu?: boolean;
   /** 0 = detached, 1 = installed. Missing component values are treated as installed. */

@@ -1,6 +1,6 @@
 import { Component, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useThree } from '@react-three/fiber';
-import { Box3, Group, Vector3 } from 'three';
+import { Box3, Group, Quaternion, Vector3 } from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RealPcModelFromAssets as CurrentModel, REAL_PC_MODEL_URL, type RealPcModelProps } from './RealPcModelV42';
 import { RealPcModelFromAssets as LegacyModel, REAL_PC_BOARD_URL } from './LegacyRealPcModel';
@@ -61,7 +61,10 @@ const samsungStorage = '/models/samsung-870-evo-preview/storage.glb';
 const samsungStorageId = 'storage-samsung-870-evo-1tb';
 const wdSn580Storage = '/models/wd-sn580-preview/storage.glb';
 const wdSn580StorageId = 'storage-wd-sn580-1tb';
+const kingstonNv3Storage = '/models/kingston-nv3-1tb-preview/storage.glb';
+const kingstonNv3StorageId = 'storage-kingston-nv3-1tb';
 const sataScenes = new WeakMap<Group, Group>();
+const nv3Scenes = new WeakMap<Group, Group>();
 function sataInScene(source: Group): Group {
   const cached = sataScenes.get(source);
   if (cached) return cached;
@@ -74,6 +77,23 @@ function sataInScene(source: Group): Group {
   root.scale.setScalar(6.35);
   root.add(source.clone(true));
   sataScenes.set(source, root);
+  return root;
+}
+function nv3InScene(source: Group): Group {
+  const cached = nv3Scenes.get(source);
+  if (cached) return cached;
+  // Blender's +Z component face is exported to glTF +Y. Rotate it into the
+  // existing V4.2 M.2 +Z face basis, center the asset and apply the board scale.
+  source.updateMatrixWorld(true);
+  const center = new Box3().setFromObject(source).getCenter(new Vector3());
+  const sceneRotation = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2);
+  const transformedCenter = center.applyQuaternion(sceneRotation).multiplyScalar(6.35);
+  const root = new Group();
+  root.rotation.x = Math.PI / 2;
+  root.scale.setScalar(6.35);
+  root.position.copy(transformedCenter).negate();
+  root.add(source.clone(true));
+  nv3Scenes.set(source, root);
   return root;
 }
 const candidatePsu = '/models/real-pc-psu-rm850x-rear-v2/psu.glb';
@@ -136,14 +156,18 @@ function RecoveryNotice({ retry, unavailable = false, message }: { retry: () => 
   return null;
 }
 
-function Current({ resource, ...props }: RealPcModelProps & { resource: ModelAttempt }) {
+function Current({ resource, retryArc, showStorageFallbackNotice = false, ...props }: RealPcModelProps & { resource: ModelAttempt; retryArc: () => void; showStorageFallbackNotice?: boolean }) {
   const base = props.assetBase ?? defaultBase;
   const storageInterface = props.storageInterface ?? (props.storageModelId === samsungStorageId ? 'SATA' : undefined);
   const urls = props.boardRevision === 'v2' ? [REAL_PC_MODEL_URL]
     : ['motherboard', ...parts].map(id => `${base}/${id}.glb`);
   const loaded = resource.read('current', urls);
   useReportPreview('current');
-  return <CurrentModel {...props} storageInterface={storageInterface} storageModelId={undefined} storageAppearanceFallback={storageInterface === 'SATA'} loaded={loaded} cloneMaterial={resource.cloneMaterial} />;
+  useEffect(() => {
+    if (props.storageModelId === kingstonNv3StorageId) props.onStorageModelStatus?.(kingstonNv3StorageId, 'fallback');
+  }, [props.storageModelId, props.onStorageModelStatus]);
+  return <>{showStorageFallbackNotice && props.storageModelId === kingstonNv3StorageId && <RecoveryNotice retry={retryArc} message="Kingston NV3 型号外观加载失败，当前显示基础 M.2 形态示意。" />}
+    <CurrentModel {...props} storageInterface={storageInterface} storageModelId={undefined} storageAppearanceFallback={storageInterface === 'SATA'} loaded={loaded} cloneMaterial={resource.cloneMaterial} /></>;
 }
 
 function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuCandidate, cpuCandidate, memoryCandidate, storageCandidate, psuCandidate, psuPbr, coolerCandidate, coolerPbr, caseCandidate, casePbr, sideCandidate, sidePbr, backCandidate, cablingCandidate, ...props }: RealPcModelProps & {
@@ -163,7 +187,7 @@ function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuC
     gpuCandidate: gpuCandidate ? (props.gpuModelId === 'gpu-arc-a380-cli' ? arcGpu : props.gpuModelId === ventusGpuId ? ventusGpu : props.gpuModelId === pulse6600GpuId ? pulse6600Gpu : candidateGpu) : undefined,
     cpuCandidate: cpuCandidate ? (props.cpuModelId === ryzen7500fId ? ryzen7500f : props.cpuModelId === ryzen8600gId ? ryzen8600g : candidateCpu) : undefined,
     memoryCandidate: memoryCandidate ? (props.memoryModelId === corsairMemoryId ? corsairMemory : candidateMemory) : undefined,
-    storageCandidate: storageCandidate ? (storageInterface === 'SATA' ? samsungStorage : props.storageModelId === wdSn580StorageId ? wdSn580Storage : candidateStorage) : undefined,
+    storageCandidate: storageCandidate ? (storageInterface === 'SATA' ? samsungStorage : props.storageModelId === kingstonNv3StorageId ? kingstonNv3Storage : props.storageModelId === wdSn580StorageId ? wdSn580Storage : candidateStorage) : undefined,
     psuCandidate: psuCandidate ? (psuPbr ? pbrPsu : candidatePsu) : undefined,
     coolerCandidate: coolerCandidate ? (coolerPbr ? pbrCooler : candidateCooler) : undefined,
     caseCandidate: caseCandidate ? (casePbr ? pbrCase : candidateCase) : undefined,
@@ -178,9 +202,14 @@ function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuC
   }
   const fallbacks = resource.variantFallbacks();
   const useSata = storageCandidate && storageInterface === 'SATA' && !fallbacks.storage;
-  const displayStorage = useSata ? { ...storage, scene: sataInScene(storage.scene) } as GLTF : storage;
+  const useKingstonNv3 = storageCandidate && props.storageModelId === kingstonNv3StorageId && !fallbacks.storage;
+  const displayStorage = useSata ? { ...storage, scene: sataInScene(storage.scene) } as GLTF
+    : useKingstonNv3 ? { ...storage, scene: nv3InScene(storage.scene) } as GLTF : storage;
   const loaded = [board, ...parts.map(id => id === 'gpu' ? displayGpu : id === 'cpu' ? cpu : id === 'memory' ? memory : id === 'storage' ? displayStorage : id === 'psu' ? psu : id === 'cooler' ? cooler : id === 'case' ? chassis : id === 'sidePanel' ? side : id === 'backPanel' ? back : cabling)];
   useReportPreview('variants', realPcPreviewParts.filter(part => fallbacks[part]).join('|'));
+  useEffect(() => {
+    if (props.storageModelId === kingstonNv3StorageId) props.onStorageModelStatus?.(kingstonNv3StorageId, useKingstonNv3 ? 'model' : 'fallback');
+  }, [props.storageModelId, props.onStorageModelStatus, useKingstonNv3]);
   return <>{fallbacks.motherboard && <RecoveryNotice retry={retryArc} message={pbrCandidate ? '主板 PBR 候选加载失败，已使用标准主板。' : '主板 VRM 候选加载失败，已使用标准主板。'} />}
     {fallbacks.gpu && props.gpuModelId === 'gpu-arc-a380-cli' && <RecoveryNotice retry={retryArc} message="A380 候选加载失败，已使用标准显卡。" />}
     {fallbacks.gpu && props.gpuModelId === ventusGpuId && <RecoveryNotice retry={retryArc} message="VENTUS 4060 候选加载失败，已使用标准显卡。" />}
@@ -189,7 +218,8 @@ function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuC
     {fallbacks.cpu && props.cpuModelId === ryzen8600gId && <RecoveryNotice retry={retryArc} message="8600G 候选加载失败，已使用标准处理器。" />}
     {fallbacks.memory && props.memoryModelId === corsairMemoryId && <RecoveryNotice retry={retryArc} message="VENGEANCE 候选加载失败，已使用标准内存。" />}
     {fallbacks.storage && storageInterface === 'SATA' && <RecoveryNotice retry={retryArc} message="SATA 外形参考加载失败，已切回基础模型并在机箱内显示 SATA 2.5 英寸形态示意。" />}
-    {fallbacks.storage && storageInterface === 'M.2 NVMe' && <RecoveryNotice retry={retryArc} message="M.2 NVMe 型号参考加载失败，已使用基础 M.2 形态示意。" />}
+    {fallbacks.storage && props.storageModelId === kingstonNv3StorageId && <RecoveryNotice retry={retryArc} message="Kingston NV3 型号外观加载失败，已回退到基础 M.2 形态示意。" />}
+    {fallbacks.storage && storageInterface === 'M.2 NVMe' && props.storageModelId !== kingstonNv3StorageId && <RecoveryNotice retry={retryArc} message="M.2 NVMe 型号参考加载失败，已使用基础 M.2 形态示意。" />}
     {fallbacks.psu && <RecoveryNotice retry={retryArc} message="PSU 候选加载失败，已使用标准电源模型。" />}
     {fallbacks.cooler && <RecoveryNotice retry={retryArc} message="CPU 散热器细节候选加载失败，已使用标准散热器。" />}
     {fallbacks.case && <RecoveryNotice retry={retryArc} message="机箱风扇细节候选加载失败，已使用标准机箱。" />}
@@ -202,6 +232,9 @@ function Legacy({ resource, ...props }: RealPcModelProps & { resource: ModelAtte
     : [REAL_PC_BOARD_URL, ...parts.map(id => `/models/real-pc/blender-parts/v4.1/${id}.glb`)];
   const loaded = resource.read('legacy', urls);
   useReportPreview('legacy');
+  useEffect(() => {
+    if (props.storageModelId === kingstonNv3StorageId) props.onStorageModelStatus?.(kingstonNv3StorageId, 'fallback');
+  }, [props.storageModelId, props.onStorageModelStatus]);
   return <LegacyModel {...props} loaded={loaded} cloneMaterial={resource.cloneMaterial} />;
 }
 
@@ -214,8 +247,9 @@ function OwnedModel(props: RealPcModelProps) {
   const key = JSON.stringify([props.assetBase ?? defaultBase, props.boardRevision ?? 'blender', props.gpuModelId === 'gpu-arc-a380-cli' ? 'arc' : props.gpuModelId === ventusGpuId ? 'ventus' : props.gpuModelId === pulse6600GpuId ? 'pulse6600' : '', props.cpuModelId === ryzen7500fId ? '7500f' : props.cpuModelId === ryzen8600gId ? '8600g' : '', props.memoryModelId === corsairMemoryId ? 'vengeance' : '', props.storageModelId ?? props.storageInterface ?? '', preview?.resourceKey ?? 'environment', attempt]);
   const retry = useCallback(() => {
     if (previewKey) clearDisplay?.(previewKey);
+    if (props.storageModelId === kingstonNv3StorageId) props.onStorageModelStatus?.(kingstonNv3StorageId, 'loading');
     setAttempt(value => value + 1);
-  }, [clearDisplay, previewKey]);
+  }, [clearDisplay, previewKey, props.storageModelId, props.onStorageModelStatus]);
   const resource = owner.attempt(key, () => createModelAttempt(key));
   const standardSet = (props.boardRevision ?? 'blender') === 'blender' && (props.assetBase ?? defaultBase) === defaultBase;
   const useVrmCandidate = standardSet && (preview ? preview.selection.motherboard === 'candidate' : import.meta.env.VITE_REAL_PC_VRM_CANDIDATE === 'true');
@@ -226,7 +260,7 @@ function OwnedModel(props: RealPcModelProps) {
   const useCpuCandidate = standardSet && (props.cpuModelId === ryzen7500fId || props.cpuModelId === ryzen8600gId || (preview ? preview.selection.cpu === 'candidate' : import.meta.env.VITE_REAL_PC_CPU_CANDIDATE === 'true'));
   const useMemoryCandidate = standardSet && (props.memoryModelId === corsairMemoryId || (preview ? preview.selection.memory === 'candidate' : import.meta.env.VITE_REAL_PC_DIMM_CANDIDATE === 'true'));
   const storageInterface = props.storageInterface ?? (props.storageModelId === samsungStorageId ? 'SATA' : undefined);
-  const useStorageCandidate = standardSet && (storageInterface === 'SATA' || props.storageModelId === wdSn580StorageId || props.storageModelId === 'storage-kingston-nv3-1tb' || (preview ? preview.selection.storage === 'candidate' : import.meta.env.VITE_REAL_PC_NVME_CANDIDATE === 'true'));
+  const useStorageCandidate = standardSet && (storageInterface === 'SATA' || props.storageModelId === wdSn580StorageId || props.storageModelId === kingstonNv3StorageId || (preview ? preview.selection.storage === 'candidate' : import.meta.env.VITE_REAL_PC_NVME_CANDIDATE === 'true'));
   const usePsuCandidate = standardSet && (preview
     ? preview.selection.psu === 'candidate' || preview.selection.psu === 'pbr'
     : import.meta.env.VITE_REAL_PC_PSU_CANDIDATE === 'true');
@@ -255,10 +289,10 @@ function OwnedModel(props: RealPcModelProps) {
       </ModelBoundary>
     }>
       {useVrmCandidate || usePbrCandidate || useGpuCandidate || useCpuCandidate || useMemoryCandidate || useStorageCandidate || usePsuCandidate || useCoolerCandidate || useCaseCandidate || useSideCandidate || useBackCandidate || useCablingCandidate
-        ? <ModelBoundary fallback={<Current {...props} resource={resource} />}>
+        ? <ModelBoundary fallback={<Current {...props} retryArc={retry} showStorageFallbackNotice resource={resource} />}>
             <CandidateCurrent {...props} retryArc={retry} resource={resource} vrmCandidate={useVrmCandidate} pbrCandidate={usePbrCandidate} gpuCandidate={useGpuCandidate} cpuCandidate={useCpuCandidate} memoryCandidate={useMemoryCandidate} storageCandidate={useStorageCandidate} psuCandidate={usePsuCandidate} psuPbr={preview?.selection.psu === 'pbr'} coolerCandidate={useCoolerCandidate} coolerPbr={preview?.selection.cooler === 'pbr'} caseCandidate={useCaseCandidate} casePbr={preview?.selection.case === 'pbr'} sideCandidate={useSideCandidate} sidePbr={preview?.selection.sidePanel === 'pbr'} backCandidate={useBackCandidate} cablingCandidate={useCablingCandidate} />
           </ModelBoundary>
-        : <Current {...props} resource={resource} />}
+        : <Current {...props} retryArc={retry} resource={resource} />}
     </ModelBoundary>
   );
 }
