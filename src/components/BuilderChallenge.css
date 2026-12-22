@@ -4,6 +4,16 @@
   max-width: 100%;
 }
 
+.builder-layout .builder-graphics-path-note {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-left: 3px solid #7ac8a8;
+  border-radius: 0 6px 6px 0;
+  background: rgba(43, 73, 63, 0.5);
+  color: #c9ded2;
+  line-height: 1.5;
+}
+
 .builder-layout .processor-graphics-info {
   margin: 10px 0;
   padding: 10px 12px;

@@ -620,6 +620,13 @@ export function BuilderChallenge({
                     issue.id === 'integrated-memory-channels' || issue.id === 'gpu-target'
                   ).map((issue) => issue.detail) : []}
                 />}
+                {id === 'gpu' && !isLaptopChallenge && draftSelection.gpu !== 'gpu-integrated' && (() => {
+                  const graphics = resolveBuildGraphics(draftSelection);
+                  return <p className="builder-graphics-path-note">
+                    当前独显路径 · {graphics.name} · 专用显存 {graphics.dedicatedVramGb} GB。此容量不包含系统内存。
+                    {!graphics.valid && graphics.reason ? ` ${graphics.reason}` : ''}
+                  </p>;
+                })()}
                 {selectedPart && 'specSourceUrl' in selectedPart && selectedPart.specSourceUrl
                   ? <a className="builder-part-data-note" href={selectedPart.specSourceUrl} target="_blank" rel="noreferrer">厂商规格 · {selectedPart.specCheckedAt ?? '未注明'} 核对 · 游戏性能等级为相对模型 ↗</a>
                   : <span className="builder-part-data-note">教学模拟参数 · 非特定商品</span>}
