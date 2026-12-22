@@ -199,6 +199,11 @@ export function TowerDefense({ bestScore, wins, bestReplay, checkpoint, autoPlay
   const selectedNode = game.nodes[slot];
   const visiblePlan = plan && plan.slot === slot && plan.waveIndex === game.waveIndex &&
     !engaged && !game.finished && viewGame === game ? plan : null;
+  const proposedPlan = visiblePlan
+    ? visiblePlan.action.type === 'upgrade'
+      ? selectedNode ? { slot: visiblePlan.slot, lane: selectedNode.lane, kind: 'upgrade' as const } : null
+      : { slot: visiblePlan.slot, lane: visiblePlan.action.lane, kind: visiblePlan.action.type }
+    : null;
 
   useLayoutEffect(() => {
     if (!maintenanceMenuVisible) return;
@@ -596,7 +601,7 @@ export function TowerDefense({ bestScore, wins, bestReplay, checkpoint, autoPlay
         <main className="tower-main">
           <section className="tower-card">
             <div className="tower-battlefield" ref={battlefieldRef}>
-              <DefenseMapScene nodes={(viewGame.finished ? latestOutcome?.nodes : undefined) ?? reviewedOutcome?.nodes ?? viewGame.nodes} loads={(engaged ? battleOutcome?.loads : viewGame.finished ? latestOutcome?.loads : reviewedOutcome?.loads) ?? wave?.loads ?? {}} residual={engaged ? battleOutcome?.residual ?? {} : viewGame.finished ? latestOutcome?.residual ?? {} : {}} reviewLane={reviewLane} selectedSlot={slot} focusedSlot={focusedSlot} actionCue={actionCue} engaged={engaged} integrity={displayedIntegrity} impact={engaged && (battleOutcome?.damage ?? 0) > 0} showBoss={bossVisible} bossAttacking={engaged && bossVisible} onSelectSlot={selectSlot} />
+              <DefenseMapScene nodes={(viewGame.finished ? latestOutcome?.nodes : undefined) ?? reviewedOutcome?.nodes ?? viewGame.nodes} loads={(engaged ? battleOutcome?.loads : viewGame.finished ? latestOutcome?.loads : reviewedOutcome?.loads) ?? wave?.loads ?? {}} residual={engaged ? battleOutcome?.residual ?? {} : viewGame.finished ? latestOutcome?.residual ?? {} : {}} reviewLane={reviewLane} proposedPlan={proposedPlan} selectedSlot={slot} focusedSlot={focusedSlot} actionCue={actionCue} engaged={engaged} integrity={displayedIntegrity} impact={engaged && (battleOutcome?.damage ?? 0) > 0} showBoss={bossVisible} bossAttacking={engaged && bossVisible} onSelectSlot={selectSlot} />
               {reviewLane && latestOutcome && <div className="tower-review-scene-caption" role="status">复盘定位 · {defenseLaneLabels[reviewLane]} · {latestOutcome.nodes.some(node => node?.lane === reviewLane) ? `机位 ${latestOutcome.nodes.findIndex(node => node?.lane === reviewLane) + 1}` : '未部署对应节点'}</div>}
               {bossVisible && <span className="sr-only" role="img" aria-label="功率尖峰首领：硬件巨兽，三维战场模型" />}
               <div className={'tower-battlefield-hud' + (engaged && (battleOutcome?.damage ?? 0) > 0 ? ' tower-battlefield-hud-danger' : '')} aria-live="polite"><span>{engaged ? (viewGame.finished ? '正在回放' : '正在迎击') : viewGame.finished ? '行动结束' : wave ? '来袭：' + wave.name : '等待指令'}</span><strong>{viewGame.finished ? (viewGame.won ? '核心守住' : '核心失守') : wave?.alert ?? '完成部署以启动防线'}</strong></div>
@@ -669,7 +674,7 @@ export function TowerDefense({ bestScore, wins, bestReplay, checkpoint, autoPlay
             )}
             {visiblePlan && wave && <DefenseTacticalPlan
               key={`${visiblePlan.waveIndex}-${visiblePlan.slot}-${visiblePlan.action.type}-${'lane' in visiblePlan.action ? visiblePlan.action.lane : ''}`}
-              slot={slot} node={selectedNode} action={visiblePlan.action} wave={wave}
+              slot={slot} node={selectedNode} nodes={game.nodes} action={visiblePlan.action} wave={wave}
               onConfirm={confirmPlan} onCancel={cancelPlan}
             />}
             {!game.finished && <button ref={resolveButtonRef} className="primary-button tower-resolve" onClick={resolveWave} disabled={!setupComplete || engaged}>

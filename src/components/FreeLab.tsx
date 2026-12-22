@@ -33,6 +33,8 @@ import {
 import type { FreeLabReplayPayload } from '../game/replay-envelope';
 import { playGameSfx } from '../audio/game-sfx';
 import { ProcessSchedulerQueue } from './ProcessSchedulerQueue';
+import { FreeLabTimeline } from './FreeLabTimeline';
+import { comparisonMetricDefinitions, type ComparisonMetric } from '../game/free-lab-metrics';
 
 const seed = 51029;
 type NetworkPrediction = 'latency' | 'loss' | 'both' | 'neither';
@@ -73,33 +75,6 @@ const variableLabels: Record<ExperimentVariable, string> = {
   'fan-curve': '风扇曲线',
   'network-distance-km': '链路距离',
 };
-
-type MetricDirection = 'higher' | 'lower' | 'observe';
-type ComparisonMetric = {
-  key: keyof ComputerState['metrics'];
-  label: string;
-  unit: string;
-  direction: MetricDirection;
-  group?: 'network' | 'bandwidth' | 'cache' | 'scheduler';
-};
-
-// Direction describes the metric under a comparable workload. Utilization
-// and demand depend on the workload and are deliberately observational.
-const comparisonMetricDefinitions: readonly ComparisonMetric[] = [
-  { key: 'fps', label: '帧率', unit: ' FPS', direction: 'higher' },
-  { key: 'stabilityScore', label: '稳定性', unit: '', direction: 'higher' },
-  { key: 'cpuTemperature', label: 'CPU 温度', unit: '°C', direction: 'lower' },
-  { key: 'memoryUtilization', label: '内存占用', unit: '%', direction: 'observe' },
-  { key: 'memoryBandwidthCapacityGbps', label: '通道带宽上限', unit: ' GB/s', direction: 'higher', group: 'bandwidth' },
-  { key: 'memoryBandwidthDemandGbps', label: '带宽需求', unit: ' GB/s', direction: 'observe', group: 'bandwidth' },
-  { key: 'networkLatencyMs', label: '网络时延', unit: ' ms', direction: 'lower', group: 'network' },
-  { key: 'packetLossPercent', label: '丢包率', unit: '%', direction: 'lower', group: 'network' },
-  { key: 'cpuCacheHitRatePercent', label: '缓存命中率', unit: '%', direction: 'higher', group: 'cache' },
-  { key: 'cpuCacheAverageAccessNs', label: '平均访存延迟', unit: ' ns', direction: 'lower', group: 'cache' },
-  { key: 'cpuCacheEffectiveCapacityPercent', label: 'CPU 有效供给', unit: '%', direction: 'higher', group: 'cache' },
-  { key: 'processForegroundCpuSharePercent', label: '前台 CPU 时间片', unit: '%', direction: 'observe', group: 'scheduler' },
-  { key: 'processSchedulerQueueDelayMs', label: '队列等待', unit: ' ms', direction: 'lower', group: 'scheduler' },
-];
 
 function interventionSource(command: SimulationCommand): string | null {
   switch (command.type) {
@@ -882,6 +857,7 @@ export function FreeLab({ computer, checkpoint, onComputerChange, onCheckpointCh
               </details>
               <button className="secondary-button lab-ab-replay" onClick={replayCandidate}>从 A 重放 B 方案 <span>↻</span></button>
             </>}
+            <FreeLabTimeline base={experimentBase} commands={experimentCommands} comparison={comparison} />
           </section>
         </aside>
       </section>

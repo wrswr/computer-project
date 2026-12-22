@@ -1,0 +1,59 @@
+.lab-ab-timeline {
+  margin-top: 12px;
+  padding: 0 10px 10px;
+  border: 1px solid rgba(121, 205, 188, .22);
+  border-radius: 7px;
+  background: rgba(7, 18, 23, .38);
+}
+.lab-ab-timeline > summary {
+  min-height: 44px;
+  align-content: center;
+  color: #b7e5d8;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lab-ab-timeline label {
+  display: grid;
+  gap: 6px;
+  margin: 3px 0 9px;
+  color: #a8c1bb;
+  font-size: 12px;
+}
+.lab-ab-timeline select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid rgba(136, 200, 190, .28);
+  border-radius: 5px;
+  color: #e1f0ea;
+  background: #13262c;
+  font-size: 13px;
+}
+.lab-ab-timeline :focus-visible { outline: 2px solid #a5f5d3; outline-offset: 2px; }
+.lab-ab-timeline-warning,
+.lab-ab-timeline-empty {
+  margin: 8px 0;
+  padding: 9px 10px;
+  border-left: 2px solid #c89b68;
+  color: #d8c1a4;
+  background: rgba(110, 77, 44, .12);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.lab-ab-timeline-empty { border-color: #668a83; color: #b1c8c1; background: rgba(46, 86, 76, .12); }
+.lab-ab-timeline-legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 7px 2px; font-size: 12px; }
+.lab-ab-timeline-legend span::before { display: inline-block; width: 19px; margin: 0 6px 3px 0; border-top: 3px solid currentColor; content: ''; vertical-align: middle; }
+.lab-ab-timeline-legend .lab-ab-timeline-a { color: #72d6bc; }
+.lab-ab-timeline-legend .lab-ab-timeline-b { color: #e6b36d; }
+.lab-ab-timeline-legend .lab-ab-timeline-b::before { border-top-style: dashed; }
+.lab-ab-timeline-chart { display: block; width: 100%; height: auto; overflow: visible; }
+.lab-ab-timeline-grid { stroke: rgba(152, 186, 184, .16); stroke-width: 1; }
+.lab-ab-timeline-axis { stroke: rgba(177, 203, 195, .5); stroke-width: 1.2; }
+.lab-ab-timeline-axis-label { fill: #a0b7b0; font-size: 12px; }
+.lab-ab-timeline-line-a,
+.lab-ab-timeline-line-b { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.lab-ab-timeline-line-a { stroke: #72d6bc; }
+.lab-ab-timeline-line-b { stroke: #e6b36d; stroke-dasharray: 7 4; }
+.lab-ab-timeline-reading { margin: 7px 0; color: #d4e5de; font-size: 12px; line-height: 1.55; font-variant-numeric: tabular-nums; }
+.lab-ab-timeline > small { color: #93aaa3; font-size: 11px; line-height: 1.5; }

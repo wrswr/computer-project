@@ -891,6 +891,7 @@ type DefenseSceneProps = {
   impact: boolean;
   showBoss?: boolean;
   bossAttacking?: boolean;
+  proposedPlan?: { slot: number; lane: DefenseLane; kind: 'deploy' | 'replace' | 'upgrade' } | null;
   onSelectSlot: (slot: number) => void;
   maintenanceMenu?: RefObject<HTMLDivElement | null>;
 };
@@ -964,7 +965,7 @@ function DefenseNodeModel({ lane, color, height }: { lane: DefenseLane; color: s
   </group>;
 }
 
-function DefenseTower({ x, node, selected, focused, reviewSelected, onSelect }: { x: number; node: { lane: DefenseLane; level: number } | null; selected: boolean; focused: boolean; reviewSelected?: boolean; onSelect: () => void }) {
+function DefenseTower({ x, node, selected, focused, reviewSelected, proposal, onSelect }: { x: number; node: { lane: DefenseLane; level: number } | null; selected: boolean; focused: boolean; reviewSelected?: boolean; proposal?: { lane: DefenseLane; kind: 'deploy' | 'replace' | 'upgrade' } | null; onSelect: () => void }) {
   const [hovered, setHovered] = useState(false);
   const canvas = useThree((state) => state.gl.domElement);
   useEffect(() => () => { if (hovered) canvas.style.removeProperty('cursor'); }, [canvas, hovered]);
@@ -979,6 +980,25 @@ function DefenseTower({ x, node, selected, focused, reviewSelected, onSelect }: 
       {(focused || hovered) && <mesh position={[0, 0.17, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.95, 1.02, 12]} /><meshBasicMaterial color="#fff2b7" toneMapped={false} depthWrite={false} /></mesh>}
       {reviewSelected && <mesh position={[0, 0.19, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[1.08, 1.17, 16]} /><meshBasicMaterial color="#b5ffe4" toneMapped={false} depthWrite={false} /></mesh>}
       {node?.level === 2 && <mesh position={[0, 0.82, 0]}><torusGeometry args={[0.65, 0.035, 5, 10]} /><meshBasicMaterial color="#fff0a0" /></mesh>}
+      {proposal && <>
+        <mesh position={[0, 0.205, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={proposal.kind === 'upgrade' ? [1.18, 1.28, 12] : [1.12, 1.24, 12]} />
+          <meshBasicMaterial color={proposal.kind === 'upgrade' ? '#fff0a0' : towerColor[proposal.lane]} transparent opacity={0.95} toneMapped={false} depthWrite={false} />
+        </mesh>
+        {proposal.kind === 'upgrade' ? <mesh position={[0, 1.02, 0]}>
+          <torusGeometry args={[0.66, 0.045, 5, 10]} />
+          <meshBasicMaterial color="#fff0a0" transparent opacity={0.9} toneMapped={false} depthWrite={false} />
+        </mesh> : <group position={[0, 0.1, -0.12]}>
+          <mesh position={[0, 0.3, 0]}>
+            <cylinderGeometry args={[0.31, 0.44, 0.6, 6]} />
+            <meshBasicMaterial color={towerColor[proposal.lane]} transparent opacity={0.34} toneMapped={false} depthWrite={false} />
+          </mesh>
+          <mesh position={[0, 0.64, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[0.36, 0.44, 8]} />
+            <meshBasicMaterial color={towerColor[proposal.lane]} transparent opacity={0.85} toneMapped={false} depthWrite={false} />
+          </mesh>
+        </group>}
+      </>}
     </group>
   );
 }
@@ -1178,7 +1198,7 @@ function FitDefenseCamera() {
   return null;
 }
 
-export function DefenseMapScene({ nodes, loads, residual, selectedSlot, reviewLane, focusedSlot, actionCue, engaged, integrity, impact, showBoss = false, bossAttacking = false, onSelectSlot, maintenanceMenu }: DefenseSceneProps) {
+export function DefenseMapScene({ nodes, loads, residual, selectedSlot, reviewLane, focusedSlot, actionCue, engaged, integrity, impact, showBoss = false, bossAttacking = false, proposedPlan, onSelectSlot, maintenanceMenu }: DefenseSceneProps) {
   const profile = useRenderProfile();
   const reduced = useDefenseReducedMotion();
   return (
@@ -1196,7 +1216,7 @@ export function DefenseMapScene({ nodes, loads, residual, selectedSlot, reviewLa
       <DefenseVent position={[4.65, 0, 3.85]} color="#ffd27a" />
       <DefenseCitadel />
       <Suspense fallback={null}>{showBoss && <DefenseLeviathan attacking={bossAttacking} />}</Suspense>
-      {nodes.map((node, index) => <DefenseTower key={index} x={[-4.4, 0, 4.4][index]} node={node} selected={selectedSlot === index} focused={focusedSlot === index} reviewSelected={Boolean(reviewLane && node?.lane === reviewLane)} onSelect={() => onSelectSlot(index)} />)}
+      {nodes.map((node, index) => <DefenseTower key={index} x={[-4.4, 0, 4.4][index]} node={node} selected={selectedSlot === index} focused={focusedSlot === index} reviewSelected={Boolean(reviewLane && node?.lane === reviewLane)} proposal={proposedPlan?.slot === index ? { lane: proposedPlan.lane, kind: proposedPlan.kind } : null} onSelect={() => onSelectSlot(index)} />)}
       {reviewLane && <DefenseReviewRoute lane={reviewLane} nodes={nodes} residual={residual} simple={profile.resolved === 'performance'} />}
       {maintenanceMenu && <DefenseSlotMenuAnchor slot={selectedSlot} target={maintenanceMenu} />}
       <IncomingPackets active={engaged} nodes={nodes} loads={loads} residual={residual} reduced={reduced} />

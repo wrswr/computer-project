@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { defenseLaneLabels, type DefenseLane, type DefenseNode, type DefenseWave } from '../simulation/tower-defense';
+import { defenseLaneLabels, defenseLanes, type DefenseLane, type DefenseNode, type DefenseWave } from '../simulation/tower-defense';
 import './DefenseTacticalPlan.css';
 
 export type DefensePlanAction =
@@ -15,9 +15,10 @@ const roles: Record<DefenseLane, string> = {
   psu: '承接供电需求，减少功率限制',
 };
 
-export function DefenseTacticalPlan({ slot, node, action, wave, onConfirm, onCancel }: {
+export function DefenseTacticalPlan({ slot, node, nodes, action, wave, onConfirm, onCancel }: {
   slot: number;
   node: DefenseNode | null;
+  nodes: Array<DefenseNode | null>;
   action: DefensePlanAction;
   wave: DefenseWave;
   onConfirm: () => void;
@@ -31,6 +32,10 @@ export function DefenseTacticalPlan({ slot, node, action, wave, onConfirm, onCan
   const newCapacity = action.type === 'upgrade' ? 5 : 3;
   const load = wave.loads[lane] ?? 0;
   const previousLoad = node ? wave.loads[node.lane] ?? 0 : 0;
+  const projectedNodes = nodes.map((current) => current ? { ...current } : null);
+  projectedNodes[slot] = action.type === 'upgrade' && node
+    ? { ...node, level: 2 }
+    : { lane, level: 1 };
   return <section className="defense-tactical-plan" aria-label="提交前战术规划" onKeyDown={event => {
     if (event.key === 'Escape') { event.stopPropagation(); onCancel(); }
   }}>
@@ -46,6 +51,23 @@ export function DefenseTacticalPlan({ slot, node, action, wave, onConfirm, onCan
     {action.type !== 'upgrade' && node && node.lane !== lane
       ? <p><b>取舍</b> · 原机位的{defenseLaneLabels[node.lane]}防护将移除，本波该链路基础负载 {previousLoad}。改装后节点从一级开始。</p>
       : <p><b>取舍</b> · {action.type === 'upgrade' ? '升级强化当前链路，消耗本次波间维护机会，其他机位配置保持不变。' : '占用一个机位，其他链路需由剩余机位承担。'}</p>}
+    <section className="defense-plan-load-compare" aria-label="公开链路负载与容量对照">
+      <strong>公开链路负载 · 当前容量 → 拟议容量</strong>
+      <table>
+        <thead><tr><th scope="col">链路</th><th scope="col">基础负载</th><th scope="col">容量变化</th></tr></thead>
+        <tbody>{defenseLanes.map((item) => {
+          const current = nodes.find((candidate) => candidate?.lane === item);
+          const projected = projectedNodes.find((candidate) => candidate?.lane === item);
+          const currentCapacity = current ? current.level === 2 ? 5 : 3 : 0;
+          const projectedCapacity = projected ? projected.level === 2 ? 5 : 3 : 0;
+          return <tr key={item} data-proposed-lane={item === lane ? 'true' : undefined}>
+            <th scope="row">{defenseLaneLabels[item]}</th>
+            <td>{wave.loads[item] ?? 0}</td>
+            <td>{currentCapacity} → {projectedCapacity}</td>
+          </tr>;
+        })}</tbody>
+      </table>
+    </section>
     <small>预览仅展示公开负载与节点容量。链路传播与实际损伤将在交锋后结算。</small>
     <footer>
       <button type="button" className="secondary-button" onClick={onCancel}>取消预览</button>
