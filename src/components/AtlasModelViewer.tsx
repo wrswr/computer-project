@@ -43,6 +43,14 @@ const referenceGigabyteRtx3090Photo: ReferenceModel = {
   specSourceUrl: 'https://www.gigabyte.com/Graphics-Card/GV-N3090EAGLE-OC-24GD/sp',
   path: referenceAtlasModels['reference-gigabyte-rtx3090-eagle-photo'].path,
 };
+const referenceRadeonRx6800XtPhoto: ReferenceModel = {
+  id: 'reference-radeon-rx6800xt-photo',
+  name: 'AMD Radeon RX 6800 XT 公版 · 照片参考样件',
+  summary: '独立照片参考 · 正反面照片映射 · 未验收近似几何',
+  detail: '仅代表 AMD Radeon RX 6800 XT 公版照片参考，不映射到 RX 6600、RX 6600 XT、其它 RX 6800 XT 品牌卡或装机目录型号。体厚、风扇外缘、PCIe 接触条、挡板凹位与上缘散热鳍片由近似几何构成。',
+  specSourceUrl: '',
+  path: referenceAtlasModels['reference-radeon-rx6800xt-photo'].path,
+};
 const referenceBoards: ReferenceModel[] = [{
   id: 'reference-msi-pro-b650m-a-wifi',
   name: 'MSI PRO B650M-A WIFI',
@@ -206,6 +214,7 @@ export function AtlasModelViewer({ partId, name, initialModelId }: { partId: str
   const selectedReference = partId === 'memory' && modelId === referenceHyperxPhoto.id ? referenceHyperxPhoto
     : partId === 'storage' && modelId === referenceCorsairPhoto.id ? referenceCorsairPhoto
     : partId === 'gpu' && modelId === referenceGigabyteRtx3090Photo.id ? referenceGigabyteRtx3090Photo
+    : partId === 'gpu' && modelId === referenceRadeonRx6800XtPhoto.id ? referenceRadeonRx6800XtPhoto
     : partId === 'motherboard' ? referenceBoards.find(board => board.id === modelId)
     : partId === 'battery' && modelId === referenceBattery.id ? referenceBattery
       : partId === 'battery' && modelId === referenceLenovoBattery.id ? referenceLenovoBattery
@@ -274,6 +283,7 @@ export function AtlasModelViewer({ partId, name, initialModelId }: { partId: str
         {partId === 'rtc' && <option value={referenceCoinCell.id}>{referenceCoinCell.name} · 通用样件</option>}
         {partId === 'gpu' && <option value={referenceGpuMemory.id}>{referenceGpuMemory.name} · 通用样件</option>}
         {partId === 'gpu' && <option value={referenceGigabyteRtx3090Photo.id}>{referenceGigabyteRtx3090Photo.name} · 独立参考</option>}
+        {partId === 'gpu' && <option value={referenceRadeonRx6800XtPhoto.id}>{referenceRadeonRx6800XtPhoto.name} · 独立参考</option>}
         {partId === 'power' && <option value={referencePowerConnectorStudy.id}>{referencePowerConnectorStudy.name} · 通用样件</option>}
         {partId === 'power' && <option value={referenceGenericLegacyPsu.id}>{referenceGenericLegacyPsu.name} · 独立参考</option>}
       </select>
@@ -300,6 +310,13 @@ export function AtlasModelViewer({ partId, name, initialModelId }: { partId: str
         <small>参考照片作者 mboverload，Wikimedia Commons，公有领域。照片仅作结构参考，未映射到模型表面；模型为原创几何示意，不是照片级扫描，也不代表可确认型号。</small>
         <a href="https://commons.wikimedia.org/wiki/File:PSU-gold-front.jpg" target="_blank" rel="noreferrer">交流输入/开关面照片 ↗</a>{' · '}
         <a href="https://commons.wikimedia.org/wiki/File:PSU-gold-rear.jpg" target="_blank" rel="noreferrer">风扇与固定线束面照片 ↗</a>
+      </div> : selected.id === referenceRadeonRx6800XtPhoto.id ? <div>
+        <small>照片作者 Vitaly Zdanevich，Wikimedia Commons，CC BY-SA 4.0。正反照片已裁切并映射到样件两面；近似几何、照片透视和裁切接缝均未经资产 QA，约 267 × 120 × 50 mm 是建模比例假设，不是经官方机械图确认的尺寸。</small>
+        <a href="https://commons.wikimedia.org/wiki/File:Amd-radeon-rx6800xt-from2020year-front.jpg" target="_blank" rel="noreferrer">正面照片来源 ↗</a>{' · '}
+        <a href="https://commons.wikimedia.org/wiki/File:Amd-radeon-rx6800xt-from2020year-back.jpg" target="_blank" rel="noreferrer">背面照片来源 ↗</a>{' · '}
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0 ↗</a>{' · '}
+        <a href={`${import.meta.env.BASE_URL}models/radeon-rx6800xt-photo-study/ATTRIBUTION.md`} target="_blank" rel="noreferrer">完整归属与修改说明 ↗</a>
+        <small>照片映射样件不用于尺寸兼容、维修诊断、性能判断或评分，不代表任何其它型号。模型、纹理和改动说明按 CC BY-SA 4.0 提供。</small>
       </div> : selected.id === referenceGigabyteRtx3090Photo.id ? <div>
         <small>正反面照片作者 PantheraLeo1359531，Wikimedia Commons，CC BY 4.0。正面照片缩放后遮罩三个风扇圆区并映射至风罩表面，背面照片经多边形裁切、旋转和亮度调整后映射至背板。卡体厚度、三个风扇及叶片、PCIe 金手指、双 8-pin 外壳与挡板为单独近似几何。</small>
         <small>离线几何 QA 记录 8 条非流形边和 302 个小于面积阈值的面，开放照片平面与微小接口细节参与该统计。它不是无缺陷 CAD 模型，也不用于制造。</small>
