@@ -28,6 +28,7 @@ export const referenceAtlasModels = {
   'reference-gpu-memory-study': { category: 'gpu', path: 'models/gpu-memory-package-preview/gpu-memory.glb' },
   'reference-gigabyte-rtx3090-eagle-photo': { category: 'gpu', path: 'models/gigabyte-rtx3090-eagle-photo-study/gpu.glb' },
   'reference-power-connector-study': { category: 'power', path: 'models/power-connector-study/power-connectors.glb' },
+  'reference-generic-legacy-psu-photo-study': { category: 'power', path: 'models/psu-generic-photo-study/psu.glb' },
 } as const;
 
 export function isAtlasModelCategory(id: string): id is AtlasModelCategory {

@@ -134,6 +134,14 @@ const referencePowerConnectorStudy: ReferenceModel = {
   specSourceUrl: 'https://cdrdv2-public.intel.com/613768/613768_2.11.pdf',
   path: referenceAtlasModels['reference-power-connector-study'].path,
 };
+const referenceGenericLegacyPsu: ReferenceModel = {
+  id: 'reference-generic-legacy-psu-photo-study',
+  name: '通用旧式 ATX 电源教学插画',
+  summary: '独立观察 · 外壳、风扇、交流输入与固定线束',
+  detail: '几何示意，不对应可确认的具体型号；不参与装机、兼容判定或评分。仅呈现外观，不含 PSU 内部或维修步骤。',
+  specSourceUrl: '',
+  path: referenceAtlasModels['reference-generic-legacy-psu-photo-study'].path,
+};
 
 export function AtlasModelViewer({ partId, name, initialModelId }: { partId: string; name: string; initialModelId?: string }) {
   const [open, setOpen] = useState(false);
@@ -204,7 +212,8 @@ export function AtlasModelViewer({ partId, name, initialModelId }: { partId: str
       : partId === 'rtc' && modelId === referenceCoinCell.id ? referenceCoinCell
         : partId === 'gpu' && modelId === referenceGpuMemory.id ? referenceGpuMemory
           : partId === 'gpu' && modelId === 'gpu-integrated' ? referenceIntegratedGraphics
-          : partId === 'power' && modelId === referencePowerConnectorStudy.id ? referencePowerConnectorStudy : undefined;
+          : partId === 'power' && modelId === referencePowerConnectorStudy.id ? referencePowerConnectorStudy
+            : partId === 'power' && modelId === referenceGenericLegacyPsu.id ? referenceGenericLegacyPsu : undefined;
   const selected = selectedReference ?? catalog.find(part => part.id === modelId);
   const groups = selectedReference?.groups ?? [];
   const comparison = boardDetail && partId === 'motherboard'
@@ -266,6 +275,7 @@ export function AtlasModelViewer({ partId, name, initialModelId }: { partId: str
         {partId === 'gpu' && <option value={referenceGpuMemory.id}>{referenceGpuMemory.name} · 通用样件</option>}
         {partId === 'gpu' && <option value={referenceGigabyteRtx3090Photo.id}>{referenceGigabyteRtx3090Photo.name} · 独立参考</option>}
         {partId === 'power' && <option value={referencePowerConnectorStudy.id}>{referencePowerConnectorStudy.name} · 通用样件</option>}
+        {partId === 'power' && <option value={referenceGenericLegacyPsu.id}>{referenceGenericLegacyPsu.name} · 独立参考</option>}
       </select>
     </label>}
     {selected && <div className="atlas-model-viewer__spec">
@@ -286,6 +296,10 @@ export function AtlasModelViewer({ partId, name, initialModelId }: { partId: str
         <a href="https://commons.wikimedia.org/wiki/File:Corsair_MP400_20211221_01.png" target="_blank" rel="noreferrer">正面照片 ↗</a>{' · '}
         <a href="https://commons.wikimedia.org/wiki/File:Corsair_MP400_20211221_02.png" target="_blank" rel="noreferrer">背面照片 ↗</a>{' · '}
         <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0 ↗</a>
+      </div> : selected.id === referenceGenericLegacyPsu.id ? <div>
+        <small>参考照片作者 mboverload，Wikimedia Commons，公有领域。照片仅作结构参考，未映射到模型表面；模型为原创几何示意，不是照片级扫描，也不代表可确认型号。</small>
+        <a href="https://commons.wikimedia.org/wiki/File:PSU-gold-front.jpg" target="_blank" rel="noreferrer">交流输入/开关面照片 ↗</a>{' · '}
+        <a href="https://commons.wikimedia.org/wiki/File:PSU-gold-rear.jpg" target="_blank" rel="noreferrer">风扇与固定线束面照片 ↗</a>
       </div> : selected.id === referenceGigabyteRtx3090Photo.id ? <div>
         <small>正反面照片作者 PantheraLeo1359531，Wikimedia Commons，CC BY 4.0。正面照片缩放后遮罩三个风扇圆区并映射至风罩表面，背面照片经多边形裁切、旋转和亮度调整后映射至背板。卡体厚度、三个风扇及叶片、PCIe 金手指、双 8-pin 外壳与挡板为单独近似几何。</small>
         <small>离线几何 QA 记录 8 条非流形边和 302 个小于面积阈值的面，开放照片平面与微小接口细节参与该统计。它不是无缺陷 CAD 模型，也不用于制造。</small>

@@ -51,9 +51,18 @@ try {
   Write-Output "SHA256: $hash"
   Write-Output 'Readback: HMAC accepted; decrypted payload SHA-256 matches the pg_dump output.'
 } finally {
-  & docker @composeArgs exec -T db rm -f $containerPath 2>$null | Out-Null
+  try {
+    & docker @composeArgs exec -T db rm -f $containerPath 2>$null | Out-Null
+    if ($LASTEXITCODE -ne 0) { Write-Warning 'Could not remove the temporary archive from the database container.' }
+  } catch {
+    Write-Warning 'Could not remove the temporary archive from the database container.'
+  }
   foreach ($temporaryPath in @($plainPath, $verifiedPlainPath, $encryptedTemporaryPath)) {
-    if (Test-Path -LiteralPath $temporaryPath) { Remove-Item -LiteralPath $temporaryPath -Force }
+    try {
+      if (Test-Path -LiteralPath $temporaryPath) { Remove-Item -LiteralPath $temporaryPath -Force }
+    } catch {
+      Write-Warning ('Could not remove a temporary backup file: ' + [IO.Path]::GetFileName($temporaryPath))
+    }
   }
   Pop-Location
 }

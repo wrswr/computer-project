@@ -54,7 +54,16 @@ try {
   & docker @composeArgs exec -T api node -e "fetch('http://127.0.0.1:3000/api/health').then(async (r) => { if (!r.ok) process.exit(1); console.log(await r.text()); }).catch(() => process.exit(1))"
   if ($LASTEXITCODE -ne 0) { throw 'Database restore finished, but the API health check failed.' }
 } finally {
-  if (Test-Path -LiteralPath $plainRestorePath) { Remove-Item -LiteralPath $plainRestorePath -Force }
-  & docker @composeArgs exec -T db rm -f $containerPath 2>$null | Out-Null
+  try {
+    if (Test-Path -LiteralPath $plainRestorePath) { Remove-Item -LiteralPath $plainRestorePath -Force }
+  } catch {
+    Write-Warning ('Could not remove decrypted temporary restore file: ' + [IO.Path]::GetFileName($plainRestorePath))
+  }
+  try {
+    & docker @composeArgs exec -T db rm -f $containerPath 2>$null | Out-Null
+    if ($LASTEXITCODE -ne 0) { Write-Warning 'Could not remove the temporary restore archive from the database container.' }
+  } catch {
+    Write-Warning 'Could not remove the temporary restore archive from the database container.'
+  }
   Pop-Location
 }
