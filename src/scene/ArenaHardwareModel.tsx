@@ -3,6 +3,7 @@ import { useLoader } from '@react-three/fiber';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as THREE from 'three';
 import type { SimulationComponentId } from '../simulation/engine';
+import { NetworkAdapterModel } from './NetworkAdapterModel';
 
 const files: Partial<Record<SimulationComponentId, string>> = {
   cpu: 'real-pc-cpu-pbr-candidate/cpu.glb', gpu: 'msi-rtx4060-ventus-top-edge-v2-preview/gpu.glb',
@@ -76,6 +77,7 @@ function LoadableHardwareModel({ path, enabled, fallback, placement, ignoreModel
 }
 
 export function ArenaHardwareModel({ type, enabled, fallback }: { type: SimulationComponentId; enabled: boolean; fallback: ReactNode }) {
+  if (type === 'network' && enabled) return <NetworkAdapterModel />;
   return <LoadableHardwareModel path={files[type]} enabled={enabled} fallback={fallback} placement={type === 'gpu' ? adventureModels.gpu : undefined} />;
 }
 
