@@ -266,6 +266,12 @@
       }],
       "gameGlb": "public/models/msi-pro-b660m-a-ddr4-preview/motherboard.glb",
       "sha256": "dbc0717257bfb7f9dd6f4179c0ed56a1d87b1092034099ba56b38a8387585588",
+      "variants": [{
+        "gameGlb": "public/models/msi-pro-b660m-a-ddr4-preview/motherboard-semantic.glb",
+        "sha256": "850581bc73c2a812c4bce9876658fb708f60a8fca42e2ab945b53c550fc45802",
+        "observed": { "triangles": 89805, "materials": 16, "images": 0 },
+        "budget": { "triangles": 100000, "materials": 16, "images": 4 }
+      }],
       "sourceNotes": "docs/art/msi-pro-b660m-a-ddr4/README.md",
       "provenance": "original-teaching-reconstruction",
       "licenseBoundary": "公开规格与外观参考；厂商照片不随模型分发，商标与素材权利需单独核查",

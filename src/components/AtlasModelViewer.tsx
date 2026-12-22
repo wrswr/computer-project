@@ -3,7 +3,7 @@ import { useRenderProfile } from '../scene/render-quality';
 import type { ViewCommand } from '../scene/AtlasHardwareViewer';
 import type { SimulationComponentId } from '../simulation/engine';
 import type { AtlasModelStatus } from '../scene/AtlasNamedHardwareModel';
-import { boardGroups, type BoardGroupId } from '../scene/atlas-board-groups';
+import { b660Groups, boardGroups, type BoardGroup, type BoardGroupId } from '../scene/atlas-board-groups';
 import { atlasCatalogParts, isAtlasModelCategory, namedAtlasPath, referenceAtlasModels } from './atlas-model-catalog';
 import './AtlasModelViewer.css';
 
@@ -15,6 +15,7 @@ const kingstonFinePath = 'models/kingston-kf432c16bb1k2-preview/memory-pbr.glb';
 type ReferenceModel = {
   id: string; name: string; summary: string; detail: string; specSourceUrl: string;
   specCheckedAt?: string; path: string; detailPath?: string; fineDetailPath?: string;
+  groups?: readonly BoardGroup[];
 };
 const referenceBoards: ReferenceModel[] = [{
   id: 'reference-msi-pro-b650m-a-wifi',
@@ -26,6 +27,7 @@ const referenceBoards: ReferenceModel[] = [{
   path: referenceAtlasModels['reference-msi-pro-b650m-a-wifi'].path,
   detailPath: 'models/msi-pro-b650m-a-wifi-preview/motherboard-semantic.glb',
   fineDetailPath: 'models/msi-pro-b650m-a-wifi-preview/motherboard-semantic-pbr.glb',
+  groups: boardGroups,
 }, {
   id: 'reference-msi-pro-b660m-a-ddr4',
   name: 'MSI PRO B660M-A DDR4',
@@ -33,6 +35,8 @@ const referenceBoards: ReferenceModel[] = [{
   detail: '观察长方形 CPU 压框、DDR4 插槽、PCIe 与 M.2 的位置。M2_2 使用 SATA SSD 时 SATA8 不可用，具体以手册为准。此型号不参与装机评分。',
   specSourceUrl: 'https://www.msi.com/Motherboard/PRO-B660M-A-DDR4/Specification',
   path: referenceAtlasModels['reference-msi-pro-b660m-a-ddr4'].path,
+  detailPath: 'models/msi-pro-b660m-a-ddr4-preview/motherboard-semantic.glb',
+  groups: b660Groups,
 }];
 const referenceBattery: ReferenceModel = {
   id: 'reference-dell-7490-battery',
@@ -73,6 +77,9 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
   const selectedReference = partId === 'motherboard' ? referenceBoards.find(board => board.id === modelId)
     : partId === 'battery' && modelId === referenceBattery.id ? referenceBattery : undefined;
   const selected = selectedReference ?? catalog.find(part => part.id === modelId);
+  const groups = selectedReference?.groups ?? [];
+  const comparison = boardDetail && partId === 'motherboard'
+    ? referenceBoards.find(board => board.id !== modelId && board.detailPath) : undefined;
   const finePath = modelId === kingstonMemoryId ? kingstonFinePath : boardDetail ? selectedReference?.fineDetailPath : undefined;
   const standardPath = selectedReference?.detailPath && boardDetail
     ? selectedReference.detailPath
@@ -119,10 +126,18 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
         <label className="atlas-model-viewer__select">观察分组
           <select value={boardSelection ?? ''} onChange={event => setBoardSelection((event.target.value || null) as BoardGroupId | null)}>
             <option value="">无选中分组</option>
-            {boardGroups.map(group => <option key={group.id} value={group.id}>{group.label}</option>)}
+            {groups.map(group => <option key={group.id} value={group.id}>{group.label}</option>)}
           </select>
         </label>
-        <small role="status">{boardGroups.find(group => group.id === boardSelection)?.note ?? '打开 3D 近看后点选部件，或使用列表选择。'} 仅观察，不拆卸焊接件。</small>
+        <small role="status">{groups.find(group => group.id === boardSelection)?.note ?? '打开 3D 近看后点选部件，或使用列表选择。'} 仅观察，不拆卸焊接件。</small>
+        {comparison && <button type="button" onClick={() => {
+          const target = comparison.groups?.find(group => group.id === boardSelection ||
+            (boardSelection?.startsWith('cpu-socket-') && group.id.startsWith('cpu-socket-')));
+          setModelId(comparison.id); setBoardSelection(target?.id ?? null);
+          setOpen(true); setStatus('loading'); setAttempt(0); setDetailFailed(false);
+          setFineMaterial(Boolean(comparison.fineDetailPath) && profile.resolved === 'cinematic');
+          setFineFailed(false);
+        }}>对照 {comparison.name}</button>}
       </>}
     </div>}
     {finePath && profile.resolved !== 'performance' && <div className="atlas-model-viewer__spec">

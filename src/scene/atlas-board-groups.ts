@@ -10,13 +10,13 @@ const notes = {
   pcb: '焊接元件仅供观察。走线和焊点为教学示意，不代表真实网表。',
 } as const;
 
-// IDs match the suffixes of the semantic GLB's msi-b650m-* node names.
+// IDs are the suffixes of semantic nodes. Only B650M exports separate DIMM legends.
 export const boardGroups = [
   { id: 'cpu-socket-am5', label: 'AM5 CPU 插座', note: notes.socket },
-  { id: 'dimm-1', label: '内存插槽 1', note: notes.dimm },
-  { id: 'dimm-2', label: '内存插槽 2', note: notes.dimm },
-  { id: 'dimm-3', label: '内存插槽 3', note: notes.dimm },
-  { id: 'dimm-4', label: '内存插槽 4', note: notes.dimm },
+  { id: 'dimm-1', label: 'DDR5 内存插槽 1', note: notes.dimm },
+  { id: 'dimm-2', label: 'DDR5 内存插槽 2', note: notes.dimm },
+  { id: 'dimm-3', label: 'DDR5 内存插槽 3', note: notes.dimm },
+  { id: 'dimm-4', label: 'DDR5 内存插槽 4', note: notes.dimm },
   { id: 'dimm-details', label: '内存槽标记', note: notes.dimm },
   { id: 'pcie-e1', label: 'PCIe 插槽 E1', note: notes.pcie },
   { id: 'pcie-e2', label: 'PCIe 插槽 E2', note: notes.pcie },
@@ -39,10 +39,30 @@ export const boardGroups = [
   { id: 'board-details', label: '板载元件', note: notes.pcb },
 ] as const;
 
-export type BoardGroupId = typeof boardGroups[number]['id'];
-const normalizedGroups = new Map<string, BoardGroupId>(
-  boardGroups.map(group => ['msib650m' + group.id.replace(/[^a-z0-9]/g, ''), group.id] as const),
-);
+export type BoardGroupId = typeof boardGroups[number]['id'] | 'cpu-socket-lga1700';
+export type BoardGroup = { id: BoardGroupId; label: string; note: string };
+
+export const b660Groups: readonly BoardGroup[] = boardGroups
+  .filter(group => group.id !== 'dimm-details')
+  .map((group): BoardGroup => {
+    if (group.id === 'cpu-socket-am5') return {
+      id: 'cpu-socket-lga1700', label: 'LGA1700 CPU 插座',
+      note: '观察长方形压框与拉杆，再对照 AM5 插座。两者的处理器不能互换。',
+    };
+    if (group.id.startsWith('dimm-')) return {
+      ...group, label: group.label.replace('DDR5', 'DDR4'),
+      note: '先找插槽里的防呆凸键，再对照 DDR5 的缺口位置。插槽编号仅表示图中位置，安装顺序请查主板手册。',
+    };
+    if (group.id === 'm2-2' || group.id === 'sata') return {
+      ...group, note: '这块主板的 M2_2 安装 SATA SSD 时会占用 SATA8。若硬盘消失，先核对接口共享条件。',
+    };
+    return group;
+  });
+
+const normalizedGroups = new Map<string, BoardGroupId>();
+for (const [prefix, groups] of [['msib650m', boardGroups], ['msib660m', b660Groups]] as const) {
+  for (const group of groups) normalizedGroups.set(prefix + group.id.replace(/[^a-z0-9]/g, ''), group.id);
+}
 
 export function boardGroupFor(object: Object3D): BoardGroupId | null {
   let current: Object3D | null = object;
