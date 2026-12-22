@@ -433,8 +433,8 @@ function LandmarkFan({ radius, highDetail }: { radius: number; highDetail: boole
   </group>;
 }
 
-function HardwareLandmark({ world, failed, completed, highDetail }: {
-  world: 'cpu' | 'memory' | 'storage' | 'gpu' | 'cooling' | 'psu' | 'motherboard' | 'case' | 'network'; color: string; failed: boolean; completed: boolean; highDetail: boolean;
+function HardwareLandmark({ world, failed, completed, highDetail, featured = false }: {
+  world: 'cpu' | 'memory' | 'storage' | 'gpu' | 'cooling' | 'psu' | 'motherboard' | 'case' | 'network'; color: string; failed: boolean; completed: boolean; highDetail: boolean; featured?: boolean;
 }) {
   const signal = failed ? '#ff6475' : completed ? '#87f4c5' : '#ffc178';
   const board = <mesh position={[0, 0.08, 0]}><boxGeometry args={[0.82, 0.12, 0.66]} /><meshStandardMaterial color="#21483e" roughness={0.68} metalness={0.2} /></mesh>;
@@ -462,7 +462,12 @@ function HardwareLandmark({ world, failed, completed, highDetail }: {
     {highDetail && [-0.25, -0.08, 0.09].map((x) => <mesh key={x} position={[x, 0.285, 0.19]}><boxGeometry args={[0.055, 0.025, 0.045]} /><meshBasicMaterial color="#66d6c4" toneMapped={false} /></mesh>)}
     {indicator}
   </group>;
-  if (world === 'gpu') return <group><CoreHardwareLandmark world="gpu" highDetail={highDetail} />{indicator}</group>;
+  if (world === 'gpu') return <group>
+    {board}
+    <ArenaHardwareModel type="gpu" enabled={highDetail && featured} presentation="gpu-landmark"
+      fallback={<CoreHardwareLandmark world="gpu" highDetail={highDetail} noBase />} />
+    {indicator}
+  </group>;
   if (world === 'cooling' || world === 'psu') return <group><StorageThermalPowerLandmark world={world} highDetail={highDetail} />{indicator}</group>;
   if (world === 'cpu' || world === 'memory') return <group><CoreHardwareLandmark world={world} highDetail={highDetail} />{indicator}</group>;
   return <group><StorageThermalPowerLandmark world="storage" highDetail={highDetail} />{indicator}</group>;
@@ -507,10 +512,10 @@ function DigitalLandmark({ world, color, failed, completed, highDetail }: {
   </group>;
 }
 
-function Landmark({ world, color, failed, completed, highDetail }: { world: WorldId; color: string; failed: boolean; completed: boolean; highDetail: boolean }) {
+function Landmark({ world, color, failed, completed, highDetail, featured }: { world: WorldId; color: string; failed: boolean; completed: boolean; highDetail: boolean; featured: boolean }) {
   if (world === 'case' || world === 'network') return <group><HardwareLandmark world={world} color={color} failed={failed} completed={completed} highDetail={highDetail} /><PlatformLandmarkDetails world={world} highDetail={highDetail} /></group>;
   if (world === 'firmware' || world === 'operatingSystem' || world === 'driver' || world === 'display') return <group><DigitalLandmark world={world} color={color} failed={failed} completed={completed} highDetail={highDetail} /><PlatformLandmarkDetails world={world} highDetail={highDetail} /></group>;
-  return <HardwareLandmark world={world} color={color} failed={failed} completed={completed} highDetail={highDetail} />;
+  return <HardwareLandmark world={world} color={color} failed={failed} completed={completed} highDetail={highDetail} featured={featured} />;
 }
 
 function EvidenceJudgmentTrace({ components, pulseId, accepted, highDetail }: { components: readonly SimulationComponentId[]; pulseId: number; accepted: boolean; highDetail: boolean }) {
@@ -794,7 +799,7 @@ function WorldIsland({ world, x, z, color, selected, spotlight, completed, avail
       {spotlight && ghostDronePosition && <GhostDrone position={ghostDronePosition} />}
       {spotlight && beaconPosition && <MissionBeacon position={beaconPosition} color={color} dronePosition={dronePosition ?? [0, 0]} scanPulseId={scanPulseId} scannedPosition={scannedBeaconPosition} onScan={onScanBeacon} />}
       {spotlight && observedComponents && <EvidenceJudgmentTrace components={observedComponents} pulseId={judgmentPulseId} accepted={judgmentAccepted} highDetail={highDetail} />}
-      {(available || completed || selected) && <group position={[0, 0.22, 0]} scale={1.12}><Landmark world={world} color={color} failed={failed} completed={completed} highDetail={highDetail} /></group>}
+      {(available || completed || selected) && <group position={[0, 0.22, 0]} scale={1.12}><Landmark world={world} color={color} failed={failed} completed={completed} highDetail={highDetail} featured={selected || spotlight} /></group>}
       {highDetail && !dormant && [-1, 1].map((side) => <mesh key={side} position={[side * 0.54, 0.34, 0.31]}><sphereGeometry args={[0.075, 7, 5]} /><meshStandardMaterial color={color} emissive={color} emissiveIntensity={selected ? 0.75 : completed ? 0.45 : 0.24} /></mesh>)}
       {!dormant && <mesh position={[0, 0.84, 0]}><sphereGeometry args={[failed ? 0.115 : selected ? 0.105 : 0.08, 8, 6]} /><meshBasicMaterial color={failed ? '#ff667d' : completed ? '#a9ffda' : color} /></mesh>}
       {failed && <group ref={failurePulse} position={[0, 1.08, 0]}>
