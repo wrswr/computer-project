@@ -31,8 +31,8 @@ export type HardwarePartBase<C extends HardwareCategory | DisplayCategory> = {
   specCheckedAt?: string;
 };
 
-export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36;
-export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 36;
+export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37;
+export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 37;
 
 export function isHardwareCatalogVersion(value: unknown): value is HardwareCatalogVersion {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= CURRENT_HARDWARE_CATALOG_VERSION;
@@ -935,6 +935,14 @@ export const hardwareCatalog = {
       specCheckedAt: '2026-12-22',
     },
     {
+      id: 'psu-corsair-rm850x-2021-cp9020200-na', category: 'psu', name: 'CORSAIR RM850x 2021 · CP-9020200-NA',
+      summary: '850 W · 80 PLUS Gold · 全模组 Type 4 · ATX · 160 mm 长',
+      detail: '真实零售型号 CP-9020200-NA（RM850x 2021）。Corsair 官方资料列出 850 W、ATX 外形、全模组 Type 4 线材，机身 160 × 150 × 86 mm；2021 快速指南列出 3 根 CPU/EPS 4+4-pin 线缆和 2 根 PCIe 6+2-pin 线缆（PCIe 线缆各带分支插头）。目录 connectors 仅表示接口类别，评分模型不逐头检查插头或线缆连接。Type 4 不能据“同品牌/插头外观相同”推断任意 PSU 线束都兼容，必须采用明确匹配的线材家族。既有计算仍按教学负载估算，不把认证等级当性能或稳定性测量。主装配外观是 RM850x 后板结构参考 V2，其项目包络长 140 mm，与实物 160 mm 不同，不参与机箱净空或兼容判断。',
+      wattageW: 850, connectors: ['8-pin'], cableFamily: 'corsair-rm850x-2021-cp9020200-na', modular: true, formFactor: 'ATX',
+      specSourceUrl: 'https://www.corsair.com/us/en/p/psu/cp-9020200-na/rmx-series-rm850x-850-watt-80-plus-gold-fully-modular-atx-psu-cp-9020200-na',
+      specCheckedAt: '2026-12-23',
+    },
+    {
       id: 'psu-seasonic-focus-plus-gold-750-ssr750fx', category: 'psu', name: 'Seasonic FOCUS Plus Gold 750 · SSR-750FX（旧版）',
       summary: '750 W · 80 PLUS Gold · 全模组 · ATX',
       detail: 'Seasonic FOCUS Plus Gold 750，型号 SSR-750FX（旧版 ATX 12V；部分后续渠道名称作 FOCUS GX-750，不应与现行 ATX 3.1 版混同）。Seasonic 系列规格列出 4 个 PCIe 6+2-pin 端头、分属 2 根线缆；目录的 8-pin 仅表示接口类别，规则不逐个核验端头和接线。全模组线材必须属于该电源匹配的 Seasonic 线材家族。此 SKU 不以 12V-2×6 或 12VHPWR 表示，也不套用新款 ATX 3.1 接口清单。80 PLUS Gold 是认证标识，不是游戏评分。',
@@ -1111,6 +1119,12 @@ export const powerCablingCatalog: PowerCablingPart[] = [
     summary: 'Type 4 模组线材 · PCIe 6+2-pin 专用线 × 2',
     detail: '按 Corsair 2021 系列指南记录：ATX 24-pin、CPU/EPS 4+4-pin、2 根 PCIe 6+2-pin 线缆。仅作为 CP-9020199 线材家族的教学目录项；模块化 PSU 端针脚不保证跨型号相同，不得拿其他电源的线替代。既有模拟不核验插头逐个连接状态。',
     compatiblePsuCableFamilies: ['corsair-rm750x-2021-cp9020199-na'], atx24PinConnected: true, cpuEpsConnector: 'EPS-8-pin', gpuConnectors: ['8-pin'], dedicatedGpuCables: 2, contactIntegrityPercent: 100,
+  },
+  {
+    id: 'power-cables-corsair-rm850x-2021-cp9020200', category: 'powerCabling', name: 'CORSAIR RM850x 2021 CP-9020200 原配模组线束',
+    summary: 'Type 4 模组线材 · PCIe 6+2-pin 专用线 × 2',
+    detail: '按 Corsair RMx 2021 官方快速指南为 CP-9020200-NA 记录：ATX 24-pin、CPU/EPS 4+4-pin 线缆及 2 根 PCIe 6+2-pin 线缆（每根 PCIe 线带分支插头）。该目录项仅匹配 RM850x 2021 Type 4 家族；不代表每个分支插头已接入 GPU，也不逐头验证。请按具体显卡与 PSU 指南连接，不将分支双头误解为两根独立线缆。',
+    compatiblePsuCableFamilies: ['corsair-rm850x-2021-cp9020200-na'], atx24PinConnected: true, cpuEpsConnector: 'EPS-8-pin', gpuConnectors: ['8-pin'], dedicatedGpuCables: 2, contactIntegrityPercent: 100,
   },
   {
     id: 'power-cables-seasonic-focus-plus-gold-750-ssr750fx', category: 'powerCabling', name: 'Seasonic FOCUS Plus Gold 750 SSR-750FX 原配模组线束',
@@ -1452,6 +1466,7 @@ export function getBuildHardwarePart(
 ): BuildHardwarePart | undefined {
   if (category === 'powerCabling' && catalogVersion < 22 && ['power-cables-corsair-cv650-cp9020236', 'power-cables-corsair-rm750x-2021-cp9020199'].includes(id)) return undefined;
   if (category === 'powerCabling' && catalogVersion < 30 && id === 'power-cables-seasonic-focus-plus-gold-750-ssr750fx') return undefined;
+  if (category === 'powerCabling' && catalogVersion < 37 && id === 'power-cables-corsair-rm850x-2021-cp9020200') return undefined;
   if (category === 'caseCooling' && catalogVersion < 31 && ['case-fan-noctua-nf-a12x25-pwm', 'case-fan-arctic-p12-pwm-pst'].includes(id)) return undefined;
   if (category === 'caseCooling') {
     return catalogVersion >= 4 ? caseCoolingCatalog.find((part) => part.id === id) : undefined;
@@ -1496,6 +1511,7 @@ export function getHardwarePart<C extends HardwareCategory>(
   if (category === 'gpu' && catalogVersion < 33 && id === 'gpu-rx-6800-xt-reference') return undefined;
   if (category === 'psu' && catalogVersion < 22 && ['psu-corsair-cv650-cp9020236', 'psu-corsair-rm750x-2021-cp9020199'].includes(id)) return undefined;
   if (category === 'psu' && catalogVersion < 30 && id === 'psu-seasonic-focus-plus-gold-750-ssr750fx') return undefined;
+  if (category === 'psu' && catalogVersion < 37 && id === 'psu-corsair-rm850x-2021-cp9020200-na') return undefined;
   if (category === 'memory' && catalogVersion < 24 && ['memory-kingston-kf432c16bb1-16', 'memory-kingston-kf556c40bbk2-64'].includes(id)) return undefined;
   if (category === 'storage' && catalogVersion < 25 && id === 'storage-seagate-barracuda-st2000dm008') return undefined;
   if (category === 'motherboard' && catalogVersion < 29 && ['board-asus-tuf-gaming-b650m-plus-wifi', 'board-msi-pro-b650m-a-wifi'].includes(id)) return undefined;

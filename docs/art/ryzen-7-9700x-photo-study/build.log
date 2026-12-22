@@ -1,0 +1,30 @@
+./build_scene.py:19: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m=bpy.data.materials.new(name); m.use_nodes=True
+Info: Saved as "ryzen-9700x.blend"
+INFO Draco is available, use library at blender/5.2\scripts\addons_core\io_scene_gltf2\bf_intern_draco_bridge.dll
+INFO MeshOptimizer is available, use library at blender/5.2\scripts\addons_core\io_scene_gltf2\bf_intern_meshopt_bridge.dll
+05:45:01 | INFO: Starting glTF 2.0 export
+05:45:01 | INFO: Extracting primitive: Dark teal organic laminate
+05:45:01 | INFO: Primitives created: 1
+05:45:01 | INFO: Extracting primitive: Gold LGA lands
+05:45:01 | INFO: Primitives created: 1
+05:45:01 | INFO: Extracting primitive: IHS adhesive
+05:45:01 | INFO: Primitives created: 1
+05:45:01 | INFO: Extracting primitive: Laminate edge
+05:45:01 | INFO: Primitives created: 1
+05:45:01 | INFO: Extracting primitive: Laser etched marking
+05:45:01 | INFO: Primitives created: 1
+05:45:01 | INFO: Extracting primitive: Nickel plated copper
+05:45:01 | INFO: Primitives created: 1
+05:45:01 | INFO: Extracting primitive: SMD ceramic
+05:45:01 | INFO: Primitives created: 1
+05:45:01 | INFO: Extracting primitive: Solder ends
+05:45:01 | INFO: Primitives created: 1
+05:45:01 | INFO: Finished glTF 2.0 export in 0.0856015682220459 s
+00:15.469  render           | Saved: './angle.png'
+00:32.188  render           | Saved: './top.png'
+00:45.703  render           | Saved: './underside.png'
+
+Blender 5.2.6 LTS (hash 7ff2de0bb2c1 built 2026-12-15 01:37:47)
+
+Blender quit

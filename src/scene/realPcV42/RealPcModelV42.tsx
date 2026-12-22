@@ -43,6 +43,8 @@ export interface RealPcModelProps {
   onStorageModelStatus?: (modelId: string, status: 'loading' | 'model' | 'fallback') => void;
   /** Exact catalog identity for an approximate named cooler appearance. */
   coolerModelId?: string;
+  /** Catalog identity used to opt into an exact-SKU PSU appearance reference when available. */
+  psuModelId?: string;
   /** Hide the physical card when the builder uses CPU graphics. */
   hidePhysicalGpu?: boolean;
   /** 0 = detached, 1 = installed. Missing component values are treated as installed. */
