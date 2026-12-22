@@ -45,6 +45,8 @@ type AccountPanelProps = {
 
 type CloudState = 'guest' | 'loading' | 'choose' | 'syncing' | 'synced' | 'conflict' | 'offline' | 'version' | 'size' | 'damaged';
 type AuthView = 'credentials' | 'forgot' | 'reset';
+type ConflictIdDiff = { label: string; localOnly: string[]; cloudOnly: string[] };
+type ConflictScoreDiff = { key: string; local: number; cloud: number };
 const isTokenShapeValid = (token: string) => token.length >= 32 && token.length <= 128;
 const isInvalidAuthLink = (error: unknown) => error instanceof ApiError && error.code === 'invalid_or_expired_token';
 // Exported JSON is indented, so it can be larger than the compact cloud payload.
@@ -113,6 +115,51 @@ function stableJson(value: unknown): string {
   return JSON.stringify(value) ?? 'null';
 }
 
+function compareIdSets(label: string, localIds: string[], cloudIds: string[]): ConflictIdDiff {
+  const local = new Set(Array.isArray(localIds) ? localIds.filter((id): id is string => typeof id === 'string') : []);
+  const cloud = new Set(Array.isArray(cloudIds) ? cloudIds.filter((id): id is string => typeof id === 'string') : []);
+  return {
+    label,
+    localOnly: [...local].filter((id) => !cloud.has(id)).sort(),
+    cloudOnly: [...cloud].filter((id) => !local.has(id)).sort(),
+  };
+}
+
+function bootEscapeRouteKeys(progress: PlayerProgress): string[] {
+  const runs = Array.isArray(progress.bootEscapeRuns) ? progress.bootEscapeRuns : [];
+  return [...new Set(runs.flatMap((run) => {
+    if (!run || typeof run.scenarioId !== 'string' || typeof run.rulesVersion !== 'string') return [];
+    return [`${run.scenarioId} · ${run.rulesVersion} · ${run.contentVersion ?? '内置内容'}`];
+  }))];
+}
+
+function compareProgressCopies(local: PlayerProgress, cloud: PlayerProgress) {
+  const completed = [
+    compareIdSets('冒险区域', local.completedWorldMissionIds, cloud.completedWorldMissionIds),
+    compareIdSets('装机挑战', local.builderCompletedChallengeIds, cloud.builderCompletedChallengeIds),
+    compareIdSets('启动密室路线', bootEscapeRouteKeys(local), bootEscapeRouteKeys(cloud)),
+    compareIdSets('已结案病例', local.completedCaseIds, cloud.completedCaseIds),
+  ];
+  const localScores = local.bestScores && typeof local.bestScores === 'object' ? local.bestScores : {};
+  const cloudScores = cloud.bestScores && typeof cloud.bestScores === 'object' ? cloud.bestScores : {};
+  const scoreKeys = new Set([...Object.keys(localScores), ...Object.keys(cloudScores)]);
+  const comparableScores: ConflictScoreDiff[] = [];
+  const localOnlyScores: Array<{ key: string; score: number }> = [];
+  const cloudOnlyScores: Array<{ key: string; score: number }> = [];
+  for (const key of [...scoreKeys].sort()) {
+    const localHas = Object.prototype.hasOwnProperty.call(localScores, key) && Number.isFinite(localScores[key]);
+    const cloudHas = Object.prototype.hasOwnProperty.call(cloudScores, key) && Number.isFinite(cloudScores[key]);
+    if (localHas && cloudHas) comparableScores.push({ key, local: localScores[key], cloud: cloudScores[key] });
+    else if (localHas) localOnlyScores.push({ key, score: localScores[key] });
+    else if (cloudHas) cloudOnlyScores.push({ key, score: cloudScores[key] });
+  }
+  const aggregateBestScores = [
+    { key: '硬件防线最佳分', local: local.towerDefenseBestScore, cloud: cloud.towerDefenseBestScore },
+    { key: '启动密室最佳分', local: local.bootEscapeBestScore, cloud: cloud.bootEscapeBestScore },
+  ].filter((item) => Number.isFinite(item.local) && Number.isFinite(item.cloud) && (item.local > 0 || item.cloud > 0));
+  return { completed, comparableScores, localOnlyScores, cloudOnlyScores, aggregateBestScores };
+}
+
 export function AccountPanel({ open, progress, progressReady, onlineReplays, onSaveOnlineReplay, onClose, onRestore }: AccountPanelProps) {
   const dialogRef = useDialogFocus(open, onClose);
   const initialAuthParams = new URLSearchParams(window.location.search);
@@ -170,6 +217,7 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
   const retryAfterSync = useRef(false);
   const [retryNonce, setRetryNonce] = useState(0);
   const localJson = stableJson(progress);
+  const conflictDiff = remoteProgress ? compareProgressCopies(progress, remoteProgress) : null;
   const latestProgress = useRef(progress);
   const [boardMode, setBoardMode] = useState('precision');
   const [boardBuildChallenge, setBoardBuildChallenge] = useState('BUILD-1080P-001');
@@ -1016,6 +1064,32 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
                   <div className="account-save-summary"><span>本机副本</span><strong>区域 {progress.completedWorldMissionIds.length}/13 · 防线 {progress.towerDefenseWins} 胜</strong><small>密室 {progress.bootEscapeCompletions} · 装机 {progress.builderCompletedChallengeIds.length}</small><button type="button" onClick={() => exportProgressBackup(progress, 'local')}>下载本机备份</button></div>
                   {remoteProgress ? <div className="account-save-summary account-save-cloud"><span>最新云端副本 · 修订版 {revision}</span><strong>区域 {remoteProgress.completedWorldMissionIds.length}/13 · 防线 {remoteProgress.towerDefenseWins} 胜</strong><small>密室 {remoteProgress.bootEscapeCompletions} · 装机 {remoteProgress.builderCompletedChallengeIds.length}</small><button type="button" onClick={() => exportProgressBackup(remoteProgress, 'cloud')}>下载云端备份</button></div> : <div className="account-save-summary"><span>最新云端副本</span><strong>暂时无法读取</strong><small>重新读取后再选择；当前本机存档未更改。</small></div>}
                 </div>
+                {remoteProgress && conflictDiff && <div className="account-conflict-diff" aria-label="本机与云端存档差异">
+                  <strong>逐项差异</strong>
+                  <p>这里只列明确不同的记录，不把总数当作可互相抵消的进度。</p>
+                  {conflictDiff.completed.map((group) => <section key={group.label} className="account-conflict-diff-group">
+                    <h4>{group.label}</h4>
+                    {group.localOnly.length === 0 && group.cloudOnly.length === 0
+                      ? <small>两份记录一致</small>
+                      : <div className="account-conflict-diff-columns">
+                        <div><span>本机独有 · {group.localOnly.length}</span>{group.localOnly.length ? <ul>{group.localOnly.map((id) => <li key={id}><code>{id}</code></li>)}</ul> : <small>无</small>}</div>
+                        <div><span>云端独有 · {group.cloudOnly.length}</span>{group.cloudOnly.length ? <ul>{group.cloudOnly.map((id) => <li key={id}><code>{id}</code></li>)}</ul> : <small>无</small>}</div>
+                      </div>}
+                  </section>)}
+                  <section className="account-conflict-diff-group">
+                    <h4>可比最佳成绩</h4>
+                    <small>仅比较同一记录键或同一模式的分数；不同病例/模式不横向排名。</small>
+                    {conflictDiff.comparableScores.length || conflictDiff.aggregateBestScores.length ? <ul className="account-conflict-score-list">
+                      {conflictDiff.comparableScores.map(({ key, local, cloud }) => <li key={'record:' + key}><code>{key}</code><span>本机 {local} 分 · 云端 {cloud} 分</span></li>)}
+                      {conflictDiff.aggregateBestScores.map(({ key, local, cloud }) => <li key={'mode:' + key}><code>{key}</code><span>本机 {local} 分 · 云端 {cloud} 分</span></li>)}
+                    </ul> : <p className="account-conflict-diff-empty">暂无可可靠对比的共同最佳成绩。只有一份存在的成绩会保留在下方独有记录中。</p>}
+                    {(conflictDiff.localOnlyScores.length > 0 || conflictDiff.cloudOnlyScores.length > 0) && <div className="account-conflict-score-unique">
+                      {conflictDiff.localOnlyScores.length > 0 && <p><b>本机独有成绩</b> · {conflictDiff.localOnlyScores.map(({ key, score }) => `${key} ${score}分`).join('、')}</p>}
+                      {conflictDiff.cloudOnlyScores.length > 0 && <p><b>云端独有成绩</b> · {conflictDiff.cloudOnlyScores.map(({ key, score }) => `${key} ${score}分`).join('、')}</p>}
+                    </div>}
+                  </section>
+                  <p className="account-conflict-backup-hint">确认前可分别下载两份备份。采用云端会替换本机；采用本机会覆盖云端。</p>
+                </div>}
                 {conflictRefreshing && <p role="status">正在刷新冲突副本，请稍候。</p>}
                 <div className="account-conflict-actions"><button type="button" className="secondary-button" disabled={busy || conflictRefreshing || !remoteProgress} onClick={() => void resolveCloudConflict('cloud')}>采用云端副本 <small>替换本机</small></button><button type="button" className="primary-button" disabled={busy || conflictRefreshing} onClick={() => void resolveCloudConflict('local')}>采用本机副本 <small>覆盖云端</small></button></div>
                 <button className="account-conflict-refresh" type="button" disabled={busy || conflictRefreshing} onClick={() => void inspectCloud(account)}>刷新两份存档</button>

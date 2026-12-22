@@ -1,0 +1,20 @@
+.multiplayer-round-receipt {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 12px;
+  padding: 9px 11px;
+  border: 1px solid rgba(142, 181, 174, .28);
+  border-left-width: 3px;
+  border-radius: 6px;
+  color: #c8d9d3;
+  background: rgba(12, 28, 32, .58);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.multiplayer-round-receipt strong { font-size: 12px; }
+.multiplayer-round-receipt span { color: #a7bbb5; }
+.multiplayer-round-receipt-sending { border-left-color: #72c8d0; }
+.multiplayer-round-receipt-uncertain { border-left-color: #e4b66f; }
+.multiplayer-round-receipt-not-confirmed { border-left-color: #e39b72; }
+.multiplayer-round-receipt-confirmed { border-left-color: #77d1a8; }
+.multiplayer-round-receipt-expired { border-left-color: #a9a49a; }

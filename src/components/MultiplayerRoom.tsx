@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getCurrentAccount } from '../storage/cloud-progress';
+import './MultiplayerRoomRecovery.css';
 
 type RoomPlayer = { side: number; nickname: string; connected: boolean };
 type RoomScenario = {
@@ -41,6 +42,15 @@ type RoomState = {
   lastRoundResult: RoundResult | null;
   history: RoundResult[];
   result: { winnerSide: number | null; reason: string; finalScores: { 1: number; 2: number }; seed: number; rulesVersion: string } | null;
+};
+type RoundOperationType = 'submit_action' | 'audience_vote';
+type RoundReceipt = {
+  key: string;
+  matchId: string;
+  roundIndex: number;
+  type: RoundOperationType;
+  state: 'sending' | 'uncertain' | 'not-confirmed' | 'confirmed' | 'expired';
+  detail: string;
 };
 
 const errorLabels: Record<string, string> = {
@@ -95,8 +105,10 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
   const activeRoomIdRef = useRef('');
   const activeScenarioIdRef = useRef('');
   const replayRequestIdRef = useRef('');
-  const pendingRoundRef = useRef<{ key: string; type: 'submit_action' | 'audience_vote' } | null>(null);
+  const pendingRoundRef = useRef<{ key: string; matchId: string; roundIndex: number; type: RoundOperationType } | null>(null);
+  const roundReceiptRef = useRef<RoundReceipt | null>(null);
   const [roundPending, setRoundPending] = useState(false);
+  const [roundReceipt, setRoundReceipt] = useState<RoundReceipt | null>(null);
   const [roomReady, setRoomReady] = useState(false);
   const [restoreError, setRestoreError] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -112,11 +124,17 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
   const [replayLoading, setReplayLoading] = useState(false);
   const [replayError, setReplayError] = useState('');
 
+  const updateRoundReceipt = useCallback((receipt: RoundReceipt | null) => {
+    roundReceiptRef.current = receipt;
+    setRoundReceipt(receipt);
+  }, []);
+
   const clearRoomView = useCallback(() => {
     activeRoomIdRef.current = '';
     activeScenarioIdRef.current = '';
     replayRequestIdRef.current = '';
     pendingRoundRef.current = null;
+    updateRoundReceipt(null);
     setRoundPending(false);
     setRoomReady(false);
     setSelectedComponent('');
@@ -125,7 +143,7 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
     setReplayError('');
     setReplayLoading(false);
     setRoom(null);
-  }, []);
+  }, [updateRoundReceipt]);
 
   useEffect(() => {
     let stopped = false;
@@ -191,10 +209,41 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
             const nextRoom = payload.room as RoomState;
             const pending = pendingRoundRef.current;
             const nextKey = nextRoom.matchId + ':' + nextRoom.roundIndex;
-            if (pending && (pending.key !== nextKey || nextRoom.status !== 'running' ||
-                (pending.type === 'submit_action' && nextRoom.side && nextRoom.submitted[nextRoom.side as 1 | 2]))) {
+            const receipt = roundReceiptRef.current;
+            const sameReceiptRound = Boolean(receipt && receipt.matchId === nextRoom.matchId && receipt.key === nextKey && nextRoom.status === 'running');
+            const ownSubmissionConfirmed = Boolean(nextRoom.side && nextRoom.submitted[nextRoom.side as 1 | 2]);
+            const pendingRoundResolved = Boolean(pending && pending.type === 'submit_action' && nextRoom.matchId === pending.matchId &&
+              nextRoom.history.some(result => result.roundIndex === pending.roundIndex));
+            if (pending && pending.type === 'submit_action' && pending.key === nextKey && ownSubmissionConfirmed) {
+              updateRoundReceipt({ ...receipt!, state: 'confirmed', detail: '服务器房间快照显示本方本轮已提交。' });
               pendingRoundRef.current = null;
               setRoundPending(false);
+            } else if (pending && (pending.key !== nextKey || nextRoom.status !== 'running')) {
+              updateRoundReceipt({
+                key: pending.key,
+                matchId: pending.matchId,
+                roundIndex: pending.roundIndex,
+                type: pending.type,
+                state: pendingRoundResolved ? 'confirmed' : 'expired',
+                detail: pendingRoundResolved
+                  ? '服务器逐轮历史包含该轮裁决；该轮只有双方提交后才会推进，因此本方操作已被服务器接收。'
+                  : '服务器快照已离开该轮；当前快照没有这条操作的逐项回执，无法确认它是否在断线前入账。不会自动重发。',
+              });
+              pendingRoundRef.current = null;
+              setRoundPending(false);
+            } else if (receipt && sameReceiptRound && ['sending', 'uncertain', 'not-confirmed'].includes(receipt.state) && receipt.type === 'submit_action') {
+              updateRoundReceipt({ ...receipt, state: ownSubmissionConfirmed ? 'confirmed' : 'not-confirmed', detail: ownSubmissionConfirmed
+                ? '服务器房间快照确认本方已提交。'
+                : '服务器房间快照显示本方尚未提交。原操作未获确认，可检查当前回合后手动重新提交。' });
+            } else if (receipt && sameReceiptRound && receipt.state === 'uncertain' && receipt.type === 'audience_vote') {
+              updateRoundReceipt({ ...receipt, detail: '服务器恢复了当前回合快照，但观战快照只有汇总票数，不能确认本账号的票是否入账。为避免重复投票，不会自动重发。' });
+            } else if (receipt && receipt.matchId === nextRoom.matchId && !sameReceiptRound &&
+                ['sending', 'uncertain', 'not-confirmed'].includes(receipt.state)) {
+              const resolvedSubmission = receipt.type === 'submit_action' &&
+                (receipt.key === nextKey && ownSubmissionConfirmed || nextRoom.history.some(result => result.roundIndex === receipt.roundIndex));
+              updateRoundReceipt({ ...receipt, state: resolvedSubmission ? 'confirmed' : 'expired', detail: resolvedSubmission
+                ? '服务器逐轮历史包含该轮裁决；该轮只有双方提交后才会推进，因此本方操作已被服务器接收。'
+                : '服务器已推进回合或结束比赛；这条操作没有可核对的逐项回执，不能判断是否入账。不会自动重发。' });
             }
             setRoomReady(true);
             setNow(Date.now());
@@ -205,6 +254,7 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
               setSelectedActionId('');
             }
             if (activeRoomIdRef.current !== nextRoom.matchId) {
+              if (roundReceiptRef.current?.matchId && roundReceiptRef.current.matchId !== nextRoom.matchId) updateRoundReceipt(null);
               activeRoomIdRef.current = nextRoom.matchId;
               replayRequestIdRef.current = '';
               setReplayData(null);
@@ -237,8 +287,28 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
               }
               setRestoreError(true);
             }
-            if (pending) {
+            const operationErrors = pending?.type === 'submit_action'
+              ? ['players_only', 'component_not_allowed', 'match_not_running', 'stale_round', 'repair_action_required', 'auditor_cannot_repair', 'repair_action_not_allowed', 'action_already_submitted', 'action_persist_failed']
+              : ['spectators_only', 'match_not_running', 'stale_round', 'vote_already_cast', 'vote_persist_failed'];
+            if (pending && operationErrors.includes(code)) {
               if (code === 'vote_already_cast' && pending.type === 'audience_vote') setVotedRounds(current => [...current, pending.key]);
+              updateRoundReceipt({
+                key: pending.key, matchId: pending.matchId, roundIndex: pending.roundIndex, type: pending.type,
+                state: code === 'vote_already_cast' || code === 'action_already_submitted' ? 'confirmed'
+                  : code === 'stale_round' || code === 'match_not_running' ? 'expired' : 'not-confirmed',
+                detail: code === 'vote_already_cast' || code === 'action_already_submitted'
+                  ? '服务器拒绝重复操作，说明本方本轮操作已存在。'
+                  : code === 'stale_round' || code === 'match_not_running'
+                    ? '服务器确认该操作对应的回合已经结束或失效。'
+                    : '服务器返回未保存本次操作。核对当前回合后再决定是否手动提交。',
+              });
+              pendingRoundRef.current = null;
+              setRoundPending(false);
+            } else if (pending && ['server_error', 'invalid_message', 'invalid_json'].includes(code)) {
+              updateRoundReceipt({
+                ...pending, state: 'uncertain',
+                detail: '服务器返回未关联到具体操作的错误，无法确认本次提交是否入账。不会自动重发。',
+              });
               pendingRoundRef.current = null;
               setRoundPending(false);
             }
@@ -251,12 +321,33 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
             setNotice('已离开房间。');
             return;
           }
-          if (payload.type === 'action_received') setNotice('本轮操作已由服务器收录，等待另一方提交。');
+          if (payload.type === 'action_received') {
+            const pending = pendingRoundRef.current;
+            const receipt = roundReceiptRef.current;
+            const roundIndex = typeof payload.roundIndex === 'number' ? payload.roundIndex : -1;
+            const key = activeRoomIdRef.current + ':' + roundIndex;
+            const source = pending?.type === 'submit_action' && pending.key === key ? pending
+              : receipt?.type === 'submit_action' && receipt.key === key ? receipt : null;
+            if (source) updateRoundReceipt({
+              key, matchId: activeRoomIdRef.current, roundIndex, type: 'submit_action', state: 'confirmed',
+              detail: '服务器已确认本轮判断。回合状态以最新房间快照为准。',
+            });
+            if (pending?.type === 'submit_action' && pending.key === key) {
+              pendingRoundRef.current = null;
+              setRoundPending(false);
+            }
+            setNotice('本轮操作已由服务器收录。');
+          }
           if (payload.type === 'vote_received') {
             const pending = pendingRoundRef.current;
-            if (pending?.type === 'audience_vote') {
-              setVotedRounds(current => [...current, pending.key]);
-              pendingRoundRef.current = null;
+            const receipt = roundReceiptRef.current;
+            const roundIndex = typeof payload.roundIndex === 'number' ? payload.roundIndex : -1;
+            const key = activeRoomIdRef.current + ':' + roundIndex;
+            if ((pending?.type === 'audience_vote' && pending.key === key) ||
+                (receipt?.type === 'audience_vote' && receipt.key === key)) {
+              setVotedRounds(current => current.includes(key) ? current : [...current, key]);
+              updateRoundReceipt({ key, matchId: activeRoomIdRef.current, roundIndex, type: 'audience_vote', state: 'confirmed', detail: '服务器已确认本账号本轮投票。' });
+              if (pending?.type === 'audience_vote' && pending.key === key) pendingRoundRef.current = null;
               setRoundPending(false);
             }
             setNotice('观众投票已记录。');
@@ -270,6 +361,11 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
           if (stopped) return;
           if (socketRef.current === socket) socketRef.current = null;
           setRoomReady(false);
+          const pending = pendingRoundRef.current;
+          if (pending) updateRoundReceipt({
+            key: pending.key, matchId: pending.matchId, roundIndex: pending.roundIndex, type: pending.type, state: 'uncertain',
+            detail: '提交发送后连接中断，尚未收到服务器回执。正在等待房间快照；不会自动重发。',
+          });
           pendingRoundRef.current = null;
           setRoundPending(false);
           if (event.code === 4001) {
@@ -299,7 +395,7 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
       socket?.close(1000, 'mode changed');
       socketRef.current = null;
     };
-  }, [connectNonce, clearRoomView]);
+  }, [connectNonce, clearRoomView, updateRoundReceipt]);
 
   const selectedAction = room?.scenario?.actionOptions.some((action) => action.id === selectedActionId)
     ? selectedActionId
@@ -312,6 +408,9 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
     return () => window.clearInterval(timer);
   }, [roundDeadline]);
   const secondsLeft = Number.isFinite(roundDeadline) ? Math.max(0, Math.ceil((roundDeadline - now) / 1000)) : null;
+  const uncertainCurrentVote = Boolean(room && roundReceipt && roundReceipt.matchId === room.matchId &&
+    roundReceipt.roundIndex === room.roundIndex && roundReceipt.type === 'audience_vote' &&
+    (roundReceipt.state === 'uncertain' || roundReceipt.state === 'sending'));
   const canSubmitRound = connection === 'connected' && roomReady && !roundPending && secondsLeft !== null && secondsLeft > 0;
   useEffect(() => {
     if (!completedMatchId || replayRequestIdRef.current === completedMatchId) return;
@@ -354,11 +453,13 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
       return;
     }
     const key = room.matchId + ':' + room.roundIndex;
-    pendingRoundRef.current = { key, type };
+    pendingRoundRef.current = { key, matchId: room.matchId, roundIndex: room.roundIndex, type };
     setRoundPending(true);
+    updateRoundReceipt({ key, matchId: room.matchId, roundIndex: room.roundIndex, type, state: 'sending', detail: '已发送到实时连接，尚未收到服务器确认。' });
     if (!sendMessage({ type, roundIndex: room.roundIndex, ...fields })) {
       pendingRoundRef.current = null;
       setRoundPending(false);
+      updateRoundReceipt({ key, matchId: room.matchId, roundIndex: room.roundIndex, type, state: 'not-confirmed', detail: '实时连接没有接受本次发送；服务器尚未确认。可检查连接后手动重试。' });
     }
   }
 
@@ -460,6 +561,13 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
                 <p className="multiplayer-round-clock" aria-live="off">{!roomReady || connection !== 'connected'
                   ? '等待重连并同步房间状态'
                   : secondsLeft === null || secondsLeft === 0 ? '本轮时间已到，等待服务器裁决' : `本轮剩余约 ${secondsLeft} 秒 · 以服务器裁决为准`}</p>
+                {roundReceipt?.matchId === room.matchId && <div className={'multiplayer-round-receipt multiplayer-round-receipt-' + roundReceipt.state} role="status" aria-live="polite">
+                  <strong>{roundReceipt.state === 'sending' ? '等待服务器确认'
+                    : roundReceipt.state === 'uncertain' ? '操作尚未确认'
+                      : roundReceipt.state === 'not-confirmed' ? '服务器未确认本次操作'
+                        : roundReceipt.state === 'confirmed' ? '服务器已确认操作' : '该轮已过期'}</strong>
+                  <span>第 {roundReceipt.roundIndex + 1} 轮 · {roundReceipt.type === 'submit_action' ? '玩家提交' : '观众投票'} · {roundReceipt.detail}</span>
+                </div>}
                 <h2>{room.scenario.title}</h2>
                 <div className="multiplayer-clue"><span>共同病例线索</span><p>{room.scenario.clue}</p></div>
                 {room.role === 'player' && !ownSubmitted ? (
@@ -491,10 +599,10 @@ export function MultiplayerRoom({ onOpenAccount }: MultiplayerRoomProps) {
                     <strong>观众投票 · 哪一方本轮表现更好？</strong>
                     <div><button onClick={() => {
                       sendRoundMessage('audience_vote', { side: 1 });
-                    }} disabled={alreadyVoted || !canSubmitRound}>支持阵营 1 · {room.voteCounts[1] ?? 0}</button><button onClick={() => {
+                    }} disabled={alreadyVoted || !canSubmitRound}>{uncertainCurrentVote ? '手动重试阵营 1' : '支持阵营 1'} · {room.voteCounts[1] ?? 0}</button><button onClick={() => {
                       sendRoundMessage('audience_vote', { side: 2 });
-                    }} disabled={alreadyVoted || !canSubmitRound}>支持阵营 2 · {room.voteCounts[2] ?? 0}</button></div>
-                    <small>每个账号每轮一票，投票不改变裁判分数。</small>
+                    }} disabled={alreadyVoted || !canSubmitRound}>{uncertainCurrentVote ? '手动重试阵营 2' : '支持阵营 2'} · {room.voteCounts[2] ?? 0}</button></div>
+                    <small>{uncertainCurrentVote ? '原投票回执未能确认，房间快照不提供逐账号票据。不会自动重发；如仍要投票，请明确手动点击一次。' : '每个账号每轮一票，投票不改变裁判分数。'}</small>
                   </div>
                 )}
                 <div className="multiplayer-scoreboard"><div><span>阵营 1</span><strong>{room.scores[1]}</strong></div><div><span>阵营 2</span><strong>{room.scores[2]}</strong></div></div>

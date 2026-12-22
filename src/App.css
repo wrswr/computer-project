@@ -2082,6 +2082,25 @@ a.builder-part-data-note { color: #88c9b7; text-decoration: underline; text-deco
 .account-conflict-actions { display: flex; flex-wrap: wrap; gap: 7px; }
 .account-conflict-actions > button { flex: 1 1 160px; justify-content: center; font-size: 9px; }
 .account-conflict-actions small { display: block; margin-top: 3px; font-size: 8px; opacity: .76; }
+.account-conflict-diff { display: grid; gap: 7px; padding: 10px; border: 1px solid rgba(134, 181, 166, .16); border-radius: 6px; background: rgba(4, 12, 17, .28); }
+.account-conflict-diff > strong { color: #bdd8ce; font-size: 10px; }
+.account-conflict-diff > p, .account-conflict-diff-empty { margin: 0; color: #839795; font-size: 9px; line-height: 1.55; }
+.account-conflict-diff-group { display: grid; gap: 5px; padding-top: 7px; border-top: 1px solid rgba(136, 163, 158, .1); }
+.account-conflict-diff-group h4 { margin: 0; color: #a9c3ba; font-size: 9px; font-weight: 700; }
+.account-conflict-diff-group > small { color: #728681; font-size: 9px; line-height: 1.5; }
+.account-conflict-diff-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.account-conflict-diff-columns > div { min-width: 0; padding: 6px; border-radius: 4px; background: rgba(46, 91, 76, .12); }
+.account-conflict-diff-columns > div + div { background: rgba(40, 60, 77, .18); }
+.account-conflict-diff-columns span { color: #95b8aa; font-size: 9px; }
+.account-conflict-diff-columns > div + div span { color: #a4b8c0; }
+.account-conflict-diff-columns ul, .account-conflict-score-list { display: flex; flex-wrap: wrap; gap: 4px; margin: 5px 0 0; padding: 0; list-style: none; }
+.account-conflict-diff-columns li code, .account-conflict-score-list code { overflow-wrap: anywhere; color: #d0ded8; font: 9px "Cascadia Code", monospace; }
+.account-conflict-score-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 9px; width: 100%; padding: 4px 6px; border-radius: 3px; background: rgba(5, 14, 19, .38); }
+.account-conflict-score-list li span { color: #9eafa9; font-size: 9px; }
+.account-conflict-score-unique { display: grid; gap: 3px; }
+.account-conflict-score-unique p { margin: 0; color: #889a95; font-size: 9px; line-height: 1.5; overflow-wrap: anywhere; }
+.account-conflict-score-unique b { color: #a8c2b8; }
+.account-conflict-backup-hint { padding: 7px; border-radius: 4px; color: #ddbd88 !important; background: rgba(105, 73, 32, .13); }
 .account-conflict-refresh { width: fit-content; padding: 3px 0; border: 0; color: #91aaa4; background: transparent; font: inherit; font-size: 8px; cursor: pointer; }
 .account-conflict-refresh:disabled { opacity: .5; cursor: wait; }
 .account-loading { color: #83969a; font-size: 9px; }
@@ -2207,6 +2226,13 @@ a.builder-part-data-note { color: #88c9b7; text-decoration: underline; text-deco
   .public-replay-timeline { margin: 0 12px 12px; padding: 10px; }
   .public-replay-proof { padding: 11px 12px 14px; }
   .account-empty-board, .account-notice, .account-error-box { font-size: 12px; line-height: 1.6; }
+  .account-conflict-diff { padding: 11px; }
+  .account-conflict-diff > strong { font-size: 13px; }
+  .account-conflict-diff > p, .account-conflict-diff-empty, .account-conflict-diff-group > small,
+  .account-conflict-diff-columns span, .account-conflict-diff-columns li code,
+  .account-conflict-score-list code, .account-conflict-score-list li span,
+  .account-conflict-score-unique p { font-size: 11px; line-height: 1.6; }
+  .account-conflict-diff-group h4 { font-size: 12px; }
   .account-footer { margin-top: 13px; }
 }
 
