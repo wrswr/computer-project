@@ -45,7 +45,21 @@ function ViewerControls({ command }: { command: ViewCommand | null }) {
   return null;
 }
 
-export default function AtlasHardwareViewer({ part, command, modelPath, status, onStatus, attempt, boardSelection, onBoardPick, cpuFit, coinCellStage, gpuSelection, onGpuPartPick, powerConnectorSelection, onPowerConnectorPick }: {
+function IntegratedGraphicsFallback() {
+  return <group position={[0, 1.56, 0]}>
+    <mesh position={[-0.78, 0.08, 0]}><boxGeometry args={[0.82, 0.16, 0.82]} /><meshStandardMaterial color="#243d35" metalness={0.58} roughness={0.46} /></mesh>
+    <mesh position={[-0.78, 0.18, 0]}><boxGeometry args={[0.45, 0.035, 0.45]} /><meshStandardMaterial color="#b8c2b6" metalness={0.72} roughness={0.34} /></mesh>
+    <mesh position={[-0.78, 0.204, 0]}><boxGeometry args={[0.24, 0.012, 0.24]} /><meshStandardMaterial color="#4b7b77" metalness={0.38} roughness={0.42} /></mesh>
+    <mesh position={[0.78, 0.06, 0]}><boxGeometry args={[0.72, 0.44, 0.22]} /><meshStandardMaterial color="#27383b" metalness={0.52} roughness={0.48} /></mesh>
+    <mesh position={[0.78, 0.065, 0.124]}><boxGeometry args={[0.2, 0.12, 0.035]} /><meshStandardMaterial color="#87918d" metalness={0.62} roughness={0.4} /></mesh>
+    <mesh position={[0.78, 0.065, 0.148]}><boxGeometry args={[0.12, 0.055, 0.012]} /><meshStandardMaterial color="#10191a" metalness={0.1} roughness={0.7} /></mesh>
+    <mesh position={[0.78, -0.08, 0.124]}><boxGeometry args={[0.2, 0.12, 0.035]} /><meshStandardMaterial color="#87918d" metalness={0.62} roughness={0.4} /></mesh>
+    <mesh position={[0.78, -0.08, 0.148]}><boxGeometry args={[0.12, 0.055, 0.012]} /><meshStandardMaterial color="#10191a" metalness={0.1} roughness={0.7} /></mesh>
+    <mesh position={[0, 0.012, 0]}><boxGeometry args={[0.92, 0.025, 0.04]} /><meshStandardMaterial color="#54bfa2" emissive="#143b32" emissiveIntensity={0.35} roughness={0.5} /></mesh>
+  </group>;
+}
+
+export default function AtlasHardwareViewer({ part, command, modelPath, status, onStatus, attempt, boardSelection, onBoardPick, cpuFit, coinCellStage, gpuSelection, onGpuPartPick, powerConnectorSelection, onPowerConnectorPick, integratedGraphicsReference = false }: {
   part: SimulationComponentId | 'battery';
   command: ViewCommand | null;
   modelPath?: string;
@@ -60,6 +74,7 @@ export default function AtlasHardwareViewer({ part, command, modelPath, status, 
   onGpuPartPick?: (selection: 'core' | 'vram') => void;
   powerConnectorSelection?: 'atx24' | 'eps8' | 'pcie6plus2' | '12v2x6' | null;
   onPowerConnectorPick?: (selection: 'atx24' | 'eps8' | 'pcie6plus2' | '12v2x6') => void;
+  integratedGraphicsReference?: boolean;
 }) {
   const profile = useRenderProfile();
   return <GameCanvas key={profile.resolved} frameloop="demand" camera={{ position: [3.5, 3.6, 4.5], fov: 40 }} dpr={[1, profile.pixelRatioCap]} gl={{ antialias: profile.antialias, powerPreference: 'low-power' }}>
@@ -67,6 +82,7 @@ export default function AtlasHardwareViewer({ part, command, modelPath, status, 
     <StudioEnvironment />
     {modelPath && status !== 'failed'
       ? <AtlasNamedHardwareModel key={modelPath + ':' + attempt} path={modelPath} onStatus={onStatus} boardSelection={boardSelection} onBoardPick={onBoardPick} cpuFit={cpuFit} coinCellStage={coinCellStage} gpuSelection={gpuSelection} onGpuPartPick={onGpuPartPick} powerConnectorSelection={powerConnectorSelection} onPowerConnectorPick={onPowerConnectorPick} />
+      : integratedGraphicsReference ? <IntegratedGraphicsFallback />
       : part === 'battery' ? <group position={[0, 1.56, 0]}>
         <mesh><boxGeometry args={[2.5, 0.13, 1.1]} /><meshStandardMaterial color="#39474e" roughness={0.65} /></mesh>
         <mesh position={[1.28, 0, 0]}><boxGeometry args={[0.17, 0.08, 0.25]} /><meshStandardMaterial color="#b0a38a" /></mesh>

@@ -6,6 +6,7 @@ import type { AtlasModelStatus } from '../scene/AtlasNamedHardwareModel';
 import { b660Groups, boardGroups, type BoardGroup, type BoardGroupId } from '../scene/atlas-board-groups';
 import { atlasCpuFitFor, type CpuFitStage } from '../scene/atlas-cpu-fit';
 import { atlasCatalogParts, isAtlasModelCategory, namedAtlasPath, referenceAtlasModels } from './atlas-model-catalog';
+import type { CpuPart } from '../content/hardware';
 import './AtlasModelViewer.css';
 
 const Viewer = lazy(() => import('../scene/AtlasHardwareViewer'));
@@ -47,6 +48,14 @@ const referenceBattery: ReferenceModel = {
   specSourceUrl: 'https://www.dell.com/en-gb/shop/-/apd/-/kg7vf/KG7VF',
   path: referenceAtlasModels['reference-dell-7490-battery'].path,
 };
+const referenceLenovoBattery: ReferenceModel = {
+  id: 'reference-thinkpad-t14-gen2-battery',
+  name: 'ThinkPad T14 Gen 2 · 内置电池研究样件',
+  summary: 'Lenovo 官方规格 50 Wh · 内置锂聚合物电池',
+  detail: '观察扁平封装、固定耳与主板线束连接器。外形和尺寸为教学近似，内部电芯仅作分区示意，不代表精确结构或接线。此型号不参与游戏兼容和评分。',
+  specSourceUrl: 'https://psref.lenovo.com/syspool/Sys/PDF/ThinkPad/ThinkPad_T14_Gen_2_Intel/ThinkPad_T14_Gen_2_Intel_Spec.pdf',
+  path: referenceAtlasModels['reference-thinkpad-t14-gen2-battery'].path,
+};
 const referenceCoinCell: ReferenceModel = {
   id: 'reference-cr2032-rtc-holder',
   name: 'CR2032 RTC 电池座样件',
@@ -63,6 +72,18 @@ const referenceGpuMemory: ReferenceModel = {
   specSourceUrl: 'https://www.msi.com/Graphics-Card/GeForce-RTX-4060-VENTUS-2X-BLACK-8G-OC/Specification',
   path: referenceAtlasModels['reference-gpu-memory-study'].path,
 };
+const referenceIntegratedGraphics: ReferenceModel = {
+  id: 'reference-integrated-graphics-path',
+  name: '处理器集显路径 · 平台样例',
+  summary: 'CPU 图形单元 + 主板视频输出 · 不含独立显卡',
+  detail: '以下 CPU 与主板是可切换的具体参考样例，不代表所有集显平台的统一外形、接口或性能。',
+  specSourceUrl: '',
+  path: namedAtlasPath('cpu', 'cpu-r5-8600g') ?? '',
+};
+const integratedCpuExampleIds = new Set(['cpu-r5-7500f', 'cpu-r5-8600g', 'cpu-i5-12400']);
+const integratedCpuExamples = atlasCatalogParts('cpu').filter((part): part is CpuPart =>
+  part.category === 'cpu' && integratedCpuExampleIds.has(part.id) && Boolean(namedAtlasPath('cpu', part.id)));
+const defaultIntegratedCpuId = 'cpu-r5-8600g';
 type PowerConnectorSelection = 'atx24' | 'eps8' | 'pcie6plus2' | '12v2x6';
 const powerConnectorTitles: Record<PowerConnectorSelection, string> = {
   atx24: '主板 ATX 24-pin',
@@ -94,6 +115,8 @@ export function AtlasModelViewer({ partId, name, initialModelId }: { partId: str
   const [coinCellStage, setCoinCellStage] = useState<'seated' | 'lifted'>('seated');
   const [coinCellPowerOffAcknowledged, setCoinCellPowerOffAcknowledged] = useState(false);
   const [gpuSelection, setGpuSelection] = useState<'core' | 'vram' | null>(null);
+  const [integratedCpuId, setIntegratedCpuId] = useState(defaultIntegratedCpuId);
+  const [integratedFocus, setIntegratedFocus] = useState<'cpu' | 'board'>('cpu');
   const [powerConnectorSelection, setPowerConnectorSelection] = useState<PowerConnectorSelection | null>(null);
   const [cpuStatus, setCpuStatus] = useState<AtlasModelStatus>('loading');
   const [cpuAttempt, setCpuAttempt] = useState(0);
@@ -132,15 +155,26 @@ export function AtlasModelViewer({ partId, name, initialModelId }: { partId: str
   const catalog = category ? atlasCatalogParts(category) : [];
   const selectedReference = partId === 'motherboard' ? referenceBoards.find(board => board.id === modelId)
     : partId === 'battery' && modelId === referenceBattery.id ? referenceBattery
+      : partId === 'battery' && modelId === referenceLenovoBattery.id ? referenceLenovoBattery
       : partId === 'rtc' && modelId === referenceCoinCell.id ? referenceCoinCell
         : partId === 'gpu' && modelId === referenceGpuMemory.id ? referenceGpuMemory
+          : partId === 'gpu' && modelId === 'gpu-integrated' ? referenceIntegratedGraphics
           : partId === 'power' && modelId === referencePowerConnectorStudy.id ? referencePowerConnectorStudy : undefined;
   const selected = selectedReference ?? catalog.find(part => part.id === modelId);
   const groups = selectedReference?.groups ?? [];
   const comparison = boardDetail && partId === 'motherboard'
     ? referenceBoards.find(board => board.id !== modelId && board.detailPath) : undefined;
   const finePath = modelId === kingstonMemoryId ? kingstonFinePath : boardDetail ? selectedReference?.fineDetailPath : undefined;
-  const standardPath = selectedReference?.detailPath && boardDetail
+  const integratedCpu = integratedCpuExamples.find(cpu => cpu.id === integratedCpuId) ?? integratedCpuExamples[0];
+  const integratedBoard = integratedCpu?.socket === 'LGA1700'
+    ? referenceBoards.find(board => board.id === 'reference-msi-pro-b660m-a-ddr4')
+    : referenceBoards.find(board => board.id === 'reference-msi-pro-b650m-a-wifi');
+  const integratedPath = integratedFocus === 'cpu'
+    ? (integratedCpu && namedAtlasPath('cpu', integratedCpu.id))
+    : integratedBoard?.path;
+  const isIntegratedGraphicsReference = partId === 'gpu' && modelId === 'gpu-integrated';
+  const standardPath = isIntegratedGraphicsReference ? integratedPath
+    : selectedReference?.detailPath && boardDetail
     ? selectedReference.detailPath
     : selectedReference?.path ?? (category ? namedAtlasPath(category, modelId) : undefined);
   const retentionActive = selectedReference?.id === 'reference-msi-pro-b660m-a-ddr4' &&
@@ -171,12 +205,16 @@ export function AtlasModelViewer({ partId, name, initialModelId }: { partId: str
         setCpuStage(null);
         setCoinCellStage('seated'); setCoinCellPowerOffAcknowledged(false);
         setGpuSelection(null);
+        setIntegratedFocus('cpu');
         setPowerConnectorSelection(null);
       }}>
         <option value="">通用结构示意</option>
         {catalog.map(part => <option key={part.id} value={part.id}>{part.name}{category && namedAtlasPath(category, part.id) ? ' · 专属模型' : ' · 通用示意'}</option>)}
         {partId === 'motherboard' && referenceBoards.map(board => <option key={board.id} value={board.id}>{board.name} · 独立参考</option>)}
-        {partId === 'battery' && <option value={referenceBattery.id}>{referenceBattery.name} · 独立参考</option>}
+        {partId === 'battery' && <>
+          <option value={referenceBattery.id}>{referenceBattery.name} · 独立参考</option>
+          <option value={referenceLenovoBattery.id}>{referenceLenovoBattery.name} · 独立参考</option>
+        </>}
         {partId === 'rtc' && <option value={referenceCoinCell.id}>{referenceCoinCell.name} · 通用样件</option>}
         {partId === 'gpu' && <option value={referenceGpuMemory.id}>{referenceGpuMemory.name} · 通用样件</option>}
         {partId === 'power' && <option value={referencePowerConnectorStudy.id}>{referencePowerConnectorStudy.name} · 通用样件</option>}
@@ -187,6 +225,43 @@ export function AtlasModelViewer({ partId, name, initialModelId }: { partId: str
       {partId === 'motherboard' && selectedReference && <small>从板面观察插槽，旋转查看背面与后置 I/O。模型保留导出的轴向和比例。</small>}
       {selected.specSourceUrl ? <a href={selected.specSourceUrl} target="_blank" rel="noreferrer">规格来源 · {selected.specCheckedAt ?? '日期未记录'} ↗</a>
         : <small>目录未提供厂商规格来源，参数按教学资料理解。</small>}
+    </div>}
+    {isIntegratedGraphicsReference && integratedCpu && <div className="atlas-model-viewer__spec atlas-integrated-graphics-demo">
+      <strong>集显平台观察 · 选择一个具体样例</strong>
+      <label className="atlas-model-viewer__select">参考处理器
+        <select value={integratedCpu.id} onChange={event => {
+          setIntegratedCpuId(event.target.value);
+          setIntegratedFocus('cpu');
+          setStatus('loading'); setAttempt(0); setCommand(null);
+        }}>
+          {integratedCpuExamples.map(cpu => <option key={cpu.id} value={cpu.id}>
+            {cpu.name} · {cpu.integratedGraphics ? cpu.integratedGraphics.name : cpu.integratedGraphics === null ? '无集显' : '集显规格未知'}
+          </option>)}
+        </select>
+      </label>
+      <div className="atlas-model-viewer__controls" role="group" aria-label="集显平台观察对象">
+        <button type="button" aria-pressed={integratedFocus === 'cpu'} onClick={() => {
+          if (integratedFocus !== 'cpu') { setIntegratedFocus('cpu'); setStatus('loading'); setAttempt(0); setCommand(null); }
+        }}>处理器封装</button>
+        <button type="button" aria-pressed={integratedFocus === 'board'} onClick={() => {
+          if (integratedFocus !== 'board') { setIntegratedFocus('board'); setStatus('loading'); setAttempt(0); setCommand(null); }
+        }}>主板与后置视频口</button>
+      </div>
+      <small role="status">{integratedFocus === 'cpu'
+        ? `当前是 ${integratedCpu.name} 的处理器外观样例。${integratedCpu.integratedGraphics
+          ? `目录记录的集显为 ${integratedCpu.integratedGraphics.name}。`
+          : integratedCpu.integratedGraphics === null ? '该型号目录明确标记为无集显。' : '该型号集显规格未确认。'}这不是所有处理器集显的通用外观。`
+        : `${integratedBoard?.name ?? '参考主板'} 仅作为该插槽平台的一个板型样例。主板视频接口的存在不等于一定能输出画面，所选 CPU 还需具备可用集显。不同主板的接口与走线可能不同。`}</small>
+      <div className={`atlas-integrated-route${integratedCpu.integratedGraphics === null ? ' is-unavailable' : ''}`} role="img" aria-label={integratedCpu.integratedGraphics
+        ? `图形处理：${integratedCpu.integratedGraphics.name}；集显与系统内存交换数据，显示引擎经主板视频接口连接显示器。`
+        : integratedCpu.integratedGraphics === null ? '该处理器无集成显卡，主板视频口不会由该处理器提供画面。' : '该处理器的集显信息未知，不能据此确认图形输出路径。'}>
+        {integratedCpu.integratedGraphics
+          ? <><span>共享系统内存</span><i aria-hidden="true">↔</i><span>CPU 集显 / 显示引擎</span><i aria-hidden="true">→</i><span>主板视频口</span><i aria-hidden="true">→</i><span>显示器</span></>
+          : <><span>{integratedCpu.integratedGraphics === null ? 'CPU 无集显' : '集显规格未知'}</span><i aria-hidden="true">→</i><span>{integratedCpu.integratedGraphics === null ? '该路径无图形输出' : '需核对处理器规格'}</span></>}
+      </div>
+      <small>集显没有独立显卡板卡，也没有独立 GDDR 显存。它使用系统内存作为图形内存资源，实际可用量受系统与平台配置影响。主板后置视频接口是否能输出，取决于处理器集显与主板设计。此视图只作结构教学，不表示兼容性结论或实测性能。</small>
+      {integratedCpu.integratedGraphics?.sourceUrl && <a href={integratedCpu.integratedGraphics.sourceUrl} target="_blank" rel="noreferrer">处理器集显规格来源 · {integratedCpu.name} ↗</a>}
+      {integratedFocus === 'board' && integratedBoard?.specSourceUrl && <a href={integratedBoard.specSourceUrl} target="_blank" rel="noreferrer">主板规格来源 · {integratedBoard.name} ↗</a>}
     </div>}
     {partId === 'rtc' && selectedReference?.id === referenceCoinCell.id && <div className="atlas-model-viewer__spec atlas-rtc-demo">
       <strong>极性与取放 · 通用样件</strong>
@@ -359,12 +434,13 @@ export function AtlasModelViewer({ partId, name, initialModelId }: { partId: str
       {!modelPath && profile.resolved !== 'performance' && <small>使用通用结构示意，外形不对应所选具体型号。存储通用模型以 M.2 为例。</small>}
       {modelPath && profile.resolved !== 'performance' && status === 'loading' && <small role="status">正在加载型号模型…</small>}
       {modelPath && profile.resolved !== 'performance' && status === 'failed' && <div role="status">
-        专属模型加载失败，已回退通用示意。 <button type="button" onClick={() => { setStatus('loading'); setAttempt(value => value + 1); }}>重试型号模型</button>
+        {isIntegratedGraphicsReference ? '参考部件模型加载失败，已回退集显路径结构示意。' : '专属模型加载失败，已回退通用示意。'} <button type="button" onClick={() => { setStatus('loading'); setAttempt(value => value + 1); }}>重试型号模型</button>
       </div>}
       {profile.resolved === 'performance' ? <p role="status">当前为性能档，请使用写真工作台或文字档案。切换画质后可查看模型。</p> : <>
         <div className="atlas-model-viewer__canvas"><Suspense fallback={<p role="status">正在加载模型…</p>}><Viewer
           part={partId === 'battery' || partId === 'rtc' ? 'battery' : (partId === 'power' ? 'psu' : partId) as SimulationComponentId} command={command}
           modelPath={modelPath} status={status} onStatus={handleStatus} attempt={attempt}
+          integratedGraphicsReference={isIntegratedGraphicsReference}
           coinCellStage={partId === 'rtc' && selectedReference?.id === referenceCoinCell.id ? coinCellStage : undefined}
           gpuSelection={partId === 'gpu' && selectedReference?.id === referenceGpuMemory.id ? gpuSelection : null}
           onGpuPartPick={partId === 'gpu' && selectedReference?.id === referenceGpuMemory.id ? setGpuSelection : undefined}

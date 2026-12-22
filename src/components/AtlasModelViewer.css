@@ -16,3 +16,9 @@
 .atlas-rtc-demo__ack input { flex: 0 0 auto; margin: 3px 0 0; accent-color: #83dfbd; }
 .atlas-gpu-memory-demo { border: 1px solid #557d74; background: #183b3d; }
 .atlas-power-connector-demo { border: 1px solid #806b45; background: #2c2b24; }
+.atlas-integrated-graphics-demo { border: 1px solid #557d74; background: #183b3d; }
+.atlas-integrated-route { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 7px; padding: 9px; border: 1px solid #41645f; border-radius: 6px; background: #102528; }
+.atlas-integrated-route span { padding: 5px 8px; border: 1px solid #426d62; border-radius: 5px; background: #1d3936; color: #d9f2e7; text-align: center; }
+.atlas-integrated-route i { color: #9de5ce; font-style: normal; }
+.atlas-integrated-route.is-unavailable { border-color: #806b45; background: #2c2b24; }
+.atlas-integrated-route.is-unavailable span { border-color: #806b45; background: #353126; color: #f0e1bd; }
