@@ -762,7 +762,7 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
               <RenderQualityMonitor onDemand />
               <AdaptiveWorkshopResolution pixelRatioCap={profile.pixelRatioCap} interactionScale={profile.resolved === 'performance' ? 0.5 : profile.resolved === 'balanced' ? 0.68 : 0.78} />
               <color attach="background" args={['#282b30']} />
-              <StudioEnvironment />
+              <StudioEnvironment variant="workshop-product" />
               <hemisphereLight args={['#f2f3f6', '#716d66', isPerformance ? 1.05 : 0.48]} />
               <directionalLight position={[-3.5, 6, 4.0]} intensity={isPerformance ? 2.5 : 2.25} color="#fffbf5"
                 castShadow={profile.shadows} shadow-mapSize-width={shadowSize} shadow-mapSize-height={shadowSize}
