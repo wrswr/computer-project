@@ -1,0 +1,64 @@
+{
+  "boardId": "reference-msi-pro-b650m-a-wifi",
+  "cpuId": "cpu-r5-7500f",
+  "boardPath": "models/msi-pro-b650m-a-wifi-preview/motherboard-semantic.glb",
+  "cpuPath": "models/ryzen-7500f-preview/cpu.glb",
+  "socketNodeName": "msi-b650m-cpu-socket-am5",
+  "socketContactCenter": [
+    -0.001,
+    0.00338,
+    -0.035
+  ],
+  "nominalSeatPosition": [
+    -0.001,
+    0.00413,
+    -0.035
+  ],
+  "hoverPosition": [
+    -0.001,
+    0.025,
+    -0.035
+  ],
+  "cpuScale": 0.15748031496062992,
+  "boardSource": "docs/art/msi-pro-b650m-a-wifi/pro-b650m-a-wifi.blend",
+  "cpuSource": "docs/art/ryzen-7500f/ryzen-7500f.blend",
+  "units": "metres",
+  "space": "raw-board-gltf-local",
+  "boardOrigin": [
+    0,
+    0,
+    0
+  ],
+  "cpuQuaternionXYZW": [
+    -0.707106769,
+    0,
+    0,
+    0.707106769
+  ],
+  "cpuLidNormalInBoard": [
+    0,
+    0.99999994,
+    0
+  ],
+  "cpuMarkingTopInBoard": [
+    0,
+    0,
+    -0.99999994
+  ],
+  "demoStopPosition": [
+    -0.001,
+    0.00413,
+    -0.035
+  ],
+  "mode": "illustrative-seat",
+  "demoStopCpuBottomY": 0.003499999,
+  "measuredCpuBottomOffsetY": -0.000630001,
+  "nominalSweepSamplesWithOverlap": 0,
+  "nominalSeatTrianglePairs": 0,
+  "demoSweepSamplesWithOverlap": 0,
+  "sweepSamples": 41,
+  "assetSha256": {
+    "models/msi-pro-b650m-a-wifi-preview/motherboard-semantic.glb": "dcbd58acadcf0e74bdbed75ffc5c0fe8ec6a76907d81344c83b56d43bb2e3672",
+    "models/ryzen-7500f-preview/cpu.glb": "91fa9553b01a41a6c00f5d56bf240bab68b296600e8642839aadf3d192231cb2"
+  }
+}

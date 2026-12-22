@@ -12,6 +12,7 @@ import {
   simulationFingerprint,
 } from '../simulation/engine';
 import { AdventureMapScene } from '../scene/GameStages';
+import { isFeedbackLandmark, type AdventureLandmarkCue } from '../scene/AdventureLandmarkSignal';
 import { useRenderProfile } from '../scene/render-quality';
 import { droneMovePosition, nextDronePosition } from '../game/adventure-flight';
 import { getComparableGhostReplay, replayActionBoundary, replayDroneMovePath, replayDronePositionAtTick, type MissionReplayAction, type WorldMissionReplay } from '../game/mission-replay';
@@ -74,6 +75,9 @@ const landmarkScanHints: Partial<Record<Mission['world'], { compare: SimulationC
   gpu: { compare: 'cpu', text: '找到双风扇下方的显卡板卡。把 GPU 占用和显存使用分开读，再与 CPU 信标的占用对照。' },
   memory: { compare: 'storage', text: '观察地标上的内存条。核对工作集和内存压力，再查看存储信标，判断磁盘活动是否可能来自内存吃紧。' },
   storage: { compare: 'memory', text: '在细节画面里辨认带金手指的 M.2 裸板和带两个线口的 SATA 盒。再将存储扫描与内存压力对照，区分存储自身异常和内存吃紧产生的磁盘活动。' },
+  cooling: { compare: 'cpu', text: '找到连接底座和鳍片的热管。接着核对 CPU 信标，复测时一起看核心温度和降频。' },
+  psu: { compare: 'gpu', text: '找到电源的格栅和接线端。对照 GPU 负载，复测时一起看整机功耗和供电余量。' },
+  case: { compare: 'cooling', text: '沿机箱开孔辨认空气进出的路径。对照散热信标，再用原工况复测核心温度。' },
 };
 const missionByWorld = Object.fromEntries(missions.map((mission) => [mission.world, mission])) as Record<Mission['world'], Mission>;
 const emptyMissionCopies: AdventureMissionCopies = {};
@@ -388,6 +392,14 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
   const [scanTarget, setScanTarget] = useState<SimulationComponentId>(missionByWorld[startingWorld].component);
   const [scanReceipts, setScanReceipts] = useState<ScanReceipt[]>([]);
   const [scanPulseId, setScanPulseId] = useState(0);
+  const [landmarkCue, setLandmarkCue] = useState<AdventureLandmarkCue | null>(null);
+  useEffect(() => {
+    if (!landmarkCue) return;
+    const timeout = window.setTimeout(() => {
+      setLandmarkCue(current => current === landmarkCue ? null : current);
+    }, 1800);
+    return () => window.clearTimeout(timeout);
+  }, [landmarkCue]);
   const [clearPulseId, setClearPulseId] = useState(0);
   const [clearPulseWorld, setClearPulseWorld] = useState<Mission['world'] | null>(null);
   useEffect(() => {
@@ -863,6 +875,7 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
     setWrongPredictionCount(0);
     setScanTarget((missionByWorld[world].scanRoute ?? [missionByWorld[world].component])[0]);
     setScanReceipts([]);
+    setLandmarkCue(null);
     setMissionFailed(false);
     setFailureIntel(null);
     setFinalScore(null);
@@ -900,6 +913,7 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
     setWrongPredictionCount(0);
     setScanTarget((missionToStart.scanRoute ?? [missionToStart.component])[0]);
     setScanReceipts([]);
+    setLandmarkCue(null);
     setMissionFailed(false);
     setFailureIntel(null);
     setFinalScore(null);
@@ -1021,6 +1035,9 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
     if (keyboardInput.current && scanTarget === crossCheck?.component) pendingCrossCheckFocus.current = true;
     replayActions.current.push({ kind: 'scan', atTick: next.tick, component: scanTarget, reading });
     setScanPulseId((pulseId) => pulseId + 1);
+    if (scanTarget === selectedWorld && isFeedbackLandmark(selectedWorld)) {
+      setLandmarkCue({ world: selectedWorld, phase: 'scan' });
+    }
     onComputerChange(next);
     playGameSfx('scan');
     setScanReceipts((receipts) => [...receipts, {
@@ -1092,6 +1109,9 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
     const signalsCleared = missionSignalsCleared(next);
     const contractAfterRepair = evaluateMissionContract(mission, next);
     const passed = signalsCleared && contractAfterRepair.passed;
+    if (isFeedbackLandmark(selectedWorld)) {
+      setLandmarkCue({ world: selectedWorld, phase: passed ? 'passed' : 'failed' });
+    }
     setSettlementSkipped(renderProfile.resolved === 'performance' || window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     setRepairComplete(passed);
     if (!passed) {
@@ -1322,7 +1342,7 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
         </div>
         <div className={'adventure-map-art' + (encounterActive ? ' adventure-map-art-encounter' : '')}>
           {returnedRoute && <button ref={routeSkipButton} type="button" className="adventure-route-skip" onClick={finishRoute}>跳过航线点亮</button>}
-          <AdventureMapScene returnedRoute={returnedRoute} selected={selectedWorld} completed={completedMissionIds} unlockedWorlds={unlockedWorlds} nextUnlockWorld={nextUnlockWorld} failedWorld={missionFailed ? selectedWorld : null} repairApproach={replayOpen && savedReplay ? savedReplay.approach : repairPreviewApproach ?? repairApproach} onSelect={selectWorld} focus={encounterActive || replayOpen} dronePosition={replayOpen ? replayDronePosition : dronePosition} droneFlightPath={!replayOpen ? droneFlightPath : undefined} beaconPosition={replayOpen ? replayBeaconPosition : activeBeaconPosition} scanPulseId={scanPulseId} clearPulseId={clearPulseId} clearPulseWorld={clearPulseWorld} scannedBeaconPosition={!replayOpen && scanReceipts.length > 0 ? scanBeaconPosition(scanReceipts[scanReceipts.length - 1].component) : undefined} labels={mapLabels} onScanBeacon={encounterActive && !scansComplete && !replayOpen ? scanComponent : undefined} busXray={busXrayEnabled} traceComponents={scanRoute} traceRevealed={predictionCorrect || repairComplete} traceCompleted={repairComplete || completedMissionIds.includes(selectedWorld)} observedComponents={observedComponents} judgmentPulseId={replayOpen ? 0 : observationCount} judgmentAccepted={predictionCorrect || repairComplete} ghostDronePosition={ghostDronePosition} ghostDronePath={ghostDronePath} />
+          <AdventureMapScene landmarkCue={replayOpen ? null : landmarkCue} returnedRoute={returnedRoute} selected={selectedWorld} completed={completedMissionIds} unlockedWorlds={unlockedWorlds} nextUnlockWorld={nextUnlockWorld} failedWorld={missionFailed ? selectedWorld : null} repairApproach={replayOpen && savedReplay ? savedReplay.approach : repairPreviewApproach ?? repairApproach} onSelect={selectWorld} focus={encounterActive || replayOpen} dronePosition={replayOpen ? replayDronePosition : dronePosition} droneFlightPath={!replayOpen ? droneFlightPath : undefined} beaconPosition={replayOpen ? replayBeaconPosition : activeBeaconPosition} scanPulseId={scanPulseId} clearPulseId={clearPulseId} clearPulseWorld={clearPulseWorld} scannedBeaconPosition={!replayOpen && scanReceipts.length > 0 ? scanBeaconPosition(scanReceipts[scanReceipts.length - 1].component) : undefined} labels={mapLabels} onScanBeacon={encounterActive && !scansComplete && !replayOpen ? scanComponent : undefined} busXray={busXrayEnabled} traceComponents={scanRoute} traceRevealed={predictionCorrect || repairComplete} traceCompleted={repairComplete || completedMissionIds.includes(selectedWorld)} observedComponents={observedComponents} judgmentPulseId={replayOpen ? 0 : observationCount} judgmentAccepted={predictionCorrect || repairComplete} ghostDronePosition={ghostDronePosition} ghostDronePath={ghostDronePath} />
           {encounterActive && <div className="adventure-combat-tactical-bar" aria-label="战区战术信息">
             <div className="adventure-tactical-mission"><span>CH {String(currentChapter.number).padStart(2, '0')} · {selectedWorld.toUpperCase()}</span><strong>{missionTitle}</strong><small>{currentMissionGuide.title}</small></div>
             <div className="adventure-tactical-telemetry" aria-label={`稳定性 ${Math.round(computer.metrics.stabilityScore)}%，CPU ${Math.round(computer.metrics.cpuUtilization)}%，GPU ${Math.round(computer.metrics.gpuUtilization)}%，${Math.round(computer.metrics.fps)} 帧每秒`}>
@@ -1451,6 +1471,11 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
                     <summary><span>战术复盘 · 这场仗学到了什么</span><b>＋</b></summary>
                     <div className="adventure-debrief-body">
                       <p>{missionLearningNote(mission.world, Boolean(mission.cpuCache))}</p>
+                      {mission.world === 'case' && baseline && <div>
+                        <span>风道复测 · 本局模拟</span>
+                        <strong>核心温度 {baseline.metrics.cpuTemperature} → {computer.metrics.cpuTemperature}°C</strong>
+                        <p>CPU 降频 {baseline.metrics.cpuThrottle}% → {computer.metrics.cpuThrottle}%</p>
+                      </div>}
                       {(mission.world === 'firmware' || mission.world === 'driver') && <div>
                         <span>本局模拟启动状态</span>
                         <strong>{baseline ? `${baseline.metrics.bootStatus} → ` : ''}{computer.metrics.bootStatus}</strong>
@@ -1597,7 +1622,7 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
                 {scanReceipts.length > 0 && <div className="adventure-combat-evidence"><b>扫描结果</b><span key={scanReceipts[scanReceipts.length - 1].tick + ':' + scanReceipts[scanReceipts.length - 1].component} className="adventure-evidence-chip">{scanReceipts[scanReceipts.length - 1].reading}</span></div>}
                 {landmarkReceipt && !predictionLocked && <details>
                   <summary>对照地标与扫描</summary>
-                  <p>{landmarkReceipt.reading}。{landmarkReceipt.health < 65 && mission.world !== 'storage'
+                  <p>{landmarkReceipt.reading}。{landmarkReceipt.health < 65 && mission.world !== 'storage' && !isFeedbackLandmark(mission.world)
                     ? '先记下这次结构异常，再核对路线上的另一条证据。' : landmarkHint?.text}</p>
                 </details>}
               </div>

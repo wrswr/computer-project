@@ -17,6 +17,7 @@ import { RepairDroneModel } from './RepairDroneModel';
 import { CoreHardwareLandmark, CoreHardwareLandmarkBase } from './CoreHardwareLandmarks';
 import { StorageThermalPowerLandmark } from './StorageThermalPowerLandmarks';
 import { PlatformLandmarkDetails } from './PlatformLandmarkDetails';
+import { AdventureLandmarkSignal, type AdventureLandmarkCue } from './AdventureLandmarkSignal';
 
 const adventureWorlds = [
   { id: 'cpu', x: -6, z: 3, color: '#ff985f' },
@@ -450,9 +451,12 @@ function HardwareLandmark({ world, failed, completed, highDetail, featured = fal
   </group>;
   if (world === 'case') return <group>
     <mesh position={[0, 0.08, 0]}><boxGeometry args={[0.75, 0.1, 0.54]} /><meshStandardMaterial color="#394b58" metalness={0.55} roughness={0.48} /></mesh>
+    <AdventureLandmarkModel type="case" enabled={highDetail && featured} fallback={<>
     {[-0.32, 0.32].flatMap((x) => [-0.22, 0.22].map((z) => <mesh key={`${x}:${z}`} position={[x, 0.33, z]}><boxGeometry args={[0.055, 0.46, 0.055]} /><meshStandardMaterial color="#8299a3" metalness={0.62} roughness={0.38} /></mesh>))}
     {[-0.22, 0.22].map((z) => <mesh key={z} position={[0, 0.55, z]}><boxGeometry args={[0.69, 0.055, 0.055]} /><meshStandardMaterial color="#8299a3" metalness={0.62} roughness={0.38} /></mesh>)}
     <group position={[0, 0.32, 0.24]}><LandmarkFan radius={0.17} highDetail={highDetail} /></group>
+    <PlatformLandmarkDetails world="case" highDetail={highDetail} />
+    </>} />
     {indicator}
   </group>;
   if (world === 'network') return <group>
@@ -468,7 +472,7 @@ function HardwareLandmark({ world, failed, completed, highDetail, featured = fal
       fallback={<CoreHardwareLandmark world={world} highDetail={highDetail} noBase />} />
     {indicator}
   </group>;
-  if (world === 'cooling' || world === 'psu') return <group><StorageThermalPowerLandmark world={world} highDetail={highDetail} />{indicator}</group>;
+  if (world === 'cooling' || world === 'psu') return <group><StorageThermalPowerLandmark world={world} highDetail={highDetail} featured={featured} />{indicator}</group>;
   return <group><StorageThermalPowerLandmark world="storage" highDetail={highDetail} featured={featured} />{indicator}</group>;
 }
 
@@ -512,7 +516,7 @@ function DigitalLandmark({ world, color, failed, completed, highDetail }: {
 }
 
 function Landmark({ world, color, failed, completed, highDetail, featured }: { world: WorldId; color: string; failed: boolean; completed: boolean; highDetail: boolean; featured: boolean }) {
-  if (world === 'case' || world === 'network') return <group><HardwareLandmark world={world} color={color} failed={failed} completed={completed} highDetail={highDetail} /><PlatformLandmarkDetails world={world} highDetail={highDetail} /></group>;
+  if (world === 'network') return <group><HardwareLandmark world={world} color={color} failed={failed} completed={completed} highDetail={highDetail} /><PlatformLandmarkDetails world={world} highDetail={highDetail} /></group>;
   if (world === 'firmware' || world === 'operatingSystem' || world === 'driver' || world === 'display') return <group><DigitalLandmark world={world} color={color} failed={failed} completed={completed} highDetail={highDetail} /><PlatformLandmarkDetails world={world} highDetail={highDetail} /></group>;
   return <HardwareLandmark world={world} color={color} failed={failed} completed={completed} highDetail={highDetail} featured={featured} />;
 }
@@ -824,7 +828,7 @@ function SignalRunner({ active }: { active: boolean }) {
   return <mesh ref={orb} visible={active}><sphereGeometry args={[0.11, 8, 6]} /><meshBasicMaterial color="#fff2a6" /></mesh>;
 }
 
-export function AdventureMapScene({ returnedRoute, selected, completed, unlockedWorlds, nextUnlockWorld, failedWorld, repairApproach, onSelect, focus, dronePosition, droneFlightPath, beaconPosition, scanPulseId, clearPulseId, clearPulseWorld, scannedBeaconPosition, labels, onScanBeacon, busXray, traceComponents, traceRevealed, traceCompleted, observedComponents, judgmentPulseId, judgmentAccepted, ghostDronePosition, ghostDronePath }: AdventureMapProps) {
+export function AdventureMapScene({ returnedRoute, selected, completed, unlockedWorlds, nextUnlockWorld, failedWorld, repairApproach, onSelect, focus, dronePosition, droneFlightPath, beaconPosition, scanPulseId, clearPulseId, clearPulseWorld, scannedBeaconPosition, labels, onScanBeacon, busXray, traceComponents, traceRevealed, traceCompleted, observedComponents, judgmentPulseId, judgmentAccepted, ghostDronePosition, ghostDronePath, landmarkCue }: AdventureMapProps & { landmarkCue?: AdventureLandmarkCue | null }) {
   const profile = useRenderProfile();
   const [reducedMotion, setReducedMotion] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   useEffect(() => {
@@ -849,6 +853,9 @@ export function AdventureMapScene({ returnedRoute, selected, completed, unlocked
       <pointLight position={[-5, 3, 2]} intensity={1.2} color="#23dbe8" distance={18} />
       <pointLight position={[5, 2, -2]} intensity={1.1} color="#dc854a" distance={15} />
       <BoardFloor center={focus ? [focusWorld.x, focusWorld.z] : [0, 0]} mapDetails={!focus} imageBackedOcean />
+      {landmarkCue && landmarkCue.world === selected && <group position={[focusWorld.x, 0.24, focusWorld.z]} scale={1.26}>
+        <AdventureLandmarkSignal cue={landmarkCue} />
+      </group>}
       {!focus && busXray && <AdventureBusXray traceComponents={traceComponents} traceRevealed={traceRevealed} traceCompleted={traceCompleted} />}
       {!focus && adventureWorlds.slice(0, -1).map((item, index) => {
         const next = adventureWorlds[index + 1];

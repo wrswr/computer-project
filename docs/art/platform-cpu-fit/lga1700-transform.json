@@ -1,0 +1,64 @@
+{
+  "boardId": "reference-msi-pro-b660m-a-ddr4",
+  "cpuId": "cpu-i5-12400",
+  "boardPath": "models/msi-pro-b660m-a-ddr4-preview/motherboard-semantic.glb",
+  "cpuPath": "models/intel-i5-12400-preview/cpu.glb",
+  "socketNodeName": "msi-b660m-cpu-socket-lga1700",
+  "socketContactCenter": [
+    0,
+    0.0034,
+    -0.045
+  ],
+  "nominalSeatPosition": [
+    0,
+    0.00443,
+    -0.045
+  ],
+  "hoverPosition": [
+    0,
+    0.025,
+    -0.045
+  ],
+  "cpuScale": 1.0,
+  "boardSource": "docs/art/msi-pro-b660m-a-ddr4/pro-b660m-a-ddr4.blend",
+  "cpuSource": "docs/art/intel-i5-12400/intel-i5-12400.blend",
+  "units": "metres",
+  "space": "raw-board-gltf-local",
+  "boardOrigin": [
+    0,
+    0,
+    0
+  ],
+  "cpuQuaternionXYZW": [
+    0,
+    0.707106769,
+    0,
+    0.707106829
+  ],
+  "cpuLidNormalInBoard": [
+    0,
+    1.0,
+    0
+  ],
+  "cpuMarkingTopInBoard": [
+    -1.0,
+    0,
+    -8.9e-08
+  ],
+  "demoStopPosition": [
+    0,
+    0.00895,
+    -0.045000002
+  ],
+  "mode": "hover-only",
+  "demoStopCpuBottomY": 0.007799999,
+  "measuredCpuBottomOffsetY": -0.001150001,
+  "nominalSweepSamplesWithOverlap": 4,
+  "nominalSeatTrianglePairs": 332,
+  "demoSweepSamplesWithOverlap": 0,
+  "sweepSamples": 41,
+  "assetSha256": {
+    "models/msi-pro-b660m-a-ddr4-preview/motherboard-semantic.glb": "850581bc73c2a812c4bce9876658fb708f60a8fca42e2ab945b53c550fc45802",
+    "models/intel-i5-12400-preview/cpu.glb": "b54ef45ecf0c51c3eb1e503a28a0acf41ccb2418c054808bd5280b64dcf9c05e"
+  }
+}

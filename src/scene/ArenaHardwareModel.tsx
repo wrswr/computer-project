@@ -18,7 +18,7 @@ type LandmarkPlacement = {
   baseY: number;
   centerZ: number;
 };
-type AdventureModelPart = 'gpu' | 'cpu' | 'memory' | 'storage';
+type AdventureModelPart = 'gpu' | 'cpu' | 'memory' | 'storage' | 'cooling' | 'psu' | 'case';
 const adventureModels: Record<AdventureModelPart, LandmarkPlacement> = {
   // In the assembly export the fan face is -Y, the lids and NAND are +Z,
   // and the DIMM length follows Y with contacts at the lower end of Z.
@@ -26,6 +26,10 @@ const adventureModels: Record<AdventureModelPart, LandmarkPlacement> = {
   cpu: { path: 'ryzen-7500f-preview/cpu.glb', rotation: [-Math.PI / 2, 0, 0], maxSpan: 0.58, baseY: 0.14, centerZ: 0 },
   memory: { path: 'corsair-vengeance-ddr5-preview/memory.glb', rotation: [-Math.PI / 2, 0, -Math.PI / 2], maxSpan: 0.68, baseY: 0.14, centerZ: 0 },
   storage: { path: 'wd-sn580-preview/storage.glb', rotation: [-Math.PI / 2, 0, 0], maxSpan: 0.66, baseY: 0.16, centerZ: -0.115 },
+  // The tower cooler grows along +Z and its fan faces +X. The PSU grille faces -Y.
+  cooling: { path: 'real-pc-cooler-candidate/cooler.glb', rotation: [-Math.PI / 2, 0, -Math.PI / 3], maxSpan: 0.55, baseY: 0.11, centerZ: -0.055 },
+  psu: { path: 'real-pc-psu-candidate/psu.glb', rotation: [-Math.PI, 0, 0], maxSpan: 0.56, baseY: 0.065, centerZ: -0.04 },
+  case: { path: 'real-pc-case-candidate/case.glb', rotation: [0, -Math.PI / 4, 0], maxSpan: 0.56, baseY: 0.13, centerZ: -0.065 },
 };
 
 class ModelBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
