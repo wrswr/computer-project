@@ -45,6 +45,8 @@ type AccountPanelProps = {
 
 type CloudState = 'guest' | 'loading' | 'choose' | 'syncing' | 'synced' | 'conflict' | 'offline' | 'version' | 'size' | 'damaged';
 type AuthView = 'credentials' | 'forgot' | 'reset';
+const isTokenShapeValid = (token: string) => token.length >= 32 && token.length <= 128;
+const isInvalidAuthLink = (error: unknown) => error instanceof ApiError && error.code === 'invalid_or_expired_token';
 // Exported JSON is indented, so it can be larger than the compact cloud payload.
 const MAX_LOCAL_BACKUP_BYTES = 32_000_000;
 const friendlyError = (error: unknown) => {
@@ -114,6 +116,14 @@ function stableJson(value: unknown): string {
 export function AccountPanel({ open, progress, progressReady, onlineReplays, onSaveOnlineReplay, onClose, onRestore }: AccountPanelProps) {
   const dialogRef = useDialogFocus(open, onClose);
   const initialAuthParams = new URLSearchParams(window.location.search);
+  const authLink = useRef({
+    verificationToken: initialAuthParams.get('email_verify') ?? '',
+    hasVerificationLink: initialAuthParams.has('email_verify'),
+    hasResetLink: initialAuthParams.has('password_reset'),
+    verificationRequest: null as Promise<AccountUser> | null,
+    verificationHandled: false,
+  });
+  const recoveryInFlight = useRef(false);
   const [account, setAccount] = useState<AccountUser | null>(null);
   const accountIdRef = useRef<string | null>(null);
   const accountGeneration = useRef(0);
@@ -130,12 +140,23 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState('');
   const [checkpointWarning, setCheckpointWarning] = useState<string | null>(null);
-  const [notice, setNotice] = useState(() => initialAuthParams.has('password_reset') ? '请设置新的账号密码。' : '');
+  const [notice, setNotice] = useState(() => {
+    if (!initialAuthParams.has('password_reset')) return '';
+    return isTokenShapeValid(initialAuthParams.get('password_reset') ?? '')
+      ? '请设置新的账号密码。'
+      : '重置链接格式无效，请输入邮箱重新申请。';
+  });
   const [busy, setBusy] = useState(false);
   const [registering, setRegistering] = useState(false);
-  const [authView, setAuthView] = useState<AuthView>(() => initialAuthParams.has('password_reset') ? 'reset' : 'credentials');
+  const [authView, setAuthView] = useState<AuthView>(() => initialAuthParams.has('password_reset')
+    ? isTokenShapeValid(initialAuthParams.get('password_reset') ?? '') ? 'reset' : 'forgot'
+    : 'credentials');
+  const [resetRequested, setResetRequested] = useState(false);
   const [verificationPending, setVerificationPending] = useState(false);
-  const [resetToken, setResetToken] = useState(() => initialAuthParams.get('password_reset') ?? '');
+  const [resetToken, setResetToken] = useState(() => {
+    const token = initialAuthParams.get('password_reset') ?? '';
+    return isTokenShapeValid(token) ? token : '';
+  });
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -336,28 +357,55 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
   }, [handleDamagedCloud, isCurrentAccount, refreshConflict, rememberCloudCommit]);
 
   useEffect(() => {
-    if (!progressReady) return;
-    let active = true;
-    const generation = accountGeneration.current;
     const params = new URLSearchParams(window.location.search);
-    const verificationToken = params.get('email_verify');
-    const passwordToken = params.get('password_reset');
-    if (verificationToken || passwordToken) {
+    const link = authLink.current;
+    if (params.has('email_verify') || params.has('password_reset')) {
       params.delete('email_verify');
       params.delete('password_reset');
       const query = params.toString();
       window.history.replaceState(window.history.state, '', window.location.pathname + (query ? '?' + query : '') + window.location.hash);
-      if (verificationToken) {
-        confirmAccountEmail(verificationToken)
+    }
+    if (!progressReady) return;
+    let active = true;
+    const generation = accountGeneration.current;
+    if (link.hasVerificationLink && !link.verificationHandled) {
+      if (!link.verificationRequest && isTokenShapeValid(link.verificationToken)) {
+        link.verificationRequest = confirmAccountEmail(link.verificationToken);
+      }
+      link.verificationToken = '';
+      if (link.verificationRequest) {
+        link.verificationRequest
           .then(async (user) => {
             if (!active || accountGeneration.current !== generation) return;
+            link.verificationHandled = true;
+            link.verificationRequest = null;
             adoptAccount(user);
             announceAuthChange();
             setNotice('邮箱验证成功，账号已登录。');
             await inspectCloud(user);
           })
-          .catch((tokenError) => { if (active) setError(friendlyError(tokenError)); });
+          .catch((tokenError) => {
+            if (!active || accountGeneration.current !== generation) return;
+            link.verificationHandled = true;
+            link.verificationRequest = null;
+            setAuthView('credentials');
+            setCloudState('guest');
+            setVerificationPending(true);
+            setError(isInvalidAuthLink(tokenError)
+              ? '验证链接无效、过期或已使用。请尝试登录；如仍需验证，可填写邮箱后重发。'
+              : friendlyError(tokenError) + ' 请尝试登录，或重新申请验证邮件。');
+          });
+      } else {
+        link.verificationHandled = true;
+        setAuthView('credentials');
+        setCloudState('guest');
+        setVerificationPending(true);
+        setError('验证链接格式无效。请填写邮箱后重新申请验证邮件。');
       }
+      return () => { active = false; };
+    }
+    if (link.hasResetLink && !link.hasVerificationLink) {
+      setCloudState('guest');
       return () => { active = false; };
     }
     getCurrentAccount()
@@ -511,6 +559,8 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
   }
 
   async function resendVerification() {
+    if (recoveryInFlight.current) return;
+    recoveryInFlight.current = true;
     setBusy(true);
     setError('');
     try {
@@ -519,39 +569,69 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
     } catch (resendError) {
       setError(friendlyError(resendError));
     } finally {
+      recoveryInFlight.current = false;
       setBusy(false);
     }
   }
 
   async function submitResetRequest(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (recoveryInFlight.current || resetRequested) return;
+    recoveryInFlight.current = true;
     setBusy(true);
     setError('');
+    setNotice('');
     try {
       await requestPasswordReset(email);
-      setNotice('如果该邮箱已有已验证账号，密码重置链接将发送到邮箱。');
+      setResetRequested(true);
+      setNotice('如果该邮箱对应已验证账号，系统将发送一次性重置链接。请检查收件箱和垃圾邮件。');
     } catch (requestError) {
       setError(friendlyError(requestError));
     } finally {
+      recoveryInFlight.current = false;
       setBusy(false);
     }
   }
 
+  function returnToResetRequest() {
+    setResetToken('');
+    setNewPassword('');
+    authLink.current.hasResetLink = false;
+    setAuthView('forgot');
+    setResetRequested(false);
+    setNotice('请填写邮箱申请新的重置链接。');
+    setError('');
+  }
+
   async function submitReset(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (recoveryInFlight.current) return;
+    if (!isTokenShapeValid(resetToken)) {
+      returnToResetRequest();
+      return;
+    }
+    recoveryInFlight.current = true;
     setBusy(true);
     setError('');
+    setNotice('');
     try {
       await completePasswordReset(resetToken, newPassword);
       setResetToken('');
       setNewPassword('');
+      authLink.current.hasResetLink = false;
       setAuthView('credentials');
       setRegistering(false);
       setNotice('密码已重置。所有旧设备会话已退出，请使用新密码登录。');
       setError('');
     } catch (resetError) {
-      setError(friendlyError(resetError));
+      if (isInvalidAuthLink(resetError)) {
+        returnToResetRequest();
+        setError('此链接已失效、已使用或无效。请申请新的重置链接。');
+      } else {
+        setError(friendlyError(resetError));
+      }
     } finally {
+      recoveryInFlight.current = false;
       setBusy(false);
     }
   }
@@ -873,20 +953,26 @@ export function AccountPanel({ open, progress, progressReady, onlineReplays, onS
               <label>密码<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={registering ? 10 : 1} maxLength={128} required autoComplete={registering ? 'new-password' : 'current-password'} />{registering && <small>至少 10 位</small>}</label>
               <button className="primary-button account-submit" disabled={busy}>{busy ? '正在连接…' : registering ? '创建账号并继续' : '登录并读取云存档'} <span>→</span></button>
               {!registering && <div className="account-auth-links">
-                <button type="button" onClick={() => { setAuthView('forgot'); setError(''); setNotice(''); }}>忘记密码？</button>
+                <button type="button" disabled={busy} onClick={() => { setAuthView('forgot'); setResetRequested(false); setError(''); setNotice(''); }}>忘记密码？</button>
                 {verificationPending && <button type="button" disabled={busy || !email} onClick={() => void resendVerification()}>{busy ? '正在发送…' : '重发验证邮件'}</button>}
               </div>}
               <p className="account-privacy-note">账号只用于跨设备进度与在线功能。密码使用加盐哈希保存，不会写入本机存档。</p>
             </form> : authView === 'forgot' ? <form className="account-form" onSubmit={submitResetRequest}>
               <div><span className="account-kicker">ACCOUNT RECOVERY</span><h3>找回账号密码</h3><p className="account-auth-explainer">输入注册邮箱。若账号已验证，系统会发送一次性重置链接。</p></div>
-              <label>邮箱<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={254} required autoComplete="email" /></label>
-              <button className="primary-button account-submit" disabled={busy}>{busy ? '正在发送…' : '发送重置链接'} <span>→</span></button>
-              <button type="button" className="account-auth-back" onClick={() => { setAuthView('credentials'); setError(''); }}>返回登录</button>
+              <label>邮箱<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={254} required readOnly={resetRequested} autoComplete="email" /></label>
+              {resetRequested
+                ? <button type="button" className="account-auth-back" onClick={() => { setResetRequested(false); setNotice(''); }}>重新填写或申请</button>
+                : <button className="primary-button account-submit" disabled={busy}>{busy ? '正在发送…' : '发送重置链接'} <span>→</span></button>}
+              <button type="button" className="account-auth-back" disabled={busy} onClick={() => { setAuthView('credentials'); setError(''); setNotice(''); }}>返回登录</button>
             </form> : <form className="account-form" onSubmit={submitReset}>
               <div><span className="account-kicker">SET A NEW PASSWORD</span><h3>设置新密码</h3><p className="account-auth-explainer">新密码至少 10 位。重置后旧设备会自动退出。</p></div>
               <label>新密码<input type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} minLength={10} maxLength={128} required autoComplete="new-password" /></label>
               <button className="primary-button account-submit" disabled={busy || !resetToken}>{busy ? '正在更新…' : '保存新密码'} <span>→</span></button>
-              {!resetToken && <p className="account-error-box">重置链接无效或已失效，请重新申请。</p>}
+              <button type="button" className="account-auth-back" disabled={busy} onClick={returnToResetRequest}>重新申请重置链接</button>
+              <button type="button" className="account-auth-back" disabled={busy} onClick={() => {
+                setResetToken(''); setNewPassword(''); authLink.current.hasResetLink = false;
+                setAuthView('credentials'); setNotice(''); setError('');
+              }}>返回登录</button>
             </form>}
           </div>
         ) : (
