@@ -48,13 +48,14 @@ import './BuilderChallenge.css';
 
 const AtlasModelViewer = lazy(() => import('./AtlasModelViewer').then(module => ({ default: module.AtlasModelViewer })));
 
-function BuilderGpuReference() {
+function BuilderGpuReference({ asus6600Xt }: { asus6600Xt: boolean }) {
   const [open, setOpen] = useState(false);
+  const referenceId = asus6600Xt ? 'reference-asus-dual-rx6600xt-photo' : 'reference-radeon-rx6800xt-photo';
   return <details className="builder-gpu-reference" onToggle={event => setOpen(event.currentTarget.open)}>
     <summary>查看独立 GPU 外观参考</summary>
     <small>参考样件独立于当前选件，不会改变配置或评分。</small>
     {open && <Suspense fallback={<p role="status">正在载入 GPU 观察器…</p>}>
-      <AtlasModelViewer partId="gpu" name="RX 6800 XT 外观参考" initialModelId="reference-radeon-rx6800xt-photo" />
+      <AtlasModelViewer key={referenceId} partId="gpu" name={asus6600Xt ? 'ASUS Dual RX 6600 XT 外观参考' : 'RX 6800 XT 外观参考'} initialModelId={referenceId} />
     </Suspense>}
   </details>;
 }
@@ -639,6 +640,7 @@ export function BuilderChallenge({
                         ? `余量 ${clearanceDeltaMm} mm`
                         : `超出 ${Math.abs(clearanceDeltaMm)} mm`}</span></div>
                     <small>这里只复述目录尺寸和现有机箱限高规则，不包含 DIMM、主板散热片、风扇偏移或具体主板装配净空验证。</small>
+                    {selectedPart.id === 'cooler-noctua-nh-d14' && <small>主装配位会尝试显示 NH-D14 教学近似外观，保持现有装拆动画；资源失败时回退标准散热器示意并提示。显示效果不代表已验证机械兼容。</small>}
                     {selectedPart.id === 'cooler-noctua-nh-d14' && <BuilderCoolerReference />}
                   </section>;
                 })()}
@@ -667,7 +669,8 @@ export function BuilderChallenge({
                     adapterAssessment={gpuAdapterAssessment}
                   />
                   {selectedGpu.id === 'gpu-rx-6800-xt-reference' && <small>工作台照片参考使用 Vitaly Zdanevich 的实拍图，经裁切映射，许可为 <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>。<a href={`${import.meta.env.BASE_URL}models/radeon-rx6800xt-photo-study/ATTRIBUTION.md`} target="_blank" rel="noreferrer">查看照片来源与修改说明</a>。</small>}
-                  {selectedGpu.id !== 'gpu-integrated' && !isLaptopChallenge && <BuilderGpuReference />}
+                  {selectedGpu.id === 'gpu-asus-dual-rx-6600-xt' && <small>主装配位使用 Chi Ho Chan 的照片投影与近似几何，许可为 <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noreferrer">CC BY 2.0</a>。背板为建模近似，装配净空尚未验证。<a href={`${import.meta.env.BASE_URL}models/asus-dual-rx6600xt-photo-study/ATTRIBUTION.md`} target="_blank" rel="noreferrer">查看照片来源与修改说明</a>。</small>}
+                  {selectedGpu.id !== 'gpu-integrated' && !isLaptopChallenge && <BuilderGpuReference asus6600Xt={selectedGpu.id === 'gpu-asus-dual-rx-6600-xt'} />}
                 </section>}
                 {id === 'gpu' && draftSelection.gpu === 'gpu-arc-a380-cli' && !isLaptopChallenge && <Suspense fallback={<p role="status">正在准备候选入口…</p>}><ArcA380Candidate /></Suspense>}
                 {id === 'cpu' && selectedPart?.category === 'cpu' && <ProcessorGraphicsInfo

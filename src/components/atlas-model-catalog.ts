@@ -21,6 +21,7 @@ export const referenceAtlasModels = {
   'reference-hyperx-fury-ddr4-photo': { category: 'memory', path: 'models/hyperx-fury-ddr4-photo-study/memory.glb' },
   'reference-corsair-mp400-photo': { category: 'storage', path: 'models/corsair-mp400-photo-study/storage.glb' },
   'reference-radeon-rx6800xt-photo': { category: 'gpu', path: 'models/radeon-rx6800xt-photo-study/gpu.glb' },
+  'reference-asus-dual-rx6600xt-photo': { category: 'gpu', path: 'models/asus-dual-rx6600xt-photo-study/gpu.glb' },
   'reference-msi-pro-b650m-a-wifi': { category: 'motherboard', path: 'models/msi-pro-b650m-a-wifi-preview/motherboard.glb' },
   'reference-msi-pro-b660m-a-ddr4': { category: 'motherboard', path: 'models/msi-pro-b660m-a-ddr4-preview/motherboard.glb' },
   'reference-asus-rog-z390f-photo': { category: 'motherboard', path: 'models/asus-rog-z390f-photo-study/motherboard.glb' },

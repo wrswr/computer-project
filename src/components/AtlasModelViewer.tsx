@@ -51,6 +51,14 @@ const referenceRadeonRx6800XtPhoto: ReferenceModel = {
   specSourceUrl: '',
   path: referenceAtlasModels['reference-radeon-rx6800xt-photo'].path,
 };
+const referenceAsusDualRx6600XtPhoto: ReferenceModel = {
+  id: 'reference-asus-dual-rx6600xt-photo',
+  name: 'ASUS Dual Radeon RX 6600 XT OC · 照片参考样件',
+  summary: 'Dual-RX6600XT-O8G · 正面照片投影 · 背面近似几何',
+  detail: '仅代表 ASUS Dual Radeon RX 6600 XT OC 8GB 参考样件，不映射到其它 RX 6600/6600 XT 或品牌型号。正面使用授权照片投影，背板为几何近似。样件未通过资产 QA，不代表装配净空或兼容性结论，也不参与评分。',
+  specSourceUrl: 'https://www.asus.com/motherboards-components/graphics-cards/dual/dual-rx6600xt-o8g/techspec/',
+  path: referenceAtlasModels['reference-asus-dual-rx6600xt-photo'].path,
+};
 const referenceNoctuaNhD14Photo: ReferenceModel = {
   id: 'reference-noctua-nh-d14-photo',
   name: 'Noctua NH-D14 · 照片纹理教学样件',
@@ -223,6 +231,7 @@ export function AtlasModelViewer({ partId, name, initialModelId }: { partId: str
     : partId === 'storage' && modelId === referenceCorsairPhoto.id ? referenceCorsairPhoto
     : partId === 'gpu' && modelId === referenceGigabyteRtx3090Photo.id ? referenceGigabyteRtx3090Photo
     : partId === 'gpu' && modelId === referenceRadeonRx6800XtPhoto.id ? referenceRadeonRx6800XtPhoto
+    : partId === 'gpu' && modelId === referenceAsusDualRx6600XtPhoto.id ? referenceAsusDualRx6600XtPhoto
     : partId === 'cooling' && modelId === referenceNoctuaNhD14Photo.id ? referenceNoctuaNhD14Photo
     : partId === 'motherboard' ? referenceBoards.find(board => board.id === modelId)
     : partId === 'battery' && modelId === referenceBattery.id ? referenceBattery
@@ -294,6 +303,7 @@ export function AtlasModelViewer({ partId, name, initialModelId }: { partId: str
         {partId === 'gpu' && <option value={referenceGpuMemory.id}>{referenceGpuMemory.name} · 通用样件</option>}
         {partId === 'gpu' && <option value={referenceGigabyteRtx3090Photo.id}>{referenceGigabyteRtx3090Photo.name} · 独立参考</option>}
         {partId === 'gpu' && <option value={referenceRadeonRx6800XtPhoto.id}>{referenceRadeonRx6800XtPhoto.name} · 独立参考</option>}
+        {partId === 'gpu' && <option value={referenceAsusDualRx6600XtPhoto.id}>{referenceAsusDualRx6600XtPhoto.name} · 独立参考</option>}
         {partId === 'power' && <option value={referencePowerConnectorStudy.id}>{referencePowerConnectorStudy.name} · 通用样件</option>}
         {partId === 'power' && <option value={referenceGenericLegacyPsu.id}>{referenceGenericLegacyPsu.name} · 独立参考</option>}
       </select>
@@ -332,6 +342,12 @@ export function AtlasModelViewer({ partId, name, initialModelId }: { partId: str
         <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0 ↗</a>{' · '}
         <a href={`${import.meta.env.BASE_URL}models/radeon-rx6800xt-photo-study/ATTRIBUTION.md`} target="_blank" rel="noreferrer">完整归属与修改说明 ↗</a>
         <small>照片映射样件不用于尺寸兼容、维修诊断、性能判断或评分，不代表任何其它型号。模型、纹理和改动说明按 CC BY-SA 4.0 提供。</small>
+      </div> : selected.id === referenceAsusDualRx6600XtPhoto.id ? <div>
+        <small>照片作者 Chi Ho Chan（Eric Chan），Wikimedia Commons，CC BY 2.0。正面照片已裁切/缩放后投影至卡体；背面没有确认到同型号授权照片，因此使用近似几何，不伪称背照。模型未通过资产 QA。</small>
+        <a href="https://commons.wikimedia.org/wiki/File:ASUS_AMD_RX_6600_XT_-_Dual_fan_(52000061780).jpg" target="_blank" rel="noreferrer">正面照片来源 ↗</a>{' · '}
+        <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noreferrer">CC BY 2.0 ↗</a>{' · '}
+        <a href="https://www.asus.com/motherboards-components/graphics-cards/dual/dual-rx6600xt-o8g/techspec/" target="_blank" rel="noreferrer">ASUS 官方规格 ↗</a>{' · '}
+        <a href={`${import.meta.env.BASE_URL}models/asus-dual-rx6600xt-photo-study/ATTRIBUTION.md`} target="_blank" rel="noreferrer">完整署名与修改说明 ↗</a>
       </div> : selected.id === referenceGigabyteRtx3090Photo.id ? <div>
         <small>正反面照片作者 PantheraLeo1359531，Wikimedia Commons，CC BY 4.0。正面照片缩放后遮罩三个风扇圆区并映射至风罩表面，背面照片经多边形裁切、旋转和亮度调整后映射至背板。卡体厚度、三个风扇及叶片、PCIe 金手指、双 8-pin 外壳与挡板为单独近似几何。</small>
         <small>离线几何 QA 记录 8 条非流形边和 302 个小于面积阈值的面，开放照片平面与微小接口细节参与该统计。它不是无缺陷 CAD 模型，也不用于制造。</small>
