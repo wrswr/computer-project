@@ -962,9 +962,8 @@ export function ContentStudio() {
     setValidated(null);
     setIssues([]);
     setPublishConflictVersion(null);
-    setConflictDraftPersistenceError('');
-    await writeConflictDraft(null, conflictDraftKey(draftScope)).catch((error: unknown) => setConflictDraftPersistenceError(error instanceof Error ? error.message : '已另存，但未能清理本地冲突草稿。'));
-    setNotice(`已将当前草稿另存为 ${nextVersion}；任务与素材编辑均保留。请重新校验后提交。`);
+    // Keep the recoverable conflict copy until the new version is published successfully.
+    setNotice(`已将当前草稿另存为 ${nextVersion}；任务与素材编辑均保留。${conflictDraftPersistenceError ? '本地副本保存失败，请导出草稿以保留进度。' : '原冲突副本保留至成功提交。'}请重新校验后提交。`);
     requestAnimationFrame(() => contentVersionInput.current?.focus());
   }
 
@@ -981,9 +980,13 @@ export function ContentStudio() {
   }
 
   async function discardSavedConflictDraft() {
-    await writeConflictDraft(null, conflictDraftKey(draftScope)).catch((error: unknown) => setNotice(error instanceof Error ? error.message : '无法清理本地草稿。'));
-    setSavedConflictDraft(null);
-    setNotice('已丢弃本地冲突草稿。');
+    try {
+      await writeConflictDraft(null, conflictDraftKey(draftScope));
+      setSavedConflictDraft(null);
+      setNotice('已丢弃本地冲突草稿。');
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : '无法清理本地草稿，请稍后重试。');
+    }
   }
 
   async function review(contentVersion: string, decision: 'approve' | 'reject') {
