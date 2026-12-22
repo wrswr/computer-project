@@ -80,7 +80,7 @@ const candidatePsu = '/models/real-pc-psu-rm850x-rear-v2/psu.glb';
 const pbrPsu = '/models/real-pc-psu-pbr-candidate/psu.glb';
 const candidateCooler = '/models/real-pc-cooler-nff12-structural-v2/cooler.glb';
 const pbrCooler = '/models/real-pc-cooler-pbr-candidate/cooler.glb';
-const candidateCase = '/models/real-pc-case-intake-mesh-v2/case.glb';
+const candidateCase = '/models/real-pc-case-fan-detail-v3/case.glb';
 const pbrCase = '/models/real-pc-case-pbr-candidate/case.glb';
 const candidateSide = '/models/real-pc-side-panel-toplatch-v2/sidePanel.glb';
 const pbrSide = '/models/real-pc-side-panel-pbr-candidate/sidePanel.glb';
@@ -190,7 +190,7 @@ function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuC
     {fallbacks.storage && props.storageModelId === wdSn580StorageId && <RecoveryNotice retry={retryArc} message="SN580 候选加载失败，已使用标准 M.2 模型。" />}
     {fallbacks.psu && <RecoveryNotice retry={retryArc} message="PSU 候选加载失败，已使用标准电源模型。" />}
     {fallbacks.cooler && <RecoveryNotice retry={retryArc} message="CPU 散热器细节候选加载失败，已使用标准散热器。" />}
-    {fallbacks.case && <RecoveryNotice retry={retryArc} message="机箱进风网孔候选加载失败，已使用标准机箱。" />}
+    {fallbacks.case && <RecoveryNotice retry={retryArc} message="机箱风扇细节候选加载失败，已使用标准机箱。" />}
     {fallbacks.sidePanel && <RecoveryNotice retry={retryArc} message="玻璃侧板固定件候选加载失败，已使用标准侧板。" />}
     <CurrentModel {...props} storageModelId={useSata ? samsungStorageId : undefined} loaded={loaded} cloneMaterial={resource.cloneMaterial} /></>;
 }

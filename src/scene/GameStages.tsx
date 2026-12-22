@@ -14,6 +14,7 @@ import { AdventureLandmarkModel, ArenaHardwareModel } from './ArenaHardwareModel
 import { MotherboardTerrain } from './MotherboardTerrain';
 import { usePcbSurfaceTexture } from './pcb-surface-texture';
 import { RepairDroneModel } from './RepairDroneModel';
+import { DefenseNodeModel } from './DefenseNodeModel';
 import { CoreHardwareLandmark, CoreHardwareLandmarkBase } from './CoreHardwareLandmarks';
 import { StorageThermalPowerLandmark } from './StorageThermalPowerLandmarks';
 import { PlatformLandmarkDetails } from './PlatformLandmarkDetails';
@@ -923,49 +924,7 @@ function DefenseSlotMenuAnchor({ slot, target }: { slot: number; target: RefObje
   return null;
 }
 
-function DefenseNodeModel({ lane, color, height }: { lane: DefenseLane; color: string; height: number }) {
-  if (lane === 'memory') {
-    return <group>{[-1, 0, 1].map((offset) => <group key={offset} position={[offset * 0.2, 0, 0]}>
-      <mesh position={[0, height * 0.48, 0]} castShadow><boxGeometry args={[0.13, height * 0.9, 0.26]} /><meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.18} metalness={0.18} /></mesh>
-      <mesh position={[0, height * 0.83, 0.14]}><boxGeometry args={[0.08, 0.1, 0.035]} /><meshBasicMaterial color="#fff0a5" /></mesh>
-    </group>)}</group>;
-  }
-  if (lane === 'gpu') {
-    return <group>
-      <mesh position={[0, 0.24, 0]} castShadow><boxGeometry args={[0.95, 0.3, 0.55]} /><meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.16} metalness={0.3} /></mesh>
-      {[-0.25, 0.25].map((offset) => <group key={offset} position={[offset, 0.43, 0]}><mesh><cylinderGeometry args={[0.16, 0.16, 0.06, 10]} /><meshStandardMaterial color="#e4e1ff" metalness={0.45} /></mesh><mesh><torusGeometry args={[0.17, 0.025, 5, 10]} /><meshBasicMaterial color={color} /></mesh></group>)}
-      <mesh position={[0, 0.52, 0]}><octahedronGeometry args={[0.11, 0]} /><meshBasicMaterial color="#fff0a5" /></mesh>
-    </group>;
-  }
-  if (lane === 'storage') {
-    return <group>
-      <mesh position={[0, 0.22, 0]} castShadow><boxGeometry args={[0.66, 0.27, 0.5]} /><meshStandardMaterial color={color} metalness={0.36} roughness={0.4} /></mesh>
-      <mesh position={[0, 0.42, 0]}><cylinderGeometry args={[0.2, 0.2, 0.07, 10]} /><meshStandardMaterial color="#f4df9e" metalness={0.5} /></mesh>
-      <mesh position={[0, 0.47, 0]}><sphereGeometry args={[0.065, 8, 6]} /><meshBasicMaterial color="#fff0a5" /></mesh>
-    </group>;
-  }
-  if (lane === 'cooling') {
-    return <group>
-      <mesh position={[0, 0.18, 0]} castShadow><boxGeometry args={[0.64, 0.25, 0.52]} /><meshStandardMaterial color="#537c83" metalness={0.3} /></mesh>
-      {[-0.23, 0, 0.23].map((offset) => <mesh key={offset} position={[offset, 0.52, 0]}><boxGeometry args={[0.09, 0.48, 0.38]} /><meshStandardMaterial color={color} metalness={0.5} /></mesh>)}
-      <mesh position={[0, 0.82, 0]}><cylinderGeometry args={[0.18, 0.18, 0.08, 8]} /><meshBasicMaterial color="#c8f3ff" /></mesh>
-    </group>;
-  }
-  if (lane === 'psu') {
-    return <group>
-      <mesh position={[0, height * 0.48, 0]} castShadow><boxGeometry args={[0.56, height * 0.9, 0.52]} /><meshStandardMaterial color={color} metalness={0.28} /></mesh>
-      <mesh position={[0, height * 0.48, 0.27]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.17, 0.17, 0.04, 10]} /><meshStandardMaterial color="#f1d99c" /></mesh>
-      <mesh position={[0, height + 0.1, 0]}><octahedronGeometry args={[0.12, 0]} /><meshBasicMaterial color="#fff0a5" /></mesh>
-    </group>;
-  }
-  return <group>
-    <mesh position={[0, height * 0.48, 0]} castShadow><boxGeometry args={[0.58, height * 0.9, 0.58]} /><meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.13} metalness={0.3} /></mesh>
-    <mesh position={[0, height + 0.11, 0]}><cylinderGeometry args={[0.24, 0.24, 0.08, 8]} /><meshStandardMaterial color="#e4d79d" metalness={0.42} /></mesh>
-    <mesh position={[0, height + 0.26, 0]}><octahedronGeometry args={[0.16, 0]} /><meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.6} /></mesh>
-  </group>;
-}
-
-function DefenseTower({ x, node, selected, focused, reviewSelected, proposal, onSelect }: { x: number; node: { lane: DefenseLane; level: number } | null; selected: boolean; focused: boolean; reviewSelected?: boolean; proposal?: { lane: DefenseLane; kind: 'deploy' | 'replace' | 'upgrade' } | null; onSelect: () => void }) {
+function DefenseTower({ x, node, selected, focused, reviewSelected, proposal, simple, onSelect }: { x: number; node: { lane: DefenseLane; level: number } | null; selected: boolean; focused: boolean; simple: boolean; reviewSelected?: boolean; proposal?: { lane: DefenseLane; kind: 'deploy' | 'replace' | 'upgrade' } | null; onSelect: () => void }) {
   const [hovered, setHovered] = useState(false);
   const canvas = useThree((state) => state.gl.domElement);
   useEffect(() => () => { if (hovered) canvas.style.removeProperty('cursor'); }, [canvas, hovered]);
@@ -975,7 +934,7 @@ function DefenseTower({ x, node, selected, focused, reviewSelected, proposal, on
   return (
     <group position={[x, 0, 1.25]} onPointerOver={(event) => { event.stopPropagation(); setHovered(true); canvas.style.cursor = 'pointer'; }} onPointerOut={() => { setHovered(false); canvas.style.removeProperty('cursor'); }} onClick={(event) => { event.stopPropagation(); onSelect(); }}>
       <mesh position={[0, 0.04, 0]}><cylinderGeometry args={[0.9, 1.05, 0.2, 8]} /><meshStandardMaterial color={selected ? '#756d4b' : '#315a62'} /></mesh>
-      {node ? <DefenseNodeModel lane={node.lane} color={color} height={height} /> : <mesh position={[0, 0.24, 0]}><torusGeometry args={[0.3, 0.045, 5, 8]} /><meshBasicMaterial color="#9ac4bb" /></mesh>}
+      {node ? <DefenseNodeModel lane={node.lane} color={color} height={height} simple={simple} /> : <mesh position={[0, 0.24, 0]}><torusGeometry args={[0.3, 0.045, 5, 8]} /><meshBasicMaterial color="#9ac4bb" /></mesh>}
       <mesh position={[0, 0.014, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.75, 0.87, 8]} /><meshBasicMaterial color={selected ? '#fff0a0' : color} /></mesh>
       {(focused || hovered) && <mesh position={[0, 0.17, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.95, 1.02, 12]} /><meshBasicMaterial color="#fff2b7" toneMapped={false} depthWrite={false} /></mesh>}
       {reviewSelected && <mesh position={[0, 0.19, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[1.08, 1.17, 16]} /><meshBasicMaterial color="#b5ffe4" toneMapped={false} depthWrite={false} /></mesh>}
@@ -1217,7 +1176,7 @@ export function DefenseMapScene({ nodes, loads, residual, selectedSlot, reviewLa
       <DefenseVent position={[4.65, 0, 3.85]} color="#ffd27a" />
       <DefenseCitadel />
       <Suspense fallback={null}>{showBoss && <DefenseLeviathan attacking={bossAttacking} />}</Suspense>
-      {nodes.map((node, index) => <DefenseTower key={index} x={[-4.4, 0, 4.4][index]} node={node} selected={selectedSlot === index} focused={focusedSlot === index} reviewSelected={Boolean(reviewLane && node?.lane === reviewLane)} proposal={proposedPlan?.slot === index ? { lane: proposedPlan.lane, kind: proposedPlan.kind } : null} onSelect={() => onSelectSlot(index)} />)}
+      {nodes.map((node, index) => <DefenseTower key={index} x={[-4.4, 0, 4.4][index]} node={node} selected={selectedSlot === index} focused={focusedSlot === index} simple={profile.resolved === 'performance'} reviewSelected={Boolean(reviewLane && node?.lane === reviewLane)} proposal={proposedPlan?.slot === index ? { lane: proposedPlan.lane, kind: proposedPlan.kind } : null} onSelect={() => onSelectSlot(index)} />)}
       {reviewLane && <DefenseReviewRoute lane={reviewLane} nodes={nodes} residual={residual} simple={profile.resolved === 'performance'} />}
       {maintenanceMenu && <DefenseSlotMenuAnchor slot={selectedSlot} target={maintenanceMenu} />}
       <IncomingPackets active={engaged} nodes={nodes} loads={loads} residual={residual} reduced={reduced} />
