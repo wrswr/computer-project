@@ -31,8 +31,8 @@ export type HardwarePartBase<C extends HardwareCategory | DisplayCategory> = {
   specCheckedAt?: string;
 };
 
-export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27;
-export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 27;
+export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28;
+export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 28;
 
 export function isHardwareCatalogVersion(value: unknown): value is HardwareCatalogVersion {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= CURRENT_HARDWARE_CATALOG_VERSION;
@@ -908,6 +908,16 @@ export const secondaryStorageCatalog: SecondaryStoragePart[] = hardwareCatalog.s
 }));
 
 export const networkAdapterCatalog: NetworkAdapterPart[] = [
+  { id: 'network-adapter-tp-link-tx201', category: 'networkAdapter', name: 'TP-Link TX201 · 2.5G PCIe 网卡',
+    summary: '2.5GBASE-T · PCIe 2.1 ×1 · RJ45 · 教学吞吐 2,200 Mbps',
+    detail: '真实型号 TP-Link TX201。厂商规格列 2.5GBASE-T / 1000BASE-T / 100BASE-TX，自适应协商，接口为 PCI Express 2.1 ×1 与单个 RJ45 端口。2,500 Mbps 是链路协商标称上限，需交换机/路由器、网线与对端也支持 2.5GbE。`usableThroughputMbps=2200` 与 `baseLatencyMs=3` 是 PC WORLD 确定性教学模型参数，不是 TP-Link 标称值或实测吞吐/延迟。',
+    interface: '2.5GbE', nominalLinkMbps: 2500, usableThroughputMbps: 2200, baseLatencyMs: 3, antennaPorts: 0,
+    specSourceUrl: 'https://www.tp-link.com/us/home-networking/pci-adapter/tx201/v1/', specCheckedAt: '2026-12-22' },
+  { id: 'network-adapter-tp-link-archer-txe75e', category: 'networkAdapter', name: 'TP-Link Archer TXE75E · Wi-Fi 6E PCIe 网卡',
+    summary: '三频 Wi-Fi 6E · 每频段最高 2402 / 2402 / 574 Mbps · 双天线',
+    detail: '真实型号 TP-Link Archer TXE75E。厂商列 6 GHz 最高 2402 Mbps、5 GHz 最高 2402 Mbps、2.4 GHz 最高 574 Mbps，采用两个外置高增益天线及磁吸底座；数字是不同频段的 PHY 链路上限，不应相加当成单连接吞吐。6 GHz 需要兼容 AP/路由器与当地允许的频段支持。`nominalLinkMbps=2402` 仅代表一个频段的最高标称速率。`usableThroughputMbps=1200` 和 `baseLatencyMs=12` 是确定性无线教学模型参数，不是厂商承诺或实测数据，实际受信道、距离、障碍、干扰和 AP 限制。',
+    interface: 'Wi-Fi 6E', nominalLinkMbps: 2402, usableThroughputMbps: 1200, baseLatencyMs: 12, antennaPorts: 2,
+    specSourceUrl: 'https://www.tp-link.com/us/home-networking/pci-adapter/archer-txe75e/', specCheckedAt: '2026-12-22' },
   { id: 'network-adapter-1gbe', category: 'networkAdapter', name: '千兆有线网卡', summary: '1GbE · 稳态教学吞吐 940 Mbps · 基础延迟 5 ms', detail: '虚构训练部件。标称 1 Gbps 是链路速率，协议开销后本关模型的可用吞吐为 940 Mbps，低于 1,200 Mbps 战术回传目标。教学数据不代表实机测量。', interface: '1GbE', nominalLinkMbps: 1000, usableThroughputMbps: 940, baseLatencyMs: 5, antennaPorts: 0 },
   { id: 'network-adapter-25gbe', category: 'networkAdapter', name: '2.5G 有线网卡', summary: '2.5GbE · 稳态教学吞吐 2,350 Mbps · 基础延迟 4 ms', detail: '虚构训练部件。以有线链路提供更高吞吐并避开无线信号衰减；最终仍取决于交换机、网线与对端能力，本关只比较固定教学值。', interface: '2.5GbE', nominalLinkMbps: 2500, usableThroughputMbps: 2350, baseLatencyMs: 4, antennaPorts: 0 },
   { id: 'network-adapter-wifi6e', category: 'networkAdapter', name: 'Wi-Fi 6E 双天线网卡', summary: '标称链路 2,400 Mbps · 两个天线接口 · 可用吞吐受信号影响', detail: '虚构训练部件。标称链路速率不等于应用可用吞吐；本关还会根据已连接天线计算简化信号质量、延迟和丢包趋势。实际无线性能受距离、墙体、频段、信道和路由器影响。', interface: 'Wi-Fi 6E', nominalLinkMbps: 2400, usableThroughputMbps: 1600, baseLatencyMs: 8, antennaPorts: 2 },
@@ -1306,7 +1316,7 @@ export function getBuildParts(
   if (category === 'videoCable') return videoCableCatalog;
   if (category === 'captureCard') return captureCardCatalog;
   if (category === 'secondaryStorage') return secondaryStorageCatalog;
-  if (category === 'networkAdapter') return networkAdapterCatalog;
+  if (category === 'networkAdapter') return networkAdapterCatalog.filter((part) => getBuildHardwarePart('networkAdapter', part.id, catalogVersion) !== undefined);
   if (category === 'networkAntenna') return networkAntennaCatalog;
   if (category === 'gpu') return hardwareCatalog.gpu.filter((part) => getHardwarePart('gpu', part.id, catalogVersion) !== undefined && (part.id !== 'gpu-integrated' ||
     (challenge?.deviceFormFactor !== 'laptop' && challenge?.allowIntegratedGraphics === true)));
@@ -1359,7 +1369,11 @@ export function getBuildHardwarePart(
   if (category === 'videoCable') return catalogVersion >= 8 ? videoCableCatalog.find((part) => part.id === id) : undefined;
   if (category === 'captureCard') return catalogVersion >= 10 ? captureCardCatalog.find((part) => part.id === id) : undefined;
   if (category === 'secondaryStorage') return catalogVersion >= 11 ? secondaryStorageCatalog.find((part) => part.id === id) : undefined;
-  if (category === 'networkAdapter') return catalogVersion >= 12 ? networkAdapterCatalog.find((part) => part.id === id) : undefined;
+  if (category === 'networkAdapter') {
+    if (catalogVersion < 12) return undefined;
+    if (catalogVersion < 28 && ['network-adapter-tp-link-tx201', 'network-adapter-tp-link-archer-txe75e'].includes(id)) return undefined;
+    return networkAdapterCatalog.find((part) => part.id === id);
+  }
   if (category === 'networkAntenna') return catalogVersion >= 12 ? networkAntennaCatalog.find((part) => part.id === id) : undefined;
   if (category === 'batteryManagement') return batteryManagementRepairCatalog.find((part) => part.id === id);
   if (category === 'waterPump') return waterPumpRepairCatalog.find((part) => part.id === id);
