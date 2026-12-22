@@ -392,6 +392,7 @@ function GameApp() {
             setReplacementPartId(checkpoint.replacementPartId);
             setWrongGuesses(checkpoint.wrongGuesses);
             setDiagnosisSelection(checkpoint.diagnosisSelection);
+            setPinnedClinicEvidence(checkpoint.pinnedClinicEvidence ?? []);
             setMaintenanceActionId(checkpoint.maintenanceActionId);
             setCompletedPreRepairCheckIds(checkpoint.completedPreRepairCheckIds ?? []);
             setNotice(checkpoint.notice);
@@ -505,11 +506,12 @@ function GameApp() {
     replacementPartId,
     wrongGuesses,
     diagnosisSelection,
+    pinnedClinicEvidence,
     maintenanceActionId,
     completedPreRepairCheckIds,
     ...(individualClinicRepair && (phase === 'repair' || phase === 'retest') ? { servicedRootIds } : {}),
     notice,
-  }), [clinicRuntime, currentClinicContentVersion, clinicCaseDetailReady, completedPreRepairCheckIds, diagnosisSelection, gameCase, individualClinicRepair, maintenanceActionId, notice, partRemoved, phase, repaired, replacementPartId, selected, servicedRootIds, wrongGuesses]);
+  }), [clinicRuntime, currentClinicContentVersion, clinicCaseDetailReady, completedPreRepairCheckIds, diagnosisSelection, pinnedClinicEvidence, gameCase, individualClinicRepair, maintenanceActionId, notice, partRemoved, phase, repaired, replacementPartId, selected, servicedRootIds, wrongGuesses]);
 
   useEffect(() => {
     if (!saveReady || !clinicProgressHydrated || !clinicCaseDetailReady || isClinicCaseLoading) return;

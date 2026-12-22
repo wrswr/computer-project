@@ -15,6 +15,7 @@ export type ClinicCheckpoint = {
   replacementPartId: string;
   wrongGuesses: number;
   diagnosisSelection: ClinicComponentId[];
+  pinnedClinicEvidence?: ClinicComponentId[];
   maintenanceActionId: string;
   completedPreRepairCheckIds?: string[];
   servicedRootIds?: ClinicComponentId[];
@@ -27,7 +28,7 @@ const components = new Set<ClinicComponentId>(['cooling', 'cpu', 'gpu', 'gpuVrm'
 export function normalizeClinicCheckpoint(value: unknown): ClinicCheckpoint | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const entry = value as Record<string, unknown>;
-  const allowedKeys = new Set(['schemaVersion', 'contentVersion', 'gameCase', 'phase', 'selected', 'repaired', 'partRemoved', 'replacementPartId', 'wrongGuesses', 'diagnosisSelection', 'maintenanceActionId', 'completedPreRepairCheckIds', 'servicedRootIds', 'notice']);
+  const allowedKeys = new Set(['schemaVersion', 'contentVersion', 'gameCase', 'phase', 'selected', 'repaired', 'partRemoved', 'replacementPartId', 'wrongGuesses', 'diagnosisSelection', 'pinnedClinicEvidence', 'maintenanceActionId', 'completedPreRepairCheckIds', 'servicedRootIds', 'notice']);
   if (Object.keys(entry).some((key) => !allowedKeys.has(key)) || entry.schemaVersion !== 1 ||
       (entry.contentVersion !== undefined && (typeof entry.contentVersion !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]{2,99}$/.test(entry.contentVersion))) ||
       typeof entry.phase !== 'string' || !phases.has(entry.phase as ClinicCheckpointPhase) ||
@@ -37,6 +38,9 @@ export function normalizeClinicCheckpoint(value: unknown): ClinicCheckpoint | nu
       !Array.isArray(entry.diagnosisSelection) || entry.diagnosisSelection.length > 8 ||
       !entry.diagnosisSelection.every((component) => components.has(component as ClinicComponentId)) ||
       new Set(entry.diagnosisSelection).size !== entry.diagnosisSelection.length ||
+      (entry.pinnedClinicEvidence !== undefined && (!Array.isArray(entry.pinnedClinicEvidence) || entry.pinnedClinicEvidence.length > 8 ||
+        !entry.pinnedClinicEvidence.every((component) => components.has(component as ClinicComponentId)) ||
+        new Set(entry.pinnedClinicEvidence).size !== entry.pinnedClinicEvidence.length)) ||
       (entry.maintenanceActionId !== undefined && (typeof entry.maintenanceActionId !== 'string' || entry.maintenanceActionId.length > 64)) ||
       (entry.completedPreRepairCheckIds !== undefined && (!Array.isArray(entry.completedPreRepairCheckIds) || entry.completedPreRepairCheckIds.length > 8 ||
         !entry.completedPreRepairCheckIds.every((id) => typeof id === 'string' && /^[a-z0-9-]{1,64}$/.test(id)) ||
@@ -81,6 +85,9 @@ export function normalizeClinicCheckpoint(value: unknown): ClinicCheckpoint | nu
   const diagnosisSelection = rootCauses.length < 2
     ? []
     : entry.diagnosisSelection as ClinicComponentId[];
+  const pinnedClinicEvidence = Array.isArray(entry.pinnedClinicEvidence)
+    ? entry.pinnedClinicEvidence.filter((id): id is ClinicComponentId => gameCase.choices.some(choice => choice.id === id)) as ClinicComponentId[]
+    : [];
 
   return {
     schemaVersion: 1,
@@ -93,6 +100,7 @@ export function normalizeClinicCheckpoint(value: unknown): ClinicCheckpoint | nu
     replacementPartId: entry.replacementPartId,
     wrongGuesses: entry.wrongGuesses,
     diagnosisSelection,
+    ...(pinnedClinicEvidence.length ? { pinnedClinicEvidence } : {}),
     maintenanceActionId,
     completedPreRepairCheckIds,
     ...(Array.isArray(servicedRootIds) ? { servicedRootIds: servicedRootIds as ClinicComponentId[] } : {}),
@@ -103,6 +111,6 @@ export function normalizeClinicCheckpoint(value: unknown): ClinicCheckpoint | nu
 export function createClinicCheckpoint(input: ClinicCheckpoint): ClinicCheckpoint | null {
   if (input.phase === 'inspect' && input.selected === getRootCauses(input.gameCase)[0] &&
       !input.repaired && !input.partRemoved && !input.replacementPartId && input.wrongGuesses === 0 &&
-      input.diagnosisSelection.length === 0 && !input.maintenanceActionId && !input.notice) return null;
+      input.diagnosisSelection.length === 0 && !input.pinnedClinicEvidence?.length && !input.maintenanceActionId && !input.notice) return null;
   return normalizeClinicCheckpoint(input);
 }
