@@ -12,6 +12,11 @@ export const namedAtlasModels: Record<string, { category: AtlasModelCategory; pa
   'storage-samsung-870-evo-1tb': { category: 'storage', path: 'models/samsung-870-evo-preview/storage.glb' },
 };
 
+// These models are for observation only and do not enter build compatibility rules.
+export const referenceAtlasModels = {
+  'reference-msi-pro-b650m-a-wifi': { category: 'motherboard', path: 'models/msi-pro-b650m-a-wifi-preview/motherboard.glb' },
+} as const;
+
 export function isAtlasModelCategory(id: string): id is AtlasModelCategory {
   return id === 'cpu' || id === 'gpu' || id === 'memory' || id === 'storage';
 }
