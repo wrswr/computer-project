@@ -37,6 +37,7 @@ import { BuildGraphicsPrediction } from './BuildGraphicsPrediction';
 import { BuildPlatformPrediction } from './BuildPlatformPrediction';
 import { AudioWorkstationPractice } from './AudioWorkstationPractice';
 import { BuildPowerCoolingPrediction } from './BuildPowerCoolingPrediction';
+import { BuildCaseClearancePreview } from './BuildCaseClearancePreview';
 import { BuildPostSequence } from './BuildPostSequence';
 import { BuildStoragePrediction } from './BuildStoragePrediction';
 import { BuildGraphicsSelectionInfo, ProcessorGraphicsInfo } from './ProcessorGraphicsInfo';
@@ -445,6 +446,7 @@ export function BuilderChallenge({
         {!isLaptopChallenge && <BuildGraphicsPrediction selection={draftSelection} />}
         {!isLaptopChallenge && <BuildPlatformPrediction key={challenge.id} challenge={challenge} selection={draftSelection} />}
         {!isLaptopChallenge && <BuildPowerCoolingPrediction key={challenge.id} challenge={challenge} selection={draftSelection} />}
+        {!isLaptopChallenge && <BuildCaseClearancePreview caseId={draftSelection.case} gpuId={draftSelection.gpu} psuId={draftSelection.psu} />}
         {!isLaptopChallenge && <BuildStoragePrediction key={challenge.id} challenge={challenge} selection={draftSelection} />}
         <div className="builder-challenge-switch" role="group" aria-label="选择装机任务">
           {challenges.map((item) => {
