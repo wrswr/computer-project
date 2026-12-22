@@ -302,8 +302,20 @@ export function resumeRealPcWorkshop(state: RealPcWorkshopState): RealPcWorkshop
 }
 
 export function selectRealPcPart(state: RealPcWorkshopState, partId: RealPcPartId): RealPcWorkshopState {
+  if (state.activeAction && partId !== state.activeAction.partId) {
+    const activeLabel = PART_LABELS[state.activeAction.partId];
+    return {
+      ...state,
+      selected: state.activeAction.partId,
+      message: `${activeLabel}动作尚未结束；可暂停接管当前动作，完成或反向归位后再选择其他部件。`,
+    };
+  }
   const next = state.mode === 'auto' ? takeOverRealPcWorkshop(state) : state;
-  return { ...next, selected: partId, message: next.activeAction ? next.message : `已选${PART_LABELS[partId]}。检查当前步骤后再操作。` };
+  return {
+    ...next,
+    selected: next.activeAction?.partId ?? partId,
+    message: next.activeAction ? next.message : `已选${PART_LABELS[partId]}。检查当前步骤后再操作。`,
+  };
 }
 
 export function startRealPcManualAction(

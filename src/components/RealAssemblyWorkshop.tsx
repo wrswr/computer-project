@@ -517,6 +517,10 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
   function selectWorkshopPart(partId: RealPcPartId) {
     setAlignmentPreview(null);
     if (partId === 'cpu' && activePart === 'cpu') return;
+    if (activePart && activePart !== partId) {
+      setWorkshop((current) => selectRealPcPart(current, partId));
+      return;
+    }
     setWorkshop((current) => selectRealPcPart(current, partId));
     setCpuPracticeOpen(partId === 'cpu');
     if (partId === 'cpu') setCpuPracticeDirection(workshop.activeAction?.partId === 'cpu'
