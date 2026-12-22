@@ -526,6 +526,13 @@ export function BuilderChallenge({
           <div><span>已安装内存</span><strong>{getHardwarePart('memory', draftSelection.memory)?.capacityGb ?? 0} GB</strong></div>
           <div><span>系统可用内存</span><strong className={report.usableMemoryGb < challenge.minMemoryGb ? 'bad-text' : ''}>{report.usableMemoryGb} GB</strong></div>
           <div><span>CPU 内存控制器</span><strong>{selectedCpu?.memoryChannels ?? 0} 通道 · 上限 {selectedCpu?.maxMemoryGb ?? 0} GB</strong></div>
+          {selectedCpu?.l3CacheMb !== undefined && <div>
+            <span>CPU L3 缓存 · 官方规格</span>
+            <strong>{selectedCpu.l3CacheMb} MB · {selectedCpu.l3CacheDesign === '3d-v-cache' ? '3D V-Cache' : '常规 L3'}</strong>
+            <small>{selectedCpu.l3CacheDesign === '3d-v-cache'
+              ? '3D V-Cache 以堆叠缓存设计扩大 L3 容量。相较 9700X 的 32 MB，7800X3D 标称 96 MB。缓存收益随游戏/应用和数据访问模式变化，不代表固定帧率提升；这里仅展示规格，不额外加分。'
+              : '此型号为 32 MB 常规 L3。与 3D V-Cache 型号相比，缓存容量与封装设计不同；实际性能取决于工作负载，不由缓存容量单独决定。'}</small>
+          </div>}
           <div><span>启用通道 / DIMM</span><strong className={report.activeMemoryChannels < report.memoryChannelsSupported ? 'bad-text' : ''}>{report.activeMemoryChannels}/{report.memoryChannelsSupported} · {report.memorySlotsUsed}/{report.memorySlotsTotal} 插槽</strong></div>
           <div><span>CPU / 主板 / 系统上限</span><strong>{report.platformMemoryLimitGb} GB</strong></div>
           <div><span>预估负载</span><strong>{report.estimatedSystemPowerW} W</strong></div>

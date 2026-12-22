@@ -18,6 +18,19 @@ import { RealPcPreviewProvider, useRealPcPreview, type RealPcPreviewSelection } 
 const RealAssemblyWorkshop = lazy(() => import('../components/RealAssemblyWorkshop').then((module) => ({ default: module.RealAssemblyWorkshop })));
 const NotebookRepairWorkshop = lazy(() => import('../components/NotebookRepairWorkshop').then((module) => ({ default: module.NotebookRepairWorkshop })));
 const RealPcModel = lazy(() => import('./RealPcModelEntry').then((module) => ({ default: module.RealPcModelEntry })));
+const AtlasModelViewer = lazy(() => import('../components/AtlasModelViewer').then((module) => ({ default: module.AtlasModelViewer })));
+
+function MsiBoardReference() {
+  const [open, setOpen] = useState(false);
+  return <details className="assembly-board-reference" onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary>MSI PRO B650M-A WIFI · 独立结构近看</summary>
+    <p>此处打开 MSI mATX 板卡的独立模型观察。它不会替换当前 ATX 装配底板，也不会改变 CPU、内存、M.2 或 PCIe 的装配锚点。</p>
+    <p>主装配画面继续使用通用 V4.2 锚点，以维持可动件关系。独立模型是教学外观近似，板面尺寸与坐标不等同当前装配布局，实际净空未验证。</p>
+    {open && <Suspense fallback={<p role="status">正在载入主板近看控件…</p>}>
+      <AtlasModelViewer partId="motherboard" name="MSI PRO B650M-A WIFI 独立参考" initialModelId="reference-msi-pro-b650m-a-wifi" />
+    </Suspense>}
+  </details>;
+}
 
 const builderPreviewDefaults: Partial<RealPcPreviewSelection> = {
   cpu: import.meta.env.VITE_REAL_PC_CPU_CANDIDATE === 'true' ? 'candidate' : 'standard',
@@ -756,6 +769,8 @@ function BuilderAssemblyPreviewContent({ laptop, parts, missionTitle, missionBri
   const hasStorageInspection = parts.some((part) => part.id === 'ssdCooling');
   const inspectingStorage = hasStorageInspection && storageInspectionOpen;
   const realView = supportsRealView && preferRealView && focusedInRealView && !inspectingStorage;
+  const selectedBoardId = parts.find((part) => part.id === 'motherboard')?.selectedId;
+  const canInspectMsiBoard = realView && focusedPartId === 'motherboard' && selectedBoardId === 'board-msi-pro-b650m-a-wifi';
   const panelOpen = panelOverride && panelOverride.part === focusedPartId ? panelOverride.open
     : Boolean(focusedPartId && realPreviewParts.has(focusedPartId) && focusedPartId !== 'case' && focusedPartId !== 'psu');
   function togglePanel() {
@@ -886,6 +901,7 @@ function BuilderAssemblyPreviewContent({ laptop, parts, missionTitle, missionBri
           <small>尺寸来自当前选件目录；标尺为装配示意，不代表实机比例。替换前请核对该型号公开规格。</small>
         </aside>}
       </div>}
+      {canInspectMsiBoard && <MsiBoardReference />}
       {stagePart?.choices && <div className={`assembly-focus-picker ${focusedPart ? 'assembly-focus-picker-active' : 'assembly-focus-picker-preview'} ${stagePart.issue ? 'assembly-focus-picker-issue' : ''}`}>
         <div className="assembly-focus-picker-heading">
           <label htmlFor="builder-stage-part-select">{focusedPart ? '正在操作' : '建议检查'} · {stagePart.label}</label>

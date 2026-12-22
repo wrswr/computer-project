@@ -308,6 +308,11 @@
 .assembly-stage-world-real canvas:active { cursor: grabbing; }
 .assembly-stage-storage-note { position: absolute; right: 10px; bottom: 24px; z-index: 2; max-width: min(360px, calc(100% - 20px)); padding: 5px 8px; border: 1px solid rgba(103, 167, 171, .35); border-radius: 6px; background: rgba(9, 20, 26, .88); color: #c6e1df; font-size: 10px; line-height: 1.4; pointer-events: none; }
 
+.assembly-board-reference { margin: 8px 12px 12px; padding: 10px 12px; border: 1px solid rgba(103, 167, 171, .35); border-radius: 8px; background: rgba(9, 20, 26, .82); color: #c6e1df; }
+.assembly-board-reference > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: #9debd8; font-weight: 700; }
+.assembly-board-reference > p { margin: 4px 0 8px; font-size: 12px; line-height: 1.5; }
+.assembly-board-reference .atlas-model-viewer { margin: 8px 0 0; }
+
 .assembly-mission-overlay {
   display: none;
 }

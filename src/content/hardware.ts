@@ -31,8 +31,8 @@ export type HardwarePartBase<C extends HardwareCategory | DisplayCategory> = {
   specCheckedAt?: string;
 };
 
-export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37;
-export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 37;
+export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38;
+export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 38;
 
 export function isHardwareCatalogVersion(value: unknown): value is HardwareCatalogVersion {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= CURRENT_HARDWARE_CATALOG_VERSION;
@@ -46,6 +46,10 @@ export type CpuPart = HardwarePartBase<'cpu'> & {
   memoryGenerations: Array<'DDR4' | 'DDR5'>;
   memoryChannels: number;
   maxMemoryGb: number;
+  /** Manufacturer-published total L3 capacity for optional educational comparison. */
+  l3CacheMb?: number;
+  /** Architecture label only; no cache-derived performance multiplier is applied. */
+  l3CacheDesign?: 'standard' | '3d-v-cache';
   /** Undefined means unverified, null means confirmed no integrated graphics. */
   integratedGraphics?: { name: string; unitCount?: number; unitType?: 'EU' | 'CU'; sourceUrl?: string } | null;
 };
@@ -516,7 +520,7 @@ export const hardwareCatalog = {
       id: 'cpu-r7-9700x', category: 'cpu', name: 'Ryzen 7 9700X',
       summary: 'AM5 · Zen 5 · 8 核 16 线程 · 65 W · Radeon Graphics',
       detail: 'Ryzen 9000 桌面处理器，Zen 5，8 核 16 线程，默认 TDP 65 W。AMD 标称双通道 DDR5，最高内存速率会随 DIMM rank 与插槽数量变化：2×1R/2×2R 为 DDR5-5600，4×1R/4×2R 为 DDR5-3600；最大内存容量 256 GB。集成 Radeon Graphics，2 CU。性能 tier 为教学等级，不代表跑分。B650 主板可能需要适配的 BIOS 版本，现有规则不检查最低 BIOS。',
-      socket: 'AM5', tier: 5, cores: 8, tdpW: 65,
+      socket: 'AM5', tier: 5, cores: 8, tdpW: 65, l3CacheMb: 32, l3CacheDesign: 'standard',
       memoryGenerations: ['DDR5'], memoryChannels: 2, maxMemoryGb: 256,
       integratedGraphics: {
         name: 'AMD Radeon Graphics', unitCount: 2, unitType: 'CU',
@@ -524,6 +528,19 @@ export const hardwareCatalog = {
       },
       specSourceUrl: 'https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-7-9700x.html',
       specCheckedAt: '2026-12-22',
+    },
+    {
+      id: 'cpu-r7-7800x3d', category: 'cpu', name: 'Ryzen 7 7800X3D',
+      summary: 'AM5 · Zen 4 · 8 核 16 线程 · 120 W · 96 MB L3 · 3D V-Cache',
+      detail: 'AMD 官方规格列出 8 核 16 线程、AM5、默认 TDP 120 W、96 MB L3 与 AMD 3D V-Cache 技术。官方参考内存为双通道 DDR5，2 条 DIMM 时最高 DDR5-5200，4 条配置时最高 DDR5-3600；规格页列最大容量 128 GB。3D V-Cache 扩大可用的 L3 缓存，但对游戏或应用的收益取决于工作负载、软件访问模式与平台设置，不代表固定帧率提升。性能等级仍是本游戏的教学估值。',
+      socket: 'AM5', tier: 5, cores: 8, tdpW: 120, l3CacheMb: 96, l3CacheDesign: '3d-v-cache',
+      memoryGenerations: ['DDR5'], memoryChannels: 2, maxMemoryGb: 128,
+      integratedGraphics: {
+        name: 'AMD Radeon Graphics', unitCount: 2, unitType: 'CU',
+        sourceUrl: 'https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-7-7800X3D.html',
+      },
+      specSourceUrl: 'https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-7-7800X3D.html',
+      specCheckedAt: '2026-12-23',
     },
   ] satisfies CpuPart[],
   motherboard: [
@@ -1507,6 +1524,7 @@ export function getHardwarePart<C extends HardwareCategory>(
 ): PartOf<C> | undefined {
   const part = hardwareCatalog[category].find((item) => item.id === id);
   if (!part) return undefined;
+  if (category === 'cpu' && catalogVersion < 38 && id === 'cpu-r7-7800x3d') return undefined;
   if (category === 'gpu' && catalogVersion < 36 && id === 'gpu-asus-dual-rx-6600-xt') return undefined;
   if (category === 'gpu' && catalogVersion < 33 && id === 'gpu-rx-6800-xt-reference') return undefined;
   if (category === 'psu' && catalogVersion < 22 && ['psu-corsair-cv650-cp9020236', 'psu-corsair-rm750x-2021-cp9020199'].includes(id)) return undefined;
@@ -1545,6 +1563,12 @@ export function getHardwarePart<C extends HardwareCategory>(
       'gpu-rx-7600': { lengthMm: 267, requiredPsuW: 550 },
     };
     return { ...part, ...legacyRules[id] } as PartOf<C>;
+  }
+  // V38 adds display metadata to the existing 9700X. Historical catalog
+  // objects retain their original shape for saved content and replay consumers.
+  if (category === 'cpu' && id === 'cpu-r7-9700x' && catalogVersion < 38) {
+    const { l3CacheMb: _l3CacheMb, l3CacheDesign: _l3CacheDesign, ...legacyCpu } = part as CpuPart;
+    return legacyCpu as PartOf<C>;
   }
   return part as PartOf<C>;
 }
