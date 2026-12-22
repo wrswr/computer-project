@@ -81,7 +81,7 @@ function TransferStation({ exercise, names }: {
         <p>至少扫描两条链路，再从已扫描项目中选择判断。</p>
         <div role="group" aria-label="选择判断">
           {scanned.map(component => <button type="button" key={component} aria-pressed={choice === component}
-            onClick={() => { setChoice(component); setFeedback(''); }}>{names[component]}</button>)}
+            onClick={() => { setChoice(component); setFeedback(''); setShowObservedComparison(false); }}>{names[component]}</button>)}
         </div>
         <button type="button" className="secondary-button" disabled={scanned.length < 2 || !choice} onClick={diagnose}>提交判断 →</button>
       </div>}
