@@ -202,6 +202,23 @@
       }
     },
     {
+      "id": "cpu-i5-12400",
+      "sourceDirectory": "docs/art/intel-i5-12400",
+      "sourceFiles": [
+        {
+          "path": "docs/art/intel-i5-12400/intel-i5-12400.blend",
+          "sha256": "2f08f8f655a8244c7522bf5d4848e406bce3b1e178e8c65f56e30c17dd49dd1a"
+        }
+      ],
+      "gameGlb": "public/models/intel-i5-12400-preview/cpu.glb",
+      "sha256": "b54ef45ecf0c51c3eb1e503a28a0acf41ccb2418c054808bd5280b64dcf9c05e",
+      "sourceNotes": "docs/art/intel-i5-12400/README.md",
+      "provenance": "original-teaching-reconstruction",
+      "licenseBoundary": "公开规格与外观参考；厂商照片不随模型分发，商标与素材权利需单独核查",
+      "observed": { "triangles": 28850, "materials": 6, "images": 0 },
+      "budget": { "triangles": 35000, "materials": 8, "images": 4 }
+    },
+    {
       "id": "reference-msi-pro-b650m-a-wifi",
       "sourceDirectory": "docs/art/msi-pro-b650m-a-wifi",
       "sourceFiles": [
