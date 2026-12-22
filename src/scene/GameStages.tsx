@@ -18,6 +18,7 @@ import { DefenseNodeModel } from './DefenseNodeModel';
 import { DefensePackets } from './DefensePackets';
 import { OceanWaterSurface } from './OceanWaterSurface';
 import { ArenaTestDeck } from './ArenaTestDeck';
+import { ArenaCoreInstrument } from './ArenaCoreInstrument';
 import { CoreHardwareLandmark, CoreHardwareLandmarkBase } from './CoreHardwareLandmarks';
 import { StorageThermalPowerLandmark } from './StorageThermalPowerLandmarks';
 import { PlatformLandmarkDetails } from './PlatformLandmarkDetails';
@@ -1308,9 +1309,7 @@ export function ArenaScene({ selected, predictionLocked, completed, onPick, acti
       <ArenaTestDeck simple={profile.resolved === 'performance'} />
       <ArenaDeckTraces />
       <mesh position={[0, -0.055, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[5.55, 5.64, 13]} /><meshBasicMaterial color={completed ? '#69f0c5' : predictionLocked ? '#ffd06b' : '#52778b'} /></mesh>
-      <mesh position={[0, 0.1, 0]}><cylinderGeometry args={[1.05, 1.25, 0.38, 6]} /><meshStandardMaterial color="#395e6a" /></mesh>
-      <mesh position={[0, 0.47, 0]}><octahedronGeometry args={[0.57, 0]} /><meshStandardMaterial color={activeCue ? arenaCueColors[activeCue.kind] : completed ? '#80f3c8' : '#f1bb69'} emissive={activeCue ? arenaCueColors[activeCue.kind] : '#e9a64f'} emissiveIntensity={0.26} /></mesh>
-      <mesh position={[0, 0.99, 0]}><torusGeometry args={[0.81, 0.045, 5, 8]} /><meshBasicMaterial color={activeCue ? arenaCueColors[activeCue.kind] : completed ? '#8ff6cf' : '#ffcc74'} /></mesh>
+      <ArenaCoreInstrument statusColor={activeCue ? arenaCueColors[activeCue.kind] : completed ? '#80f3c8' : '#f1bb69'} simple={profile.resolved === 'performance'} />
       {arenaTargetLayout.map(({ type, x, z, color }) => <ArenaTarget key={type} x={x} z={z} type={type} color={color} focus={active === type} detailed={profile.resolved !== 'performance'} onPick={onPick} />)}
       {activeCue && <ArenaActionSignal key={activeCue.id} cue={activeCue} reduced={reducedMotion} simple={profile.resolved === 'performance'} />}
     </Canvas>

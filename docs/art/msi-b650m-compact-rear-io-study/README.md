@@ -1,17 +1,17 @@
 # Compact rear I/O component study
 
-Independent, editable Blender teaching candidate. This is a compact port-cluster study intended to replace the oversized coordinate-fit shield study for visual reference. It does not modify the original B650M board model, any default asset or game code.
+Independent, editable Blender teaching candidate. Version 2 improves the connector structure with true through-openings, hollow shells, recessed inserts and contact details. It does not modify the original B650M board model, any default asset or game code.
 
 ## Deliverables
 
 - `compact-rear-io.blend` — editable standalone scene.
 - `compact-rear-io.glb` — standalone runtime-format candidate, not placed in `public/`.
 - `build.py` — reproducible model, render and export script.
-- `compact-io-after.png` — neutral studio view of the candidate.
+- `compact-io-front.png` and `compact-io-angle.png` — front and three-quarter studio renders.
 
 ## Scale and design intent
 
-The carrier follows the common rear-I/O shield envelope of approximately 158.75 × 44.45 mm. Connector groupings are a teaching arrangement showing video, USB-A, LAN, audio and antenna barrel types. The dimensions and positions are not an OEM MSI drawing. The model uses 1 Blender unit = 1 metre and exports with the usual glTF Y-up conversion. The ports are representative shells and inserts, not fully detailed connector internals.
+The carrier follows the common rear-I/O shield envelope of approximately 158.75 × 44.45 mm. Connector groupings are a teaching arrangement showing video, USB-A, LAN, audio and antenna barrel types. The dimensions and positions are not an OEM MSI drawing. The model uses 1 Blender unit = 1 metre and exports with the usual glTF Y-up conversion. USB/video/LAN connectors now have open shell frames, recessed insulators and selected contact details. Openings are Boolean-cut through the thin carrier. Audio and antenna barrels have through-bores and recessed inner contacts. Internal connector geometry is still schematic.
 
 The previous oversized shield candidate remains in `../msi-pro-b650m-a-wifi-io-shield-study/` for comparison. Its 205 mm wide plate was based on approximate port coordinates in the existing board proxy and was visibly unsuitable as a compact physical shield. This new candidate uses a conventional envelope but is independent and has not been fitted to the existing board. Treat it as a standalone scale reference until exact board-port coordinates are validated.
 
@@ -26,9 +26,9 @@ These sources support the model family and connector categories. Exact locations
 
 ## Asset QA
 
-Created with Blender 5.2.6 LTS in background CPU mode, two threads, Cycles 12 samples. Exported GLB size is 302,788 bytes with 4,360 triangles across 46 mesh objects. Static mesh audit reports 0 non-manifold edges and 0 degenerate faces. No game, browser, physical fit, connector clearance or GPU performance validation was performed.
+Created with Blender 5.2.6 LTS in background CPU mode, two threads, Cycles 12 samples. Exported GLB size is 1,116,092 bytes with 16,322 triangles across 119 mesh objects. Static mesh audit reports 0 non-manifold edges and 0 degenerate faces. No game, browser, physical fit, connector clearance or GPU performance validation was performed.
 
-SHA-256 `compact-rear-io.glb` — `4211b8bd860e0ae0111503dbc3e02f0318f82f90f19fa43f8cf20805a517b68b`.
+SHA-256 `compact-rear-io.glb` — `5103ce9a54242773b58464cc84258f47592bbe2cce88e2c0e4030d0e046fa8fa`.
 
 ## Integration recommendation
 
