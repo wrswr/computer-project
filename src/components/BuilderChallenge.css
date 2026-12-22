@@ -62,6 +62,20 @@
 .builder-layout .builder-gpu-power-topology a:focus-visible { outline: 2px solid #9be8ce; outline-offset: 2px; }
 .builder-layout .builder-gpu-power-topology .bad-text { color: #ff9b89; }
 .builder-layout .builder-gpu-power-topology small { color: #b9c8bf; }
+.builder-layout .builder-gpu-adapter-assessment {
+  display: grid;
+  gap: 4px;
+  padding: 7px 8px;
+  border-left: 3px solid #dda85b;
+  background: rgba(105, 67, 29, 0.18);
+}
+.builder-layout .builder-gpu-adapter-assessment.is-supported { border-left-color: #75d5a5; background: rgba(39, 102, 70, 0.2); }
+.builder-layout .builder-gpu-adapter-assessment.is-unverified { border-left-color: #e19a68; }
+.builder-layout .builder-gpu-adapter-assessment.is-native { border-left-color: #78b9dd; background: rgba(37, 78, 103, 0.2); }
+.builder-layout .builder-gpu-adapter-assessment > strong { color: #f0d68b; }
+.builder-layout .builder-gpu-adapter-assessment.is-supported > strong { color: #9be4bc; }
+.builder-layout .builder-gpu-adapter-assessment.is-native > strong { color: #aadcf3; }
+.builder-layout .builder-gpu-adapter-assessment > span { color: #c7d3cb; }
 
 .build-reference-note {
   margin: 12px 0;

@@ -26,6 +26,7 @@ import {
   type BuildChallenge as BuildChallengeData,
   type BuildSubmission,
   type BuildComponentCategory,
+  type PowerCablingPart,
 } from '../content/hardware';
 import { evaluateBuild, hasBuildResultForRules, resolveBuildGraphics } from '../simulation/build-compatibility';
 import { resolveBuildMemoryBandwidth } from '../simulation/build-memory-bandwidth';
@@ -41,6 +42,7 @@ import { BuildCaseClearancePreview } from './BuildCaseClearancePreview';
 import { BuildPostSequence } from './BuildPostSequence';
 import { BuildStoragePrediction } from './BuildStoragePrediction';
 import { BuilderGpuPowerTopology } from './BuilderGpuPowerTopology';
+import { assessRtx4070SuperFeAdapterPath } from '../simulation/build-gpu-power';
 import { BuildGraphicsSelectionInfo, ProcessorGraphicsInfo } from './ProcessorGraphicsInfo';
 import './BuilderChallenge.css';
 
@@ -294,6 +296,14 @@ export function BuilderChallenge({
   const selectedMotherboard = getHardwarePart('motherboard', draftSelection.motherboard);
   const selectedMemory = getHardwarePart('memory', draftSelection.memory);
   const selectedPsu = getHardwarePart('psu', draftSelection.psu);
+  const powerCablingRequired = challenge.requiredComponentCategories?.includes('powerCabling') === true;
+  const gpuAdapterAssessment = assessRtx4070SuperFeAdapterPath({
+    gpu: selectedGpu,
+    psu: selectedPsu,
+    powerCabling: powerCablingRequired && selectedPowerCabling && 'compatiblePsuCableFamilies' in selectedPowerCabling ? selectedPowerCabling as PowerCablingPart : undefined,
+    challengeRequiresPowerCabling: powerCablingRequired,
+    catalogVersion: CURRENT_HARDWARE_CATALOG_VERSION,
+  });
   const selectedLaptopMemory = getBuildHardwarePart('laptopMemory', draftSelection.laptopMemory ?? '');
   const selectedBattery = getBuildHardwarePart('battery', draftSelection.battery ?? '');
   const selectedAdapter = getBuildHardwarePart('adapter', draftSelection.adapter ?? '');
@@ -603,16 +613,17 @@ export function BuilderChallenge({
                         ? '该目录型号未标独立显卡辅助供电接口。'
                         : '当前目录未记录此型号所需插头数量，请以具体厂商型号的手册为准。'}</span></div>
                   <div><span>目录接口类别</span><span>{selectedGpu.powerConnector === 'none' ? '无需独显辅助接口' : selectedGpu.powerConnector}</span></div>
-                  <div><span>当前线束条目</span><span>{selectedPowerCabling
+                  <div><span>供电线束来源</span><span>{powerCablingRequired && selectedPowerCabling
                     ? `${selectedPowerCabling.gpuConnectors.length > 0 ? [...new Set(selectedPowerCabling.gpuConnectors)].join('、') : '未列出 GPU 接口类别'} · 专用 GPU 线束数 ${selectedPowerCabling.dedicatedGpuCables}`
-                    : '尚未选择线束样件'}</span></div>
-                  <small>接口类别与线束数量是目录字段，不能证明型号所需插头数量齐全，也不代表已实际接好。逐型号数量及实际接线请按厂商手册和现场核对。</small>
+                    : powerCablingRequired ? '尚未选择线束样件' : '本挑战不单独选择线束，转接路径只能依据精确 PSU SKU 的已核实原配线材资料'} </span></div>
+                  <small>目录接口类别不能证明端头数或实际连接。V34 对双 8-pin 转接只接受独立线缆、端头数量有厂商证据且线材家族匹配的路径；未选择线束时查 PSU 原配线材资料，缺少证据则不放行。</small>
                   <BuilderGpuPowerTopology
                     gpuId={selectedGpu.id}
-                    powerCableId={selectedPowerCabling?.id}
-                    cableCount={selectedPowerCabling && 'dedicatedGpuCables' in selectedPowerCabling ? selectedPowerCabling.dedicatedGpuCables : undefined}
+                    powerCableId={powerCablingRequired ? selectedPowerCabling?.id : undefined}
+                    cableCount={powerCablingRequired && selectedPowerCabling && 'dedicatedGpuCables' in selectedPowerCabling ? selectedPowerCabling.dedicatedGpuCables : undefined}
                     psuCableFamily={selectedPsu?.cableFamily}
-                    compatiblePsuCableFamilies={selectedPowerCabling && 'compatiblePsuCableFamilies' in selectedPowerCabling ? selectedPowerCabling.compatiblePsuCableFamilies : undefined}
+                    compatiblePsuCableFamilies={powerCablingRequired && selectedPowerCabling && 'compatiblePsuCableFamilies' in selectedPowerCabling ? selectedPowerCabling.compatiblePsuCableFamilies : undefined}
+                    adapterAssessment={gpuAdapterAssessment}
                   />
                   {selectedGpu.id === 'gpu-rx-6800-xt-reference' && <small>工作台照片参考使用 Vitaly Zdanevich 的实拍图，经裁切映射，许可为 <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>。<a href={`${import.meta.env.BASE_URL}models/radeon-rx6800xt-photo-study/ATTRIBUTION.md`} target="_blank" rel="noreferrer">查看照片来源与修改说明</a>。</small>}
                 </section>}

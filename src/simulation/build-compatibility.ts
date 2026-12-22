@@ -27,6 +27,7 @@ import { simulateStorageThermals } from './storage-thermal.ts';
 import { resolveBuildGraphics } from './build-graphics.ts';
 import { resolveBuildMemoryBandwidth } from './build-memory-bandwidth.ts';
 import { resolveBuildStorageLink } from './build-storage-link.ts';
+import { assessRtx4070SuperFeAdapterPath } from './build-gpu-power.ts';
 export { resolveBuildMemoryBandwidth } from './build-memory-bandwidth.ts';
 export { resolveBuildGraphics, type BuildGraphicsResolution } from './build-graphics.ts';
 
@@ -114,6 +115,14 @@ export function evaluateBuild(
   const powerCabling = challenge.requiredComponentCategories?.includes('powerCabling')
     ? getBuildHardwarePart('powerCabling', selection.powerCabling ?? '', catalogVersion) as PowerCablingPart | undefined
     : undefined;
+  const gpuAdapterPath = assessRtx4070SuperFeAdapterPath({
+    gpu,
+    psu,
+    powerCabling,
+    challengeRequiresPowerCabling: challenge.requiredComponentCategories?.includes('powerCabling') === true,
+    catalogVersion,
+  });
+  const verifiedGpuAdapterPath = gpuAdapterPath?.supported === true;
   const ssdCooling = challenge.requiredComponentCategories?.includes('ssdCooling')
     ? getBuildHardwarePart('ssdCooling', selection.ssdCooling ?? '', catalogVersion) as SsdCoolingPart | undefined
     : undefined;
@@ -347,8 +356,9 @@ export function evaluateBuild(
   if (powerCabling && powerCabling.cpuEpsConnector !== 'EPS-8-pin') {
     issues.push({ id: 'power-cpu-eps', kind: 'compatibility', category: 'powerCabling', title: 'CPU/EPS 供电线型错误或缺失', detail: `处理器供电位需要 CPU/EPS 8-pin，当前选择 ${powerCabling.cpuEpsConnector}。CPU/EPS 与 GPU PCIe 8-pin 用途不同，不可互换或强行插入。` });
   }
-  if (powerCabling && gpu && gpu.powerConnector !== 'none' && !powerCabling.gpuConnectors.includes(gpu.powerConnector)) {
-    issues.push({ id: 'power-gpu-cable', kind: 'compatibility', category: 'powerCabling', title: '显卡专用供电线缺失或接口不匹配', detail: `当前显卡需要 ${gpu.powerConnector} 辅助供电；线束未提供对应 GPU PCIe 专用线。插槽供电不能代替显卡要求的辅助供电。` });
+  if (powerCabling && gpu && gpu.powerConnector !== 'none' && !verifiedGpuAdapterPath && !powerCabling.gpuConnectors.includes(gpu.powerConnector)) {
+    const adapterEvidence = gpuAdapterPath ? ` ${gpuAdapterPath.message}` : '';
+    issues.push({ id: 'power-gpu-cable', kind: 'compatibility', category: 'powerCabling', title: '显卡专用供电线缺失或接口不匹配', detail: `当前显卡需要 ${gpu.powerConnector} 辅助供电；线束未提供对应 GPU PCIe 专用线。插槽供电不能代替显卡要求的辅助供电。${adapterEvidence}` });
   }
   if (powerCabling && challenge.minimumDedicatedGpuCables !== undefined && powerCabling.dedicatedGpuCables < challenge.minimumDedicatedGpuCables) {
     issues.push({ id: 'power-gpu-cable-count', kind: 'requirement', category: 'powerCabling', title: '显卡专用供电线数量不足', detail: `本局显卡至少需要 ${challenge.minimumDedicatedGpuCables} 条专用供电线，当前线束提供 ${powerCabling.dedicatedGpuCables} 条。请按显卡与电源的产品说明连接，不要用 CPU/EPS 线替代。` });
@@ -370,8 +380,9 @@ export function evaluateBuild(
   if (psu && powerHeadroomW < 0) {
     issues.push({ id: 'psu-system-overload', kind: 'compatibility', category: 'psu', title: '整机估算负载超过电源额定功率', detail: `教学模型估算 CPU、GPU 与其他部件约需 ${estimatedSystemPowerW} W，当前电源额定 ${psu.wattageW} W，余量 ${powerHeadroomW} W。` });
   }
-  if (gpu && psu && gpu.powerConnector !== 'none' && !psu.connectors.includes(gpu.powerConnector)) {
-    issues.push({ id: 'psu-connector', kind: 'compatibility', category: 'psu', title: '电源缺少显卡供电接口', detail: `显卡需要 ${gpu.powerConnector} 供电接口，当前电源未提供。` });
+  if (gpu && psu && gpu.powerConnector !== 'none' && !verifiedGpuAdapterPath && !psu.connectors.includes(gpu.powerConnector)) {
+    const adapterEvidence = gpuAdapterPath ? ` ${gpuAdapterPath.message}` : '';
+    issues.push({ id: 'psu-connector', kind: 'compatibility', category: 'psu', title: '电源缺少显卡供电接口', detail: `显卡需要 ${gpu.powerConnector} 供电接口，当前电源未提供。${adapterEvidence}` });
   }
   if (cpu && cpu.tier < challenge.minCpuTier) {
     issues.push({ id: 'cpu-target', kind: 'requirement', category: 'cpu', title: '处理器未达到目标性能', detail: `本任务要求处理器性能等级至少为 ${challenge.minCpuTier}。` });

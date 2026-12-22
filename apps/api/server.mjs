@@ -20,7 +20,7 @@ import { validStudioDraft } from './content-studio-drafts.mjs';
 import { rolloutBucket, selectContentRelease } from './content-rollout.mjs';
 import { parseWorldDocument } from './adventure-content.mjs';
 import { buildChallengeWorldDocumentSchema } from './builder-content.mjs';
-import { buildChallenges, getBuildCategories, getBuildHardwarePart, selectBuildParts, CURRENT_HARDWARE_CATALOG_VERSION } from '../../src/content/hardware.ts';
+import { buildChallenges, getBuildCategories, getBuildHardwarePart, isHardwareCatalogVersion, selectBuildParts, CURRENT_HARDWARE_CATALOG_VERSION } from '../../src/content/hardware.ts';
 import { evaluateBuild } from '../../src/simulation/build-compatibility.ts';
 import { createComputerState, LEGACY_SIMULATION_RULES_VERSION, SIMULATION_RULES_VERSION } from '../../src/simulation/engine.ts';
 import { createComputerState as createLegacyComputerState } from '../../src/simulation/engine-v1.ts';
@@ -1735,8 +1735,8 @@ app.post('/api/adventure-runs/:runId/complete', {
   }
 });
 
-const BUILTIN_BUILD_CONTENT_VERSION = 'builtin-build-v32';
-const BUILD_RULES_VERSION = 'pcw-build-v19';
+const BUILTIN_BUILD_CONTENT_VERSION = 'builtin-build-v34';
+const BUILD_RULES_VERSION = 'pcw-build-v34';
 
 async function rankedBuildChallenge(challengeId) {
   // This locally bundled practice is deliberately outside ranked content releases.
@@ -2814,7 +2814,8 @@ app.get('/api/matches/:matchId/replay', async (request, reply) => {
   if (match.mode === 'build') {
     const data = match.result_json;
     const challengeId = data?.challengeId;
-    const rulesCatalogVersion = match.rules_version === 'pcw-build-v1' ? 1
+    const rulesCatalogVersion = match.rules_version === 'pcw-build-v34' ? 34
+      : match.rules_version === 'pcw-build-v1' ? 1
       : match.rules_version === 'pcw-build-v2' ? 2
         : match.rules_version === 'pcw-build-v3' ? 3
           : match.rules_version === 'pcw-build-v4' ? 4
@@ -2834,6 +2835,9 @@ app.get('/api/matches/:matchId/replay', async (request, reply) => {
                                     : match.rules_version === 'pcw-build-v18' ? 18
                                       : match.rules_version === 'pcw-build-v19' ? 19 : null;
     const hardwareCatalogVersion = data?.hardwareCatalogVersion ?? rulesCatalogVersion;
+    const catalogVersionMatchesRules = rulesCatalogVersion === 19
+      ? isHardwareCatalogVersion(hardwareCatalogVersion) && hardwareCatalogVersion >= 19 && hardwareCatalogVersion < 34
+      : hardwareCatalogVersion === rulesCatalogVersion;
     const rejectBuildReplay = () => reply.code(409).send({ error: 'replay_verification_failed' });
     const storedChallenge = match.initial_state_json?.challenge;
     const parsedChallenge = buildChallengeWorldDocumentSchema.safeParse({
@@ -2842,7 +2846,7 @@ app.get('/api/matches/:matchId/replay', async (request, reply) => {
       challenge: storedChallenge,
     });
     if (data?.mode !== 'build' || data?.verified !== true || !rulesCatalogVersion ||
-        hardwareCatalogVersion !== rulesCatalogVersion || match.content_version !== data.contentVersion ||
+        !isHardwareCatalogVersion(hardwareCatalogVersion) || !catalogVersionMatchesRules || match.content_version !== data.contentVersion ||
         match.initial_state_json?.challengeId !== challengeId || !parsedChallenge.success ||
         !data.selection || !data.evaluation || typeof data.replayHash !== 'string') {
       return rejectBuildReplay();
