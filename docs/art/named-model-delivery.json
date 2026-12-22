@@ -212,6 +212,14 @@
       ],
       "gameGlb": "public/models/msi-pro-b650m-a-wifi-preview/motherboard.glb",
       "sha256": "570473b7edbc0405069a034de926659a17ffbcf9546280c4cae9e44b580fa43d",
+      "variants": [
+        {
+          "gameGlb": "public/models/msi-pro-b650m-a-wifi-preview/motherboard-semantic.glb",
+          "sha256": "dcbd58acadcf0e74bdbed75ffc5c0fe8ec6a76907d81344c83b56d43bb2e3672",
+          "observed": { "triangles": 90408, "materials": 16, "images": 0 },
+          "budget": { "triangles": 100000, "materials": 16, "images": 4 }
+        }
+      ],
       "sourceNotes": "docs/art/msi-pro-b650m-a-wifi/README.md",
       "provenance": "original-teaching-reconstruction",
       "licenseBoundary": "公开规格与外观参考；厂商照片不随模型分发，商标与素材权利需单独核查",

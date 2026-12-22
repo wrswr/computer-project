@@ -1,8 +1,9 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useCallback, useState } from 'react';
 import { useRenderProfile } from '../scene/render-quality';
 import type { ViewCommand } from '../scene/AtlasHardwareViewer';
 import type { SimulationComponentId } from '../simulation/engine';
 import type { AtlasModelStatus } from '../scene/AtlasNamedHardwareModel';
+import { boardGroups, type BoardGroupId } from '../scene/atlas-board-groups';
 import { atlasCatalogParts, isAtlasModelCategory, namedAtlasPath, referenceAtlasModels } from './atlas-model-catalog';
 import './AtlasModelViewer.css';
 
@@ -25,13 +26,26 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
   const [modelId, setModelId] = useState('');
   const [status, setStatus] = useState<AtlasModelStatus>('loading');
   const [attempt, setAttempt] = useState(0);
+  const [boardDetail, setBoardDetail] = useState(false);
+  const [boardSelection, setBoardSelection] = useState<BoardGroupId | null>(null);
+  const [detailFailed, setDetailFailed] = useState(false);
+  const handleStatus = useCallback((next: AtlasModelStatus) => {
+    if (boardDetail && next === 'failed') {
+      setBoardDetail(false);
+      setBoardSelection(null);
+      setDetailFailed(true);
+      setStatus('loading');
+    } else setStatus(next);
+  }, [boardDetail]);
   const profile = useRenderProfile();
   if (!supported.has(partId)) return null;
   const category = isAtlasModelCategory(partId) ? partId : undefined;
   const catalog = category ? atlasCatalogParts(category) : [];
   const selectedReference = partId === 'motherboard' && modelId === referenceBoard.id ? referenceBoard : undefined;
   const selected = selectedReference ?? catalog.find(part => part.id === modelId);
-  const modelPath = selectedReference?.path ?? (category ? namedAtlasPath(category, modelId) : undefined);
+  const modelPath = selectedReference && boardDetail
+    ? 'models/msi-pro-b650m-a-wifi-preview/motherboard-semantic.glb'
+    : selectedReference?.path ?? (category ? namedAtlasPath(category, modelId) : undefined);
   function send(action: ViewCommand['action']) { setCommand(previous => ({ id: (previous?.id ?? 0) + 1, action })); }
   return <section className="atlas-model-viewer">
     <strong>{name} · 3D 近看</strong>
@@ -39,6 +53,7 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
     {(catalog.length > 0 || partId === 'motherboard') && <label className="atlas-model-viewer__select">观察型号
       <select value={modelId} onChange={event => {
         setModelId(event.target.value); setStatus('loading'); setCommand(null); setAttempt(0);
+        setBoardDetail(false); setBoardSelection(null); setDetailFailed(false);
       }}>
         <option value="">通用结构示意</option>
         {catalog.map(part => <option key={part.id} value={part.id}>{part.name}{category && namedAtlasPath(category, part.id) ? ' · 专属模型' : ' · 通用示意'}</option>)}
@@ -51,6 +66,28 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
       {selected.specSourceUrl ? <a href={selected.specSourceUrl} target="_blank" rel="noreferrer">规格来源 · {selected.specCheckedAt ?? '日期未记录'} ↗</a>
         : <small>目录未提供厂商规格来源，参数按教学资料理解。</small>}
     </div>}
+    {selectedReference && <div className="atlas-model-viewer__spec">
+      <div className="atlas-model-viewer__controls">
+        <button type="button" aria-pressed={!boardDetail} onClick={() => {
+          if (!boardDetail) return;
+          setBoardDetail(false); setBoardSelection(null); setStatus('loading'); setDetailFailed(false);
+        }}>整体观察</button>
+        <button type="button" aria-pressed={boardDetail} onClick={() => {
+          if (boardDetail) return;
+          setBoardDetail(true); setOpen(true); setStatus('loading'); setDetailFailed(false);
+        }}>结构分组</button>
+      </div>
+      {detailFailed && <small role="status">分组模型不可用，已回退整体模型。</small>}
+      {boardDetail && <>
+        <label className="atlas-model-viewer__select">观察分组
+          <select value={boardSelection ?? ''} onChange={event => setBoardSelection((event.target.value || null) as BoardGroupId | null)}>
+            <option value="">无选中分组</option>
+            {boardGroups.map(group => <option key={group.id} value={group.id}>{group.label}</option>)}
+          </select>
+        </label>
+        <small role="status">{boardGroups.find(group => group.id === boardSelection)?.note ?? '打开 3D 近看后点选部件，或使用列表选择。'} 仅观察，不拆卸焊接件。</small>
+      </>}
+    </div>}
     <button type="button" aria-expanded={open} onClick={() => { setOpen(!open); setCommand(null); }}>{open ? '关闭 3D 近看' : '打开 3D 近看'}</button>
     {open && <>
       {!modelPath && profile.resolved !== 'performance' && <small>使用通用结构示意，外形不对应所选具体型号。存储通用模型以 M.2 为例。</small>}
@@ -61,7 +98,9 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
       {profile.resolved === 'performance' ? <p role="status">当前为性能档，请使用写真工作台或文字档案。切换画质后可查看模型。</p> : <>
         <div className="atlas-model-viewer__canvas"><Suspense fallback={<p role="status">正在加载模型…</p>}><Viewer
           part={(partId === 'power' ? 'psu' : partId) as SimulationComponentId} command={command}
-          modelPath={modelPath} status={status} onStatus={setStatus} attempt={attempt}
+          modelPath={modelPath} status={status} onStatus={handleStatus} attempt={attempt}
+          boardSelection={boardDetail && selectedReference ? boardSelection : null}
+          onBoardPick={boardDetail && selectedReference ? setBoardSelection : undefined}
         /></Suspense></div>
         <div className="atlas-model-viewer__controls" aria-label="模型视角控制">
           <button type="button" onClick={() => send('left')}>向左旋转</button>

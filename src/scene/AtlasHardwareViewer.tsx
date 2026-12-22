@@ -7,6 +7,7 @@ import { ArenaHardwareModel } from './ArenaHardwareModel';
 import { AtlasNamedHardwareModel, type AtlasModelStatus } from './AtlasNamedHardwareModel';
 import { useRenderProfile } from './render-quality';
 import type { SimulationComponentId } from '../simulation/engine';
+import type { BoardGroupId } from './atlas-board-groups';
 
 export type ViewCommand = { id: number; action: 'left' | 'right' | 'reset' };
 
@@ -43,19 +44,21 @@ function ViewerControls({ command }: { command: ViewCommand | null }) {
   return null;
 }
 
-export default function AtlasHardwareViewer({ part, command, modelPath, status, onStatus, attempt }: {
+export default function AtlasHardwareViewer({ part, command, modelPath, status, onStatus, attempt, boardSelection, onBoardPick }: {
   part: SimulationComponentId;
   command: ViewCommand | null;
   modelPath?: string;
   status: AtlasModelStatus;
   onStatus: (status: AtlasModelStatus) => void;
   attempt: number;
+  boardSelection?: BoardGroupId | null;
+  onBoardPick?: (id: BoardGroupId) => void;
 }) {
   const profile = useRenderProfile();
   return <GameCanvas key={profile.resolved} frameloop="demand" camera={{ position: [3.5, 3.6, 4.5], fov: 40 }} dpr={[1, profile.pixelRatioCap]} gl={{ antialias: profile.antialias, powerPreference: 'low-power' }}>
     <ambientLight intensity={1.8} /><directionalLight position={[4, 7, 5]} intensity={2.5} />
     {modelPath && status !== 'failed'
-      ? <AtlasNamedHardwareModel key={modelPath + ':' + attempt} path={modelPath} onStatus={onStatus} />
+      ? <AtlasNamedHardwareModel key={modelPath + ':' + attempt} path={modelPath} onStatus={onStatus} boardSelection={boardSelection} onBoardPick={onBoardPick} />
       : <group scale={3}><ArenaHardwareModel type={part} enabled fallback={<mesh position={[0, 0.52, 0]}><boxGeometry args={[0.8, 0.2, 0.6]} /><meshStandardMaterial color="#63b9bb" wireframe /></mesh>} /></group>}
     <ViewerControls command={command} />
   </GameCanvas>;

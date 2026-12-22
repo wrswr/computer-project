@@ -24,22 +24,24 @@ for (const asset of manifest.assets) {
     for (const source of asset.sourceFiles) {
       if (hash(await read(source.path)) !== source.sha256) throw new Error('source hash mismatch: ' + source.path);
     }
-    const bytes = await read(asset.gameGlb);
-    if (hash(bytes) !== asset.sha256) throw new Error('GLB hash mismatch');
-    if (bytes.toString('ascii', 0, 4) !== 'glTF' || bytes.readUInt32LE(4) !== 2 ||
-        bytes.readUInt32LE(8) !== bytes.length || bytes.toString('ascii', 16, 20) !== 'JSON')
-      throw new Error('invalid GLB header');
-    const gltf = JSON.parse(bytes.toString('utf8', 20, 20 + bytes.readUInt32LE(12)));
-    let triangles = 0;
-    for (const mesh of gltf.meshes ?? []) for (const primitive of mesh.primitives) {
-      if ((primitive.mode ?? 4) !== 4) throw new Error('non-triangle primitive');
-      const count = gltf.accessors[primitive.indices ?? primitive.attributes.POSITION].count;
-      triangles += Math.floor(count / 3);
-    }
-    const observed = { triangles, materials: (gltf.materials ?? []).length, images: (gltf.images ?? []).length };
-    for (const key of Object.keys(observed)) {
-      if (observed[key] !== asset.observed[key] || observed[key] > asset.budget[key])
-        throw new Error(key + ' count or budget mismatch');
+    for (const resource of [asset, ...(asset.variants ?? [])]) {
+      const bytes = await read(resource.gameGlb);
+      if (hash(bytes) !== resource.sha256) throw new Error('GLB hash mismatch: ' + resource.gameGlb);
+      if (bytes.toString('ascii', 0, 4) !== 'glTF' || bytes.readUInt32LE(4) !== 2 ||
+          bytes.readUInt32LE(8) !== bytes.length || bytes.toString('ascii', 16, 20) !== 'JSON')
+        throw new Error('invalid GLB header');
+      const gltf = JSON.parse(bytes.toString('utf8', 20, 20 + bytes.readUInt32LE(12)));
+      let triangles = 0;
+      for (const mesh of gltf.meshes ?? []) for (const primitive of mesh.primitives) {
+        if ((primitive.mode ?? 4) !== 4) throw new Error('non-triangle primitive');
+        const count = gltf.accessors[primitive.indices ?? primitive.attributes.POSITION].count;
+        triangles += Math.floor(count / 3);
+      }
+      const observed = { triangles, materials: (gltf.materials ?? []).length, images: (gltf.images ?? []).length };
+      for (const key of Object.keys(observed)) {
+        if (observed[key] !== resource.observed[key] || observed[key] > resource.budget[key])
+          throw new Error(key + ' count or budget mismatch: ' + resource.gameGlb);
+      }
     }
   } catch (error) { errors.push(asset.id + ': ' + error.message); }
 }

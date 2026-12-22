@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Box3, Vector3, type Group, type Mesh, type Texture } from 'three';
+import type { ThreeEvent } from '@react-three/fiber';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { boardGroupFor, type BoardGroupId } from './atlas-board-groups';
 
 export type AtlasModelStatus = 'loading' | 'ready' | 'failed';
 
@@ -23,9 +25,11 @@ function releaseModel(root: Group) {
   });
 }
 
-export function AtlasNamedHardwareModel({ path, onStatus }: {
+export function AtlasNamedHardwareModel({ path, onStatus, boardSelection, onBoardPick }: {
   path: string;
   onStatus: (status: AtlasModelStatus) => void;
+  boardSelection?: BoardGroupId | null;
+  onBoardPick?: (id: BoardGroupId) => void;
 }) {
   const [model, setModel] = useState<{ root: Group; center: Vector3; scale: number } | null>(null);
   useEffect(() => {
@@ -61,10 +65,29 @@ export function AtlasNamedHardwareModel({ path, onStatus }: {
       if (owned) releaseModel(owned);
     };
   }, [path, onStatus]);
+  const highlight = useMemo(() => {
+    if (!model || !boardSelection) return null;
+    model.root.updateWorldMatrix(true, true);
+    const inverse = model.root.matrixWorld.clone().invert();
+    const bounds = new Box3();
+    model.root.traverse(object => {
+      if ((object as Mesh).isMesh && boardGroupFor(object) === boardSelection)
+        bounds.union(new Box3().setFromObject(object));
+    });
+    return bounds.isEmpty() ? null : bounds.applyMatrix4(inverse).expandByScalar(0.0005);
+  }, [model, boardSelection]);
+  function pick(event: ThreeEvent<PointerEvent>) {
+    if (!onBoardPick) return;
+    const id = boardGroupFor(event.object);
+    if (id) { event.stopPropagation(); onBoardPick(id); }
+  }
   if (!model) return null;
   // Preserve the exported glTF axes and proportions. The orbit target is
   // the same center used by the generic atlas scene.
   return <group position={[0, 1.56, 0]} scale={model.scale} dispose={null}>
-    <group position={[-model.center.x, -model.center.y, -model.center.z]}><primitive object={model.root} /></group>
+    <group position={[-model.center.x, -model.center.y, -model.center.z]}>
+      <primitive object={model.root} onPointerDown={onBoardPick ? pick : undefined} />
+      {highlight && <box3Helper args={[highlight, 0x52e0c4]} />}
+    </group>
   </group>;
 }
