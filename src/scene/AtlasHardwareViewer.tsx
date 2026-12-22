@@ -3,6 +3,7 @@ import { useThree } from '@react-three/fiber';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import * as THREE from 'three';
 import { GameCanvas } from './GameCanvas';
+import { StudioEnvironment } from './StudioEnvironment';
 import { ArenaHardwareModel } from './ArenaHardwareModel';
 import { AtlasNamedHardwareModel, type AtlasModelStatus } from './AtlasNamedHardwareModel';
 import { useRenderProfile } from './render-quality';
@@ -57,6 +58,7 @@ export default function AtlasHardwareViewer({ part, command, modelPath, status, 
   const profile = useRenderProfile();
   return <GameCanvas key={profile.resolved} frameloop="demand" camera={{ position: [3.5, 3.6, 4.5], fov: 40 }} dpr={[1, profile.pixelRatioCap]} gl={{ antialias: profile.antialias, powerPreference: 'low-power' }}>
     <ambientLight intensity={1.8} /><directionalLight position={[4, 7, 5]} intensity={2.5} />
+    <StudioEnvironment />
     {modelPath && status !== 'failed'
       ? <AtlasNamedHardwareModel key={modelPath + ':' + attempt} path={modelPath} onStatus={onStatus} boardSelection={boardSelection} onBoardPick={onBoardPick} />
       : part === 'battery' ? <group position={[0, 1.56, 0]}>

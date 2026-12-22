@@ -14,7 +14,7 @@ const kingstonFinePath = 'models/kingston-kf432c16bb1k2-preview/memory-pbr.glb';
 // Reference-only model, intentionally outside the playable hardware catalog.
 type ReferenceModel = {
   id: string; name: string; summary: string; detail: string; specSourceUrl: string;
-  specCheckedAt?: string; path: string; detailPath?: string;
+  specCheckedAt?: string; path: string; detailPath?: string; fineDetailPath?: string;
 };
 const referenceBoards: ReferenceModel[] = [{
   id: 'reference-msi-pro-b650m-a-wifi',
@@ -25,6 +25,7 @@ const referenceBoards: ReferenceModel[] = [{
   specCheckedAt: undefined as string | undefined,
   path: referenceAtlasModels['reference-msi-pro-b650m-a-wifi'].path,
   detailPath: 'models/msi-pro-b650m-a-wifi-preview/motherboard-semantic.glb',
+  fineDetailPath: 'models/msi-pro-b650m-a-wifi-preview/motherboard-semantic-pbr.glb',
 }, {
   id: 'reference-msi-pro-b660m-a-ddr4',
   name: 'MSI PRO B660M-A DDR4',
@@ -72,9 +73,11 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
   const selectedReference = partId === 'motherboard' ? referenceBoards.find(board => board.id === modelId)
     : partId === 'battery' && modelId === referenceBattery.id ? referenceBattery : undefined;
   const selected = selectedReference ?? catalog.find(part => part.id === modelId);
-  const modelPath = modelId === kingstonMemoryId && fineMaterial ? kingstonFinePath : selectedReference?.detailPath && boardDetail
+  const finePath = modelId === kingstonMemoryId ? kingstonFinePath : boardDetail ? selectedReference?.fineDetailPath : undefined;
+  const standardPath = selectedReference?.detailPath && boardDetail
     ? selectedReference.detailPath
     : selectedReference?.path ?? (category ? namedAtlasPath(category, modelId) : undefined);
+  const modelPath = fineMaterial && finePath ? finePath : standardPath;
   function send(action: ViewCommand['action']) { setCommand(previous => ({ id: (previous?.id ?? 0) + 1, action })); }
   return <section className="atlas-model-viewer">
     <strong>{name} · 3D 近看</strong>
@@ -102,10 +105,13 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
         <button type="button" aria-pressed={!boardDetail} onClick={() => {
           if (!boardDetail) return;
           setBoardDetail(false); setBoardSelection(null); setStatus('loading'); setDetailFailed(false);
+          setFineMaterial(false); setFineFailed(false);
         }}>整体观察</button>
         <button type="button" aria-pressed={boardDetail} onClick={() => {
           if (boardDetail) return;
           setBoardDetail(true); setOpen(true); setStatus('loading'); setDetailFailed(false);
+          setFineMaterial(Boolean(selectedReference.fineDetailPath) && profile.resolved === 'cinematic');
+          setFineFailed(false);
         }}>结构分组</button>
       </div>
       {detailFailed && <small role="status">分组模型不可用，已回退整体模型。</small>}
@@ -119,8 +125,8 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
         <small role="status">{boardGroups.find(group => group.id === boardSelection)?.note ?? '打开 3D 近看后点选部件，或使用列表选择。'} 仅观察，不拆卸焊接件。</small>
       </>}
     </div>}
-    {modelId === kingstonMemoryId && <div className="atlas-model-viewer__spec">
-      <div className="atlas-model-viewer__controls" role="group" aria-label="内存表面材质">
+    {finePath && profile.resolved !== 'performance' && <div className="atlas-model-viewer__spec">
+      <div className="atlas-model-viewer__controls" role="group" aria-label={name + '表面材质'}>
         <button type="button" aria-pressed={!fineMaterial} onClick={() => {
           if (fineMaterial) { setFineMaterial(false); setStatus('loading'); }
         }}>标准材质</button>

@@ -250,7 +250,7 @@
         "sha256": "88961d4a802149369c58e47d7eccb94d854f7a6864161af2896f6bd332ee7154"
       }],
       "gameGlb": "public/models/dell-7490-battery-preview/battery.glb",
-      "sha256": "d7ed25fbd0e6277752aad4301d1d52fdfad063b576e3e27f1b538bffd2e8e4ce1",
+      "sha256": "d7ed25fbd0e6277752aad4301d1d52fdaf063b576e3e27f1b538bffd2e8e4ce1",
       "sourceNotes": "docs/art/dell-7490-battery/README.md",
       "provenance": "original-teaching-reconstruction",
       "licenseBoundary": "公开规格与外观参考；厂商照片不随模型分发，商标与素材权利需单独核查",
@@ -279,6 +279,10 @@
         {
           "path": "docs/art/msi-pro-b650m-a-wifi/pro-b650m-a-wifi.blend",
           "sha256": "7215d53766deb3d45296e5678e6dfb438f9f8a666bfebda23eab6416ed4bd3e7"
+        },
+        {
+          "path": "docs/art/b650m-pbr-study/b650m-pbr.blend",
+          "sha256": "e23de7f43522a29c6e42c08c9a6fb403496553edcd69c79b12e4e219325dbca9"
         }
       ],
       "gameGlb": "public/models/msi-pro-b650m-a-wifi-preview/motherboard.glb",
@@ -289,6 +293,12 @@
           "sha256": "dcbd58acadcf0e74bdbed75ffc5c0fe8ec6a76907d81344c83b56d43bb2e3672",
           "observed": { "triangles": 90408, "materials": 16, "images": 0 },
           "budget": { "triangles": 100000, "materials": 16, "images": 4 }
+        },
+        {
+          "gameGlb": "public/models/msi-pro-b650m-a-wifi-preview/motherboard-semantic-pbr.glb",
+          "sha256": "f45a4d270b0cfe65f501d6b398bcac9d8861be03ace7bfb475e2124460e049f9",
+          "observed": { "triangles": 90408, "materials": 16, "images": 10 },
+          "budget": { "triangles": 100000, "materials": 16, "images": 10 }
         }
       ],
       "sourceNotes": "docs/art/msi-pro-b650m-a-wifi/README.md",
