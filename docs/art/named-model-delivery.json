@@ -1,0 +1,205 @@
+{
+  "schemaVersion": 1,
+  "assets": [
+    {
+      "id": "cpu-r5-7500f",
+      "sourceDirectory": "docs/art/ryzen-7500f",
+      "sourceFiles": [
+        {
+          "path": "docs/art/ryzen-7500f/ryzen-7500f.blend",
+          "sha256": "0b52202f8b57753a546811d55b3a1453acfa32abe073812340b453e7fad256f3"
+        }
+      ],
+      "gameGlb": "public/models/ryzen-7500f-preview/cpu.glb",
+      "sha256": "91fa9553b01a41a6c00f5d56bf240bab68b296600e8642839aadf3d192231cb2",
+      "sourceNotes": "docs/art/ryzen-7500f/README.md",
+      "provenance": "original-teaching-reconstruction",
+      "licenseBoundary": "公开规格与外观参考；厂商照片不随模型分发，商标与素材权利需单独核查",
+      "observed": {
+        "triangles": 14483,
+        "materials": 8,
+        "images": 1
+      },
+      "budget": {
+        "triangles": 20000,
+        "materials": 8,
+        "images": 4
+      }
+    },
+    {
+      "id": "cpu-r5-8600g",
+      "sourceDirectory": "docs/art/ryzen-8600g",
+      "sourceFiles": [
+        {
+          "path": "docs/art/ryzen-8600g/ryzen-8600g.blend",
+          "sha256": "b72c95bf654ff7b1b8af93558d5d01517d8f58b6522fd9acda617f6661aac19f"
+        }
+      ],
+      "gameGlb": "public/models/ryzen-8600g-preview/cpu.glb",
+      "sha256": "824d65c7e5727f6c9b24d122af00972bca6225953e9c68b78e3aa9c02f920eba",
+      "sourceNotes": "docs/art/ryzen-8600g/README.md",
+      "provenance": "original-teaching-reconstruction",
+      "licenseBoundary": "公开规格与外观参考；厂商照片不随模型分发，商标与素材权利需单独核查",
+      "observed": {
+        "triangles": 15159,
+        "materials": 8,
+        "images": 1
+      },
+      "budget": {
+        "triangles": 20000,
+        "materials": 8,
+        "images": 4
+      }
+    },
+    {
+      "id": "gpu-rtx-4060",
+      "sourceDirectory": "docs/art/msi-rtx4060-ventus",
+      "sourceFiles": [
+        {
+          "path": "docs/art/msi-rtx4060-ventus/ventus-4060.blend",
+          "sha256": "f0ab700787a8e4e8908dfb15143bb3c5156ca8ab13f382143466b76b52cbc781"
+        }
+      ],
+      "gameGlb": "public/models/msi-rtx4060-ventus-preview/gpu.glb",
+      "sha256": "1265d7a56a2bfe42f826e23db701da34ab5e7a60f29d7019e6bf98b2a282401e",
+      "sourceNotes": "docs/art/msi-rtx4060-ventus/README.md",
+      "provenance": "original-teaching-reconstruction",
+      "licenseBoundary": "公开规格与外观参考；厂商照片不随模型分发，商标与素材权利需单独核查",
+      "observed": {
+        "triangles": 23638,
+        "materials": 14,
+        "images": 0
+      },
+      "budget": {
+        "triangles": 30000,
+        "materials": 14,
+        "images": 4
+      }
+    },
+    {
+      "id": "gpu-sapphire-rx-6600-pulse",
+      "sourceDirectory": "docs/art/sapphire-rx6600-pulse",
+      "sourceFiles": [
+        {
+          "path": "docs/art/sapphire-rx6600-pulse/sapphire-rx6600.blend",
+          "sha256": "0ca18555ab79d9cd64db7d26e619f79a05f727283d2c6a801b4387d0d7aad5be"
+        }
+      ],
+      "gameGlb": "public/models/sapphire-rx6600-pulse-preview/gpu.glb",
+      "sha256": "55f503adcdae106c6a4b2efcb6727e02c61481511c2a6017ee798825e0a92de8",
+      "sourceNotes": "docs/art/sapphire-rx6600-pulse/README.md",
+      "provenance": "original-teaching-reconstruction",
+      "licenseBoundary": "公开规格与外观参考；厂商照片不随模型分发，商标与素材权利需单独核查",
+      "observed": {
+        "triangles": 28558,
+        "materials": 15,
+        "images": 0
+      },
+      "budget": {
+        "triangles": 30000,
+        "materials": 15,
+        "images": 4
+      }
+    },
+    {
+      "id": "gpu-arc-a380-cli",
+      "sourceDirectory": "docs/art/arc-a380-v2",
+      "sourceFiles": [
+        {
+          "path": "docs/art/arc-a380-v2/arc-v2.blend",
+          "sha256": "d6c6c7a8c635d3aece0966155762dad6cfe47fc1fd61d83ec33834a8c14029de"
+        }
+      ],
+      "gameGlb": "public/models/arc-a380-preview/gpu.glb",
+      "sha256": "84e6af04ce5283e2016e505810b804ac8ec8c87a0674322cce4f4046410237ea",
+      "sourceNotes": "docs/art/arc-a380-v2/README.md",
+      "provenance": "original-teaching-reconstruction",
+      "licenseBoundary": "公开规格与外观参考；厂商照片不随模型分发，商标与素材权利需单独核查",
+      "observed": {
+        "triangles": 47993,
+        "materials": 6,
+        "images": 0
+      },
+      "budget": {
+        "triangles": 50000,
+        "materials": 8,
+        "images": 4
+      }
+    },
+    {
+      "id": "memory-corsair-cmk32gx5m2b6000c36",
+      "sourceDirectory": "docs/art/corsair-vengeance-ddr5",
+      "sourceFiles": [
+        {
+          "path": "docs/art/corsair-vengeance-ddr5/vengeance-ddr5.blend",
+          "sha256": "5f5f8e176a73034162a25abe9096416e57f4ec233a353ff462f1b09b2ad3c7bc"
+        }
+      ],
+      "gameGlb": "public/models/corsair-vengeance-ddr5-preview/memory.glb",
+      "sha256": "c6fa555acc78ca2d7eb031dbd213a71a414318c17bcc660bb9e29c8728901df2",
+      "sourceNotes": "docs/art/corsair-vengeance-ddr5/README.md",
+      "provenance": "original-teaching-reconstruction",
+      "licenseBoundary": "公开规格与外观参考；厂商照片不随模型分发，商标与素材权利需单独核查",
+      "observed": {
+        "triangles": 14112,
+        "materials": 10,
+        "images": 0
+      },
+      "budget": {
+        "triangles": 20000,
+        "materials": 10,
+        "images": 4
+      }
+    },
+    {
+      "id": "storage-wd-sn580-1tb",
+      "sourceDirectory": "docs/art/wd-sn580",
+      "sourceFiles": [
+        {
+          "path": "docs/art/wd-sn580/sn580.blend",
+          "sha256": "66c2bb34c6eb1e19b3f8a74e59dc15201d68987a55261f43d6f6bbb868fcdd2c"
+        }
+      ],
+      "gameGlb": "public/models/wd-sn580-preview/storage.glb",
+      "sha256": "2149a46a352cddde1cab0c77283a4102f2f791e8caf7dd36969098e5e3943a43",
+      "sourceNotes": "docs/art/wd-sn580/README.md",
+      "provenance": "original-teaching-reconstruction",
+      "licenseBoundary": "公开规格与外观参考；厂商照片不随模型分发，商标与素材权利需单独核查",
+      "observed": {
+        "triangles": 20104,
+        "materials": 11,
+        "images": 0
+      },
+      "budget": {
+        "triangles": 30000,
+        "materials": 11,
+        "images": 4
+      }
+    },
+    {
+      "id": "storage-samsung-870-evo-1tb",
+      "sourceDirectory": "docs/art/samsung-870-evo",
+      "sourceFiles": [
+        {
+          "path": "docs/art/samsung-870-evo/870-evo.blend",
+          "sha256": "6ec9a023d06447f4ddfc998a2105083cd485657f3c195f5cafde2acb5157bc00"
+        }
+      ],
+      "gameGlb": "public/models/samsung-870-evo-preview/storage.glb",
+      "sha256": "cb1679c809bba501310c18c0866b12e30fcaa7b96187d3d534636e1d81c96b5b",
+      "sourceNotes": "docs/art/samsung-870-evo/README.md",
+      "provenance": "original-teaching-reconstruction",
+      "licenseBoundary": "公开规格与外观参考；厂商照片不随模型分发，商标与素材权利需单独核查",
+      "observed": {
+        "triangles": 8921,
+        "materials": 7,
+        "images": 0
+      },
+      "budget": {
+        "triangles": 10000,
+        "materials": 8,
+        "images": 4
+      }
+    }
+  ]
+}
