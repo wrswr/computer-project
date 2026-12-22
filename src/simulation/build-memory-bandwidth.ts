@@ -18,6 +18,8 @@ const cpuMemoryLimits: Record<string, Partial<Record<'DDR4' | 'DDR5', number>>> 
   'cpu-r5-8600g': { DDR5: 5200 },
   'cpu-r7-8700g': { DDR5: 5200 },
   'cpu-r7-7700': { DDR5: 5200 },
+  'cpu-r5-9600x': { DDR5: 5600 },
+  'cpu-r7-9700x': { DDR5: 5600 },
   'cpu-i7-13700k': { DDR4: 3200, DDR5: 5600 },
 };
 

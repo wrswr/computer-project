@@ -29,6 +29,8 @@ const integratedTeachingTiers: Record<string, number> = {
   'cpu-r5-8600g': 2,
   'cpu-r7-8700g': 3,
   'cpu-r7-7700': 1,
+  'cpu-r5-9600x': 1,
+  'cpu-r7-9700x': 1,
   'cpu-i7-13700k': 2,
 };
 

@@ -31,8 +31,8 @@ export type HardwarePartBase<C extends HardwareCategory | DisplayCategory> = {
   specCheckedAt?: string;
 };
 
-export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31;
-export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 31;
+export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32;
+export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 32;
 
 export function isHardwareCatalogVersion(value: unknown): value is HardwareCatalogVersion {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= CURRENT_HARDWARE_CATALOG_VERSION;
@@ -497,6 +497,32 @@ export const hardwareCatalog = {
         sourceUrl: 'https://www.intel.com/content/www/us/en/products/sku/230500/intel-core-i713700k-processor-30m-cache-up-to-5-40-ghz/specifications.html',
       },
       specSourceUrl: 'https://www.intel.com/content/www/us/en/products/sku/230500/intel-core-i713700k-processor-30m-cache-up-to-5-40-ghz/specifications.html',
+      specCheckedAt: '2026-12-22',
+    },
+    {
+      id: 'cpu-r5-9600x', category: 'cpu', name: 'Ryzen 5 9600X',
+      summary: 'AM5 · Zen 5 · 6 核 12 线程 · 65 W · Radeon Graphics',
+      detail: 'Ryzen 9000 桌面处理器，Zen 5，6 核 12 线程，默认 TDP 65 W。AMD 标称双通道 DDR5，最高内存速率会随 DIMM rank 与插槽数量变化：2×1R/2×2R 为 DDR5-5600，4×1R/4×2R 为 DDR5-3600；AMD 当前规格页列最大内存容量 256 GB。集成 Radeon Graphics，2 CU。性能 tier 为教学等级，不代表跑分。B650 主板可能需要适配的 BIOS 版本，现有规则不检查最低 BIOS。',
+      socket: 'AM5', tier: 4, cores: 6, tdpW: 65,
+      memoryGenerations: ['DDR5'], memoryChannels: 2, maxMemoryGb: 256,
+      integratedGraphics: {
+        name: 'AMD Radeon Graphics', unitCount: 2, unitType: 'CU',
+        sourceUrl: 'https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-5-9600x.html',
+      },
+      specSourceUrl: 'https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-5-9600x.html',
+      specCheckedAt: '2026-12-22',
+    },
+    {
+      id: 'cpu-r7-9700x', category: 'cpu', name: 'Ryzen 7 9700X',
+      summary: 'AM5 · Zen 5 · 8 核 16 线程 · 65 W · Radeon Graphics',
+      detail: 'Ryzen 9000 桌面处理器，Zen 5，8 核 16 线程，默认 TDP 65 W。AMD 标称双通道 DDR5，最高内存速率会随 DIMM rank 与插槽数量变化：2×1R/2×2R 为 DDR5-5600，4×1R/4×2R 为 DDR5-3600；最大内存容量 256 GB。集成 Radeon Graphics，2 CU。性能 tier 为教学等级，不代表跑分。B650 主板可能需要适配的 BIOS 版本，现有规则不检查最低 BIOS。',
+      socket: 'AM5', tier: 5, cores: 8, tdpW: 65,
+      memoryGenerations: ['DDR5'], memoryChannels: 2, maxMemoryGb: 256,
+      integratedGraphics: {
+        name: 'AMD Radeon Graphics', unitCount: 2, unitType: 'CU',
+        sourceUrl: 'https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-7-9700x.html',
+      },
+      specSourceUrl: 'https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-7-9700x.html',
       specCheckedAt: '2026-12-22',
     },
   ] satisfies CpuPart[],
@@ -1452,6 +1478,7 @@ export function getHardwarePart<C extends HardwareCategory>(
   // Keep V21 GPU IDs hidden for every historical catalog, including the V1 GPU legacy-rules return below.
   if (category === 'gpu' && catalogVersion < 21 && ['gpu-rtx-4070-super-fe', 'gpu-rx-7800-xt-reference'].includes(id)) return undefined;
   if (category === 'cpu' && catalogVersion < 20 && ['cpu-r7-7700', 'cpu-i7-13700k'].includes(id)) return undefined;
+  if (category === 'cpu' && catalogVersion < 32 && ['cpu-r5-9600x', 'cpu-r7-9700x'].includes(id)) return undefined;
   if (catalogVersion < 19 && ['board-training-b650-m2-gen3', 'board-training-b650-m2-gen4'].includes(id)) return undefined;
   if (catalogVersion < 18 && ['storage-samsung-870-evo-1tb', 'storage-wd-sn580-1tb', 'storage-kingston-nv3-1tb'].includes(id)) return undefined;
   if (catalogVersion < 17 && id === 'memory-crucial-ct2k16g48c40u5') return undefined;
