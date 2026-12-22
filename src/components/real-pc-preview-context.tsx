@@ -27,9 +27,12 @@ type DisplayState = 'standard' | 'candidate' | 'standard-fallback' | 'legacy' | 
 export type RealPcPreviewDisplay = {
   [P in RealPcPreviewPart]: DisplayState | (P extends 'motherboard' | 'psu' ? 'pbr' : never);
 };
-const standard: RealPcPreviewSelection = { cpu: 'standard', gpu: 'standard', motherboard: 'standard', memory: 'standard', storage: 'standard', psu: 'standard', cooler: 'standard', case: 'standard', sidePanel: 'standard', backPanel: 'standard', powerCabling: 'standard' };
+function createDefaultSelection(psuCandidate: boolean): RealPcPreviewSelection {
+  return { cpu: 'standard', gpu: 'standard', motherboard: 'standard', memory: 'standard', storage: 'standard', psu: psuCandidate ? 'candidate' : 'standard', cooler: 'standard', case: 'standard', sidePanel: 'standard', backPanel: 'standard', powerCabling: 'standard' };
+}
 type PreviewContext = {
   selection: RealPcPreviewSelection;
+  isDefault: boolean;
   resourceKey: string;
   display: RealPcPreviewDisplay | null;
   reportDisplay: (key: string, display: RealPcPreviewDisplay) => void;
@@ -40,8 +43,10 @@ type PreviewContext = {
 const Context = createContext<PreviewContext | null>(null);
 export const useOptionalRealPcPreview = () => useContext(Context);
 
-export function RealPcPreviewProvider({ children }: { children: ReactNode }) {
-  const [selection, setSelection] = useState<RealPcPreviewSelection>({ ...standard });
+export function RealPcPreviewProvider({ children, defaultPsuCandidate = true }: { children: ReactNode; defaultPsuCandidate?: boolean }) {
+  const [defaultSelection] = useState(() => createDefaultSelection(defaultPsuCandidate));
+  const [selection, setSelection] = useState<RealPcPreviewSelection>(() => ({ ...defaultSelection }));
+  const isDefault = realPcPreviewParts.every(part => selection[part] === defaultSelection[part]);
   const resourceKey = realPcPreviewParts.map(part => `${part}:${selection[part]}`).join('|');
   const currentKey = useRef(resourceKey);
   currentKey.current = resourceKey;
@@ -54,6 +59,7 @@ export function RealPcPreviewProvider({ children }: { children: ReactNode }) {
   }, []);
   const value = useMemo<PreviewContext>(() => ({
     selection,
+    isDefault,
     resourceKey,
     display: reported?.key === resourceKey ? reported.display : null,
     reportDisplay,
@@ -64,8 +70,8 @@ export function RealPcPreviewProvider({ children }: { children: ReactNode }) {
       setReported(null);
       setSelection(current => ({ ...current, [part]: next }));
     },
-    reset: () => { setReported(null); setSelection({ ...standard }); },
-  }), [selection, resourceKey, reported, reportDisplay, clearDisplay]);
+    reset: () => { setReported(null); setSelection({ ...defaultSelection }); },
+  }), [selection, isDefault, resourceKey, reported, reportDisplay, clearDisplay, defaultSelection]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 

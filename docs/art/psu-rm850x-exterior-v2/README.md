@@ -27,7 +27,7 @@ Blender Asset QA 对新增入口/开关网格执行 game profile，结果为通�
 
 ## 接入状态
 
-游戏资源位于 `public/models/real-pc-psu-rm850x-rear-v2/psu.glb`，与文档 GLB SHA 一致。整机预览的 PSU 独立候选选择和 `VITE_REAL_PC_PSU_CANDIDATE` 仍默认关闭，启用时走现有候选资源层，失败回退 V4.2 标准 `psu.glb` 并提供重试提示。旧 PSU PBR 候选仍留在 `public/models/real-pc-psu-pbr-candidate/psu.glb` 供回退参考。
+游戏资源位于 `public/models/real-pc-psu-rm850x-rear-v2/psu.glb`，与文档 GLB SHA 一致。V4.2 整机预览默认选中 PSU 后板 V2，玩家可显式切回标准 PSU 或 PBR V1；候选走现有独立资源加载层，失败回退 V4.2 标准 `psu.glb` 并提供重试提示。使用 V4.1 回退资源集时默认保持标准 PSU，避免显示状态与实际加载资源不一致。旧 PSU PBR 候选仍留在 `public/models/real-pc-psu-pbr-candidate/psu.glb` 供对照。
 
 候选与标准 GLB 的静态包围盒接近，三轴差异均在 1.5% 内。由于本轮未进行游戏内加载、拆装或机箱干涉验收，暂不将其视作运行时确认。
 

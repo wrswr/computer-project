@@ -34,7 +34,7 @@ import {
 import { REAL_PC_PART_GUIDANCE } from './real-assembly-guidance';
 import { CpuSocketPractice } from './CpuSocketPractice';
 import { RealAssemblyChallengeCard, type AssemblyChallengeProgress } from './RealAssemblyChallengeCard';
-import { RealPcPreviewProvider, isRealPcPreviewPart, realPcPreviewOptions, realPcPreviewParts, useRealPcPreview } from './real-pc-preview-context';
+import { RealPcPreviewProvider, isRealPcPreviewPart, realPcPreviewOptions, useRealPcPreview } from './real-pc-preview-context';
 import { workshopPresets, type WorkshopPresetId } from './real-pc-workshop-presets';
 import './RealAssemblyWorkshop.css';
 
@@ -377,11 +377,11 @@ function findAvailablePrerequisites(
 }
 
 export function RealAssemblyWorkshop(props: RealAssemblyWorkshopProps) {
-  return <RealPcPreviewProvider><RealAssemblyWorkshopContent {...props} /></RealPcPreviewProvider>;
+  return <RealPcPreviewProvider defaultPsuCandidate={import.meta.env.VITE_REAL_PC_MODEL_VERSION !== 'v41'}><RealAssemblyWorkshopContent {...props} /></RealPcPreviewProvider>;
 }
 
 function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorkshopProps) {
-  const { selection: previewSelection, display: previewDisplay, resourceKey, select: selectPreview, reset: resetPreview } = useRealPcPreview();
+  const { selection: previewSelection, isDefault: isDefaultPreview, display: previewDisplay, resourceKey, select: selectPreview, reset: resetPreview } = useRealPcPreview();
   const previewAvailable = import.meta.env.VITE_REAL_PC_MODEL_VERSION !== 'v41';
   const profile = useRenderProfile();
   const isPerformance = profile.resolved === 'performance';
@@ -706,7 +706,7 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
                 onClick={() => { if (part && selectedOption !== 'standard') { setModelReadyForProfile(null); selectPreview(part, 'standard'); } }}>标准</button>
               <button type="button" aria-pressed={selectedOption === 'candidate'} disabled={!available}
                 onClick={() => { if (part && available && selectedOption !== 'candidate') { setModelReadyForProfile(null); selectPreview(part, 'candidate'); } }}>{part === 'motherboard' ? 'VRM 候选' : part === 'psu' ? '后板 V2' : '候选'}</button>
-              {(part === 'motherboard' || part === 'psu') && <button type="button" aria-pressed={selectedOption === 'pbr'}
+              {(part === 'motherboard' || part === 'psu') && <button type="button" aria-pressed={selectedOption === 'pbr'} disabled={!previewAvailable}
                 onClick={() => { if (selectedOption !== 'pbr') { setModelReadyForProfile(null); selectPreview(part, 'pbr'); } }}>{part === 'psu' ? 'PBR V1' : 'PBR'}</button>}
               <small>{namedPart ? '使用练习配置的型号' : !available ? '仅标准 · 候选待接入' : !display ? (selectedOption === 'pbr' ? 'PBR 加载中' : '加载中') :
                 display === 'standard-fallback' ? (selectedOption === 'pbr' ? 'PBR 加载失败 · 已回退标准' : '候选失败 · 已回退标准') :
@@ -715,7 +715,7 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
                   display === 'candidate' ? '候选已加载' : '标准已加载'}</small>
             </fieldset>;
           })}
-          <button type="button" disabled={realPcPreviewParts.every(part => previewSelection[part] === 'standard')} onClick={() => { setModelReadyForProfile(null); resetPreview(); }}>恢复标准</button>
+          <button type="button" disabled={isDefaultPreview} onClick={() => { setModelReadyForProfile(null); resetPreview(); }}>恢复默认预览</button>
         </div>}
         <div className="real-assembly-main">
           <div className="real-assembly-scene-wrap" data-real-pc-model-ready={modelReady && !modelUnavailable ? 'true' : 'false'} data-real-pc-model-state={modelUnavailable ? 'unavailable' : modelReady ? 'drawn' : 'loading'} data-render-profile={profile.resolved} data-render-pixel-ratio-cap={profile.pixelRatioCap} data-render-shadows={profile.shadows ? 'true' : 'false'} data-render-antialias={profile.antialias ? 'true' : 'false'}>
