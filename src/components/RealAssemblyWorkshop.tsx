@@ -27,10 +27,12 @@ import {
   takeOverRealPcWorkshop,
   undoRealPcWorkshop,
   type RealPcPartId,
+  type RealPcAssemblyDirection,
   type RealPcProgress,
   type RealPcWorkshopState,
 } from '../game/real-pc-assembly';
 import { REAL_PC_PART_GUIDANCE } from './real-assembly-guidance';
+import { CpuSocketPractice } from './CpuSocketPractice';
 import { RealAssemblyChallengeCard, type AssemblyChallengeProgress } from './RealAssemblyChallengeCard';
 import { RealPcPreviewProvider, isRealPcPreviewPart, realPcPreviewOptions, realPcPreviewParts, useRealPcPreview } from './real-pc-preview-context';
 import { workshopPresets, type WorkshopPresetId } from './real-pc-workshop-presets';
@@ -399,6 +401,8 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
   const focusPart = focusRequest.part === workshop.selected && !workshop.activeAction && workshop.mode !== 'auto'
     ? focusRequest.part : null;
   const [showFocusedGuidance, setShowFocusedGuidance] = useState(false);
+  const [cpuPracticeOpen, setCpuPracticeOpen] = useState(false);
+  const [cpuPracticeDirection, setCpuPracticeDirection] = useState<RealPcAssemblyDirection>('remove');
   const requestView = (view: WorkshopView) => {
     setFocusRequest({ part: null, revision: 0 });
     setCameraCommand(null);
@@ -500,6 +504,15 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
   } else if (!activePart && actionCheck?.allowed === false) {
     manualBlocker = actionCheck.reason;
   }
+  const canRunCpuPracticeAction = selected === 'cpu' && workshop.mode === 'manual' && !activePart &&
+    workshop.externalPowerDisconnected && actionCheck?.allowed === true;
+  function selectWorkshopPart(partId: RealPcPartId) {
+    if (partId === 'cpu' && activePart === 'cpu') return;
+    setWorkshop((current) => selectRealPcPart(current, partId));
+    setCpuPracticeOpen(partId === 'cpu');
+    if (partId === 'cpu') setCpuPracticeDirection(workshop.activeAction?.partId === 'cpu'
+      ? workshop.activeAction.direction : workshop.progress.cpu >= 0.999 ? 'remove' : 'install');
+  }
   const availablePrerequisites = selected && workshop.mode === 'manual' && !activePart &&
     workshop.externalPowerDisconnected && actionCheck?.allowed === false
     ? findAvailablePrerequisites(workshop.progress, selected, direction)
@@ -511,6 +524,7 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
     if (!canSwitchPreset || next === presetId || (!previewAvailable && next !== 'standard')) return;
     setPresetId(next);
     setWorkshop(disconnectRealPcExternalPower(createRealPcWorkshopState(true)));
+    setCpuPracticeOpen(false);
     setModelReadyForProfile(null);
     resetPreview();
     setFocusRequest({ part: null, revision: 0 });
@@ -576,7 +590,7 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
         return;
       }
       const partId = REAL_PC_PART_IDS.find((candidate) => candidate === id);
-      if (partId) setWorkshop((current) => selectRealPcPart(current, partId));
+      if (partId) selectWorkshopPart(partId);
     },
   };
 
@@ -591,6 +605,7 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
       }
       return selectRealPcPart(current, partId);
     });
+    setCpuPracticeOpen(false);
     // The suggestion disappears after selection; move focus to the persistent tray button.
     dialogRef.current?.querySelector<HTMLButtonElement>(`[data-part-id="${partId}"]`)?.focus();
   }
@@ -744,8 +759,8 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
             </div>
 
             <div className="real-assembly-auto-actions">
-              <button type="button" data-action="auto-remove" onClick={() => update((state) => startRealPcAutoplay(state, 'remove', getMotionDuration(reducedMotion)))} disabled={challengeActive || allRemoved || Boolean(activePart)}>一键拆机 <span>{challengeActive ? '挑战期间使用手动拆装' : '反向依赖顺序'}</span></button>
-              <button type="button" data-action="auto-install" onClick={() => update((state) => startRealPcAutoplay(state, 'install', getMotionDuration(reducedMotion)))} disabled={challengeActive || allInstalled || Boolean(activePart)}>一键装机 <span>{challengeActive ? '挑战期间使用手动拆装' : '按安装顺序'}</span></button>
+              <button type="button" data-action="auto-remove" onClick={() => { setCpuPracticeOpen(false); update((state) => startRealPcAutoplay(state, 'remove', getMotionDuration(reducedMotion))); }} disabled={challengeActive || allRemoved || Boolean(activePart)}>一键拆机 <span>{challengeActive ? '挑战期间使用手动拆装' : '反向依赖顺序'}</span></button>
+              <button type="button" data-action="auto-install" onClick={() => { setCpuPracticeOpen(false); update((state) => startRealPcAutoplay(state, 'install', getMotionDuration(reducedMotion))); }} disabled={challengeActive || allInstalled || Boolean(activePart)}>一键装机 <span>{challengeActive ? '挑战期间使用手动拆装' : '按安装顺序'}</span></button>
             </div>
 
             <div className="real-assembly-playback" aria-label="自动流程控制">
@@ -755,7 +770,7 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
               <button type="button" data-action="takeover" onClick={() => update(takeOverRealPcWorkshop)} disabled={workshop.mode !== 'auto' || !activePart}>接管操作</button>
               <button type="button" data-action="reverse" onClick={() => update((state) => reverseActiveRealPcAction(state, getMotionDuration(reducedMotion)))} disabled={!activePart}>反向当前件</button>
               <button type="button" data-action="undo" onClick={() => update((state) => undoRealPcWorkshop(state, getMotionDuration(reducedMotion)))} disabled={workshop.history.length <= (challengeStart?.historyIndex ?? 0) || Boolean(activePart) || (challengeActive && !workshop.externalPowerDisconnected)}>撤销一步</button>
-              <button type="button" data-action="reset" onClick={() => { setChallengeStart(null); setWorkshop(resetRealPcWorkshop()); requestView('perspective'); }}>复位</button>
+              <button type="button" data-action="reset" onClick={() => { setChallengeStart(null); setCpuPracticeOpen(false); setWorkshop(resetRealPcWorkshop()); requestView('perspective'); }}>复位</button>
             </div>
 
             <div className="real-assembly-parts" role="group" aria-label="选择一个零件">
@@ -766,12 +781,24 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
                   ? `移动 ${Math.round(progress * 100)}%`
                   : progress >= 0.999 ? '已安装' : progress <= 0.001 ? '在托盘' : `移动 ${Math.round(progress * 100)}%`;
                 return (
-                  <button type="button" key={partId} data-part-id={partId} aria-label={`${label}，${status}`} className={`${selected === partId ? 'is-selected ' : ''}${activePart === partId ? 'is-moving' : ''}`} aria-pressed={selected === partId} onClick={() => update((state) => selectRealPcPart(state, partId))}>
+                  <button type="button" key={partId} data-part-id={partId} aria-label={`${label}，${status}`} className={`${selected === partId ? 'is-selected ' : ''}${activePart === partId ? 'is-moving' : ''}`} aria-pressed={selected === partId} onClick={() => selectWorkshopPart(partId)}>
                     <span>{label}</span><small>{status}</small>
                   </button>
                 );
               })}
             </div>
+
+            {selected === 'cpu' && (cpuPracticeOpen
+              ? <CpuSocketPractice direction={cpuPracticeDirection}
+                  canAct={canRunCpuPracticeAction} blocker={manualBlocker} active={activePart === 'cpu'} progress={workshop.progress.cpu}
+                  onStart={() => update((state) => startRealPcManualAction(state, cpuPracticeDirection, getMotionDuration(reducedMotion)))}
+                  onRestart={() => setCpuPracticeDirection(workshop.progress.cpu >= 0.999 ? 'remove' : 'install')}
+                  onClose={() => setCpuPracticeOpen(false)} />
+              : <button className="real-assembly-cpu-practice-open" type="button" onClick={() => {
+                setCpuPracticeDirection(workshop.activeAction?.partId === 'cpu'
+                  ? workshop.activeAction.direction : workshop.progress.cpu >= 0.999 ? 'remove' : 'install');
+                setCpuPracticeOpen(true);
+              }}>打开 CPU 插座分步练习</button>)}
 
             <div className="real-assembly-manual-actions">
               <strong>{selected
@@ -798,8 +825,8 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
                 </section>
               )}
               <div>
-                <button type="button" data-action="manual-install" onClick={() => update((state) => startRealPcManualAction(state, 'install', getMotionDuration(reducedMotion)))} disabled={!selected || workshop.mode === 'auto' || Boolean(activePart) || !workshop.externalPowerDisconnected}>逐件装入</button>
-                <button type="button" data-action="manual-remove" onClick={() => update((state) => startRealPcManualAction(state, 'remove', getMotionDuration(reducedMotion)))} disabled={!selected || workshop.mode === 'auto' || Boolean(activePart) || !workshop.externalPowerDisconnected}>逐件拆下</button>
+                <button type="button" data-action="manual-install" onClick={() => update((state) => startRealPcManualAction(state, 'install', getMotionDuration(reducedMotion)))} disabled={!selected || workshop.mode === 'auto' || Boolean(activePart) || !workshop.externalPowerDisconnected || selected === 'cpu' && cpuPracticeOpen}>逐件装入</button>
+                <button type="button" data-action="manual-remove" onClick={() => update((state) => startRealPcManualAction(state, 'remove', getMotionDuration(reducedMotion)))} disabled={!selected || workshop.mode === 'auto' || Boolean(activePart) || !workshop.externalPowerDisconnected || selected === 'cpu' && cpuPracticeOpen}>逐件拆下</button>
               </div>
               {guidance && (
                 <details className="real-assembly-guidance">

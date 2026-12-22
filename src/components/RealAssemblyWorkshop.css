@@ -514,6 +514,13 @@
   border-radius: 12px;
 }
 
+.real-assembly-cpu-practice-open {
+  min-height: 44px;
+  padding: 0 12px;
+  color: #a8edd2 !important;
+  border-color: rgba(96, 207, 184, 0.42) !important;
+}
+
 .real-assembly-manual-actions > strong {
   color: #d8ece7;
   font-size: 13px;
@@ -686,6 +693,8 @@
 
   .real-assembly-power,
   .real-assembly-parts,
+  .real-assembly-cpu-practice-open,
+  .cpu-socket-practice,
   .real-assembly-manual-actions {
     grid-column: 1 / -1;
   }
