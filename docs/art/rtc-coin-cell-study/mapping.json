@@ -1,0 +1,37 @@
+{
+  "asset": "CR2032 RTC coin-cell and replaceable holder teaching sample",
+  "units": "metres (Blender scene metric)",
+  "axis": {
+    "up": "Z",
+    "positive_cell_face": "+Z",
+    "battery_lift_direction": "toward +X / exposed spring side"
+  },
+  "nominal_cell_mm": {
+    "diameter": 20.0,
+    "height": 3.2
+  },
+  "model_dimensions_mm": [
+    42.0,
+    36.0,
+    6.56
+  ],
+  "triangles": 5620,
+  "meshes": 20,
+  "semantic_nodes": {
+    "board": "rtc-board-reference",
+    "battery": "cr2032-negative-can / cr2032-positive-cap",
+    "holder": "holder-base-seat",
+    "negative_contact": "holder-negative-contact",
+    "positive_contact": "holder-positive-contact",
+    "spring": "holder-spring-contact",
+    "release_lip": "holder-release-lip",
+    "lift_direction": "battery-lift-direction"
+  },
+  "placement": "standalone teaching sample, not a fit-verified placement on MSI PRO B660M-A DDR4",
+  "caveat": "Generic three-point holder geometry. Board layouts, holder styles, polarity orientation, clearance and service steps vary by motherboard. Does not represent an exact MSI board battery holder.",
+  "sha256": {
+    "rtc-holder.glb": "8338c1a8fad33ef1b5a6194288496f80053940ea719231b9b558227bb805fed1",
+    "rtc-holder.blend": "833630fe4da6046db3a01ef41d2a54afad2621b3bc2ccd46a94be87520e3f7a3",
+    "rtc-holder.png": "60579723fe3a32534d25bedd7a09df0e623c7cd21e661c458507c46d5c3043cf"
+  }
+}
