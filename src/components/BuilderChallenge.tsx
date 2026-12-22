@@ -59,6 +59,17 @@ function BuilderGpuReference() {
   </details>;
 }
 
+function BuilderCoolerReference() {
+  const [open, setOpen] = useState(false);
+  return <details className="builder-cooler-reference" onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary>观察 NH-D14 照片参考样件</summary>
+    <small>独立教学外观参考，不放入主装配位，也不改变当前装配或评分。</small>
+    {open && <Suspense fallback={<p role="status">正在载入 NH-D14 观察器…</p>}>
+      <AtlasModelViewer partId="cooling" name="Noctua NH-D14 外观参考" initialModelId="reference-noctua-nh-d14-photo" />
+    </Suspense>}
+  </details>;
+}
+
 type BuilderChallengeProps = {
   focusChallengeId?: string;
   challenges: BuildChallengeData[];
@@ -614,6 +625,23 @@ export function BuilderChallenge({
                 </select>
                 <div className="builder-part-summary">{selectedPart?.summary}</div>
                 <p>{selectedPart?.detail || hint}</p>
+                {id === 'cooler' && selectedPart?.category === 'cooler' && (() => {
+                  const selectedCaseForCooler = getHardwarePart('case', draftSelection.case);
+                  const coolerClearanceMm = selectedCaseForCooler?.coolerClearanceMm;
+                  const clearanceDeltaMm = coolerClearanceMm === undefined ? undefined : coolerClearanceMm - selectedPart.heightMm;
+                  return <section className="builder-cooler-fit-note" aria-label="散热器与机箱限高对照">
+                    <strong>机箱限高对照 · 当前目录尺寸</strong>
+                    <div><span>散热器高度</span><span>{selectedPart.heightMm} mm</span></div>
+                    <div><span>当前机箱限高</span><span>{coolerClearanceMm === undefined ? '目录未提供' : `${coolerClearanceMm} mm`}</span></div>
+                    <div><span>按高度规则计算</span><span>{clearanceDeltaMm === undefined
+                      ? '无法比较'
+                      : clearanceDeltaMm >= 0
+                        ? `余量 ${clearanceDeltaMm} mm`
+                        : `超出 ${Math.abs(clearanceDeltaMm)} mm`}</span></div>
+                    <small>这里只复述目录尺寸和现有机箱限高规则，不包含 DIMM、主板散热片、风扇偏移或具体主板装配净空验证。</small>
+                    {selectedPart.id === 'cooler-noctua-nh-d14' && <BuilderCoolerReference />}
+                  </section>;
+                })()}
                 {id === 'gpu' && selectedGpu && <section className="builder-gpu-power-note" aria-label="显卡供电字段说明" aria-live="polite">
                   <strong>显卡供电核对 · 目录信息</strong>
                   <div><span>型号插头要求</span><span>{selectedGpu.id === 'gpu-rx-7800-xt-reference'

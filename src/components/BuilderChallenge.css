@@ -40,6 +40,48 @@
   outline-offset: 2px;
 }
 
+.builder-layout .builder-cooler-fit-note {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1px solid #536044;
+  border-radius: 8px;
+  background: rgba(32, 37, 27, 0.82);
+  color: #e0e6d5;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.builder-layout .builder-cooler-fit-note > strong { color: #f0d68b; }
+.builder-layout .builder-cooler-fit-note > div { display: grid; grid-template-columns: minmax(100px, 0.32fr) minmax(0, 1fr); gap: 8px; }
+.builder-layout .builder-cooler-fit-note > div > span:first-child { color: #aebeb0; }
+.builder-layout .builder-cooler-fit-note > small { color: #bdc9b8; }
+.builder-layout .builder-cooler-reference {
+  margin-top: 7px;
+  padding: 8px 10px;
+  border: 1px solid #36554d;
+  border-radius: 7px;
+  background: rgba(16, 37, 42, 0.72);
+}
+.builder-layout .builder-cooler-reference > summary {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: #9de5cc;
+  font-weight: 650;
+}
+.builder-layout .builder-cooler-reference > small {
+  display: block;
+  margin: 4px 0 8px;
+  color: #b8cec4;
+  line-height: 1.45;
+}
+.builder-layout .builder-cooler-reference :focus-visible {
+  outline: 2px solid #87dfbd;
+  outline-offset: 2px;
+}
+
 .builder-layout .processor-graphics-info {
   margin: 10px 0;
   padding: 10px 12px;
@@ -121,6 +163,7 @@
 
 @media (max-width: 520px) {
   .builder-layout .builder-gpu-power-note > div { grid-template-columns: 1fr; gap: 1px; }
+  .builder-layout .builder-cooler-fit-note > div { grid-template-columns: 1fr; gap: 1px; }
 }
 
 .builder-layout .build-part-trial {
