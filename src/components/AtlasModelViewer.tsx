@@ -9,6 +9,8 @@ import './AtlasModelViewer.css';
 
 const Viewer = lazy(() => import('../scene/AtlasHardwareViewer'));
 const supported = new Set<string>(['cpu', 'gpu', 'memory', 'storage', 'motherboard', 'cooling', 'power', 'case', 'battery']);
+const kingstonMemoryId = 'memory-kingston-kf432c16bb1k2-32';
+const kingstonFinePath = 'models/kingston-kf432c16bb1k2-preview/memory-pbr.glb';
 // Reference-only model, intentionally outside the playable hardware catalog.
 type ReferenceModel = {
   id: string; name: string; summary: string; detail: string; specSourceUrl: string;
@@ -49,14 +51,20 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
   const [boardDetail, setBoardDetail] = useState(false);
   const [boardSelection, setBoardSelection] = useState<BoardGroupId | null>(null);
   const [detailFailed, setDetailFailed] = useState(false);
+  const [fineMaterial, setFineMaterial] = useState(false);
+  const [fineFailed, setFineFailed] = useState(false);
   const handleStatus = useCallback((next: AtlasModelStatus) => {
-    if (boardDetail && next === 'failed') {
+    if (fineMaterial && next === 'failed') {
+      setFineMaterial(false);
+      setFineFailed(true);
+      setStatus('loading');
+    } else if (boardDetail && next === 'failed') {
       setBoardDetail(false);
       setBoardSelection(null);
       setDetailFailed(true);
       setStatus('loading');
     } else setStatus(next);
-  }, [boardDetail]);
+  }, [boardDetail, fineMaterial]);
   const profile = useRenderProfile();
   if (!supported.has(partId)) return null;
   const category = isAtlasModelCategory(partId) ? partId : undefined;
@@ -64,7 +72,7 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
   const selectedReference = partId === 'motherboard' ? referenceBoards.find(board => board.id === modelId)
     : partId === 'battery' && modelId === referenceBattery.id ? referenceBattery : undefined;
   const selected = selectedReference ?? catalog.find(part => part.id === modelId);
-  const modelPath = selectedReference?.detailPath && boardDetail
+  const modelPath = modelId === kingstonMemoryId && fineMaterial ? kingstonFinePath : selectedReference?.detailPath && boardDetail
     ? selectedReference.detailPath
     : selectedReference?.path ?? (category ? namedAtlasPath(category, modelId) : undefined);
   function send(action: ViewCommand['action']) { setCommand(previous => ({ id: (previous?.id ?? 0) + 1, action })); }
@@ -75,6 +83,7 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
       <select value={modelId} onChange={event => {
         setModelId(event.target.value); setStatus('loading'); setCommand(null); setAttempt(0);
         setBoardDetail(false); setBoardSelection(null); setDetailFailed(false);
+        setFineMaterial(event.target.value === kingstonMemoryId); setFineFailed(false);
       }}>
         <option value="">通用结构示意</option>
         {catalog.map(part => <option key={part.id} value={part.id}>{part.name}{category && namedAtlasPath(category, part.id) ? ' · 专属模型' : ' · 通用示意'}</option>)}
@@ -109,6 +118,17 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
         </label>
         <small role="status">{boardGroups.find(group => group.id === boardSelection)?.note ?? '打开 3D 近看后点选部件，或使用列表选择。'} 仅观察，不拆卸焊接件。</small>
       </>}
+    </div>}
+    {modelId === kingstonMemoryId && <div className="atlas-model-viewer__spec">
+      <div className="atlas-model-viewer__controls" role="group" aria-label="内存表面材质">
+        <button type="button" aria-pressed={!fineMaterial} onClick={() => {
+          if (fineMaterial) { setFineMaterial(false); setStatus('loading'); }
+        }}>标准材质</button>
+        <button type="button" aria-pressed={fineMaterial} onClick={() => {
+          if (!fineMaterial) { setFineMaterial(true); setFineFailed(false); setStatus('loading'); }
+        }}>精细材质</button>
+      </div>
+      {fineFailed && <small role="status">精细材质加载失败，已切换到标准材质。</small>}
     </div>}
     <button type="button" aria-expanded={open} onClick={() => { setOpen(!open); setCommand(null); }}>{open ? '关闭 3D 近看' : '打开 3D 近看'}</button>
     {open && <>

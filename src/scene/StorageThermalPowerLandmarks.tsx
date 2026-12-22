@@ -1,18 +1,42 @@
 import { useMemo } from 'react';
 import { Pieces, type Piece } from './CoreHardwareLandmarks';
 
+// Two teaching samples on one display base, scaled to fit the existing landmark.
+function StorageInterfaceSamples() {
+  const chips = useMemo<Piece[]>(() => [-0.25, -0.09, 0.07, 0.23].map(x => ({
+    position: [x, 0.217, -0.115], size: [0.105, 0.035, 0.085],
+  })), []);
+  const contacts = useMemo<Piece[]>(() => Array.from({ length: 8 }, (_, i) => ({
+    position: [0.344, 0.198, -0.17 + i * 0.016], size: [0.055, 0.012, 0.009],
+  })), []);
+  return <group>
+    <mesh position={[0, 0.11, 0]}><boxGeometry args={[0.84, 0.1, 0.43]} /><meshStandardMaterial color="#245c49" roughness={0.55} /></mesh>
+    {/* M.2 module, edge connector and mounting screw. */}
+    <mesh position={[0, 0.186, -0.115]}><boxGeometry args={[0.74, 0.025, 0.15]} /><meshStandardMaterial color="#204e43" roughness={0.5} /></mesh>
+    <Pieces pieces={chips} color="#26333b" />
+    <Pieces pieces={contacts} color="#d8ae60" metalness={0.7} />
+    <mesh position={[-0.355, 0.207, -0.115]}><cylinderGeometry args={[0.028, 0.028, 0.018, 10]} /><meshStandardMaterial color="#a9b6b8" metalness={0.75} /></mesh>
+    {/* 2.5-inch SATA enclosure with separate data and power sockets. */}
+    <mesh position={[-0.02, 0.204, 0.112]} castShadow><boxGeometry args={[0.58, 0.075, 0.18]} /><meshStandardMaterial color="#65757c" metalness={0.7} roughness={0.36} /></mesh>
+    <mesh position={[-0.02, 0.247, 0.112]}><boxGeometry args={[0.54, 0.012, 0.16]} /><meshStandardMaterial color="#89979b" metalness={0.68} roughness={0.42} /></mesh>
+    <mesh position={[0.055, 0.207, 0.207]}><boxGeometry args={[0.11, 0.038, 0.015]} /><meshStandardMaterial color="#17232a" /></mesh>
+    <mesh position={[-0.13, 0.207, 0.207]}><boxGeometry args={[0.22, 0.038, 0.015]} /><meshStandardMaterial color="#17232a" /></mesh>
+  </group>;
+}
+
 export function StorageThermalPowerLandmark({ world, highDetail }: { world: 'storage' | 'cooling' | 'psu'; highDetail: boolean }) {
   const details = useMemo<Piece[]>(() => {
     if (!highDetail) return [];
-    if (world === 'storage') return [-0.2, 0.02, 0.24].map(x => ({ position: [x, 0.2, 0], size: [0.16, 0.06, 0.3] }));
+    if (world === 'storage') return [];
     if (world === 'cooling') return Array.from({ length: 8 }, (_, i) => ({ position: [0, 0.24 + i * 0.05, -0.07], size: [0.65, 0.018, 0.4] }));
     return Array.from({ length: 9 }, (_, i) => ({ position: [-0.32 + i * 0.065, 0.383, 0], size: [0.018, 0.025, 0.48] }));
   }, [world, highDetail]);
   const ports = useMemo<Piece[]>(() => Array.from({ length: highDetail ? 4 : 2 }, (_, i) => ({ position: [-0.27 + i * 0.14, 0.19, 0.305], size: [0.105, 0.13, 0.035] })), [highDetail]);
   return <group>
-    {world === 'storage' && <>
+    {world === 'storage' && highDetail && <StorageInterfaceSamples />}
+    {world === 'storage' && !highDetail && <>
       <mesh position={[0, 0.11, 0]}><boxGeometry args={[0.84, 0.1, 0.39]} /><meshStandardMaterial color="#245c49" roughness={0.55} /></mesh>
-      {highDetail ? <Pieces pieces={details} color="#26333b" /> : <mesh position={[0, 0.2, 0]}><boxGeometry args={[0.6, 0.08, 0.3]} /><meshStandardMaterial color="#26333b" /></mesh>}
+      <mesh position={[0, 0.2, 0]}><boxGeometry args={[0.6, 0.08, 0.3]} /><meshStandardMaterial color="#26333b" /></mesh>
       <mesh position={[-0.39, 0.17, 0]}><cylinderGeometry args={[0.055, 0.055, 0.035, 8]} /><meshStandardMaterial color="#b6c6c5" metalness={0.65} /></mesh>
       <mesh position={[0.39, 0.15, 0]}><boxGeometry args={[0.075, 0.045, 0.3]} /><meshStandardMaterial color="#d7a95d" metalness={0.65} /></mesh>
     </>}
