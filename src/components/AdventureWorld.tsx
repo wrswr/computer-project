@@ -22,12 +22,17 @@ import { ApiError, completeAdventureRun, createAdventureRun } from '../storage/c
 import { adventureMissions as missions } from '../game/adventure-mission';
 import type { AdventureFollowUp } from '../game/adventure-mission';
 import type { AdventureMission as Mission, AdventureMissionCopies } from '../game/adventure-mission';
-import { adventureDispatch, chapterForWorld } from '../game/adventure-story';
+import { adventureChapters, adventureDispatch, chapterForWorld } from '../game/adventure-story';
+import {
+  chapterRoutes, narrativeChapter, readNarrativeRoutes, saveNarrativeRoutes,
+  type NarrativeChapter, type NarrativeChoice,
+} from '../game/adventure-chapter-routes';
 import { playGameSfx } from '../audio/game-sfx';
 import { AdventureCausalReview } from './AdventureCausalReview';
 import { AdventureRouteBudget } from './AdventureRouteBudget';
 import { AdventureChapterVictory } from './AdventureChapterVictory';
 import { AdventureCampaignMapStory } from './AdventureCampaignMapStory';
+import { AdventureNarrativeChoices } from './AdventureNarrativeChoices';
 import { AdventureTransferPractice } from './AdventureTransferPractice';
 import './AdventureCombatDesktop.css';
 import './AdventureSettlement.css';
@@ -291,6 +296,13 @@ type AdventureWorldProps = {
 };
 
 export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onCheckpointChange, computer: campaignComputer, completedMissionIds: savedCompletedMissionIds, bestScores, completionCounts, worldMissionReplays, replayMissionTarget, onReplayMissionOpened, unlockedClinicWorldIds, unlockedBuilderWorldIds, onComputerChange: onCampaignComputerChange, onMissionComplete, onRequireLogin, onOpenBuilder, onOpenRelatedMode }: AdventureWorldProps) {
+  const [narrativeRoutes, setNarrativeRoutes] = useState(readNarrativeRoutes);
+  const [narrativePersistent, setNarrativePersistent] = useState(true);
+  function chooseNarrativeRoute(chapter: NarrativeChapter, choice: NarrativeChoice) {
+    const next = { ...narrativeRoutes, [chapter]: choice };
+    setNarrativeRoutes(next);
+    setNarrativePersistent(saveNarrativeRoutes(next));
+  }
   const [locallyCompletedMissionIds, setLocallyCompletedMissionIds] = useState<string[]>([]);
   const completedMissionIds = useMemo(
     () => [...new Set([...savedCompletedMissionIds, ...locallyCompletedMissionIds])],
@@ -1157,6 +1169,17 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
   const nextMission = missions[selectedMissionIndex + 1];
   const isCampaignFinale = repairComplete && !nextMission && missions.every((item) => completedMissionIds.includes(item.world) || item.world === selectedWorld);
   const currentChapter = chapterForWorld(selectedWorld);
+  const currentNarrativeChapter = narrativeChapter(currentChapter.number);
+  const currentNarrativeChoice = currentNarrativeChapter ? narrativeRoutes[currentNarrativeChapter] : undefined;
+  const previousNarrativeChapter = adventureChapters
+    .slice(0, adventureChapters.indexOf(currentChapter))
+    .reverse().find(chapter => {
+      const number = narrativeChapter(chapter.number);
+      return number && chapter.worlds.every(world => completedMissionIds.includes(world)) && Boolean(narrativeRoutes[number]);
+    });
+  const previousNarrativeNumber = previousNarrativeChapter && narrativeChapter(previousNarrativeChapter.number);
+  const previousNarrativeChoice = previousNarrativeNumber && narrativeRoutes[previousNarrativeNumber];
+  const chapterNarrativeComplete = currentChapter.worlds.every(world => completedMissionIds.includes(world));
   const victoryNextWorld = nextMission && unlockedWorlds.includes(nextMission.world) ? nextMission.world : null;
   const victoryTitles = Object.fromEntries(missions
     .filter((item) => completedMissionIds.includes(item.world) || item.world === victoryNextWorld)
@@ -1327,7 +1350,12 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
             <p>{missionObjective}</p>
             {!encounterActive && <div className="adventure-radio-comms" aria-live="polite" aria-atomic="true">
               <img className="adventure-radio-avatar" src="/art/pcw-mica-repair-drone.webp" alt="" aria-hidden="true" title="米卡 · 随队维修无人机" draggable={false} />
-              <div><b>小麦 · 远征电台</b><p>{campaignRadioLine}</p></div>
+              <div><b>小麦 · 远征电台</b><p>{campaignRadioLine}</p>
+                {!rankedRunId && currentNarrativeChapter && currentNarrativeChoice &&
+                  <p className="adventure-narrative-brief">本章通讯路线 · {chapterRoutes[currentNarrativeChapter][currentNarrativeChoice].brief}</p>}
+                {!rankedRunId && previousNarrativeNumber && previousNarrativeChoice &&
+                  <p className="adventure-narrative-brief">第 {previousNarrativeNumber} 章回报 · {chapterRoutes[previousNarrativeNumber][previousNarrativeChoice].followup}</p>}
+              </div>
             </div>}
             <div className="adventure-objective-howto"><span>玩法步骤</span><b>{mission.world === 'firmware' && !prepared
               ? '扫描主板、固件和存储信标，判断启动链停在哪一段。'
@@ -1391,6 +1419,8 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
                     chapter={currentChapter} completed={completedMissionIds} selected={selectedWorld}
                     nextWorld={victoryNextWorld} titles={victoryTitles} onVisit={(world) => { pendingBriefingFocus.current = true; selectWorld(world); }}
                   />}
+                  {!rankedRunId && finalScore !== null && chapterNarrativeComplete && currentNarrativeChapter && currentNarrativeChoice &&
+                    <p className="adventure-narrative-brief">章节电台回顾 · {chapterRoutes[currentNarrativeChapter][currentNarrativeChoice].followup}</p>}
                   {!rankedRunId && <section className="adventure-score-recovery" aria-label="下局追分建议">
                     <div><span>下局追分</span><strong>{scoreRecovery.options.length ? '同工况战术调整' : '已达满分'}</strong></div>
                     {scoreRecovery.options.length ? <ul>{scoreRecovery.options.map((option) => <li key={option.id}>
@@ -1602,6 +1632,9 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
         titles={Object.fromEntries(missions.filter(item => unlockedWorlds.includes(item.world)).map(item => [item.world, missionTitleFor(item)]))}
         onVisit={world => { pendingBriefingFocus.current = true; selectWorld(world); }}
       />}
+      {!encounterActive && !repairComplete && !missionFailed && !replayOpen && !rankedRunId &&
+        <AdventureNarrativeChoices unlocked={unlockedWorlds} completed={completedMissionIds} routes={narrativeRoutes}
+          persistent={narrativePersistent} onChoose={chooseNarrativeRoute} />}
       {!encounterActive && <details className="adventure-intel">
         <summary><span>战区情报</span><small>展开整机状态、事件记录与任务规则</small><b>＋</b></summary>
         <div className="adventure-grid">

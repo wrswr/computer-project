@@ -1,0 +1,12 @@
+.adventure-narrative-choices { display: grid; gap: 10px; padding: 16px; margin: 14px 0; border: 1px solid #496e68; border-radius: 9px; background: #192d32; color: #dcebe1; }
+.adventure-narrative-choices header { display: grid; gap: 3px; }
+.adventure-narrative-choices header span, .adventure-narrative-chapter small { color: #a4c8b9; }
+.adventure-narrative-choices p { margin: 0; line-height: 1.55; }
+.adventure-narrative-chapter { border-top: 1px solid #42605b; padding: 8px 0 0; }
+.adventure-narrative-chapter summary { min-height: 44px; padding: 10px 0; cursor: pointer; }
+.adventure-narrative-chapter small { margin-left: 8px; }
+.adventure-narrative-chapter > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 8px; margin-bottom: 8px; }
+.adventure-narrative-chapter button { display: grid; gap: 4px; text-align: left; min-height: 48px; padding: 10px; color: #dcebe1; border: 1px solid #55736b; border-radius: 6px; background: #20383b; cursor: pointer; }
+.adventure-narrative-chapter button[aria-pressed="true"] { border-color: #e5bb77; color: #ffe3ae; }
+.adventure-narrative-chapter :focus-visible { outline: 2px solid #ffe0a1; outline-offset: 3px; }
+.adventure-narrative-brief { border-left: 3px solid #d4a461; padding: 6px 10px; color: #e6d6b4; }
