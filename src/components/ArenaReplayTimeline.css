@@ -86,3 +86,37 @@
 @media (prefers-reduced-motion: reduce) {
   .arena-replay-timeline *, .arena-replay-timeline *::before, .arena-replay-timeline *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+.arena-replay-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem;
+  margin-bottom: .75rem;
+}
+
+.arena-replay-controls button {
+  min-height: 40px;
+  padding: .4rem .7rem;
+  color: #e7f3f4;
+  background: #172c36;
+  border: 1px solid rgba(120, 190, 205, .38);
+  border-radius: 7px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.arena-replay-controls button:disabled {
+  opacity: .48;
+  cursor: not-allowed;
+}
+
+.arena-replay-controls button:focus-visible {
+  outline: 2px solid #f4c16a;
+  outline-offset: 2px;
+}
+
+.arena-replay-controls [role='status'] {
+  margin-left: auto;
+  color: #a8c2ca;
+  font-size: .82rem;
+}
