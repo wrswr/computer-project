@@ -594,6 +594,8 @@ export function BuilderChallenge({
                   <strong>显卡供电核对 · 目录信息</strong>
                   <div><span>型号插头要求</span><span>{selectedGpu.id === 'gpu-rx-7800-xt-reference'
                     ? 'AMD 参考规格为 2 × 8-pin。具体零售型号请核对厂商手册。'
+                    : selectedGpu.id === 'gpu-rx-6800-xt-reference'
+                      ? 'AMD 公版规格为 2 × 8-pin。当前目录只记录 8-pin 类别，不能确认线束数量或实际连接。'
                     : selectedGpu.id === 'gpu-rtx-4070-super-fe'
                       ? 'NVIDIA FE 为 16-pin PCIe Gen 5，可用随卡双 8-pin 转接器；具体零售型号请核对厂商手册。'
                       : selectedGpu.powerConnector === 'none'
@@ -604,6 +606,7 @@ export function BuilderChallenge({
                     ? `${selectedPowerCabling.gpuConnectors.length > 0 ? [...new Set(selectedPowerCabling.gpuConnectors)].join('、') : '未列出 GPU 接口类别'} · 专用 GPU 线束数 ${selectedPowerCabling.dedicatedGpuCables}`
                     : '尚未选择线束样件'}</span></div>
                   <small>接口类别与线束数量是目录字段，不能证明型号所需插头数量齐全，也不代表已实际接好。逐型号数量及实际接线请按厂商手册和现场核对。</small>
+                  {selectedGpu.id === 'gpu-rx-6800-xt-reference' && <small>工作台照片参考使用 Vitaly Zdanevich 的实拍图，经裁切映射，许可为 <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>。<a href={`${import.meta.env.BASE_URL}models/radeon-rx6800xt-photo-study/ATTRIBUTION.md`} target="_blank" rel="noreferrer">查看照片来源与修改说明</a>。</small>}
                 </section>}
                 {id === 'gpu' && draftSelection.gpu === 'gpu-arc-a380-cli' && !isLaptopChallenge && <Suspense fallback={<p role="status">正在准备候选入口…</p>}><ArcA380Candidate /></Suspense>}
                 {id === 'cpu' && selectedPart?.category === 'cpu' && <ProcessorGraphicsInfo

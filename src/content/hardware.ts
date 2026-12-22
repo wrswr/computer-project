@@ -31,8 +31,8 @@ export type HardwarePartBase<C extends HardwareCategory | DisplayCategory> = {
   specCheckedAt?: string;
 };
 
-export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32;
-export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 32;
+export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33;
+export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 33;
 
 export function isHardwareCatalogVersion(value: unknown): value is HardwareCatalogVersion {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= CURRENT_HARDWARE_CATALOG_VERSION;
@@ -799,6 +799,14 @@ export const hardwareCatalog = {
       specSourceUrl: 'https://www.amd.com/en/products/graphics/desktops/radeon/7000-series/amd-radeon-rx-7800-xt.html',
       specCheckedAt: '2026-12-21',
     },
+    {
+      id: 'gpu-rx-6800-xt-reference', category: 'gpu', name: 'AMD Radeon RX 6800 XT 公版参考规格',
+      summary: 'RDNA 2 · 16 GB GDDR6 · 267 mm · 双 8-pin · 厂商建议 750 W',
+      detail: 'AMD 公版参考规格：16 GB GDDR6、典型板卡功耗 300 W、卡长 267 mm、2.5 槽、2×8-pin 辅助供电，最低系统电源建议 750 W。目录接口字段仅能记录 8-pin 类别，不能表示双插头数量或证明线束已连接。RX 6800 XT 照片模型是未验收近似外观参考，不用于尺寸兼容。游戏性能等级为教学值，不代表跑分。',
+      tier: 5, vramGb: 16, lengthMm: 267, tdpW: 300, requiredPsuW: 750, powerConnector: '8-pin',
+      specSourceUrl: 'https://www.amd.com/en/products/graphics/desktops/radeon/6000-series/amd-radeon-rx-6800-xt.html',
+      specCheckedAt: '2026-12-22',
+    },
   ] satisfies GpuPart[],
   storage: [
     {
@@ -1468,6 +1476,7 @@ export function getHardwarePart<C extends HardwareCategory>(
 ): PartOf<C> | undefined {
   const part = hardwareCatalog[category].find((item) => item.id === id);
   if (!part) return undefined;
+  if (category === 'gpu' && catalogVersion < 33 && id === 'gpu-rx-6800-xt-reference') return undefined;
   if (category === 'psu' && catalogVersion < 22 && ['psu-corsair-cv650-cp9020236', 'psu-corsair-rm750x-2021-cp9020199'].includes(id)) return undefined;
   if (category === 'psu' && catalogVersion < 30 && id === 'psu-seasonic-focus-plus-gold-750-ssr750fx') return undefined;
   if (category === 'memory' && catalogVersion < 24 && ['memory-kingston-kf432c16bb1-16', 'memory-kingston-kf556c40bbk2-64'].includes(id)) return undefined;
