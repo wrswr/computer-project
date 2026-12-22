@@ -19,6 +19,14 @@ type ReferenceModel = {
   specCheckedAt?: string; path: string; detailPath?: string; fineDetailPath?: string;
   groups?: readonly BoardGroup[];
 };
+const referenceHyperxPhoto: ReferenceModel = {
+  id: 'reference-hyperx-fury-ddr4-photo',
+  name: 'HyperX Fury DDR4 · 实拍纹理样件',
+  summary: 'HX432C16FB4AK2/32 实拍单条外观 · 独立观察样件',
+  detail: '正反面使用实拍照片纹理，边缘和触点为近似几何。斜视细节与实际散热片厚度仍有差异。此样件不参与装机兼容与评分。',
+  specSourceUrl: '',
+  path: referenceAtlasModels['reference-hyperx-fury-ddr4-photo'].path,
+};
 const referenceBoards: ReferenceModel[] = [{
   id: 'reference-msi-pro-b650m-a-wifi',
   name: 'MSI PRO B650M-A WIFI',
@@ -164,7 +172,8 @@ export function AtlasModelViewer({ partId, name, initialModelId }: { partId: str
   const storageAppearanceReference = selectedStorage && !selectedStorageModelPath
     ? storageAppearanceModels[selectedStorage.interface]
     : undefined;
-  const selectedReference = partId === 'motherboard' ? referenceBoards.find(board => board.id === modelId)
+  const selectedReference = partId === 'memory' && modelId === referenceHyperxPhoto.id ? referenceHyperxPhoto
+    : partId === 'motherboard' ? referenceBoards.find(board => board.id === modelId)
     : partId === 'battery' && modelId === referenceBattery.id ? referenceBattery
       : partId === 'battery' && modelId === referenceLenovoBattery.id ? referenceLenovoBattery
       : partId === 'rtc' && modelId === referenceCoinCell.id ? referenceCoinCell
@@ -222,6 +231,7 @@ export function AtlasModelViewer({ partId, name, initialModelId }: { partId: str
         <option value="">通用结构示意</option>
         {catalog.map(part => <option key={part.id} value={part.id}>{part.name}{category && namedAtlasPath(category, part.id) ? ' · 专属模型' : part.category === 'storage' ? ` · ${part.interface} 外形参考` : ' · 通用示意'}</option>)}
         {partId === 'motherboard' && referenceBoards.map(board => <option key={board.id} value={board.id}>{board.name} · 独立参考</option>)}
+        {partId === 'memory' && <option value={referenceHyperxPhoto.id}>{referenceHyperxPhoto.name} · 独立参考</option>}
         {partId === 'battery' && <>
           <option value={referenceBattery.id}>{referenceBattery.name} · 独立参考</option>
           <option value={referenceLenovoBattery.id}>{referenceLenovoBattery.name} · 独立参考</option>
@@ -234,7 +244,12 @@ export function AtlasModelViewer({ partId, name, initialModelId }: { partId: str
     {selected && <div className="atlas-model-viewer__spec">
       <strong>{selected.name}</strong><span>{selected.summary}</span><small>{selected.detail}</small>
       {partId === 'motherboard' && selectedReference && <small>从板面观察插槽，旋转查看背面与后置 I/O。模型保留导出的轴向和比例。</small>}
-      {selected.specSourceUrl ? <a href={selected.specSourceUrl} target="_blank" rel="noreferrer">规格来源 · {selected.specCheckedAt ?? '日期未记录'} ↗</a>
+      {selected.id === referenceHyperxPhoto.id ? <div>
+        <small>照片作者 PantheraLeo1359531，Wikimedia Commons，CC BY 4.0。已裁切、去除背景并缩放，映射至模型正反面。</small>
+        <a href="https://commons.wikimedia.org/wiki/File:HyperX_Fury_DDR4-RAM_20210611_Vorderseite.png" target="_blank" rel="noreferrer">正面照片 ↗</a>{' · '}
+        <a href="https://commons.wikimedia.org/wiki/File:HyperX_Fury_DDR4-RAM_20210611_R%C3%BCckseite.png" target="_blank" rel="noreferrer">背面照片 ↗</a>{' · '}
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0 ↗</a>
+      </div> : selected.specSourceUrl ? <a href={selected.specSourceUrl} target="_blank" rel="noreferrer">规格来源 · {selected.specCheckedAt ?? '日期未记录'} ↗</a>
         : <small>目录未提供厂商规格来源，参数按教学资料理解。</small>}
     </div>}
     {storageAppearanceReference && selectedStorage && <div className="atlas-model-viewer__spec atlas-storage-appearance-reference">
