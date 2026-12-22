@@ -394,6 +394,12 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
     memoryModelId: preset.memoryModelId, storageModelId: preset.storageModelId,
   } : {};
   const [challengeStart, setChallengeStart] = useState<{ part: 'memory' | 'gpu'; historyIndex: number } | null>(null);
+  const [alignmentPreview, setAlignmentPreview] = useState<{
+    part: 'memory' | 'gpu';
+    from: number;
+    value: number;
+    direction: RealPcAssemblyDirection;
+  } | null>(null);
   const [reducedMotion, setReducedMotion] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [viewRequest, setViewRequest] = useState<{ view: WorkshopView; revision: number }>({ view: 'perspective', revision: 0 });
   const [focusRequest, setFocusRequest] = useState<{ part: RealPcPartId | null; revision: number }>({ part: null, revision: 0 });
@@ -507,11 +513,39 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
   const canRunCpuPracticeAction = selected === 'cpu' && workshop.mode === 'manual' && !activePart &&
     workshop.externalPowerDisconnected && actionCheck?.allowed === true;
   function selectWorkshopPart(partId: RealPcPartId) {
+    setAlignmentPreview(null);
     if (partId === 'cpu' && activePart === 'cpu') return;
     setWorkshop((current) => selectRealPcPart(current, partId));
     setCpuPracticeOpen(partId === 'cpu');
     if (partId === 'cpu') setCpuPracticeDirection(workshop.activeAction?.partId === 'cpu'
       ? workshop.activeAction.direction : workshop.progress.cpu >= 0.999 ? 'remove' : 'install');
+  }
+  const canPreviewAlignment = selected !== null && (selected === 'memory' || selected === 'gpu') &&
+    workshop.mode === 'manual' && !activePart &&
+    (selectedProgress <= 0.001 || selectedProgress >= 0.999);
+  const previewProgress: RealPcProgress = alignmentPreview
+    ? { ...workshop.progress, [alignmentPreview.part]: alignmentPreview.value }
+    : workshop.progress;
+  function beginAlignmentPreview() {
+    if (!canPreviewAlignment || !selected || (selected !== 'memory' && selected !== 'gpu')) return;
+    setAlignmentPreview({
+      part: selected,
+      from: selectedProgress,
+      value: selectedProgress,
+      direction: selectedProgress >= 0.999 ? 'remove' : 'install',
+    });
+  }
+  function commitAlignmentPreview() {
+    const preview = alignmentPreview;
+    if (!preview) return;
+    setAlignmentPreview(null);
+    setWorkshop((current) => {
+      if (current.selected !== preview.part || current.activeAction || current.mode !== 'manual' ||
+          Math.abs(current.progress[preview.part] - preview.from) > 0.001) {
+        return { ...current, message: '工坊状态已变化；预览已取消，请重新选择部件。' };
+      }
+      return startRealPcManualAction(current, preview.direction, getMotionDuration(reducedMotion));
+    });
   }
   const availablePrerequisites = selected && workshop.mode === 'manual' && !activePart &&
     workshop.externalPowerDisconnected && actionCheck?.allowed === false
@@ -519,7 +553,7 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
     : [];
   const allInstalled = !activePart && Object.values(workshop.progress).every((progress) => progress >= 0.999);
   const canSwitchPreset = allInstalled && workshop.mode === 'manual' && !workshop.playing &&
-    !challengeStart && workshop.externalPowerDisconnected;
+    !challengeStart && !alignmentPreview && workshop.externalPowerDisconnected;
   function switchPreset(next: WorkshopPresetId) {
     if (!canSwitchPreset || next === presetId || (!previewAvailable && next !== 'standard')) return;
     setPresetId(next);
@@ -560,13 +594,14 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
         .map((partId) => ({ partId, label: getRealPcPartLabel(partId), direction: challengeNextDirection }))
     : [];
   const makeChallengeProgress = (part: 'memory' | 'gpu'): AssemblyChallengeProgress => ({
-    canStart: !challengeActive && allInstalled && workshop.mode === 'manual' && !activePart,
+    canStart: !alignmentPreview && !challengeActive && allInstalled && workshop.mode === 'manual' && !activePart,
     active: challengeActive && challengeStart?.part === part,
     complete: challengeComplete && challengeStart?.part === part,
     start: () => setChallengeStart({ part, historyIndex: workshop.history.length }),
     exit: () => setChallengeStart(null),
     hint: challengeHint,
-    unavailableReason: challengeActive ? '请先退出当前挑战。'
+    unavailableReason: alignmentPreview ? '请先取消或正式执行路径预演。'
+      : challengeActive ? '请先退出当前挑战。'
       : workshop.mode === 'auto' ? '自动流程中，请接管后再开始。'
       : activePart ? '请先完成当前零件移动。'
       : !allInstalled ? '挑战要求从全部零件已安装的状态开始，请先复原整机。'
@@ -582,7 +617,7 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
   const settledInstalledCount = REAL_PC_PART_IDS.filter((partId) => partId !== activePart && workshop.progress[partId] >= 0.999).length;
   const modelProps: RealAssemblyModelProps = {
     ...modelIds,
-    progress: workshop.progress,
+    progress: previewProgress,
     selected,
     onPick: (id) => {
       if (id === 'case') {
@@ -598,6 +633,7 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
     setWorkshop((current) => operation(current));
   };
   function locatePrerequisite(partId: RealPcPartId) {
+    setAlignmentPreview(null);
     update((current) => {
       if (current.mode !== 'manual' || current.activeAction || !current.externalPowerDisconnected ||
           !current.selected || !findAvailablePrerequisites(current.progress, current.selected, direction).includes(partId)) {
@@ -610,6 +646,7 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
     dialogRef.current?.querySelector<HTMLButtonElement>(`[data-part-id="${partId}"]`)?.focus();
   }
   function locateChallengePart(partId: RealPcPartId) {
+    setAlignmentPreview(null);
     update((current) => {
       if (!challengeStart || current.mode !== 'manual' || current.activeAction || !current.externalPowerDisconnected ||
           !challengeNextPart) {
@@ -694,7 +731,7 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
                 shadow-normalBias={0.025} shadow-intensity={0.65} />
               <directionalLight position={WORKSHOP_FILL_POSITIONS[viewRequest.view]} intensity={viewRequest.view === 'perspective' ? 0.75 : 1.05} color="#f3f5fa" />
               {!isPerformance && <directionalLight position={[3.8, 4.8, -4.2]} intensity={1.0} color="#f5f6f8" />}
-              <WorkshopCamera reducedMotion={reducedMotion} viewRequest={viewRequest} focusPart={focusPart} cameraCommand={focusPart ? cameraCommand : null} progress={workshop.progress} selected={workshop.selected} />
+              <WorkshopCamera reducedMotion={reducedMotion} viewRequest={viewRequest} focusPart={focusPart} cameraCommand={focusPart ? cameraCommand : null} progress={previewProgress} selected={workshop.selected} />
               <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.04, 0]} receiveShadow={profile.shadows}>
                 <planeGeometry args={[20, 20]} />
                 <meshStandardMaterial color="#37393d" roughness={0.92} metalness={0} />
@@ -756,13 +793,13 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
             <div className={`real-assembly-power ${workshop.externalPowerDisconnected ? 'is-disconnected' : 'is-connected'}`}>
               <span><i />{workshop.externalPowerDisconnected ? '已断电 · 可安全拆装' : '外接电源已连接 · 拆装锁定'}</span>
               {workshop.externalPowerDisconnected
-                ? <button type="button" data-action="reconnect-power" onClick={() => update(reconnectRealPcExternalPower)} disabled={!allInstalled || Boolean(activePart)}>接通电源</button>
+                ? <button type="button" data-action="reconnect-power" onClick={() => update(reconnectRealPcExternalPower)} disabled={!allInstalled || Boolean(activePart) || Boolean(alignmentPreview)}>接通电源</button>
                 : <button type="button" data-action="disconnect-power" onClick={() => update(disconnectRealPcExternalPower)} disabled={Boolean(activePart)}>关机并拔线</button>}
             </div>
 
             <div className="real-assembly-auto-actions">
-              <button type="button" data-action="auto-remove" onClick={() => { setCpuPracticeOpen(false); update((state) => startRealPcAutoplay(state, 'remove', getMotionDuration(reducedMotion))); }} disabled={challengeActive || allRemoved || Boolean(activePart)}>一键拆机 <span>{challengeActive ? '挑战期间使用手动拆装' : '反向依赖顺序'}</span></button>
-              <button type="button" data-action="auto-install" onClick={() => { setCpuPracticeOpen(false); update((state) => startRealPcAutoplay(state, 'install', getMotionDuration(reducedMotion))); }} disabled={challengeActive || allInstalled || Boolean(activePart)}>一键装机 <span>{challengeActive ? '挑战期间使用手动拆装' : '按安装顺序'}</span></button>
+              <button type="button" data-action="auto-remove" onClick={() => { setAlignmentPreview(null); setCpuPracticeOpen(false); update((state) => startRealPcAutoplay(state, 'remove', getMotionDuration(reducedMotion))); }} disabled={Boolean(alignmentPreview) || challengeActive || allRemoved || Boolean(activePart)}>一键拆机 <span>{challengeActive ? '挑战期间使用手动拆装' : '反向依赖顺序'}</span></button>
+              <button type="button" data-action="auto-install" onClick={() => { setAlignmentPreview(null); setCpuPracticeOpen(false); update((state) => startRealPcAutoplay(state, 'install', getMotionDuration(reducedMotion))); }} disabled={Boolean(alignmentPreview) || challengeActive || allInstalled || Boolean(activePart)}>一键装机 <span>{challengeActive ? '挑战期间使用手动拆装' : '按安装顺序'}</span></button>
             </div>
 
             <div className="real-assembly-playback" aria-label="自动流程控制">
@@ -771,8 +808,8 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
                 : <button type="button" data-action="resume" onClick={() => update(resumeRealPcWorkshop)} disabled={!activePart}>继续当前件</button>}
               <button type="button" data-action="takeover" onClick={() => update(takeOverRealPcWorkshop)} disabled={workshop.mode !== 'auto' || !activePart}>接管操作</button>
               <button type="button" data-action="reverse" onClick={() => update((state) => reverseActiveRealPcAction(state, getMotionDuration(reducedMotion)))} disabled={!activePart}>反向当前件</button>
-              <button type="button" data-action="undo" onClick={() => update((state) => undoRealPcWorkshop(state, getMotionDuration(reducedMotion)))} disabled={workshop.history.length <= (challengeStart?.historyIndex ?? 0) || Boolean(activePart) || (challengeActive && !workshop.externalPowerDisconnected)}>撤销一步</button>
-              <button type="button" data-action="reset" onClick={() => { setChallengeStart(null); setCpuPracticeOpen(false); setWorkshop(resetRealPcWorkshop()); requestView('perspective'); }}>复位</button>
+              <button type="button" data-action="undo" onClick={() => update((state) => undoRealPcWorkshop(state, getMotionDuration(reducedMotion)))} disabled={Boolean(alignmentPreview) || workshop.history.length <= (challengeStart?.historyIndex ?? 0) || Boolean(activePart) || (challengeActive && !workshop.externalPowerDisconnected)}>撤销一步</button>
+              <button type="button" data-action="reset" onClick={() => { setAlignmentPreview(null); setChallengeStart(null); setCpuPracticeOpen(false); setWorkshop(resetRealPcWorkshop()); requestView('perspective'); }}>复位</button>
             </div>
 
             <div className="real-assembly-parts" role="group" aria-label="选择一个零件">
@@ -813,6 +850,33 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
                 </p>
               )}
               {selected && manualBlocker && <p className="real-assembly-prerequisite">{manualBlocker}</p>}
+              {(selected === 'memory' || selected === 'gpu') && (
+                <section className="real-assembly-alignment-preview" aria-label="显卡与内存路径预演">
+                  {!alignmentPreview ? <button type="button" data-action="alignment-preview" onClick={beginAlignmentPreview}
+                    disabled={!canPreviewAlignment}>
+                    拖动预演{getRealPcPartLabel(selected)}路径
+                  </button> : <>
+                    <label htmlFor="real-assembly-alignment-range">
+                      临时路径位置 · {alignmentPreview.value <= 0.001 ? '托盘' : alignmentPreview.value >= 0.999 ? '安装点' : `${Math.round(alignmentPreview.value * 100)}%`}
+                    </label>
+                    <input id="real-assembly-alignment-range" data-action="alignment-preview-range" type="range"
+                      min="0" max="1" step="0.01" value={alignmentPreview.value}
+                      aria-label={`${getRealPcPartLabel(alignmentPreview.part)}临时路径位置`}
+                      onChange={(event) => {
+                        const value = Number(event.currentTarget.value);
+                        setAlignmentPreview((current) => current ? { ...current, value } : current);
+                      }} />
+                    <p>鼠标拖动或用方向键预演。滑块位置不会写入拆装状态，正式执行会从原位置完整拆装，并走断电与依赖检查。</p>
+                    <div>
+                      <button type="button" data-action="alignment-preview-cancel" onClick={() => setAlignmentPreview(null)}>取消预演</button>
+                      <button type="button" data-action="alignment-preview-commit" onClick={commitAlignmentPreview}
+                        disabled={!workshop.externalPowerDisconnected || actionCheck?.allowed !== true}>
+                        正式{alignmentPreview.direction === 'install' ? '装入' : '拆下'}{getRealPcPartLabel(alignmentPreview.part)}
+                      </button>
+                    </div>
+                  </>}
+                </section>
+              )}
               {availablePrerequisites.length > 0 && (
                 <section className="real-assembly-prerequisite-picker" aria-label="可先操作的零件">
                   <span>可先{direction === 'install' ? '装入' : '拆下'} · 选择后在机箱中定位</span>
@@ -827,8 +891,8 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
                 </section>
               )}
               <div>
-                <button type="button" data-action="manual-install" onClick={() => update((state) => startRealPcManualAction(state, 'install', getMotionDuration(reducedMotion)))} disabled={!selected || workshop.mode === 'auto' || Boolean(activePart) || !workshop.externalPowerDisconnected || selected === 'cpu' && cpuPracticeOpen}>逐件装入</button>
-                <button type="button" data-action="manual-remove" onClick={() => update((state) => startRealPcManualAction(state, 'remove', getMotionDuration(reducedMotion)))} disabled={!selected || workshop.mode === 'auto' || Boolean(activePart) || !workshop.externalPowerDisconnected || selected === 'cpu' && cpuPracticeOpen}>逐件拆下</button>
+                <button type="button" data-action="manual-install" onClick={() => update((state) => startRealPcManualAction(state, 'install', getMotionDuration(reducedMotion)))} disabled={Boolean(alignmentPreview) || !selected || workshop.mode === 'auto' || Boolean(activePart) || !workshop.externalPowerDisconnected || selected === 'cpu' && cpuPracticeOpen}>逐件装入</button>
+                <button type="button" data-action="manual-remove" onClick={() => update((state) => startRealPcManualAction(state, 'remove', getMotionDuration(reducedMotion)))} disabled={Boolean(alignmentPreview) || !selected || workshop.mode === 'auto' || Boolean(activePart) || !workshop.externalPowerDisconnected || selected === 'cpu' && cpuPracticeOpen}>逐件拆下</button>
               </div>
               {guidance && (
                 <details className="real-assembly-guidance">

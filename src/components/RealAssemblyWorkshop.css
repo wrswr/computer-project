@@ -550,6 +550,56 @@
   color: #85dfd0;
 }
 
+.real-assembly-alignment-preview {
+  display: grid;
+  gap: 7px;
+  padding: 9px;
+  background: rgba(27, 47, 54, 0.72);
+  border: 1px solid rgba(103, 205, 184, 0.24);
+  border-radius: 9px;
+}
+
+.real-assembly-alignment-preview label {
+  color: #d9eee8;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.real-assembly-alignment-preview input[type="range"] {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  accent-color: #6fe0c5;
+  cursor: ew-resize;
+}
+
+.real-assembly-alignment-preview p {
+  margin: 0;
+  color: #a9c5c5;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.real-assembly-alignment-preview > button,
+.real-assembly-alignment-preview > div > button {
+  min-height: 44px;
+}
+
+.real-assembly-alignment-preview > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.real-assembly-alignment-preview > div > button {
+  flex: 1 1 120px;
+}
+
+.real-assembly-alignment-preview :focus-visible {
+  outline: 2px solid #ffe08a;
+  outline-offset: 2px;
+}
+
 .real-assembly-guidance {
   border-top: 1px solid rgba(99, 166, 166, 0.18);
   font-size: 12px;

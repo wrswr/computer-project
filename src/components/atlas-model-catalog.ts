@@ -21,6 +21,7 @@ export const referenceAtlasModels = {
   'reference-dell-7490-battery': { category: 'battery', path: 'models/dell-7490-battery-preview/battery.glb' },
   'reference-cr2032-rtc-holder': { category: 'battery', path: 'models/rtc-coin-cell-preview/rtc-holder.glb' },
   'reference-gpu-memory-study': { category: 'gpu', path: 'models/gpu-memory-package-preview/gpu-memory.glb' },
+  'reference-power-connector-study': { category: 'power', path: 'models/power-connector-study/power-connectors.glb' },
 } as const;
 
 export function isAtlasModelCategory(id: string): id is AtlasModelCategory {

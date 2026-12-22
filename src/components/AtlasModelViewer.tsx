@@ -63,6 +63,21 @@ const referenceGpuMemory: ReferenceModel = {
   specSourceUrl: 'https://www.msi.com/Graphics-Card/GeForce-RTX-4060-VENTUS-2X-BLACK-8G-OC/Specification',
   path: referenceAtlasModels['reference-gpu-memory-study'].path,
 };
+type PowerConnectorSelection = 'atx24' | 'eps8' | 'pcie6plus2' | '12v2x6';
+const powerConnectorTitles: Record<PowerConnectorSelection, string> = {
+  atx24: '主板 ATX 24-pin',
+  eps8: 'CPU/EPS 4+4 / 8-pin',
+  pcie6plus2: '显卡 PCIe 6+2-pin',
+  '12v2x6': '显卡 12V-2×6',
+};
+const referencePowerConnectorStudy: ReferenceModel = {
+  id: 'reference-power-connector-study',
+  name: 'PC 供电接口对照样件',
+  summary: '通用教学样件 · 四类端子形状对照',
+  detail: '样件展示主板主供电、CPU/EPS 与两种显卡辅助供电端子的外形和卡扣。配对外壳只用于识别方向，不提供针序或电缆兼容判定。',
+  specSourceUrl: 'https://cdrdv2-public.intel.com/613768/613768_2.11.pdf',
+  path: referenceAtlasModels['reference-power-connector-study'].path,
+};
 
 export function AtlasModelViewer({ partId, name }: { partId: string; name: string }) {
   const [open, setOpen] = useState(false);
@@ -79,6 +94,7 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
   const [coinCellStage, setCoinCellStage] = useState<'seated' | 'lifted'>('seated');
   const [coinCellPowerOffAcknowledged, setCoinCellPowerOffAcknowledged] = useState(false);
   const [gpuSelection, setGpuSelection] = useState<'core' | 'vram' | null>(null);
+  const [powerConnectorSelection, setPowerConnectorSelection] = useState<PowerConnectorSelection | null>(null);
   const [cpuStatus, setCpuStatus] = useState<AtlasModelStatus>('loading');
   const [cpuAttempt, setCpuAttempt] = useState(0);
   const handleStatus = useCallback((next: AtlasModelStatus) => {
@@ -96,6 +112,7 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
     if (next === 'failed') {
       setCoinCellStage('seated');
       setGpuSelection(null);
+      setPowerConnectorSelection(null);
     }
   }, [boardDetail, fineMaterial]);
   const handleCpuStatus = useCallback((next: AtlasModelStatus) => {
@@ -116,7 +133,8 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
   const selectedReference = partId === 'motherboard' ? referenceBoards.find(board => board.id === modelId)
     : partId === 'battery' && modelId === referenceBattery.id ? referenceBattery
       : partId === 'rtc' && modelId === referenceCoinCell.id ? referenceCoinCell
-        : partId === 'gpu' && modelId === referenceGpuMemory.id ? referenceGpuMemory : undefined;
+        : partId === 'gpu' && modelId === referenceGpuMemory.id ? referenceGpuMemory
+          : partId === 'power' && modelId === referencePowerConnectorStudy.id ? referencePowerConnectorStudy : undefined;
   const selected = selectedReference ?? catalog.find(part => part.id === modelId);
   const groups = selectedReference?.groups ?? [];
   const comparison = boardDetail && partId === 'motherboard'
@@ -141,7 +159,7 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
   return <section className="atlas-model-viewer">
     <strong>{name} · 3D 近看</strong>
     <p>旋转观察部件外形与接口。专属模型依据型号外观制作，内部结构与尺寸细节为教学近似。</p>
-    {(catalog.length > 0 || partId === 'motherboard' || partId === 'battery' || partId === 'rtc') && <label className="atlas-model-viewer__select">观察型号
+    {(catalog.length > 0 || partId === 'motherboard' || partId === 'battery' || partId === 'rtc' || partId === 'power') && <label className="atlas-model-viewer__select">观察型号
       <select value={modelId} onChange={event => {
         setModelId(event.target.value); setStatus('loading'); setCommand(null); setAttempt(0);
         setBoardDetail(false); setBoardSelection(null); setDetailFailed(false);
@@ -149,6 +167,7 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
         setCpuStage(null);
         setCoinCellStage('seated'); setCoinCellPowerOffAcknowledged(false);
         setGpuSelection(null);
+        setPowerConnectorSelection(null);
       }}>
         <option value="">通用结构示意</option>
         {catalog.map(part => <option key={part.id} value={part.id}>{part.name}{category && namedAtlasPath(category, part.id) ? ' · 专属模型' : ' · 通用示意'}</option>)}
@@ -156,6 +175,7 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
         {partId === 'battery' && <option value={referenceBattery.id}>{referenceBattery.name} · 独立参考</option>}
         {partId === 'rtc' && <option value={referenceCoinCell.id}>{referenceCoinCell.name} · 通用样件</option>}
         {partId === 'gpu' && <option value={referenceGpuMemory.id}>{referenceGpuMemory.name} · 通用样件</option>}
+        {partId === 'power' && <option value={referencePowerConnectorStudy.id}>{referencePowerConnectorStudy.name} · 通用样件</option>}
       </select>
     </label>}
     {selected && <div className="atlas-model-viewer__spec">
@@ -194,6 +214,25 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
           : '可在 3D 模型中点核心或任一显存封装，也可使用上方按钮选择。'}</small>
       <small>MSI 列出的 RTX 4060 VENTUS 规格为 8 GB GDDR6。核显通常共享系统内存，系统内存容量不会直接加到独显显存上。</small>
       <a href="https://www.intel.com/content/www/us/en/support/articles/000057824/graphics.html" target="_blank" rel="noreferrer">Intel 对集显共享内存与独显专用显存的说明 ↗</a>
+    </div>}
+    {partId === 'power' && selectedReference?.id === referencePowerConnectorStudy.id && <div className="atlas-model-viewer__spec atlas-power-connector-demo">
+      <strong>点选一种接口，看它服务于哪里</strong>
+      <div className="atlas-model-viewer__controls" role="group" aria-label="电脑供电接口选择">
+        {(Object.keys(powerConnectorTitles) as PowerConnectorSelection[]).map(id =>
+          <button key={id} type="button" aria-pressed={powerConnectorSelection === id}
+            disabled={!open || status !== 'ready' || profile.resolved === 'performance'}
+            onClick={() => setPowerConnectorSelection(id)}>{powerConnectorTitles[id]}</button>)}
+        <button type="button" aria-pressed={!powerConnectorSelection} onClick={() => setPowerConnectorSelection(null)}>清除选中</button>
+      </div>
+      <small role="status">{powerConnectorSelection
+        ? powerConnectorSelection === 'atx24' ? 'ATX 24-pin 为主板主供电接口。注意对齐键位与卡扣，不要强压。'
+          : powerConnectorSelection === 'eps8' ? 'CPU/EPS 4+4 或 8-pin 用于 CPU 供电区，接口用途与显卡供电不同。'
+            : powerConnectorSelection === 'pcie6plus2' ? 'PCIe 6+2-pin 是显卡辅助供电的一种接口形态，6-pin 主体可与 2-pin 副头组合。'
+              : '12V-2×6 是另一种显卡供电接口形态，包含主触点区和侧带触点。请按显卡、PSU 与线缆说明确认。'
+        : '也可在模型中直接点选相应接口；框选对象代表一整组观察模型。'}</small>
+      <small>PSU 模组线缆不可仅凭插头外观互换。不同 PSU 的电源端接线定义可能不同，必须使用对应型号认可的线束。样件不表示针序、电气连接或兼容关系。</small>
+      <a href="https://cdrdv2-public.intel.com/613768/613768_2.11.pdf#page=17" target="_blank" rel="noreferrer">Intel 电源设计指南：CPU 与 PCIe 接头用途及键位差异 ↗</a>
+      <a href="https://www.molex.com/en-us/products/series-chart/5557" target="_blank" rel="noreferrer">Molex 5557 双排壳体系列资料 ↗</a>
     </div>}
     {selectedReference?.detailPath && <div className="atlas-model-viewer__spec">
       <div className="atlas-model-viewer__controls">
@@ -325,6 +364,8 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
           coinCellStage={partId === 'rtc' && selectedReference?.id === referenceCoinCell.id ? coinCellStage : undefined}
           gpuSelection={partId === 'gpu' && selectedReference?.id === referenceGpuMemory.id ? gpuSelection : null}
           onGpuPartPick={partId === 'gpu' && selectedReference?.id === referenceGpuMemory.id ? setGpuSelection : undefined}
+          powerConnectorSelection={partId === 'power' && selectedReference?.id === referencePowerConnectorStudy.id ? powerConnectorSelection : null}
+          onPowerConnectorPick={partId === 'power' && selectedReference?.id === referencePowerConnectorStudy.id ? setPowerConnectorSelection : undefined}
           boardSelection={boardDetail && selectedReference ? boardSelection : null}
           onBoardPick={boardDetail && selectedReference ? selectBoardGroup : undefined}
           cpuFit={cpuFit && cpuStage && status === 'ready' ? { fit: cpuFit, stage: cpuStage, attempt: cpuAttempt, onStatus: handleCpuStatus, onResetAtPark: () => setCpuStage('parked') } : undefined}

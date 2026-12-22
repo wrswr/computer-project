@@ -206,7 +206,7 @@ function RetentionPose({ root, fit, stage }: { root: Group; fit: AtlasCpuFit; st
   return null;
 }
 
-export function AtlasNamedHardwareModel({ path, onStatus, boardSelection, onBoardPick, cpuFit, coinCellStage, gpuSelection, onGpuPartPick }: {
+export function AtlasNamedHardwareModel({ path, onStatus, boardSelection, onBoardPick, cpuFit, coinCellStage, gpuSelection, onGpuPartPick, powerConnectorSelection, onPowerConnectorPick }: {
   path: string;
   onStatus: (status: AtlasModelStatus) => void;
   boardSelection?: BoardGroupId | null;
@@ -215,6 +215,8 @@ export function AtlasNamedHardwareModel({ path, onStatus, boardSelection, onBoar
   coinCellStage?: 'seated' | 'lifted';
   gpuSelection?: 'core' | 'vram' | null;
   onGpuPartPick?: (selection: 'core' | 'vram') => void;
+  powerConnectorSelection?: 'atx24' | 'eps8' | 'pcie6plus2' | '12v2x6' | null;
+  onPowerConnectorPick?: (selection: 'atx24' | 'eps8' | 'pcie6plus2' | '12v2x6') => void;
 }) {
   const model = useAtlasModel(path, onStatus);
   const invalidate = useThree(state => state.invalidate);
@@ -244,7 +246,7 @@ export function AtlasNamedHardwareModel({ path, onStatus, boardSelection, onBoar
     };
   }, [coinCellStage, invalidate, model]);
   const highlight = useMemo(() => {
-    if (!model || (!boardSelection && !gpuSelection)) return null;
+    if (!model || (!boardSelection && !gpuSelection && !powerConnectorSelection)) return null;
     model.root.updateWorldMatrix(true, true);
     const inverse = model.root.matrixWorld.clone().invert();
     const bounds = new Box3();
@@ -254,9 +256,12 @@ export function AtlasNamedHardwareModel({ path, onStatus, boardSelection, onBoar
       if (gpuSelection && (object as Mesh).isMesh &&
           (gpuSelection === 'core' ? object.name.startsWith('gpu-core-') : object.name.startsWith('gpu-vram-')))
         bounds.union(new Box3().setFromObject(object));
+      if (powerConnectorSelection && (object as Mesh).isMesh &&
+          object.name.startsWith('power-' + powerConnectorSelection + '-'))
+        bounds.union(new Box3().setFromObject(object));
     });
     return bounds.isEmpty() ? null : bounds.applyMatrix4(inverse).expandByScalar(0.0005);
-  }, [model, boardSelection, gpuSelection]);
+  }, [model, boardSelection, gpuSelection, powerConnectorSelection]);
   function pick(event: ThreeEvent<PointerEvent>) {
     if (onBoardPick) {
       const id = boardGroupFor(event.object);
@@ -270,13 +275,25 @@ export function AtlasNamedHardwareModel({ path, onStatus, boardSelection, onBoar
         object = object.parent;
       }
     }
+    if (onPowerConnectorPick) {
+      let object: Object3D | null = event.object;
+      while (object) {
+        const match = /^power-(atx24|eps8|pcie6plus2|12v2x6)-/.exec(object.name);
+        if (match) {
+          event.stopPropagation();
+          onPowerConnectorPick(match[1] as 'atx24' | 'eps8' | 'pcie6plus2' | '12v2x6');
+          return;
+        }
+        object = object.parent;
+      }
+    }
   }
   if (!model) return null;
   // Preserve the exported glTF axes and proportions. The orbit target is
   // the same center used by the generic atlas scene.
   return <group position={[0, 1.56, 0]} scale={model.scale} dispose={null}>
     <group position={[-model.center.x, -model.center.y, -model.center.z]}>
-      <primitive object={model.root} onPointerDown={onBoardPick || onGpuPartPick ? pick : undefined} />
+      <primitive object={model.root} onPointerDown={onBoardPick || onGpuPartPick || onPowerConnectorPick ? pick : undefined} />
       {cpuFit && fitSocketExists && <CpuFitModel key={cpuFit.fit.cpuId + ':' + cpuFit.attempt} {...cpuFit} />}
       {cpuFit?.fit.workflow === 'guided-retention' && <RetentionPose root={model.root} fit={cpuFit.fit} stage={cpuFit.stage} />}
       {highlight && <box3Helper args={[highlight, 0x52e0c4]} />}

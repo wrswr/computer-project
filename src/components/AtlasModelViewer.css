@@ -15,3 +15,4 @@
 .atlas-rtc-demo__ack { display: flex; align-items: flex-start; gap: 8px; line-height: 1.45; }
 .atlas-rtc-demo__ack input { flex: 0 0 auto; margin: 3px 0 0; accent-color: #83dfbd; }
 .atlas-gpu-memory-demo { border: 1px solid #557d74; background: #183b3d; }
+.atlas-power-connector-demo { border: 1px solid #806b45; background: #2c2b24; }

@@ -1,0 +1,67 @@
+{
+  "asset": "Four PC power connector comparison teaching sample",
+  "source_assets": [
+    "docs/art/board-power/realtime-candidate/atx24.glb",
+    "docs/art/board-power/realtime-candidate/eps8.glb",
+    "docs/art/gpu-power/realtime-candidate/gpu-pcie-6plus2.glb",
+    "docs/art/gpu-power/realtime-candidate/gpu-12v-2x6.glb"
+  ],
+  "units": "meters",
+  "coordinate_note": "Existing Y-up GLBs were imported and arranged without resizing. The final glTF uses its standard Y-up conversion.",
+  "groups": {
+    "atx24": {
+      "ui_name": "主板 ATX 24-pin",
+      "root": "power-atx24-selection-root",
+      "prefix": "power-atx24-",
+      "source": "docs/art/board-power/realtime-candidate/atx24.glb",
+      "triangles": 5928
+    },
+    "eps8": {
+      "ui_name": "CPU/EPS 4+4 / 8-pin",
+      "root": "power-eps8-selection-root",
+      "prefix": "power-eps8-",
+      "source": "docs/art/board-power/realtime-candidate/eps8.glb",
+      "triangles": 3956
+    },
+    "pcie6plus2": {
+      "ui_name": "显卡 PCIe 6+2-pin",
+      "root": "power-pcie6plus2-selection-root",
+      "prefix": "power-pcie6plus2-",
+      "source": "docs/art/gpu-power/realtime-candidate/gpu-pcie-6plus2.glb",
+      "triangles": 4148
+    },
+    "12v2x6": {
+      "ui_name": "显卡 12V-2×6",
+      "root": "power-12v2x6-selection-root",
+      "prefix": "power-12v2x6-",
+      "source": "docs/art/gpu-power/realtime-candidate/gpu-12v-2x6.glb",
+      "triangles": 4836
+    }
+  },
+  "game_resource": {
+    "path": "public/models/power-connector-study/power-connectors.glb",
+    "bytes": 987440,
+    "meshes": 22,
+    "materials": 20,
+    "triangles": 18868,
+    "textures": 0,
+    "sha256": "a58133eaa18a777c757a259e0013024e1c90ff32a6e9eec0a5dc2b4ab37aeccc",
+    "model_id": "reference-power-connector-study",
+    "atlas_part_id": "power",
+    "on_demand": true,
+    "fallback": "existing generic power model and retry entry",
+    "scoring_save_or_simulation_changes": false
+  },
+  "sources": [
+    "https://cdrdv2-public.intel.com/613768/613768_2.11.pdf#page=17",
+    "https://www.intel.com/content/dam/www/public/us/en/documents/design-guides/resellers-power-supply-design-guide-changes.pdf#page=33",
+    "https://cdrdv2-public.intel.com/613768/613768_2.11.pdf#page=62",
+    "https://www.molex.com/en-us/products/series-chart/5557"
+  ],
+  "limitations": [
+    "Geometric teaching samples do not define electrical pinout or current rating.",
+    "PSU modular cable compatibility cannot be inferred from connector appearance.",
+    "The sample shows alternative GPU connector forms and does not imply one GPU has both.",
+    "No runtime browser, gameplay, build, or hardware performance acceptance was run."
+  ]
+}
