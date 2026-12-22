@@ -5748,6 +5748,10 @@ a.builder-part-data-note { color: #88c9b7; text-decoration: underline; text-deco
   box-shadow: 0 12px 30px #0008;
 }
 
+.audio-volume-popover[hidden] {
+  display: none;
+}
+
 .audio-volume-popover label {
   display: flex;
   justify-content: space-between;
@@ -5765,6 +5769,27 @@ a.builder-part-data-note { color: #88c9b7; text-decoration: underline; text-deco
 .audio-volume-popover small {
   color: #aebfc4;
   font-size: 11px;
+}
+
+.audio-volume-preview {
+  min-height: 40px;
+  padding: 7px 12px;
+  color: #e9f2f4;
+  background: #173b3b;
+  border: 1px solid #4c998d;
+  border-radius: 7px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.audio-volume-preview:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.audio-volume-setting :focus-visible {
+  outline: 2px solid #80f0d5;
+  outline-offset: 2px;
 }
 
 @media (max-width: 720px) {

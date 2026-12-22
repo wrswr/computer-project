@@ -188,12 +188,34 @@ function GameApp() {
   const [soundEnabled, setSoundEnabled] = useState(getGameSoundEnabled);
   const [soundVolume, setSoundVolume] = useState(getGameSoundVolume);
   const [showSoundVolume, setShowSoundVolume] = useState(false);
+  const soundVolumeWrapRef = useRef<HTMLDivElement>(null);
+  const soundVolumeToggleRef = useRef<HTMLButtonElement>(null);
   const [showReplayLibrary, setShowReplayLibrary] = useState(false);
   const [replayMissionTarget, setReplayMissionTarget] = useState<string | null>(null);
   const [autoPlayTowerReplay, setAutoPlayTowerReplay] = useState(false);
   const [relatedModeFocus, setRelatedModeFocus] = useState<AdventureFollowUp | null>(null);
   const renderQuality = useRenderQualityPreference();
   const renderProfile = useRenderProfile();
+
+  useEffect(() => {
+    if (!showSoundVolume) return undefined;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !soundVolumeWrapRef.current?.contains(event.target)) setShowSoundVolume(false);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      setShowSoundVolume(false);
+      soundVolumeToggleRef.current?.focus();
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown, true);
+    };
+  }, [showSoundVolume]);
 
   const clinicRefresh = useRef<Promise<unknown> | null>(null);
   const refreshClinicCatalog = useCallback(() => {
@@ -990,11 +1012,11 @@ function GameApp() {
             aria-label={soundEnabled ? '关闭游戏音效' : '开启游戏音效'}
             aria-pressed={soundEnabled}
           ><span aria-hidden="true">{soundEnabled ? '♫' : '♪̸'}</span><span className="render-quality-copy">音效 · {soundEnabled ? '开' : '关'}</span></button>
-          <div className="audio-volume-setting">
-            <button type="button" className="render-quality-button audio-volume-toggle" aria-expanded={showSoundVolume} aria-controls="game-sound-volume" onClick={() => setShowSoundVolume(open => !open)} aria-label="调整游戏音量">
+          <div className="audio-volume-setting" ref={soundVolumeWrapRef}>
+            <button ref={soundVolumeToggleRef} type="button" className="render-quality-button audio-volume-toggle" aria-expanded={showSoundVolume} aria-controls="game-sound-volume" onClick={() => setShowSoundVolume(open => !open)} aria-label="调整游戏音量">
               <span aria-hidden="true">◖</span><span className="render-quality-copy">音量</span>
             </button>
-            {showSoundVolume && <div className="audio-volume-popover" id="game-sound-volume">
+            <div className="audio-volume-popover" id="game-sound-volume" hidden={!showSoundVolume}>
               <label htmlFor="game-sound-volume-range">游戏音量 <output>{soundVolume}%</output></label>
               <input id="game-sound-volume-range" type="range" min="0" max="100" step="5" value={soundVolume} aria-label="游戏音量" aria-valuetext={`${soundVolume}%`} onChange={event => {
                 const volume = Number(event.currentTarget.value);
@@ -1002,7 +1024,9 @@ function GameApp() {
                 setGameSoundVolume(volume);
               }} />
               <small>静音开关不会重置此音量</small>
-            </div>}
+              <button type="button" className="audio-volume-preview" disabled={!soundEnabled} onClick={() => playGameSfx('victory')}>试听音效</button>
+              {!soundEnabled && <small role="status">请先开启音效，再试听。</small>}
+            </div>
           </div>
           <button
             className="render-quality-button"
