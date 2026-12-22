@@ -31,8 +31,8 @@ export type HardwarePartBase<C extends HardwareCategory | DisplayCategory> = {
   specCheckedAt?: string;
 };
 
-export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28;
-export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 28;
+export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29;
+export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 29;
 
 export function isHardwareCatalogVersion(value: unknown): value is HardwareCatalogVersion {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= CURRENT_HARDWARE_CATALOG_VERSION;
@@ -499,6 +499,24 @@ export const hardwareCatalog = {
     },
   ] satisfies CpuPart[],
   motherboard: [
+    {
+      id: 'board-asus-tuf-gaming-b650m-plus-wifi', category: 'motherboard', name: 'ASUS TUF GAMING B650M-PLUS WIFI',
+      summary: 'AM5 · mATX · DDR5 · 4 DIMM / 双通道 · 256 GB · 2 M.2 / 4 SATA',
+      detail: '真实型号。ASUS 当前规格页列 AM5、Micro-ATX、双通道 DDR5、4 个 DIMM、最大 256 GB、2 个 M.2 与 4 个 SATA。2022 年用户手册曾列 128 GB，目录采用 2026-12-22 核对的当前产品页上限；具体内存套装与 BIOS 支持仍需查 ASUS QVL。M.2_1 对 Ryzen 7000/9000 为 PCIe 5.0 x4、对 Ryzen 8000 为 PCIe 4.0 x4；M.2_2 对 Ryzen 7000/9000 为 PCIe 4.0 x4，对 Ryzen 8000 为 PCIe 4.0 x4/x2。CPU 世代与 BIOS 支持需查看对应 CPU 支持表。板载 HDMI 2.1 与 DisplayPort 1.4 仅在处理器带可用集显时输出。目录模型不表达各 CPU 世代的 M.2 代际差异、资源共享或 BIOS 最低版本。未设 VRM 教学效率值，避免把散热器外观推导为实测成绩。',
+      socket: 'AM5', formFactor: 'mATX', memoryGeneration: 'DDR5', memoryChannels: 2,
+      memorySlotsPerChannel: 2, memorySlots: 4, maxMemoryGb: 256, m2Slots: 2, sataPorts: 4,
+      cpuVideoOutputs: ['HDMI', 'DisplayPort'],
+      specSourceUrl: 'https://www.asus.com/motherboards-components/motherboards/tuf-gaming/tuf-gaming-b650m-plus-wifi/techspec/', specCheckedAt: '2026-12-22',
+    },
+    {
+      id: 'board-msi-pro-b650m-a-wifi', category: 'motherboard', name: 'MSI PRO B650M-A WIFI',
+      summary: 'AM5 · mATX · DDR5 · 4 DIMM / 双通道 · 256 GB · 2 M.2 / 4 SATA',
+      detail: '真实型号。MSI 规格列 AM5、mATX、双通道 DDR5、4 个 DIMM、最大 256 GB、2 个 M.2 与 4 个 SATA。M.2_1 最高 PCIe 4.0 x4，M.2_2 最高 PCIe 4.0 x4；M.2_2 在 Ryzen 8500/8300 系列处理器上不可用。板载 HDMI 2.1 与 DisplayPort 仅在处理器具备集显时可用，具体显示能力随 CPU 而异。CPU 支持与所需 BIOS 版本须按 SKU/处理器查询。当前通用目录模型不能表达 M.2_2 的 CPU 代际禁用条件、其他资源共享或 BIOS 最低版本。未设置 VRM 教学效率值，避免无实测依据推断主板表现。',
+      socket: 'AM5', formFactor: 'mATX', memoryGeneration: 'DDR5', memoryChannels: 2,
+      memorySlotsPerChannel: 2, memorySlots: 4, maxMemoryGb: 256, m2Slots: 2, sataPorts: 4,
+      cpuVideoOutputs: ['HDMI', 'DisplayPort'],
+      specSourceUrl: 'https://www.msi.com/Motherboard/PRO-B650M-A-WIFI/Specification', specCheckedAt: '2026-12-22',
+    },
     {
       id: 'board-training-b650-m2-gen3', category: 'motherboard', name: '训练板 B650 · M.2 PCIe 3.0 x4',
       summary: '虚构教学板 · AM5 · DDR5 · M.2 PCIe 3.0 x4',
@@ -1317,6 +1335,7 @@ export function getBuildParts(
   if (category === 'captureCard') return captureCardCatalog;
   if (category === 'secondaryStorage') return secondaryStorageCatalog;
   if (category === 'networkAdapter') return networkAdapterCatalog.filter((part) => getBuildHardwarePart('networkAdapter', part.id, catalogVersion) !== undefined);
+  if (category === 'motherboard') return hardwareCatalog.motherboard.filter((part) => getHardwarePart('motherboard', part.id, catalogVersion) !== undefined);
   if (category === 'networkAntenna') return networkAntennaCatalog;
   if (category === 'gpu') return hardwareCatalog.gpu.filter((part) => getHardwarePart('gpu', part.id, catalogVersion) !== undefined && (part.id !== 'gpu-integrated' ||
     (challenge?.deviceFormFactor !== 'laptop' && challenge?.allowIntegratedGraphics === true)));
@@ -1394,6 +1413,7 @@ export function getHardwarePart<C extends HardwareCategory>(
   if (category === 'psu' && catalogVersion < 22 && ['psu-corsair-cv650-cp9020236', 'psu-corsair-rm750x-2021-cp9020199'].includes(id)) return undefined;
   if (category === 'memory' && catalogVersion < 24 && ['memory-kingston-kf432c16bb1-16', 'memory-kingston-kf556c40bbk2-64'].includes(id)) return undefined;
   if (category === 'storage' && catalogVersion < 25 && id === 'storage-seagate-barracuda-st2000dm008') return undefined;
+  if (category === 'motherboard' && catalogVersion < 29 && ['board-asus-tuf-gaming-b650m-plus-wifi', 'board-msi-pro-b650m-a-wifi'].includes(id)) return undefined;
   if (category === 'case' && catalogVersion < 26 && ['case-corsair-4000d-airflow-cc9011200ww', 'case-fractal-north-tg-fd-c-nor1c-01'].includes(id)) return undefined;
   if (category === 'cooler' && catalogVersion < 23 && ['cooler-deepcool-ak400-r-ak400-bknnmn-g-1', 'cooler-deepcool-ak620-r-ak620-bknnmt-g'].includes(id)) return undefined;
   // Keep V21 GPU IDs hidden for every historical catalog, including the V1 GPU legacy-rules return below.
