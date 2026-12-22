@@ -5728,3 +5728,47 @@ a.builder-part-data-note { color: #88c9b7; text-decoration: underline; text-deco
     min-height: 44px;
   }
 }
+.audio-volume-setting {
+  position: relative;
+}
+
+.audio-volume-popover {
+  position: absolute;
+  z-index: 80;
+  top: calc(100% + 8px);
+  right: 0;
+  display: grid;
+  gap: 8px;
+  width: min(240px, calc(100vw - 24px));
+  padding: 12px;
+  color: #e9f2f4;
+  background: #111d25;
+  border: 1px solid #45606b;
+  border-radius: 10px;
+  box-shadow: 0 12px 30px #0008;
+}
+
+.audio-volume-popover label {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.audio-volume-popover input[type='range'] {
+  width: 100%;
+  min-height: 36px;
+  accent-color: #55dfca;
+  cursor: pointer;
+}
+
+.audio-volume-popover small {
+  color: #aebfc4;
+  font-size: 11px;
+}
+
+@media (max-width: 720px) {
+  .audio-volume-popover {
+    right: -48px;
+  }
+}

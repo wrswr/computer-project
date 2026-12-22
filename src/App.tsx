@@ -31,7 +31,7 @@ import { ClinicEvidenceComparison } from './components/ClinicEvidenceComparison'
 import { ClinicMaintenanceWorkstation } from './components/ClinicMaintenanceWorkstation';
 import { nextRenderQuality, renderQualityLabel, setRenderQualityPreference, useRenderProfile, useRenderQualityPreference } from './scene/render-quality';
 import type { ComputerSceneControls } from './scene/ComputerCanvas';
-import { getGameSoundEnabled, playGameSfx, setGameSoundEnabled } from './audio/game-sfx';
+import { getGameSoundEnabled, getGameSoundVolume, playGameSfx, setGameSoundEnabled, setGameSoundVolume } from './audio/game-sfx';
 
 type Phase = 'inspect' | 'diagnose' | 'repair' | 'retest' | 'complete';
 type PartState = 'initial' | 'pending' | 'repaired';
@@ -186,6 +186,8 @@ function GameApp() {
   });
   const [activeMode, setActiveMode] = useState<AppMode>(getInitialAppMode);
   const [soundEnabled, setSoundEnabled] = useState(getGameSoundEnabled);
+  const [soundVolume, setSoundVolume] = useState(getGameSoundVolume);
+  const [showSoundVolume, setShowSoundVolume] = useState(false);
   const [showReplayLibrary, setShowReplayLibrary] = useState(false);
   const [replayMissionTarget, setReplayMissionTarget] = useState<string | null>(null);
   const [autoPlayTowerReplay, setAutoPlayTowerReplay] = useState(false);
@@ -988,6 +990,20 @@ function GameApp() {
             aria-label={soundEnabled ? '关闭游戏音效' : '开启游戏音效'}
             aria-pressed={soundEnabled}
           ><span aria-hidden="true">{soundEnabled ? '♫' : '♪̸'}</span><span className="render-quality-copy">音效 · {soundEnabled ? '开' : '关'}</span></button>
+          <div className="audio-volume-setting">
+            <button type="button" className="render-quality-button audio-volume-toggle" aria-expanded={showSoundVolume} aria-controls="game-sound-volume" onClick={() => setShowSoundVolume(open => !open)} aria-label="调整游戏音量">
+              <span aria-hidden="true">◖</span><span className="render-quality-copy">音量</span>
+            </button>
+            {showSoundVolume && <div className="audio-volume-popover" id="game-sound-volume">
+              <label htmlFor="game-sound-volume-range">游戏音量 <output>{soundVolume}%</output></label>
+              <input id="game-sound-volume-range" type="range" min="0" max="100" step="5" value={soundVolume} aria-label="游戏音量" aria-valuetext={`${soundVolume}%`} onChange={event => {
+                const volume = Number(event.currentTarget.value);
+                setSoundVolume(volume);
+                setGameSoundVolume(volume);
+              }} />
+              <small>静音开关不会重置此音量</small>
+            </div>}
+          </div>
           <button
             className="render-quality-button"
             onClick={() => setRenderQualityPreference(nextRenderQuality(renderQuality))}

@@ -1,7 +1,11 @@
 export type GameSfxCue = 'incoming' | 'blocked' | 'impact' | 'victory' | 'defeat' | 'ui' | 'scan' | 'correct' | 'repair';
 
 const STORAGE_KEY = 'pc-world.sound-enabled.v1';
+const VOLUME_STORAGE_KEY = 'pc-world.sound-volume.v1';
 const MASTER_VOLUME = 0.12;
+const DEFAULT_VOLUME = 100;
+let soundEnabledSession: boolean | null = null;
+let soundVolumeSession: number | null = null;
 
 type AudioContextWithMaster = AudioContext & { pcWorldMaster?: GainNode; pcWorldNoise?: AudioBuffer };
 
@@ -58,19 +62,51 @@ const cueNotes: Record<GameSfxCue, { frequency: number; duration: number; type?:
 };
 
 export function getGameSoundEnabled(): boolean {
+  if (soundEnabledSession !== null) return soundEnabledSession;
   try {
-    return typeof window === 'undefined' || window.localStorage.getItem(STORAGE_KEY) !== 'off';
+    soundEnabledSession = typeof window === 'undefined' || window.localStorage.getItem(STORAGE_KEY) !== 'off';
   } catch {
-    return true;
+    soundEnabledSession = true;
   }
+  return soundEnabledSession;
 }
 
 export function setGameSoundEnabled(enabled: boolean): void {
+  soundEnabledSession = enabled;
   try {
     if (typeof window !== 'undefined') window.localStorage.setItem(STORAGE_KEY, enabled ? 'on' : 'off');
   } catch {
     // Sound remains usable for the current session when browser storage is blocked.
   }
+}
+
+export function getGameSoundVolume(): number {
+  if (soundVolumeSession !== null) return soundVolumeSession;
+  try {
+    if (typeof window === 'undefined') soundVolumeSession = DEFAULT_VOLUME;
+    else {
+      const stored = window.localStorage.getItem(VOLUME_STORAGE_KEY);
+      const value = stored === null ? DEFAULT_VOLUME : Number(stored);
+      soundVolumeSession = Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : DEFAULT_VOLUME;
+    }
+  } catch {
+    soundVolumeSession = DEFAULT_VOLUME;
+  }
+  return soundVolumeSession;
+}
+
+export function setGameSoundVolume(value: number): void {
+  const volume = Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : DEFAULT_VOLUME;
+  soundVolumeSession = volume;
+  try {
+    if (typeof window !== 'undefined') window.localStorage.setItem(VOLUME_STORAGE_KEY, String(volume));
+  } catch {
+    // Keep the in-memory master gain responsive if storage is unavailable.
+  }
+  const context = typeof window === 'undefined'
+    ? undefined
+    : (window as Window & { __pcWorldAudioContext?: AudioContextWithMaster }).__pcWorldAudioContext;
+  context?.pcWorldMaster?.gain.setTargetAtTime(MASTER_VOLUME * volume / 100, context.currentTime, 0.025);
 }
 
 function getAudioContext(): AudioContextWithMaster | null {
@@ -80,7 +116,7 @@ function getAudioContext(): AudioContextWithMaster | null {
   try {
     const created = new window.AudioContext() as AudioContextWithMaster;
     const master = created.createGain();
-    master.gain.value = MASTER_VOLUME;
+    master.gain.value = MASTER_VOLUME * getGameSoundVolume() / 100;
     master.connect(created.destination);
     created.pcWorldMaster = master;
     (window as Window & { __pcWorldAudioContext?: AudioContextWithMaster }).__pcWorldAudioContext = created;
