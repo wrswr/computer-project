@@ -7,7 +7,7 @@ import type { SimulationComponentId } from '../simulation/engine';
 const files: Partial<Record<SimulationComponentId, string>> = {
   cpu: 'real-pc-cpu-pbr-candidate/cpu.glb', gpu: 'real-pc-gpu-v2-candidate/gpu.glb',
   memory: 'real-pc-dimm-pbr-candidate/memory.glb', storage: 'real-pc-nvme-pbr-candidate/storage.glb',
-  cooling: 'real-pc-cooler-pbr-candidate/cooler.glb', psu: 'real-pc-psu-pbr-candidate/psu.glb',
+  cooling: 'real-pc-cooler-nff12-structural-v2/cooler.glb', psu: 'real-pc-psu-rm850x-rear-v2/psu.glb',
   motherboard: 'real-pc-pbr-candidate/motherboard.glb', case: 'real-pc-case-pbr-candidate/case.glb',
 };
 
@@ -27,8 +27,8 @@ const adventureModels: Record<AdventureModelPart, LandmarkPlacement> = {
   memory: { path: 'corsair-vengeance-ddr5-preview/memory.glb', rotation: [-Math.PI / 2, 0, -Math.PI / 2], maxSpan: 0.68, baseY: 0.14, centerZ: 0 },
   storage: { path: 'wd-sn580-preview/storage.glb', rotation: [-Math.PI / 2, 0, 0], maxSpan: 0.66, baseY: 0.16, centerZ: -0.115 },
   // The tower cooler grows along +Z and its fan faces +X. The PSU grille faces -Y.
-  cooling: { path: 'real-pc-cooler-candidate/cooler.glb', rotation: [-Math.PI / 2, 0, -Math.PI / 3], maxSpan: 0.55, baseY: 0.11, centerZ: -0.055 },
-  psu: { path: 'real-pc-psu-candidate/psu.glb', rotation: [-Math.PI, 0, 0], maxSpan: 0.56, baseY: 0.065, centerZ: -0.04 },
+  cooling: { path: 'real-pc-cooler-nff12-structural-v2/cooler.glb', rotation: [-Math.PI / 2, 0, -Math.PI / 3], maxSpan: 0.55, baseY: 0.11, centerZ: -0.055 },
+  psu: { path: 'real-pc-psu-rm850x-rear-v2/psu.glb', rotation: [-Math.PI, 0, 0], maxSpan: 0.56, baseY: 0.065, centerZ: -0.04 },
   case: { path: 'real-pc-case-candidate/case.glb', rotation: [0, -Math.PI / 4, 0], maxSpan: 0.56, baseY: 0.13, centerZ: -0.065 },
 };
 

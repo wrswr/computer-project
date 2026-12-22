@@ -80,7 +80,8 @@ const candidatePsu = '/models/real-pc-psu-rm850x-rear-v2/psu.glb';
 const pbrPsu = '/models/real-pc-psu-pbr-candidate/psu.glb';
 const candidateCooler = '/models/real-pc-cooler-nff12-structural-v2/cooler.glb';
 const pbrCooler = '/models/real-pc-cooler-pbr-candidate/cooler.glb';
-const candidateCase = '/models/real-pc-case-pbr-candidate/case.glb';
+const candidateCase = '/models/real-pc-case-intake-mesh-v2/case.glb';
+const pbrCase = '/models/real-pc-case-pbr-candidate/case.glb';
 const candidateSide = '/models/real-pc-side-panel-pbr-candidate/sidePanel.glb';
 const candidateBack = '/models/real-pc-back-panel-pbr-candidate/backPanel.glb';
 const candidateCabling = '/models/real-pc-cabling-candidate/powerCabling.glb';
@@ -143,8 +144,8 @@ function Current({ resource, ...props }: RealPcModelProps & { resource: ModelAtt
   return <CurrentModel {...props} storageModelId={undefined} loaded={loaded} cloneMaterial={resource.cloneMaterial} />;
 }
 
-function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuCandidate, cpuCandidate, memoryCandidate, storageCandidate, psuCandidate, psuPbr, coolerCandidate, coolerPbr, caseCandidate, sideCandidate, backCandidate, cablingCandidate, ...props }: RealPcModelProps & {
-  resource: ModelAttempt; retryArc: () => void; vrmCandidate: boolean; pbrCandidate: boolean; gpuCandidate: boolean; cpuCandidate: boolean; memoryCandidate: boolean; storageCandidate: boolean; psuCandidate: boolean; psuPbr: boolean; coolerCandidate: boolean; coolerPbr: boolean; caseCandidate: boolean; sideCandidate: boolean; backCandidate: boolean; cablingCandidate: boolean;
+function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuCandidate, cpuCandidate, memoryCandidate, storageCandidate, psuCandidate, psuPbr, coolerCandidate, coolerPbr, caseCandidate, casePbr, sideCandidate, backCandidate, cablingCandidate, ...props }: RealPcModelProps & {
+  resource: ModelAttempt; retryArc: () => void; vrmCandidate: boolean; pbrCandidate: boolean; gpuCandidate: boolean; cpuCandidate: boolean; memoryCandidate: boolean; storageCandidate: boolean; psuCandidate: boolean; psuPbr: boolean; coolerCandidate: boolean; coolerPbr: boolean; caseCandidate: boolean; casePbr: boolean; sideCandidate: boolean; backCandidate: boolean; cablingCandidate: boolean;
 }) {
   const base = props.assetBase ?? defaultBase;
   const [board, gpu, cpu, memory, storage, psu, cooler, chassis, side, back, cabling] = resource.readVariants({
@@ -162,7 +163,7 @@ function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuC
     storageCandidate: storageCandidate ? (props.storageModelId === samsungStorageId ? samsungStorage : props.storageModelId === wdSn580StorageId ? wdSn580Storage : candidateStorage) : undefined,
     psuCandidate: psuCandidate ? (psuPbr ? pbrPsu : candidatePsu) : undefined,
     coolerCandidate: coolerCandidate ? (coolerPbr ? pbrCooler : candidateCooler) : undefined,
-    caseCandidate: caseCandidate ? candidateCase : undefined,
+    caseCandidate: caseCandidate ? (casePbr ? pbrCase : candidateCase) : undefined,
     sidePanelCandidate: sideCandidate ? candidateSide : undefined,
     backPanelCandidate: backCandidate ? candidateBack : undefined,
     powerCablingCandidate: cablingCandidate ? candidateCabling : undefined,
@@ -188,6 +189,7 @@ function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuC
     {fallbacks.storage && props.storageModelId === wdSn580StorageId && <RecoveryNotice retry={retryArc} message="SN580 候选加载失败，已使用标准 M.2 模型。" />}
     {fallbacks.psu && <RecoveryNotice retry={retryArc} message="PSU 候选加载失败，已使用标准电源模型。" />}
     {fallbacks.cooler && <RecoveryNotice retry={retryArc} message="CPU 散热器细节候选加载失败，已使用标准散热器。" />}
+    {fallbacks.case && <RecoveryNotice retry={retryArc} message="机箱进风网孔候选加载失败，已使用标准机箱。" />}
     <CurrentModel {...props} storageModelId={useSata ? samsungStorageId : undefined} loaded={loaded} cloneMaterial={resource.cloneMaterial} /></>;
 }
 
@@ -227,7 +229,7 @@ function OwnedModel(props: RealPcModelProps) {
     ? preview.selection.cooler === 'candidate' || preview.selection.cooler === 'pbr'
     : import.meta.env.VITE_REAL_PC_COOLER_CANDIDATE === 'true');
   const useCaseCandidate = standardSet && (preview
-    ? 'case' in preview.selection && preview.selection.case === 'candidate'
+    ? preview.selection.case === 'candidate' || preview.selection.case === 'pbr'
     : import.meta.env.VITE_REAL_PC_CASE_CANDIDATE === 'true');
   const useSideCandidate = standardSet && (preview
     ? 'sidePanel' in preview.selection && preview.selection.sidePanel === 'candidate'
@@ -249,7 +251,7 @@ function OwnedModel(props: RealPcModelProps) {
     }>
       {useVrmCandidate || usePbrCandidate || useGpuCandidate || useCpuCandidate || useMemoryCandidate || useStorageCandidate || usePsuCandidate || useCoolerCandidate || useCaseCandidate || useSideCandidate || useBackCandidate || useCablingCandidate
         ? <ModelBoundary fallback={<Current {...props} resource={resource} />}>
-            <CandidateCurrent {...props} retryArc={retry} resource={resource} vrmCandidate={useVrmCandidate} pbrCandidate={usePbrCandidate} gpuCandidate={useGpuCandidate} cpuCandidate={useCpuCandidate} memoryCandidate={useMemoryCandidate} storageCandidate={useStorageCandidate} psuCandidate={usePsuCandidate} psuPbr={preview?.selection.psu === 'pbr'} coolerCandidate={useCoolerCandidate} coolerPbr={preview?.selection.cooler === 'pbr'} caseCandidate={useCaseCandidate} sideCandidate={useSideCandidate} backCandidate={useBackCandidate} cablingCandidate={useCablingCandidate} />
+            <CandidateCurrent {...props} retryArc={retry} resource={resource} vrmCandidate={useVrmCandidate} pbrCandidate={usePbrCandidate} gpuCandidate={useGpuCandidate} cpuCandidate={useCpuCandidate} memoryCandidate={useMemoryCandidate} storageCandidate={useStorageCandidate} psuCandidate={usePsuCandidate} psuPbr={preview?.selection.psu === 'pbr'} coolerCandidate={useCoolerCandidate} coolerPbr={preview?.selection.cooler === 'pbr'} caseCandidate={useCaseCandidate} casePbr={preview?.selection.case === 'pbr'} sideCandidate={useSideCandidate} backCandidate={useBackCandidate} cablingCandidate={useCablingCandidate} />
           </ModelBoundary>
         : <Current {...props} resource={resource} />}
     </ModelBoundary>
