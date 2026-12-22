@@ -5,6 +5,7 @@ type PartGuidance = {
   install: string;
   remove: string;
   reason: string;
+  pathHint?: string;
 };
 
 export const REAL_PC_PART_GUIDANCE: Record<RealPcPartId, PartGuidance> = {
@@ -37,6 +38,7 @@ export const REAL_PC_PART_GUIDANCE: Record<RealPcPartId, PartGuidance> = {
     install: '打开槽扣，对齐缺口并垂直压入，检查卡扣。',
     remove: '拨开可动卡扣，握住内存边缘，平稳拔出。',
     reason: '内存保存运行中的数据。缺口限定方向，半插容易造成接触不稳或无法启动。',
+    pathHint: '场景路线先在槽位上方对正，再沿主板法向接近。路径为教学近似，卡扣未单独活动。',
   },
   storage: {
     interfaceLabel: 'M.2 SSD 插槽',
@@ -61,6 +63,7 @@ export const REAL_PC_PART_GUIDANCE: Record<RealPcPartId, PartGuidance> = {
     install: '对齐插槽和挡板，均匀压入，再固定挡板。',
     remove: '拔下辅助供电、松开挡板并解锁槽扣，再托起显卡。',
     reason: '显卡负责渲染。槽扣和挡板固定卡身，显卡要求的辅助供电也需接好。',
+    pathHint: '场景路线先抬离安装区域，再高位对正并靠近插槽；未模拟真实卡扣、螺丝或碰撞。',
   },
   powerCabling: {
     interfaceLabel: 'ATX 24-pin · CPU/EPS · 显卡辅助供电',

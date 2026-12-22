@@ -1,0 +1,62 @@
+{
+  "asset": "GPU core and board-mounted graphics memory teaching close-up",
+  "source": "Original generic observation sample; not an RTX 4060 PCB recreation",
+  "units": "metres",
+  "axes": {
+    "Blender_up": "Z",
+    "glTF_up": "Y"
+  },
+  "dimensions_mm": [
+    96.2,
+    76.2,
+    5.15
+  ],
+  "triangle_count": 15456,
+  "blender_mesh_objects": 3,
+  "material_count": 9,
+  "material_names": [
+    "M_Die_mark",
+    "M_GDDR_package_mold",
+    "M_GPU_package_substrate",
+    "M_Gold_contacts",
+    "M_PCB_black_soldermask",
+    "M_PCB_copper_layers",
+    "M_Passive_black",
+    "M_Silicon_die",
+    "M_VRAM_top"
+  ],
+  "semantic_nodes": {
+    "core": "gpu-core-selection",
+    "vram": "gpu-vram-selection",
+    "board": "gpu-board-detail"
+  },
+  "semantic_selection": "GPU core meshes are merged into one selectable core node; four illustrative GDDR packages are merged into one selectable VRAM node.",
+  "illustrative_only": [
+    "four memory packages are a visual teaching arrangement, not a package count for RTX 4060",
+    "guide traces are decorative and do not depict real circuit routing",
+    "package and die proportions are approximate",
+    "8 GB is an RTX 4060 board specification, not derived from this package count"
+  ],
+  "source_urls": [
+    "https://www.msi.com/Graphics-Card/GeForce-RTX-4060-VENTUS-2X-BLACK-8G-OC/Specification",
+    "https://www.intel.com/content/www/us/en/support/articles/000057824/graphics.html"
+  ],
+  "sha256": {
+    "gpu-memory-study.glb": "fb0032dab6ebcf0abe89268052005c0ba23879a0806256abc7a20b6883107625",
+    "gpu-memory-study.blend": "f60b47356618dc27e70bc79a6e7bb846651d7f17555d77322c6d4b5371eecb0c",
+    "gpu-memory-study.png": "17fa82b1299fd0feecfe83011bf01c68f8c1a6fbbde6ef9b7465c88fad17843a",
+    "public/gpu-memory.glb": "fb0032dab6ebcf0abe89268052005c0ba23879a0806256abc7a20b6883107625"
+  },
+  "game_integration": {
+    "public_path": "public/models/gpu-memory-package-preview/gpu-memory.glb",
+    "atlas_model_id": "reference-gpu-memory-study",
+    "atlas_part_id": "gpu",
+    "on_demand": true,
+    "fallback": "existing generic GPU viewer and text archive",
+    "clickable_nodes": [
+      "gpu-core-selection",
+      "gpu-vram-selection"
+    ],
+    "changes_rules_scoring_saves": false
+  }
+}

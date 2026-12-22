@@ -14,3 +14,4 @@
 .atlas-rtc-demo__labels span { padding: 4px 7px; border: 1px solid #51777a; border-radius: 999px; background: #24484a; color: #d8f3ea; }
 .atlas-rtc-demo__ack { display: flex; align-items: flex-start; gap: 8px; line-height: 1.45; }
 .atlas-rtc-demo__ack input { flex: 0 0 auto; margin: 3px 0 0; accent-color: #83dfbd; }
+.atlas-gpu-memory-demo { border: 1px solid #557d74; background: #183b3d; }

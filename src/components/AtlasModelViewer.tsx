@@ -55,6 +55,14 @@ const referenceCoinCell: ReferenceModel = {
   specSourceUrl: 'https://energizer.com/wp-content/uploads/2025/01/cr2032.pdf',
   path: referenceAtlasModels['reference-cr2032-rtc-holder'].path,
 };
+const referenceGpuMemory: ReferenceModel = {
+  id: 'reference-gpu-memory-study',
+  name: 'GPU 核心与显存剖面样件',
+  summary: '通用教学样件 · 非 RTX 4060 PCB 复刻',
+  detail: '可选中中央核心或周围的显存封装。4 颗封装和装饰走线仅用于看清相对关系，不能用来推算任何显卡的真实颗粒数量、针脚或电路布局。',
+  specSourceUrl: 'https://www.msi.com/Graphics-Card/GeForce-RTX-4060-VENTUS-2X-BLACK-8G-OC/Specification',
+  path: referenceAtlasModels['reference-gpu-memory-study'].path,
+};
 
 export function AtlasModelViewer({ partId, name }: { partId: string; name: string }) {
   const [open, setOpen] = useState(false);
@@ -70,6 +78,7 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
   const [cpuStage, setCpuStage] = useState<CpuFitStage | null>(null);
   const [coinCellStage, setCoinCellStage] = useState<'seated' | 'lifted'>('seated');
   const [coinCellPowerOffAcknowledged, setCoinCellPowerOffAcknowledged] = useState(false);
+  const [gpuSelection, setGpuSelection] = useState<'core' | 'vram' | null>(null);
   const [cpuStatus, setCpuStatus] = useState<AtlasModelStatus>('loading');
   const [cpuAttempt, setCpuAttempt] = useState(0);
   const handleStatus = useCallback((next: AtlasModelStatus) => {
@@ -84,7 +93,10 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
       setDetailFailed(true);
       setStatus('loading');
     } else setStatus(next);
-    if (next === 'failed') setCoinCellStage('seated');
+    if (next === 'failed') {
+      setCoinCellStage('seated');
+      setGpuSelection(null);
+    }
   }, [boardDetail, fineMaterial]);
   const handleCpuStatus = useCallback((next: AtlasModelStatus) => {
     setCpuStatus(next);
@@ -103,7 +115,8 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
   const catalog = category ? atlasCatalogParts(category) : [];
   const selectedReference = partId === 'motherboard' ? referenceBoards.find(board => board.id === modelId)
     : partId === 'battery' && modelId === referenceBattery.id ? referenceBattery
-      : partId === 'rtc' && modelId === referenceCoinCell.id ? referenceCoinCell : undefined;
+      : partId === 'rtc' && modelId === referenceCoinCell.id ? referenceCoinCell
+        : partId === 'gpu' && modelId === referenceGpuMemory.id ? referenceGpuMemory : undefined;
   const selected = selectedReference ?? catalog.find(part => part.id === modelId);
   const groups = selectedReference?.groups ?? [];
   const comparison = boardDetail && partId === 'motherboard'
@@ -135,12 +148,14 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
         setFineMaterial(event.target.value === kingstonMemoryId); setFineFailed(false);
         setCpuStage(null);
         setCoinCellStage('seated'); setCoinCellPowerOffAcknowledged(false);
+        setGpuSelection(null);
       }}>
         <option value="">通用结构示意</option>
         {catalog.map(part => <option key={part.id} value={part.id}>{part.name}{category && namedAtlasPath(category, part.id) ? ' · 专属模型' : ' · 通用示意'}</option>)}
         {partId === 'motherboard' && referenceBoards.map(board => <option key={board.id} value={board.id}>{board.name} · 独立参考</option>)}
         {partId === 'battery' && <option value={referenceBattery.id}>{referenceBattery.name} · 独立参考</option>}
         {partId === 'rtc' && <option value={referenceCoinCell.id}>{referenceCoinCell.name} · 通用样件</option>}
+        {partId === 'gpu' && <option value={referenceGpuMemory.id}>{referenceGpuMemory.name} · 通用样件</option>}
       </select>
     </label>}
     {selected && <div className="atlas-model-viewer__spec">
@@ -164,6 +179,21 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
         {coinCellStage === 'seated' ? '沿弹片侧抬起电池' : '将电池放回样件座'}
       </button>
       <small role="status">{coinCellStage === 'seated' ? '当前为装入姿态。取放按钮需先打开 3D 近看并等待模型就绪。' : '当前为取出姿态，仅移动样件的电池外壳与极面；不改变玩法、存档或评分。'}</small>
+    </div>}
+    {partId === 'gpu' && selectedReference?.id === referenceGpuMemory.id && <div className="atlas-model-viewer__spec atlas-gpu-memory-demo">
+      <strong>先点选一个区域</strong>
+      <div className="atlas-model-viewer__controls" role="group" aria-label="GPU 核心与显存结构选择">
+        <button type="button" aria-pressed={gpuSelection === 'core'} disabled={!open || status !== 'ready' || profile.resolved === 'performance'} onClick={() => setGpuSelection('core')}>GPU 核心</button>
+        <button type="button" aria-pressed={gpuSelection === 'vram'} disabled={!open || status !== 'ready' || profile.resolved === 'performance'} onClick={() => setGpuSelection('vram')}>板载显存</button>
+        <button type="button" aria-pressed={!gpuSelection} onClick={() => setGpuSelection(null)}>清除选中</button>
+      </div>
+      <small role="status">{gpuSelection === 'core'
+        ? '核心负责执行图形计算。核心性能等级与显存容量是不同指标。'
+        : gpuSelection === 'vram'
+          ? '离散显卡上的 GDDR 显存是独立于系统 DIMM 的板载内存池。样件的 4 个封装为示意，不能按颗粒数量推算容量。'
+          : '可在 3D 模型中点核心或任一显存封装，也可使用上方按钮选择。'}</small>
+      <small>MSI 列出的 RTX 4060 VENTUS 规格为 8 GB GDDR6。核显通常共享系统内存，系统内存容量不会直接加到独显显存上。</small>
+      <a href="https://www.intel.com/content/www/us/en/support/articles/000057824/graphics.html" target="_blank" rel="noreferrer">Intel 对集显共享内存与独显专用显存的说明 ↗</a>
     </div>}
     {selectedReference?.detailPath && <div className="atlas-model-viewer__spec">
       <div className="atlas-model-viewer__controls">
@@ -293,6 +323,8 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
           part={partId === 'battery' || partId === 'rtc' ? 'battery' : (partId === 'power' ? 'psu' : partId) as SimulationComponentId} command={command}
           modelPath={modelPath} status={status} onStatus={handleStatus} attempt={attempt}
           coinCellStage={partId === 'rtc' && selectedReference?.id === referenceCoinCell.id ? coinCellStage : undefined}
+          gpuSelection={partId === 'gpu' && selectedReference?.id === referenceGpuMemory.id ? gpuSelection : null}
+          onGpuPartPick={partId === 'gpu' && selectedReference?.id === referenceGpuMemory.id ? setGpuSelection : undefined}
           boardSelection={boardDetail && selectedReference ? boardSelection : null}
           onBoardPick={boardDetail && selectedReference ? selectBoardGroup : undefined}
           cpuFit={cpuFit && cpuStage && status === 'ready' ? { fit: cpuFit, stage: cpuStage, attempt: cpuAttempt, onStatus: handleCpuStatus, onResetAtPark: () => setCpuStage('parked') } : undefined}

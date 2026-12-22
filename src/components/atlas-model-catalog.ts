@@ -20,6 +20,7 @@ export const referenceAtlasModels = {
   'reference-msi-pro-b660m-a-ddr4': { category: 'motherboard', path: 'models/msi-pro-b660m-a-ddr4-preview/motherboard.glb' },
   'reference-dell-7490-battery': { category: 'battery', path: 'models/dell-7490-battery-preview/battery.glb' },
   'reference-cr2032-rtc-holder': { category: 'battery', path: 'models/rtc-coin-cell-preview/rtc-holder.glb' },
+  'reference-gpu-memory-study': { category: 'gpu', path: 'models/gpu-memory-package-preview/gpu-memory.glb' },
 } as const;
 
 export function isAtlasModelCategory(id: string): id is AtlasModelCategory {

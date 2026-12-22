@@ -45,7 +45,7 @@ function ViewerControls({ command }: { command: ViewCommand | null }) {
   return null;
 }
 
-export default function AtlasHardwareViewer({ part, command, modelPath, status, onStatus, attempt, boardSelection, onBoardPick, cpuFit, coinCellStage }: {
+export default function AtlasHardwareViewer({ part, command, modelPath, status, onStatus, attempt, boardSelection, onBoardPick, cpuFit, coinCellStage, gpuSelection, onGpuPartPick }: {
   part: SimulationComponentId | 'battery';
   command: ViewCommand | null;
   modelPath?: string;
@@ -56,13 +56,15 @@ export default function AtlasHardwareViewer({ part, command, modelPath, status, 
   onBoardPick?: (id: BoardGroupId) => void;
   cpuFit?: AtlasCpuFitPreview;
   coinCellStage?: 'seated' | 'lifted';
+  gpuSelection?: 'core' | 'vram' | null;
+  onGpuPartPick?: (selection: 'core' | 'vram') => void;
 }) {
   const profile = useRenderProfile();
   return <GameCanvas key={profile.resolved} frameloop="demand" camera={{ position: [3.5, 3.6, 4.5], fov: 40 }} dpr={[1, profile.pixelRatioCap]} gl={{ antialias: profile.antialias, powerPreference: 'low-power' }}>
     <ambientLight intensity={1.8} /><directionalLight position={[4, 7, 5]} intensity={2.5} />
     <StudioEnvironment />
     {modelPath && status !== 'failed'
-      ? <AtlasNamedHardwareModel key={modelPath + ':' + attempt} path={modelPath} onStatus={onStatus} boardSelection={boardSelection} onBoardPick={onBoardPick} cpuFit={cpuFit} coinCellStage={coinCellStage} />
+      ? <AtlasNamedHardwareModel key={modelPath + ':' + attempt} path={modelPath} onStatus={onStatus} boardSelection={boardSelection} onBoardPick={onBoardPick} cpuFit={cpuFit} coinCellStage={coinCellStage} gpuSelection={gpuSelection} onGpuPartPick={onGpuPartPick} />
       : part === 'battery' ? <group position={[0, 1.56, 0]}>
         <mesh><boxGeometry args={[2.5, 0.13, 1.1]} /><meshStandardMaterial color="#39474e" roughness={0.65} /></mesh>
         <mesh position={[1.28, 0, 0]}><boxGeometry args={[0.17, 0.08, 0.25]} /><meshStandardMaterial color="#b0a38a" /></mesh>

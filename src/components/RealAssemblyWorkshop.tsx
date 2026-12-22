@@ -721,7 +721,8 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
                 : selectedProgress >= 0.999 ? '已安装' : selectedProgress <= 0.001 ? '在托盘' : '移动中'}</strong>
               <span>{manualBlocker && !activePart ? manualBlocker : selected === 'powerCabling'
                 ? '沿背线侧查看供电线束。'
-                : activePart === selected ? '角标跟随零件移动。' : `${guidance.interfaceLabel} · 角标标示选中位置。`}</span>
+                : activePart === selected ? `${guidance.pathHint ?? '角标跟随零件移动。'}`
+                  : `${guidance.interfaceLabel} · ${guidance.pathHint ?? '角标标示选中位置。'}`}</span>
             </div>}
             <button className="real-assembly-focus-selected" type="button" data-action="focus-selected"
               aria-pressed={Boolean(focusPart)} disabled={!focusPart && (!selected || !modelReady || Boolean(activePart) || workshop.mode === 'auto')}
@@ -743,6 +744,7 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
               {selected && guidance ? <>
                 <strong>{guidance.interfaceLabel} · {activePart === selected ? (workshop.playing ? '移动中' : '暂停') : selectedProgress >= 0.999 ? '已安装' : '在托盘'}</strong>
                 <span>{guidance[direction]}</span>
+                {guidance.pathHint && <span>{guidance.pathHint}</span>}
               </> : '鼠标拖动旋转 · 滚轮缩放 · 点击零件选择'}
             </div>}
             <button className="real-assembly-view-reset" type="button" data-action="reset-view" onClick={() => requestView('perspective')}>重置视角</button>
