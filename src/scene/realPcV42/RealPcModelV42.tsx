@@ -31,6 +31,9 @@ export interface RealPcModelProps {
   cpuModelId?: string;
   /** Optional catalog identity for a model-specific memory kit. */
   memoryModelId?: string;
+  /** Set only when the named memory GLB loaded, to opt into its paired scene placement. */
+  memoryAppearance?: 'kingston-ddr4-pair';
+  onMemoryModelStatus?: (modelId: string, status: 'loading' | 'model' | 'fallback') => void;
   storageModelId?: string;
   storageInterface?: 'SATA' | 'M.2 NVMe';
   /** Use a form-factor placeholder when a SATA reference GLB is unavailable. */
@@ -286,7 +289,7 @@ export function RealPcModel({ progress, selected, onPick, hidePhysicalGpu, board
   return <RealPcModelFromAssets progress={progress} selected={selected} onPick={onPick} hidePhysicalGpu={hidePhysicalGpu} boardRevision={boardRevision} storageInterface={storageFormFactor} storageModelId={storageModelId} storageAppearanceFallback={storageAppearanceFallback} assetBase={assetBase} loaded={loaded} />;
 }
 
-export function RealPcModelFromAssets({ progress, selected, onPick, storageInterface, storageModelId, storageAppearanceFallback = false, hidePhysicalGpu = false, boardRevision = 'blender', loaded, cloneMaterial }: RealPcModelProps & { loaded: GLTF[]; cloneMaterial?: MaterialCloner }) {
+export function RealPcModelFromAssets({ progress, selected, onPick, storageInterface, storageModelId, storageAppearanceFallback = false, memoryAppearance, hidePhysicalGpu = false, boardRevision = 'blender', loaded, cloneMaterial }: RealPcModelProps & { loaded: GLTF[]; cloneMaterial?: MaterialCloner }) {
   const storageFormFactor = storageInterface ?? (storageModelId === 'storage-samsung-870-evo-1tb' ? 'SATA' : undefined);
   const [gltf, ...blenderParts] = loaded;
   const { fixed, parts } = useMemo(() => {
@@ -308,7 +311,24 @@ export function RealPcModelFromAssets({ progress, selected, onPick, storageInter
         // Approximate 2.5-inch case bay, separate from the motherboard M.2 mount.
         if (id === 'storage' && storageFormFactor === 'SATA') part.position.set(0.90, -1.08, -0.25);
         else part.position.copy(revisedPositions[id]);
-        part.add(asset.scene.clone(true));
+        if (id === 'memory' && memoryAppearance === 'kingston-ddr4-pair') {
+          // The catalog SKU is a 2 × 16 GB kit, while its GLB is one module.
+          // Kingston GLB local X/Y/Z = length/height/thickness. The V4.2
+          // Corsair export and motherboard use X/Y/Z = thickness/length/height.
+          // A +120-degree rotation around (1,1,1) maps Kingston X→scene Y,
+          // Y→scene Z, Z→scene X. Separate the kit pair across scene X using
+          // the Corsair GLB's measured 0.1206-unit center spacing.
+          // Slot-level fit remains an approximate teaching placement.
+          for (const x of [-0.0603, 0.0603]) {
+            const module = asset.scene.clone(true);
+            module.rotation.setFromAxisAngle(new Vector3(1, 1, 1).normalize(), 2 * Math.PI / 3);
+            module.scale.setScalar(6.35);
+            module.position.x = x;
+            part.add(module);
+          }
+        } else {
+          part.add(asset.scene.clone(true));
+        }
         scene.add(part);
       }
     } else {
@@ -350,7 +370,7 @@ export function RealPcModelFromAssets({ progress, selected, onPick, storageInter
 
     const allParts = new Map(partObjects);
     return { fixed: caseObject, parts: allParts };
-  }, [loaded, gltf.scene, boardRevision, cloneMaterial, storageFormFactor]);
+  }, [loaded, gltf.scene, boardRevision, cloneMaterial, storageFormFactor, memoryAppearance]);
 
   useEffect(() => {
     for (const [id, part] of parts) {
