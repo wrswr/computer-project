@@ -31,8 +31,8 @@ export type HardwarePartBase<C extends HardwareCategory | DisplayCategory> = {
   specCheckedAt?: string;
 };
 
-export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34;
-export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 34;
+export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35;
+export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 35;
 
 export function isHardwareCatalogVersion(value: unknown): value is HardwareCatalogVersion {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= CURRENT_HARDWARE_CATALOG_VERSION;
@@ -888,6 +888,14 @@ export const hardwareCatalog = {
       specSourceUrl: 'https://global.deepcool.com/products/Cooling/cpuaircoolers/AK620-High-Performance-CPU-Cooler-1851-1700-AM5/2024/13067.shtml',
       specCheckedAt: '2026-12-22',
     },
+    {
+      id: 'cooler-noctua-nh-d14', category: 'cooler', name: 'Noctua NH-D14 · 双塔双风扇',
+      summary: '已停产 · AM5 · 带风扇高 160 mm · 游戏散热估值 215 W',
+      detail: '真实型号 NH-D14 已停产。Noctua 标称六根 6 mm 热管，含一只 140 mm 与一只 120 mm 风扇；带风扇尺寸约 140 × 158 × 160 mm，无风扇深度 130 mm，官方性能标记为 NSPR 161。NSPR 不是瓦数或 CPU TDP，不能据此换算散热能力。`capacityW: 215` 仅是 PC WORLD 现有装机模型的教学估值，用于既有散热余量公式，不代表厂商额定值、实测或可承受 CPU 功耗。Noctua 说明该型号自 2019 年起包含 AM4/AM5 安装件；更早库存可能需核对 NM-AM4/5 扣具。LGA1700 需另购与 83 mm 安装孔距匹配的 NM-i17xx-MP83 升级套件，当前目录没有配件选择字段，因此不将 LGA1700 加入自动兼容插座。此目录记录按 AM5 安装件版本教学。160 mm 只参与现有机箱限高检查；内存、主板散热片、显卡干涉、旧款配件包和具体主板净空仍需逐台核实。照片纹理观察样件不是安装几何或尺寸测量依据。',
+      sockets: ['AM5'], capacityW: 215, heightMm: 160,
+      specSourceUrl: 'https://www.noctua.at/en/products/nh-d14/specifications',
+      specCheckedAt: '2026-12-23',
+    },
   ] satisfies CoolerPart[],
   psu: [
     {
@@ -1484,6 +1492,7 @@ export function getHardwarePart<C extends HardwareCategory>(
   if (category === 'motherboard' && catalogVersion < 29 && ['board-asus-tuf-gaming-b650m-plus-wifi', 'board-msi-pro-b650m-a-wifi'].includes(id)) return undefined;
   if (category === 'case' && catalogVersion < 26 && ['case-corsair-4000d-airflow-cc9011200ww', 'case-fractal-north-tg-fd-c-nor1c-01'].includes(id)) return undefined;
   if (category === 'cooler' && catalogVersion < 23 && ['cooler-deepcool-ak400-r-ak400-bknnmn-g-1', 'cooler-deepcool-ak620-r-ak620-bknnmt-g'].includes(id)) return undefined;
+  if (category === 'cooler' && catalogVersion < 35 && id === 'cooler-noctua-nh-d14') return undefined;
   // Keep V21 GPU IDs hidden for every historical catalog, including the V1 GPU legacy-rules return below.
   if (category === 'gpu' && catalogVersion < 21 && ['gpu-rtx-4070-super-fe', 'gpu-rx-7800-xt-reference'].includes(id)) return undefined;
   if (category === 'cpu' && catalogVersion < 20 && ['cpu-r7-7700', 'cpu-i7-13700k'].includes(id)) return undefined;

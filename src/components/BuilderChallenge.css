@@ -14,6 +14,32 @@
   line-height: 1.5;
 }
 
+.builder-layout .builder-gpu-reference {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid #36554d;
+  border-radius: 7px;
+  background: rgba(16, 37, 42, 0.72);
+}
+.builder-layout .builder-gpu-reference > summary {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: #9de5cc;
+  font-weight: 650;
+}
+.builder-layout .builder-gpu-reference > small {
+  display: block;
+  margin: 4px 0 8px;
+  color: #b8cec4;
+  line-height: 1.45;
+}
+.builder-layout .builder-gpu-reference :focus-visible {
+  outline: 2px solid #87dfbd;
+  outline-offset: 2px;
+}
+
 .builder-layout .processor-graphics-info {
   margin: 10px 0;
   padding: 10px 12px;

@@ -1735,8 +1735,8 @@ app.post('/api/adventure-runs/:runId/complete', {
   }
 });
 
-const BUILTIN_BUILD_CONTENT_VERSION = 'builtin-build-v34';
-const BUILD_RULES_VERSION = 'pcw-build-v34';
+const BUILTIN_BUILD_CONTENT_VERSION = 'builtin-build-v35';
+const BUILD_RULES_VERSION = 'pcw-build-v35';
 
 async function rankedBuildChallenge(challengeId) {
   // This locally bundled practice is deliberately outside ranked content releases.
@@ -2814,7 +2814,8 @@ app.get('/api/matches/:matchId/replay', async (request, reply) => {
   if (match.mode === 'build') {
     const data = match.result_json;
     const challengeId = data?.challengeId;
-    const rulesCatalogVersion = match.rules_version === 'pcw-build-v34' ? 34
+    const rulesCatalogVersion = match.rules_version === 'pcw-build-v35' ? 35
+      : match.rules_version === 'pcw-build-v34' ? 34
       : match.rules_version === 'pcw-build-v1' ? 1
       : match.rules_version === 'pcw-build-v2' ? 2
         : match.rules_version === 'pcw-build-v3' ? 3

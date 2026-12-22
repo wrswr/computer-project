@@ -46,6 +46,19 @@ import { assessRtx4070SuperFeAdapterPath } from '../simulation/build-gpu-power';
 import { BuildGraphicsSelectionInfo, ProcessorGraphicsInfo } from './ProcessorGraphicsInfo';
 import './BuilderChallenge.css';
 
+const AtlasModelViewer = lazy(() => import('./AtlasModelViewer').then(module => ({ default: module.AtlasModelViewer })));
+
+function BuilderGpuReference() {
+  const [open, setOpen] = useState(false);
+  return <details className="builder-gpu-reference" onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary>查看独立 GPU 外观参考</summary>
+    <small>参考样件独立于当前选件，不会改变配置或评分。</small>
+    {open && <Suspense fallback={<p role="status">正在载入 GPU 观察器…</p>}>
+      <AtlasModelViewer partId="gpu" name="RX 6800 XT 外观参考" initialModelId="reference-radeon-rx6800xt-photo" />
+    </Suspense>}
+  </details>;
+}
+
 type BuilderChallengeProps = {
   focusChallengeId?: string;
   challenges: BuildChallengeData[];
@@ -626,6 +639,7 @@ export function BuilderChallenge({
                     adapterAssessment={gpuAdapterAssessment}
                   />
                   {selectedGpu.id === 'gpu-rx-6800-xt-reference' && <small>工作台照片参考使用 Vitaly Zdanevich 的实拍图，经裁切映射，许可为 <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>。<a href={`${import.meta.env.BASE_URL}models/radeon-rx6800xt-photo-study/ATTRIBUTION.md`} target="_blank" rel="noreferrer">查看照片来源与修改说明</a>。</small>}
+                  {selectedGpu.id !== 'gpu-integrated' && !isLaptopChallenge && <BuilderGpuReference />}
                 </section>}
                 {id === 'gpu' && draftSelection.gpu === 'gpu-arc-a380-cli' && !isLaptopChallenge && <Suspense fallback={<p role="status">正在准备候选入口…</p>}><ArcA380Candidate /></Suspense>}
                 {id === 'cpu' && selectedPart?.category === 'cpu' && <ProcessorGraphicsInfo
