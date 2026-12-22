@@ -22,3 +22,4 @@
 .atlas-integrated-route i { color: #9de5ce; font-style: normal; }
 .atlas-integrated-route.is-unavailable { border-color: #806b45; background: #2c2b24; }
 .atlas-integrated-route.is-unavailable span { border-color: #806b45; background: #353126; color: #f0e1bd; }
+.atlas-storage-appearance-reference { border: 1px solid #557d74; background: #183b3d; }

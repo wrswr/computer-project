@@ -6,7 +6,7 @@ import type { AtlasModelStatus } from '../scene/AtlasNamedHardwareModel';
 import { b660Groups, boardGroups, type BoardGroup, type BoardGroupId } from '../scene/atlas-board-groups';
 import { atlasCpuFitFor, type CpuFitStage } from '../scene/atlas-cpu-fit';
 import { atlasCatalogParts, isAtlasModelCategory, namedAtlasPath, referenceAtlasModels } from './atlas-model-catalog';
-import type { CpuPart } from '../content/hardware';
+import type { CpuPart, StoragePart } from '../content/hardware';
 import './AtlasModelViewer.css';
 
 const Viewer = lazy(() => import('../scene/AtlasHardwareViewer'));
@@ -84,6 +84,10 @@ const integratedCpuExampleIds = new Set(['cpu-r5-7500f', 'cpu-r5-8600g', 'cpu-i5
 const integratedCpuExamples = atlasCatalogParts('cpu').filter((part): part is CpuPart =>
   part.category === 'cpu' && integratedCpuExampleIds.has(part.id) && Boolean(namedAtlasPath('cpu', part.id)));
 const defaultIntegratedCpuId = 'cpu-r5-8600g';
+const storageAppearanceModels: Record<StoragePart['interface'], { name: string; path?: string }> = {
+  SATA: { name: 'Samsung 870 EVO · 2.5 英寸 SATA 外形参考', path: namedAtlasPath('storage', 'storage-samsung-870-evo-1tb') },
+  'M.2 NVMe': { name: 'WD Blue SN580 · M.2 NVMe 外形参考', path: namedAtlasPath('storage', 'storage-wd-sn580-1tb') },
+};
 type PowerConnectorSelection = 'atx24' | 'eps8' | 'pcie6plus2' | '12v2x6';
 const powerConnectorTitles: Record<PowerConnectorSelection, string> = {
   atx24: '主板 ATX 24-pin',
@@ -153,6 +157,13 @@ export function AtlasModelViewer({ partId, name, initialModelId }: { partId: str
   if (!supported.has(partId)) return null;
   const category = isAtlasModelCategory(partId) ? partId : undefined;
   const catalog = category ? atlasCatalogParts(category) : [];
+  const selectedStorage = category === 'storage'
+    ? catalog.find(part => part.id === modelId) as StoragePart | undefined
+    : undefined;
+  const selectedStorageModelPath = category ? namedAtlasPath(category, modelId) : undefined;
+  const storageAppearanceReference = selectedStorage && !selectedStorageModelPath
+    ? storageAppearanceModels[selectedStorage.interface]
+    : undefined;
   const selectedReference = partId === 'motherboard' ? referenceBoards.find(board => board.id === modelId)
     : partId === 'battery' && modelId === referenceBattery.id ? referenceBattery
       : partId === 'battery' && modelId === referenceLenovoBattery.id ? referenceLenovoBattery
@@ -176,7 +187,7 @@ export function AtlasModelViewer({ partId, name, initialModelId }: { partId: str
   const standardPath = isIntegratedGraphicsReference ? integratedPath
     : selectedReference?.detailPath && boardDetail
     ? selectedReference.detailPath
-    : selectedReference?.path ?? (category ? namedAtlasPath(category, modelId) : undefined);
+    : selectedReference?.path ?? selectedStorageModelPath ?? storageAppearanceReference?.path;
   const retentionActive = selectedReference?.id === 'reference-msi-pro-b660m-a-ddr4' &&
     cpuStage !== null && cpuStage !== 'selected';
   const modelPath = retentionActive
@@ -209,7 +220,7 @@ export function AtlasModelViewer({ partId, name, initialModelId }: { partId: str
         setPowerConnectorSelection(null);
       }}>
         <option value="">通用结构示意</option>
-        {catalog.map(part => <option key={part.id} value={part.id}>{part.name}{category && namedAtlasPath(category, part.id) ? ' · 专属模型' : ' · 通用示意'}</option>)}
+        {catalog.map(part => <option key={part.id} value={part.id}>{part.name}{category && namedAtlasPath(category, part.id) ? ' · 专属模型' : part.category === 'storage' ? ` · ${part.interface} 外形参考` : ' · 通用示意'}</option>)}
         {partId === 'motherboard' && referenceBoards.map(board => <option key={board.id} value={board.id}>{board.name} · 独立参考</option>)}
         {partId === 'battery' && <>
           <option value={referenceBattery.id}>{referenceBattery.name} · 独立参考</option>
@@ -225,6 +236,10 @@ export function AtlasModelViewer({ partId, name, initialModelId }: { partId: str
       {partId === 'motherboard' && selectedReference && <small>从板面观察插槽，旋转查看背面与后置 I/O。模型保留导出的轴向和比例。</small>}
       {selected.specSourceUrl ? <a href={selected.specSourceUrl} target="_blank" rel="noreferrer">规格来源 · {selected.specCheckedAt ?? '日期未记录'} ↗</a>
         : <small>目录未提供厂商规格来源，参数按教学资料理解。</small>}
+    </div>}
+    {storageAppearanceReference && selectedStorage && <div className="atlas-model-viewer__spec atlas-storage-appearance-reference">
+      <strong>外形参考 · {storageAppearanceReference.name}</strong>
+      <small>当前目录部件「{selectedStorage.name}」没有独立 3D 型号。此模型只帮助辨认 {selectedStorage.interface} 的安装形态，不代表所选部件的品牌、具体外观、尺寸或规格；装机规则仍读取所选目录部件的数据。</small>
     </div>}
     {isIntegratedGraphicsReference && integratedCpu && <div className="atlas-model-viewer__spec atlas-integrated-graphics-demo">
       <strong>集显平台观察 · 选择一个具体样例</strong>
@@ -434,13 +449,14 @@ export function AtlasModelViewer({ partId, name, initialModelId }: { partId: str
       {!modelPath && profile.resolved !== 'performance' && <small>使用通用结构示意，外形不对应所选具体型号。存储通用模型以 M.2 为例。</small>}
       {modelPath && profile.resolved !== 'performance' && status === 'loading' && <small role="status">正在加载型号模型…</small>}
       {modelPath && profile.resolved !== 'performance' && status === 'failed' && <div role="status">
-        {isIntegratedGraphicsReference ? '参考部件模型加载失败，已回退集显路径结构示意。' : '专属模型加载失败，已回退通用示意。'} <button type="button" onClick={() => { setStatus('loading'); setAttempt(value => value + 1); }}>重试型号模型</button>
+        {isIntegratedGraphicsReference ? '参考部件模型加载失败，已回退集显路径结构示意。' : selectedStorage ? `存储模型加载失败，已回退 ${selectedStorage.interface} 接口形态示意。` : '专属模型加载失败，已回退通用示意。'} <button type="button" onClick={() => { setStatus('loading'); setAttempt(value => value + 1); }}>重试型号模型</button>
       </div>}
       {profile.resolved === 'performance' ? <p role="status">当前为性能档，请使用写真工作台或文字档案。切换画质后可查看模型。</p> : <>
         <div className="atlas-model-viewer__canvas"><Suspense fallback={<p role="status">正在加载模型…</p>}><Viewer
           part={partId === 'battery' || partId === 'rtc' ? 'battery' : (partId === 'power' ? 'psu' : partId) as SimulationComponentId} command={command}
           modelPath={modelPath} status={status} onStatus={handleStatus} attempt={attempt}
           integratedGraphicsReference={isIntegratedGraphicsReference}
+          storageFallbackInterface={selectedStorage?.interface}
           coinCellStage={partId === 'rtc' && selectedReference?.id === referenceCoinCell.id ? coinCellStage : undefined}
           gpuSelection={partId === 'gpu' && selectedReference?.id === referenceGpuMemory.id ? gpuSelection : null}
           onGpuPartPick={partId === 'gpu' && selectedReference?.id === referenceGpuMemory.id ? setGpuSelection : undefined}

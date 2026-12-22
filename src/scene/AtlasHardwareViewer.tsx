@@ -59,7 +59,23 @@ function IntegratedGraphicsFallback() {
   </group>;
 }
 
-export default function AtlasHardwareViewer({ part, command, modelPath, status, onStatus, attempt, boardSelection, onBoardPick, cpuFit, coinCellStage, gpuSelection, onGpuPartPick, powerConnectorSelection, onPowerConnectorPick, integratedGraphicsReference = false }: {
+function StorageInterfaceFallback({ formFactor }: { formFactor: 'SATA' | 'M.2 NVMe' }) {
+  if (formFactor === 'SATA') return <group position={[0, 1.56, 0]} rotation={[0.16, -0.22, 0]}>
+    <mesh><boxGeometry args={[2.45, 0.14, 1.72]} /><meshStandardMaterial color="#252d31" metalness={0.62} roughness={0.48} /></mesh>
+    <mesh position={[0, 0.078, 0]}><boxGeometry args={[2.22, 0.018, 1.48]} /><meshStandardMaterial color="#333b3d" metalness={0.46} roughness={0.56} /></mesh>
+    <mesh position={[0, 0, 0.88]}><boxGeometry args={[0.9, 0.1, 0.08]} /><meshStandardMaterial color="#cfb873" metalness={0.78} roughness={0.3} /></mesh>
+    <mesh position={[0.36, 0.092, -0.23]}><boxGeometry args={[0.66, 0.035, 0.48]} /><meshStandardMaterial color="#596d59" metalness={0.34} roughness={0.52} /></mesh>
+  </group>;
+  return <group position={[0, 1.56, 0]} rotation={[0.04, -0.16, 0]}>
+    <mesh><boxGeometry args={[2.18, 0.065, 0.56]} /><meshStandardMaterial color="#24453b" metalness={0.38} roughness={0.56} /></mesh>
+    <mesh position={[-0.82, 0.045, 0]}><boxGeometry args={[0.34, 0.018, 0.42]} /><meshStandardMaterial color="#bb9b45" metalness={0.74} roughness={0.34} /></mesh>
+    <mesh position={[0.25, 0.045, 0]}><boxGeometry args={[0.42, 0.07, 0.34]} /><meshStandardMaterial color="#323a40" metalness={0.52} roughness={0.44} /></mesh>
+    <mesh position={[0.78, 0.045, 0]}><boxGeometry args={[0.22, 0.052, 0.28]} /><meshStandardMaterial color="#171e22" metalness={0.45} roughness={0.48} /></mesh>
+    <mesh position={[1.03, 0.045, 0]}><boxGeometry args={[0.08, 0.012, 0.46]} /><meshStandardMaterial color="#d1b76d" metalness={0.8} roughness={0.28} /></mesh>
+  </group>;
+}
+
+export default function AtlasHardwareViewer({ part, command, modelPath, status, onStatus, attempt, boardSelection, onBoardPick, cpuFit, coinCellStage, gpuSelection, onGpuPartPick, powerConnectorSelection, onPowerConnectorPick, integratedGraphicsReference = false, storageFallbackInterface }: {
   part: SimulationComponentId | 'battery';
   command: ViewCommand | null;
   modelPath?: string;
@@ -75,6 +91,7 @@ export default function AtlasHardwareViewer({ part, command, modelPath, status, 
   powerConnectorSelection?: 'atx24' | 'eps8' | 'pcie6plus2' | '12v2x6' | null;
   onPowerConnectorPick?: (selection: 'atx24' | 'eps8' | 'pcie6plus2' | '12v2x6') => void;
   integratedGraphicsReference?: boolean;
+  storageFallbackInterface?: 'SATA' | 'M.2 NVMe';
 }) {
   const profile = useRenderProfile();
   return <GameCanvas key={profile.resolved} frameloop="demand" camera={{ position: [3.5, 3.6, 4.5], fov: 40 }} dpr={[1, profile.pixelRatioCap]} gl={{ antialias: profile.antialias, powerPreference: 'low-power' }}>
@@ -83,6 +100,7 @@ export default function AtlasHardwareViewer({ part, command, modelPath, status, 
     {modelPath && status !== 'failed'
       ? <AtlasNamedHardwareModel key={modelPath + ':' + attempt} path={modelPath} onStatus={onStatus} boardSelection={boardSelection} onBoardPick={onBoardPick} cpuFit={cpuFit} coinCellStage={coinCellStage} gpuSelection={gpuSelection} onGpuPartPick={onGpuPartPick} powerConnectorSelection={powerConnectorSelection} onPowerConnectorPick={onPowerConnectorPick} />
       : integratedGraphicsReference ? <IntegratedGraphicsFallback />
+      : part === 'storage' && storageFallbackInterface ? <StorageInterfaceFallback formFactor={storageFallbackInterface} />
       : part === 'battery' ? <group position={[0, 1.56, 0]}>
         <mesh><boxGeometry args={[2.5, 0.13, 1.1]} /><meshStandardMaterial color="#39474e" roughness={0.65} /></mesh>
         <mesh position={[1.28, 0, 0]}><boxGeometry args={[0.17, 0.08, 0.25]} /><meshStandardMaterial color="#b0a38a" /></mesh>
