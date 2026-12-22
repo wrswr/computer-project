@@ -31,8 +31,8 @@ export type HardwarePartBase<C extends HardwareCategory | DisplayCategory> = {
   specCheckedAt?: string;
 };
 
-export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20;
-export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 20;
+export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21;
+export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 21;
 
 export function isHardwareCatalogVersion(value: unknown): value is HardwareCatalogVersion {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= CURRENT_HARDWARE_CATALOG_VERSION;
@@ -723,6 +723,22 @@ export const hardwareCatalog = {
       detail: '虚构的教学规格，用于体验高纹理工作集对显存容量的要求，不对应真实商品或跑分。', tier: 3, vramGb: 12,
       lengthMm: 295, tdpW: 220, requiredPsuW: 650, powerConnector: '12VHPWR',
     },
+    {
+      id: 'gpu-rtx-4070-super-fe', category: 'gpu', name: 'NVIDIA GeForce RTX 4070 SUPER Founders Edition 参考规格',
+      summary: 'Ada · 12 GB GDDR6X · 244 mm · 16-pin · 厂商建议 650 W',
+      detail: 'NVIDIA Founders Edition 参考规格：总显卡功耗 220 W、12 GB GDDR6X、卡长 244 mm、厂商系统电源建议 650 W。供电为 16-pin PCIe Gen 5 接口，可使用随卡双 8-pin 转接器；不同品牌零售卡的尺寸和插头可能不同。游戏性能等级为教学值，不代表跑分。',
+      tier: 5, vramGb: 12, lengthMm: 244, tdpW: 220, requiredPsuW: 650, powerConnector: '12VHPWR',
+      specSourceUrl: 'https://www.nvidia.com/en-us/geforce/graphics-cards/40-series/rtx-4070-family/',
+      specCheckedAt: '2026-12-21',
+    },
+    {
+      id: 'gpu-rx-7800-xt-reference', category: 'gpu', name: 'AMD Radeon RX 7800 XT 参考规格',
+      summary: 'RDNA 3 · 16 GB GDDR6 · 267 mm · 双 8-pin · 厂商建议 700 W',
+      detail: 'AMD 参考规格：典型板卡功耗 263 W、16 GB GDDR6、卡长 267 mm、2.5 槽、双 8-pin 辅助供电，最低系统电源建议 700 W。零售品牌卡的尺寸可能不同。游戏性能等级为教学值，不代表跑分。',
+      tier: 5, vramGb: 16, lengthMm: 267, tdpW: 263, requiredPsuW: 700, powerConnector: '8-pin',
+      specSourceUrl: 'https://www.amd.com/en/products/graphics/desktops/radeon/7000-series/amd-radeon-rx-7800-xt.html',
+      specCheckedAt: '2026-12-21',
+    },
   ] satisfies GpuPart[],
   storage: [
     {
@@ -1253,6 +1269,8 @@ export function getHardwarePart<C extends HardwareCategory>(
 ): PartOf<C> | undefined {
   const part = hardwareCatalog[category].find((item) => item.id === id);
   if (!part) return undefined;
+  // Keep V21 GPU IDs hidden for every historical catalog, including the V1 GPU legacy-rules return below.
+  if (category === 'gpu' && catalogVersion < 21 && ['gpu-rtx-4070-super-fe', 'gpu-rx-7800-xt-reference'].includes(id)) return undefined;
   if (category === 'cpu' && catalogVersion < 20 && ['cpu-r7-7700', 'cpu-i7-13700k'].includes(id)) return undefined;
   if (catalogVersion < 19 && ['board-training-b650-m2-gen3', 'board-training-b650-m2-gen4'].includes(id)) return undefined;
   if (catalogVersion < 18 && ['storage-samsung-870-evo-1tb', 'storage-wd-sn580-1tb', 'storage-kingston-nv3-1tb'].includes(id)) return undefined;
