@@ -1735,7 +1735,7 @@ app.post('/api/adventure-runs/:runId/complete', {
   }
 });
 
-const BUILTIN_BUILD_CONTENT_VERSION = 'builtin-build-v26';
+const BUILTIN_BUILD_CONTENT_VERSION = 'builtin-build-v27';
 const BUILD_RULES_VERSION = 'pcw-build-v19';
 
 async function rankedBuildChallenge(challengeId) {

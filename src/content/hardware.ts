@@ -31,8 +31,8 @@ export type HardwarePartBase<C extends HardwareCategory | DisplayCategory> = {
   specCheckedAt?: string;
 };
 
-export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26;
-export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 26;
+export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27;
+export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 27;
 
 export function isHardwareCatalogVersion(value: unknown): value is HardwareCatalogVersion {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= CURRENT_HARDWARE_CATALOG_VERSION;
@@ -1078,6 +1078,20 @@ export const ssdCoolingCatalog: SsdCoolingPart[] = [
 // These are PC WORLD teaching profiles, not universal product-interface specifications.
 export const monitorCatalog: MonitorPart[] = [
   {
+    id: 'monitor-dell-p2422h', category: 'monitor', name: 'Dell P2422H · 23.8 英寸办公显示器',
+    summary: '1920 × 1080 · 最高 60 Hz · HDMI / DisplayPort',
+    detail: '官方规格为 23.8 英寸 IPS、1920 × 1080 @ 60 Hz。输入包括 HDMI 1.4、DisplayPort 1.2 和 VGA；本目录只列可用于当前数字链路教学的 HDMI / DisplayPort。各输入的显示模式与视频源能力仍需按厂商手册确认。60 Hz 是面板最高标称模式，不代表游戏渲染帧率。',
+    resolutionWidthPx: 1920, resolutionHeightPx: 1080, refreshHz: 60, connectors: ['HDMI', 'DisplayPort'],
+    specSourceUrl: 'https://dl.dell.com/manuals/all-products/esuprt_electronics_accessories/esuprt_electronics_accessories_monitor/esuprt_monitor_p_series/dell-p2422h-monitor_User%27s-Guide_en-us.pdf', specCheckedAt: '2026-12-22',
+  },
+  {
+    id: 'monitor-dell-g2724d', category: 'monitor', name: 'Dell G2724D · 27 英寸 QHD 游戏显示器',
+    summary: '2560 × 1440 · DP 165 Hz / HDMI 144 Hz · DisplayPort / HDMI',
+    detail: '官方规格为 27 英寸 QHD Fast IPS。最高模式按输入不同：DisplayPort 1.4 为 2560 × 1440 @ 165 Hz，HDMI 为 2560 × 1440 @ 144 Hz；产品列出 VESA Adaptive-Sync、NVIDIA G-SYNC Compatible 与 AMD FreeSync Premium。目录 refreshHz 记产品最高的 165 Hz，实际模式需核对输入、显卡输出、线材及显示器 OSD 设置。165 Hz 面板模式不保证游戏达到 165 FPS。',
+    resolutionWidthPx: 2560, resolutionHeightPx: 1440, refreshHz: 165, connectors: ['DisplayPort', 'HDMI'],
+    specSourceUrl: 'https://www.dell.com/en-us/shop/dell-27-gaming-monitor-g2724d/apd/210-bhxc/monitors-monitor-accessories', specCheckedAt: '2026-12-22',
+  },
+  {
     id: 'monitor-office-1080p-60', category: 'monitor', name: '巡检屏 · 1080p / 60 Hz',
     summary: '1920 × 1080 · 60 Hz · HDMI / DisplayPort',
     detail: '适合基础桌面显示。刷新率表示面板每秒可更新的次数；即使显卡渲染更多帧，这块面板也不能完整显示每一帧。能力值为教学档位。',
@@ -1288,7 +1302,7 @@ export function getBuildParts(
   if (category === 'caseCooling') return caseCoolingCatalog;
   if (category === 'powerCabling') return powerCablingCatalog.filter((part) => getBuildHardwarePart('powerCabling', part.id, catalogVersion) !== undefined);
   if (category === 'ssdCooling') return ssdCoolingCatalog;
-  if (category === 'monitor') return monitorCatalog;
+  if (category === 'monitor') return monitorCatalog.filter((part) => getBuildHardwarePart('monitor', part.id, catalogVersion) !== undefined);
   if (category === 'videoCable') return videoCableCatalog;
   if (category === 'captureCard') return captureCardCatalog;
   if (category === 'secondaryStorage') return secondaryStorageCatalog;
@@ -1337,7 +1351,11 @@ export function getBuildHardwarePart(
   if (category === 'ssdCooling') {
     return catalogVersion >= 7 ? ssdCoolingCatalog.find((part) => part.id === id) : undefined;
   }
-  if (category === 'monitor') return catalogVersion >= 8 ? monitorCatalog.find((part) => part.id === id) : undefined;
+  if (category === 'monitor') {
+    if (catalogVersion < 8) return undefined;
+    if (catalogVersion < 27 && ['monitor-dell-p2422h', 'monitor-dell-g2724d'].includes(id)) return undefined;
+    return monitorCatalog.find((part) => part.id === id);
+  }
   if (category === 'videoCable') return catalogVersion >= 8 ? videoCableCatalog.find((part) => part.id === id) : undefined;
   if (category === 'captureCard') return catalogVersion >= 10 ? captureCardCatalog.find((part) => part.id === id) : undefined;
   if (category === 'secondaryStorage') return catalogVersion >= 11 ? secondaryStorageCatalog.find((part) => part.id === id) : undefined;
