@@ -9,6 +9,7 @@ export const namedAtlasModels: Record<string, { category: AtlasModelCategory; pa
   'gpu-sapphire-rx-6600-pulse': { category: 'gpu', path: 'models/sapphire-rx6600-pulse-preview/gpu.glb' },
   'gpu-arc-a380-cli': { category: 'gpu', path: 'models/arc-a380-preview/gpu.glb' },
   'memory-corsair-cmk32gx5m2b6000c36': { category: 'memory', path: 'models/corsair-vengeance-ddr5-preview/memory.glb' },
+  'memory-kingston-kf432c16bb1k2-32': { category: 'memory', path: 'models/kingston-kf432c16bb1k2-preview/memory.glb' },
   'storage-wd-sn580-1tb': { category: 'storage', path: 'models/wd-sn580-preview/storage.glb' },
   'storage-samsung-870-evo-1tb': { category: 'storage', path: 'models/samsung-870-evo-preview/storage.glb' },
 };

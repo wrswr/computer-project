@@ -219,6 +219,21 @@
       "budget": { "triangles": 35000, "materials": 8, "images": 4 }
     },
     {
+      "id": "memory-kingston-kf432c16bb1k2-32",
+      "sourceDirectory": "docs/art/kingston-kf432c16bb1k2",
+      "sourceFiles": [{
+        "path": "docs/art/kingston-kf432c16bb1k2/dimm.blend",
+        "sha256": "9e5e79d27abca14c53ef2584d1d8a4ff1a8207f9b25ae2a6435d3db13ff6675f"
+      }],
+      "gameGlb": "public/models/kingston-kf432c16bb1k2-preview/memory.glb",
+      "sha256": "21f3ebd3062a1eb15db6e7dd047ce1cc0c54a36b2df647cba6aa8cb987a2d31c",
+      "sourceNotes": "docs/art/kingston-kf432c16bb1k2/README.md",
+      "provenance": "original-teaching-reconstruction",
+      "licenseBoundary": "公开规格与外观参考；厂商照片不随模型分发，商标与素材权利需单独核查",
+      "observed": { "triangles": 4069, "materials": 6, "images": 0 },
+      "budget": { "triangles": 10000, "materials": 8, "images": 4 }
+    },
+    {
       "id": "reference-dell-7490-battery",
       "sourceDirectory": "docs/art/dell-7490-battery",
       "sourceFiles": [{

@@ -60,6 +60,43 @@ function ProcessorPackage() {
   </group>;
 }
 
+function GraphicsCardLandmark() {
+  const shroud = useMemo(() => new RoundedBoxGeometry(0.79, 0.06, 0.46, 2, 0.025), []);
+  const fins = useMemo<Piece[]>(() => Array.from({ length: 28 }, (_, i) => ({
+    position: [-0.36 + i * 0.027, 0.245, -0.02],
+    size: [0.009, 0.1, 0.37],
+  })), []);
+  const blades = useMemo<Piece[]>(() => [-0.205, 0.205].flatMap(x =>
+    Array.from({ length: 7 }, (_, i) => {
+      const angle = i * Math.PI * 2 / 7;
+      return {
+        position: [x + Math.cos(angle) * 0.097, 0.364, Math.sin(angle) * 0.097] as [number, number, number],
+        size: [0.112, 0.018, 0.037] as [number, number, number], angle: -angle - 0.45,
+      };
+    })
+  ), []);
+  const fingers = useMemo<Piece[]>(() => Array.from({ length: 22 }, (_, i) => ({
+    position: [-0.29 + i * 0.026 + (i > 8 ? 0.026 : 0), 0.175, 0.257],
+    size: [0.015, 0.018, 0.055],
+  })), []);
+  useEffect(() => () => shroud.dispose(), [shroud]);
+  return <group>
+    <mesh position={[0, 0.18, 0]} castShadow><boxGeometry args={[0.79, 0.035, 0.46]} /><meshStandardMaterial color="#285442" roughness={0.58} metalness={0.2} /></mesh>
+    <Pieces pieces={fingers} color="#d0a355" metalness={0.75} />
+    <Pieces pieces={fins} color="#9da9ad" metalness={0.8} />
+    <mesh geometry={shroud} position={[0, 0.31, 0]} castShadow><meshStandardMaterial color="#35434d" metalness={0.57} roughness={0.39} /></mesh>
+    {[-0.205, 0.205].map(x => <group key={x} position={[x, 0.345, 0]}>
+      <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.164, 0.018, 6, 24]} /><meshStandardMaterial color="#596970" metalness={0.65} roughness={0.34} /></mesh>
+      <mesh><cylinderGeometry args={[0.146, 0.146, 0.015, 20]} /><meshStandardMaterial color="#17232b" roughness={0.65} /></mesh>
+      <mesh position={[0, 0.028, 0]}><cylinderGeometry args={[0.052, 0.058, 0.035, 12]} /><meshStandardMaterial color="#87979c" metalness={0.7} roughness={0.3} /></mesh>
+    </group>)}
+    <Pieces pieces={blades} color="#697e85" metalness={0.5} />
+    <mesh position={[-0.415, 0.24, 0]} castShadow><boxGeometry args={[0.035, 0.24, 0.52]} /><meshStandardMaterial color="#aab5b8" metalness={0.78} roughness={0.34} /></mesh>
+    {[-0.12, 0.04].map(z => <mesh key={z} position={[-0.435, 0.245, z]}><boxGeometry args={[0.018, 0.075, 0.105]} /><meshStandardMaterial color="#253039" metalness={0.4} /></mesh>)}
+    <mesh position={[0.31, 0.22, -0.215]}><boxGeometry args={[0.12, 0.07, 0.075]} /><meshStandardMaterial color="#232d32" roughness={0.65} /></mesh>
+  </group>;
+}
+
 export function CoreHardwareLandmark({ world, highDetail }: { world: 'cpu' | 'gpu' | 'memory'; highDetail: boolean }) {
   const contacts = useMemo<Piece[]>(() => {
     if (!highDetail) return [];
@@ -67,11 +104,6 @@ export function CoreHardwareLandmark({ world, highDetail }: { world: 'cpu' | 'gp
     if (world === 'memory') return [-0.19, 0.17].flatMap(z => Array.from({ length: 12 }, (_, i) => ({ position: [-0.3 + i * 0.054, 0.19, z], size: [0.027, 0.045, 0.04] } as Piece)));
     return Array.from({ length: 12 }, (_, i) => ({ position: [-0.3 + i * 0.054, 0.13, 0.27], size: [0.028, 0.035, 0.06] }));
   }, [world, highDetail]);
-  const fins = useMemo<Piece[]>(() => highDetail ? Array.from({ length: 12 }, (_, i) => ({ position: [-0.36 + i * 0.065, 0.2, -0.25], size: [0.024, 0.14, 0.11] })) : [], [highDetail]);
-  const blades = useMemo<Piece[]>(() => highDetail ? [-0.21, 0.21].flatMap(x => Array.from({ length: 5 }, (_, i) => {
-    const angle = i * Math.PI * 2 / 5;
-    return { position: [x + Math.cos(angle) * 0.095, 0.337, Math.sin(angle) * 0.095], size: [0.105, 0.018, 0.035], angle: -angle - 0.35 } as Piece;
-  })) : [], [highDetail]);
   const memoryChips = useMemo<Piece[]>(() => [-0.18, 0.17].flatMap(z => (highDetail ? [-0.23, -0.08, 0.12, 0.25] : [0]).map(x => ({ position: [x, 0.36, z + 0.04], size: [highDetail ? 0.11 : 0.46, 0.15, 0.035] } as Piece))), [highDetail]);
   return <group>
     <mesh position={[0, 0.08, 0]}><boxGeometry args={[0.82, 0.12, 0.66]} /><meshStandardMaterial color="#245747" roughness={0.62} metalness={0.2} /></mesh>
@@ -81,13 +113,13 @@ export function CoreHardwareLandmark({ world, highDetail }: { world: 'cpu' | 'gp
       <mesh position={[0, 0.3, 0]}><boxGeometry args={[0.43, 0.08, 0.43]} /><meshStandardMaterial color="#b8c6c7" metalness={0.7} roughness={0.3} /></mesh>
       <mesh position={[-0.16, 0.345, 0.16]}><boxGeometry args={[0.045, 0.012, 0.045]} /><meshBasicMaterial color="#dfb46a" /></mesh>
     </>}
-    {world === 'gpu' && <>
+    {world === 'gpu' && highDetail && <GraphicsCardLandmark />}
+    {world === 'gpu' && !highDetail && <>
       <mesh position={[0, 0.22, 0]}><boxGeometry args={[0.8, 0.15, 0.48]} /><meshStandardMaterial color="#374750" metalness={0.5} /></mesh>
       {[-0.21, 0.21].map(x => <group key={x} position={[x, 0.3, 0]}>
         <mesh><cylinderGeometry args={[0.17, 0.17, 0.04, 12]} /><meshStandardMaterial color="#18252c" /></mesh>
         <mesh position={[0, 0.04, 0]}><cylinderGeometry args={[0.055, 0.055, 0.045, 8]} /><meshStandardMaterial color="#91a8ae" metalness={0.6} /></mesh>
       </group>)}
-      {highDetail && <><Pieces pieces={fins} color="#8b9da3" metalness={0.65} /><Pieces pieces={blades} color="#61757e" /></>}
     </>}
     {world === 'memory' && <>
       {[-0.18, 0.17].map(z => <group key={z}>
