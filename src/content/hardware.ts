@@ -31,8 +31,8 @@ export type HardwarePartBase<C extends HardwareCategory | DisplayCategory> = {
   specCheckedAt?: string;
 };
 
-export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19;
-export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 19;
+export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20;
+export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 20;
 
 export function isHardwareCatalogVersion(value: unknown): value is HardwareCatalogVersion {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= CURRENT_HARDWARE_CATALOG_VERSION;
@@ -470,6 +470,32 @@ export const hardwareCatalog = {
       },
       specSourceUrl: 'https://www.amd.com/en/products/processors/desktops/ryzen/8000-series/amd-ryzen-7-8700g.html',
       specCheckedAt: '2026-12-20',
+    },
+    {
+      id: 'cpu-r7-7700', category: 'cpu', name: 'Ryzen 7 7700',
+      summary: 'AM5 · 8 核 16 线程 · 65 W · Radeon Graphics',
+      detail: 'Zen 4 桌面处理器。官方规格为 8 核 16 线程、65 W 默认 TDP、双通道 DDR5-5200（2 条内存配置）和 2 CU Radeon Graphics。游戏性能等级为教学估值，不是实测。',
+      socket: 'AM5', tier: 4, cores: 8, tdpW: 65,
+      memoryGenerations: ['DDR5'], memoryChannels: 2, maxMemoryGb: 128,
+      integratedGraphics: {
+        name: 'AMD Radeon Graphics', unitCount: 2, unitType: 'CU',
+        sourceUrl: 'https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-7-7700.html',
+      },
+      specSourceUrl: 'https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-7-7700.html',
+      specCheckedAt: '2026-12-22',
+    },
+    {
+      id: 'cpu-i7-13700k', category: 'cpu', name: 'Core i7-13700K',
+      summary: 'LGA1700 · 16 核 24 线程 · 125 W · UHD 770',
+      detail: '第 13 代，8 个性能核与 8 个能效核。125 W 为处理器基础功耗，最大睿频功耗为 253 W。支持 DDR4 或 DDR5，取决于主板。游戏性能等级为教学估值，不是实测。',
+      socket: 'LGA1700', tier: 5, cores: 16, tdpW: 125,
+      memoryGenerations: ['DDR4', 'DDR5'], memoryChannels: 2, maxMemoryGb: 192,
+      integratedGraphics: {
+        name: 'Intel UHD Graphics 770', unitCount: 32, unitType: 'EU',
+        sourceUrl: 'https://www.intel.com/content/www/us/en/products/sku/230500/intel-core-i713700k-processor-30m-cache-up-to-5-40-ghz/specifications.html',
+      },
+      specSourceUrl: 'https://www.intel.com/content/www/us/en/products/sku/230500/intel-core-i713700k-processor-30m-cache-up-to-5-40-ghz/specifications.html',
+      specCheckedAt: '2026-12-22',
     },
   ] satisfies CpuPart[],
   motherboard: [
@@ -1227,6 +1253,7 @@ export function getHardwarePart<C extends HardwareCategory>(
 ): PartOf<C> | undefined {
   const part = hardwareCatalog[category].find((item) => item.id === id);
   if (!part) return undefined;
+  if (category === 'cpu' && catalogVersion < 20 && ['cpu-r7-7700', 'cpu-i7-13700k'].includes(id)) return undefined;
   if (catalogVersion < 19 && ['board-training-b650-m2-gen3', 'board-training-b650-m2-gen4'].includes(id)) return undefined;
   if (catalogVersion < 18 && ['storage-samsung-870-evo-1tb', 'storage-wd-sn580-1tb', 'storage-kingston-nv3-1tb'].includes(id)) return undefined;
   if (catalogVersion < 17 && id === 'memory-crucial-ct2k16g48c40u5') return undefined;
