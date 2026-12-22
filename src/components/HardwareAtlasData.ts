@@ -128,6 +128,14 @@ export const hardwareAtlasParts: AtlasPart[] = [
     lessonId: 'HW-04',
   },
   {
+    id: 'rtc', name: 'RTC / CMOS 备用电池', compactName: 'RTC', zone: '固件时钟备份', x: 49, y: 82, icon: 'RTC',
+    aliases: ['RTC', 'CMOS 电池', '纽扣电池', 'CR2032', '主板电池', 'BIOS 时间丢失', '日期重置', '启动顺序重置'],
+    symptoms: ['断开交流电后日期或时间反复丢失', '固件设置在彻底断电后恢复默认', '更换电池后仍无法稳定保留设置'],
+    possibilities: ['备用电池电量不足或型号不匹配', '电池座接触、污染或安装方向异常', '固件设置保存或主板 RTC 电路存在其他问题'],
+    checks: ['记录完整断电前后的时钟和固件设置变化', '按主板手册核对电池类型、正负极方向及电池座操作', '断电后检查座体与触点；更换后重新设置时间并复测'],
+    lessonId: 'HW-03',
+  },
+  {
     id: 'adapter', name: '笔记本电源适配器', compactName: '适配器', zone: '外部供电', x: 18, y: 91, icon: '适',
     aliases: ['充电器', '适配器', 'USB-C PD', '瓦数', '圆口', '供电协议'],
     symptoms: ['插电仍提示慢速充电或性能受限', '高负载时电池电量继续下降', '接口能插入但设备未识别供电规格'],

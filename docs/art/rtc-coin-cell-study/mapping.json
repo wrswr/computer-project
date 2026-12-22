@@ -32,6 +32,17 @@
   "sha256": {
     "rtc-holder.glb": "8338c1a8fad33ef1b5a6194288496f80053940ea719231b9b558227bb805fed1",
     "rtc-holder.blend": "833630fe4da6046db3a01ef41d2a54afad2621b3bc2ccd46a94be87520e3f7a3",
-    "rtc-holder.png": "60579723fe3a32534d25bedd7a09df0e623c7cd21e661c458507c46d5c3043cf"
+    "rtc-holder.png": "60579723fe3a32534d25bedd7a09df0e623c7cd21e661c458507c46d5c3043cf",
+    "public/rtc-holder.glb": "8338c1a8fad33ef1b5a6194288496f80053940ea719231b9b558227bb805fed1"
+  },
+  "game_integration": {
+    "path": "public/models/rtc-coin-cell-preview/rtc-holder.glb",
+    "atlasPartId": "rtc",
+    "viewComponentPart": "battery",
+    "lazyLoaded": true,
+    "fallback": "现有电池通用示意 + 文字档案",
+    "takePlacePose": "selected CR2032 body/cap/gasket shift +0.012 m X and +0.009 m Blender Z after GLB Y-up export; holder contacts remain fixed",
+    "virtualPowerOffAcknowledgement": "UI reminder only, not connected to game power state",
+    "changesScoring": false
   }
 }

@@ -9,7 +9,7 @@ import { atlasCatalogParts, isAtlasModelCategory, namedAtlasPath, referenceAtlas
 import './AtlasModelViewer.css';
 
 const Viewer = lazy(() => import('../scene/AtlasHardwareViewer'));
-const supported = new Set<string>(['cpu', 'gpu', 'memory', 'storage', 'motherboard', 'cooling', 'power', 'case', 'battery']);
+const supported = new Set<string>(['cpu', 'gpu', 'memory', 'storage', 'motherboard', 'cooling', 'power', 'case', 'battery', 'rtc']);
 const kingstonMemoryId = 'memory-kingston-kf432c16bb1k2-32';
 const kingstonFinePath = 'models/kingston-kf432c16bb1k2-preview/memory-pbr.glb';
 // Reference-only model, intentionally outside the playable hardware catalog.
@@ -47,11 +47,19 @@ const referenceBattery: ReferenceModel = {
   specSourceUrl: 'https://www.dell.com/en-gb/shop/-/apd/-/kg7vf/KG7VF',
   path: referenceAtlasModels['reference-dell-7490-battery'].path,
 };
+const referenceCoinCell: ReferenceModel = {
+  id: 'reference-cr2032-rtc-holder',
+  name: 'CR2032 RTC 电池座样件',
+  summary: '通用教学样件 · 直径 20 mm · 厚度 3.2 mm',
+  detail: '独立三点限位电池座样件。正极面朝上，负极底面朝下；弹片侧为取放示意方向。不是 MSI 主板的实物电池座或已验证替换件。',
+  specSourceUrl: 'https://energizer.com/wp-content/uploads/2025/01/cr2032.pdf',
+  path: referenceAtlasModels['reference-cr2032-rtc-holder'].path,
+};
 
 export function AtlasModelViewer({ partId, name }: { partId: string; name: string }) {
   const [open, setOpen] = useState(false);
   const [command, setCommand] = useState<ViewCommand | null>(null);
-  const [modelId, setModelId] = useState(() => partId === 'battery' ? referenceBattery.id : '');
+  const [modelId, setModelId] = useState(() => partId === 'battery' ? referenceBattery.id : partId === 'rtc' ? referenceCoinCell.id : '');
   const [status, setStatus] = useState<AtlasModelStatus>('loading');
   const [attempt, setAttempt] = useState(0);
   const [boardDetail, setBoardDetail] = useState(false);
@@ -60,6 +68,8 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
   const [fineMaterial, setFineMaterial] = useState(false);
   const [fineFailed, setFineFailed] = useState(false);
   const [cpuStage, setCpuStage] = useState<CpuFitStage | null>(null);
+  const [coinCellStage, setCoinCellStage] = useState<'seated' | 'lifted'>('seated');
+  const [coinCellPowerOffAcknowledged, setCoinCellPowerOffAcknowledged] = useState(false);
   const [cpuStatus, setCpuStatus] = useState<AtlasModelStatus>('loading');
   const [cpuAttempt, setCpuAttempt] = useState(0);
   const handleStatus = useCallback((next: AtlasModelStatus) => {
@@ -74,18 +84,26 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
       setDetailFailed(true);
       setStatus('loading');
     } else setStatus(next);
+    if (next === 'failed') setCoinCellStage('seated');
   }, [boardDetail, fineMaterial]);
   const handleCpuStatus = useCallback((next: AtlasModelStatus) => {
     setCpuStatus(next);
     if (next === 'failed') setCpuStage(null);
   }, []);
   const profile = useRenderProfile();
-  useEffect(() => { setCpuStage(null); }, [profile.resolved]);
+  useEffect(() => {
+    setCpuStage(null);
+    if (profile.resolved === 'performance') {
+      setCoinCellStage('seated');
+      setCoinCellPowerOffAcknowledged(false);
+    }
+  }, [profile.resolved]);
   if (!supported.has(partId)) return null;
   const category = isAtlasModelCategory(partId) ? partId : undefined;
   const catalog = category ? atlasCatalogParts(category) : [];
   const selectedReference = partId === 'motherboard' ? referenceBoards.find(board => board.id === modelId)
-    : partId === 'battery' && modelId === referenceBattery.id ? referenceBattery : undefined;
+    : partId === 'battery' && modelId === referenceBattery.id ? referenceBattery
+      : partId === 'rtc' && modelId === referenceCoinCell.id ? referenceCoinCell : undefined;
   const selected = selectedReference ?? catalog.find(part => part.id === modelId);
   const groups = selectedReference?.groups ?? [];
   const comparison = boardDetail && partId === 'motherboard'
@@ -110,17 +128,19 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
   return <section className="atlas-model-viewer">
     <strong>{name} · 3D 近看</strong>
     <p>旋转观察部件外形与接口。专属模型依据型号外观制作，内部结构与尺寸细节为教学近似。</p>
-    {(catalog.length > 0 || partId === 'motherboard' || partId === 'battery') && <label className="atlas-model-viewer__select">观察型号
+    {(catalog.length > 0 || partId === 'motherboard' || partId === 'battery' || partId === 'rtc') && <label className="atlas-model-viewer__select">观察型号
       <select value={modelId} onChange={event => {
         setModelId(event.target.value); setStatus('loading'); setCommand(null); setAttempt(0);
         setBoardDetail(false); setBoardSelection(null); setDetailFailed(false);
         setFineMaterial(event.target.value === kingstonMemoryId); setFineFailed(false);
         setCpuStage(null);
+        setCoinCellStage('seated'); setCoinCellPowerOffAcknowledged(false);
       }}>
         <option value="">通用结构示意</option>
         {catalog.map(part => <option key={part.id} value={part.id}>{part.name}{category && namedAtlasPath(category, part.id) ? ' · 专属模型' : ' · 通用示意'}</option>)}
         {partId === 'motherboard' && referenceBoards.map(board => <option key={board.id} value={board.id}>{board.name} · 独立参考</option>)}
         {partId === 'battery' && <option value={referenceBattery.id}>{referenceBattery.name} · 独立参考</option>}
+        {partId === 'rtc' && <option value={referenceCoinCell.id}>{referenceCoinCell.name} · 通用样件</option>}
       </select>
     </label>}
     {selected && <div className="atlas-model-viewer__spec">
@@ -128,6 +148,22 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
       {partId === 'motherboard' && selectedReference && <small>从板面观察插槽，旋转查看背面与后置 I/O。模型保留导出的轴向和比例。</small>}
       {selected.specSourceUrl ? <a href={selected.specSourceUrl} target="_blank" rel="noreferrer">规格来源 · {selected.specCheckedAt ?? '日期未记录'} ↗</a>
         : <small>目录未提供厂商规格来源，参数按教学资料理解。</small>}
+    </div>}
+    {partId === 'rtc' && selectedReference?.id === referenceCoinCell.id && <div className="atlas-model-viewer__spec atlas-rtc-demo">
+      <strong>极性与取放 · 通用样件</strong>
+      <small>正极「+」面朝上，负极底面朝下。只可按本机手册确认电池型号和方向，不能据此推断 MSI 主板座型。</small>
+      <div className="atlas-rtc-demo__labels" aria-label="样件结构标注">
+        <span>＋ 正极面 / 朝上</span><span>− 负极面 / 底部</span><span>弹片 / +X 取放侧</span>
+      </div>
+      <small>更换前先关机并断开本局的虚拟供电。本观察台不会读取或改变游戏电源状态。</small>
+      <label className="atlas-rtc-demo__ack"><input type="checkbox" checked={coinCellPowerOffAcknowledged}
+        onChange={event => { setCoinCellPowerOffAcknowledged(event.currentTarget.checked); setCoinCellStage('seated'); }} />
+        <span>我已确认本局虚拟设备处于断电状态</span></label>
+      <button type="button" disabled={!coinCellPowerOffAcknowledged || !open || status !== 'ready' || profile.resolved === 'performance'}
+        onClick={() => setCoinCellStage(stage => stage === 'seated' ? 'lifted' : 'seated')}>
+        {coinCellStage === 'seated' ? '沿弹片侧抬起电池' : '将电池放回样件座'}
+      </button>
+      <small role="status">{coinCellStage === 'seated' ? '当前为装入姿态。取放按钮需先打开 3D 近看并等待模型就绪。' : '当前为取出姿态，仅移动样件的电池外壳与极面；不改变玩法、存档或评分。'}</small>
     </div>}
     {selectedReference?.detailPath && <div className="atlas-model-viewer__spec">
       <div className="atlas-model-viewer__controls">
@@ -245,7 +281,7 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
       </div>
       {fineFailed && <small role="status">精细材质加载失败，已切换到标准材质。</small>}
     </div>}
-    <button type="button" aria-expanded={open} onClick={() => { setOpen(!open); setCommand(null); setCpuStage(null); }}>{open ? '关闭 3D 近看' : '打开 3D 近看'}</button>
+    <button type="button" aria-expanded={open} onClick={() => { setOpen(!open); setCommand(null); setCpuStage(null); if (open) { setCoinCellStage('seated'); setCoinCellPowerOffAcknowledged(false); } }}>{open ? '关闭 3D 近看' : '打开 3D 近看'}</button>
     {open && <>
       {!modelPath && profile.resolved !== 'performance' && <small>使用通用结构示意，外形不对应所选具体型号。存储通用模型以 M.2 为例。</small>}
       {modelPath && profile.resolved !== 'performance' && status === 'loading' && <small role="status">正在加载型号模型…</small>}
@@ -254,8 +290,9 @@ export function AtlasModelViewer({ partId, name }: { partId: string; name: strin
       </div>}
       {profile.resolved === 'performance' ? <p role="status">当前为性能档，请使用写真工作台或文字档案。切换画质后可查看模型。</p> : <>
         <div className="atlas-model-viewer__canvas"><Suspense fallback={<p role="status">正在加载模型…</p>}><Viewer
-          part={partId === 'battery' ? 'battery' : (partId === 'power' ? 'psu' : partId) as SimulationComponentId} command={command}
+          part={partId === 'battery' || partId === 'rtc' ? 'battery' : (partId === 'power' ? 'psu' : partId) as SimulationComponentId} command={command}
           modelPath={modelPath} status={status} onStatus={handleStatus} attempt={attempt}
+          coinCellStage={partId === 'rtc' && selectedReference?.id === referenceCoinCell.id ? coinCellStage : undefined}
           boardSelection={boardDetail && selectedReference ? boardSelection : null}
           onBoardPick={boardDetail && selectedReference ? selectBoardGroup : undefined}
           cpuFit={cpuFit && cpuStage && status === 'ready' ? { fit: cpuFit, stage: cpuStage, attempt: cpuAttempt, onStatus: handleCpuStatus, onResetAtPark: () => setCpuStage('parked') } : undefined}

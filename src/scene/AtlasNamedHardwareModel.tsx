@@ -206,20 +206,41 @@ function RetentionPose({ root, fit, stage }: { root: Group; fit: AtlasCpuFit; st
   return null;
 }
 
-export function AtlasNamedHardwareModel({ path, onStatus, boardSelection, onBoardPick, cpuFit }: {
+export function AtlasNamedHardwareModel({ path, onStatus, boardSelection, onBoardPick, cpuFit, coinCellStage }: {
   path: string;
   onStatus: (status: AtlasModelStatus) => void;
   boardSelection?: BoardGroupId | null;
   onBoardPick?: (id: BoardGroupId) => void;
   cpuFit?: AtlasCpuFitPreview;
+  coinCellStage?: 'seated' | 'lifted';
 }) {
   const model = useAtlasModel(path, onStatus);
+  const invalidate = useThree(state => state.invalidate);
   const fitSocketExists = Boolean(cpuFit && model?.root.getObjectByName(cpuFit.fit.socketNodeName));
   const onCpuStatus = cpuFit?.onStatus;
   const cpuAttempt = cpuFit?.attempt;
   useEffect(() => {
     if (model && onCpuStatus && !fitSocketExists) onCpuStatus('failed');
   }, [cpuAttempt, fitSocketExists, model, onCpuStatus]);
+  useEffect(() => {
+    if (!model || !coinCellStage) return;
+    const batteryPieces: Object3D[] = [];
+    model.root.traverse(object => {
+      if (object.name === 'cr2032-negative-can' || object.name === 'cr2032-positive-cap' || object.name === 'cr2032-insulating-gasket')
+        batteryPieces.push(object);
+    });
+    const seatedPositions = batteryPieces.map(object => object.position.clone());
+    const liftOffset = new Vector3(0.012, 0.009, 0);
+    batteryPieces.forEach((object, index) => {
+      object.position.copy(seatedPositions[index]);
+      if (coinCellStage === 'lifted') object.position.add(liftOffset);
+    });
+    invalidate();
+    return () => {
+      batteryPieces.forEach((object, index) => object.position.copy(seatedPositions[index]));
+      invalidate();
+    };
+  }, [coinCellStage, invalidate, model]);
   const highlight = useMemo(() => {
     if (!model || !boardSelection) return null;
     model.root.updateWorldMatrix(true, true);
