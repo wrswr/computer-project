@@ -333,6 +333,10 @@ export function TowerDefense({ bestScore, wins, bestReplay, checkpoint, autoPlay
       setFeedback(result.reason ?? '无法推进当前波次。');
       return;
     }
+    // The wave command is accepted before the presentation delay. Persist the
+    // resolved non-final state now so a refresh/unmount during the 1.8 s battle
+    // animation cannot leave the previous wave as the resumable checkpoint.
+    if (!result.state.finished && !rankedRun) checkpointChangeRef.current(createTowerDefenseReplay(result.state));
     setPlan(null);
     setMaintenanceMenuOpen(false);
     setBattleOutcome(result.state.outcomes.at(-1) ?? null);
