@@ -787,6 +787,7 @@ function BuilderAssemblyPreviewContent({ laptop, parts, missionTitle, missionBri
   const selectedMemoryId = parts.find(part => part.id === 'memory')?.selectedId;
   const kingstonMemoryModelSelected = selectedMemoryId === 'memory-kingston-kf432c16bb1k2-32';
   const selectedCpuId = parts.find(part => part.id === 'cpu')?.selectedId;
+  const ryzen9700xReferenceSelected = selectedCpuId === 'cpu-r7-9700x';
   const selectedPsuId = parts.find(part => part.id === 'psu')?.selectedId;
   const selectedGpuId = parts.find(part => part.id === 'gpu')?.selectedId;
   const integratedGraphicsSelected = selectedGpuId === 'gpu-integrated';
@@ -858,6 +859,7 @@ function BuilderAssemblyPreviewContent({ laptop, parts, missionTitle, missionBri
         {realView && focusedPart?.id === 'storage' && storageAppearanceHint && <div className="assembly-stage-storage-note" role="status">{selectedStorage?.interface} · {storageAppearanceHint}。示意外形不参与兼容判定或评分。</div>}
         {realView && focusedPart?.id === 'memory' && kingstonMemoryModelSelected && <div className="assembly-stage-storage-note" role="status">{memoryModelVisualStatus?.modelId === selectedMemoryId && memoryModelVisualStatus.status === 'model' ? 'Kingston FURY Beast DDR4 · 2×16 GB 套装，以两条单条模型展示' : memoryModelVisualStatus?.modelId === selectedMemoryId && memoryModelVisualStatus.status === 'fallback' ? 'Kingston FURY Beast DDR4 · 当前显示标准内存示意' : 'Kingston FURY Beast DDR4 · 型号外观加载中'}。模型用于外形教学，插槽贴合未验证，不参与兼容判定或评分。</div>}
         {realView && focusedPart?.id === 'cpu' && intelReferenceSelected && <div className="assembly-stage-storage-note" role="status">{cpuModelVisualStatus?.modelId === selectedCpuId && cpuModelVisualStatus.status === 'model' ? 'Intel Core i5-12400 外观参考已加载，停留在独立待装观察位' : cpuModelVisualStatus?.modelId === selectedCpuId && cpuModelVisualStatus.status === 'fallback' ? 'i5-12400 参考模型不可用，当前显示标准 CPU 模型' : 'i5-12400 参考外观加载中'}。该处理器为 LGA1700，当前装配场景为 AM5；它不会随装配动作进入插座，兼容冲突与评分仍由原规则处理。</div>}
+        {realView && focusedPart?.id === 'cpu' && ryzen9700xReferenceSelected && <div className="assembly-stage-storage-note" role="status">Ryzen 7 9700X 原创外观近似参考按 AM5 CPU 局部坐标展示。顶盖纹理为程序生成，底面焊盘只是平面教学图案，不代表 1718 个触点的位置或电气定义；外观不参与兼容判断或评分，资源不可用时回退标准 CPU 示意。</div>}
         {realView && focusedPart?.id === 'psu' && selectedPsuId === 'psu-corsair-rm850x-2021-cp9020200-na' && <div className="assembly-stage-storage-note" role="status">RM850x 2021 后板 V2 是外观结构参考，不是精确 SKU 模型。样件沿用 140 mm 项目包络，厂商机身长度为 160 mm；未验证净空，模型不参与兼容判定或评分。资源失败时回退标准电源示意。</div>}
         <aside className={`assembly-mission-overlay ${missionGap ? 'assembly-mission-overlay-issue' : ''}`} aria-label="本局任务目标">
           <span>MISSION / BUILD OBJECTIVE</span>

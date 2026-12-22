@@ -89,6 +89,10 @@ const ryzen7500f = '/models/ryzen-7500f-preview/cpu.glb';
 const ryzen7500fId = 'cpu-r5-7500f';
 const ryzen8600g = '/models/ryzen-8600g-preview/cpu.glb';
 const ryzen8600gId = 'cpu-r5-8600g';
+// build_scene.py bakes the AM5-local +90° X basis conversion and 6.35 scale
+// into this GLB, so it is mounted directly inside the existing CPU part group.
+const ryzen9700x = '/models/ryzen-9700x-photo-study/cpu.glb';
+const ryzen9700xId = 'cpu-r7-9700x';
 const intel12400 = '/models/intel-i5-12400-preview/cpu.glb';
 const intel12400Id = 'cpu-i5-12400';
 const candidateMemory = '/models/real-pc-dimm-pbr-candidate/memory.glb';
@@ -236,7 +240,7 @@ function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuC
     powerCabling: `${base}/powerCabling.glb`,
     boardCandidate: pbrCandidate ? pbrBoard : vrmCandidate ? candidateBoard : undefined,
     gpuCandidate: gpuCandidate ? (props.gpuModelId === 'gpu-arc-a380-cli' ? arcGpu : props.gpuModelId === ventusGpuId ? ventusGpu : props.gpuModelId === pulse6600GpuId ? pulse6600Gpu : props.gpuModelId === rx6800XtGpuId ? rx6800XtGpu : props.gpuModelId === asus6600XtGpuId ? asus6600XtGpu : candidateGpu) : undefined,
-    cpuCandidate: cpuCandidate ? (props.cpuModelId === ryzen7500fId ? ryzen7500f : props.cpuModelId === ryzen8600gId ? ryzen8600g : props.cpuModelId === intel12400Id ? intel12400 : candidateCpu) : undefined,
+    cpuCandidate: cpuCandidate ? (props.cpuModelId === ryzen7500fId ? ryzen7500f : props.cpuModelId === ryzen8600gId ? ryzen8600g : props.cpuModelId === ryzen9700xId ? ryzen9700x : props.cpuModelId === intel12400Id ? intel12400 : candidateCpu) : undefined,
     memoryCandidate: memoryCandidate ? (props.memoryModelId === corsairMemoryId ? corsairMemory : props.memoryModelId === kingstonDdr4MemoryId ? kingstonDdr4Memory : candidateMemory) : undefined,
     storageCandidate: storageCandidate ? (storageInterface === 'SATA' ? samsungStorage : props.storageModelId === kingstonNv3StorageId ? kingstonNv3Storage : props.storageModelId === wdSn580StorageId ? wdSn580Storage : candidateStorage) : undefined,
     psuCandidate: psuCandidate ? (psuPbr ? pbrPsu : candidatePsu) : undefined,
@@ -285,6 +289,7 @@ function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuC
     {fallbacks.gpu && props.gpuModelId === asus6600XtGpuId && <RecoveryNotice retry={retryArc} message="ASUS Dual RX 6600 XT 教学外观加载失败，已回退标准显卡示意。" />}
     {fallbacks.cpu && props.cpuModelId === ryzen7500fId && <RecoveryNotice retry={retryArc} message="7500F 候选加载失败，已使用标准处理器。" />}
     {fallbacks.cpu && props.cpuModelId === ryzen8600gId && <RecoveryNotice retry={retryArc} message="8600G 候选加载失败，已使用标准处理器。" />}
+    {fallbacks.cpu && props.cpuModelId === ryzen9700xId && <RecoveryNotice retry={retryArc} message="Ryzen 7 9700X 外观参考加载失败，已回退标准 CPU 示意。" />}
     {fallbacks.cpu && props.cpuModelId === intel12400Id && <RecoveryNotice retry={retryArc} message="i5-12400 参考外观加载失败，已使用标准处理器模型。" />}
     {fallbacks.memory && props.memoryModelId === corsairMemoryId && <RecoveryNotice retry={retryArc} message="VENGEANCE 候选加载失败，已使用标准内存。" />}
     {fallbacks.memory && props.memoryModelId === kingstonDdr4MemoryId && <RecoveryNotice retry={retryArc} message="Kingston FURY Beast 单条模型加载失败，已使用标准内存示意。" />}
@@ -318,7 +323,7 @@ function OwnedModel(props: RealPcModelProps) {
   const clearDisplay = preview?.clearDisplay;
   const previewKey = preview?.resourceKey;
   const [attempt, setAttempt] = useState(0);
-  const key = JSON.stringify([props.assetBase ?? defaultBase, props.boardRevision ?? 'blender', props.gpuModelId === 'gpu-arc-a380-cli' ? 'arc' : props.gpuModelId === ventusGpuId ? 'ventus' : props.gpuModelId === pulse6600GpuId ? 'pulse6600' : props.gpuModelId === rx6800XtGpuId ? 'rx6800xt' : props.gpuModelId === asus6600XtGpuId ? 'asus-rx6600xt' : '', props.cpuModelId === ryzen7500fId ? '7500f' : props.cpuModelId === ryzen8600gId ? '8600g' : props.cpuModelId === intel12400Id ? 'i5-12400' : '', props.memoryModelId === corsairMemoryId ? 'vengeance' : props.memoryModelId === kingstonDdr4MemoryId ? 'kingston-ddr4' : '', props.storageModelId ?? props.storageInterface ?? '', props.coolerModelId === 'cooler-noctua-nh-d14' ? 'nh-d14' : '', props.psuModelId === rm850xPsuId ? 'rm850x-2021' : '', preview?.resourceKey ?? 'environment', attempt]);
+  const key = JSON.stringify([props.assetBase ?? defaultBase, props.boardRevision ?? 'blender', props.gpuModelId === 'gpu-arc-a380-cli' ? 'arc' : props.gpuModelId === ventusGpuId ? 'ventus' : props.gpuModelId === pulse6600GpuId ? 'pulse6600' : props.gpuModelId === rx6800XtGpuId ? 'rx6800xt' : props.gpuModelId === asus6600XtGpuId ? 'asus-rx6600xt' : '', props.cpuModelId === ryzen7500fId ? '7500f' : props.cpuModelId === ryzen8600gId ? '8600g' : props.cpuModelId === ryzen9700xId ? '9700x' : props.cpuModelId === intel12400Id ? 'i5-12400' : '', props.memoryModelId === corsairMemoryId ? 'vengeance' : props.memoryModelId === kingstonDdr4MemoryId ? 'kingston-ddr4' : '', props.storageModelId ?? props.storageInterface ?? '', props.coolerModelId === 'cooler-noctua-nh-d14' ? 'nh-d14' : '', props.psuModelId === rm850xPsuId ? 'rm850x-2021' : '', preview?.resourceKey ?? 'environment', attempt]);
   const retry = useCallback(() => {
     if (previewKey) clearDisplay?.(previewKey);
     if (props.cpuModelId === intel12400Id) props.onCpuModelStatus?.(intel12400Id, 'loading');
@@ -333,7 +338,7 @@ function OwnedModel(props: RealPcModelProps) {
     ? preview.selection.motherboard === 'pbr'
     : import.meta.env.VITE_REAL_PC_PBR_CANDIDATE === 'true');
   const useGpuCandidate = standardSet && props.gpuModelId !== 'gpu-integrated' && (props.gpuModelId === 'gpu-arc-a380-cli' || props.gpuModelId === ventusGpuId || props.gpuModelId === pulse6600GpuId || props.gpuModelId === rx6800XtGpuId || props.gpuModelId === asus6600XtGpuId || (preview ? preview.selection.gpu === 'candidate' : import.meta.env.VITE_REAL_PC_GPU_CANDIDATE === 'true'));
-  const useCpuCandidate = standardSet && (props.cpuModelId === ryzen7500fId || props.cpuModelId === ryzen8600gId || props.cpuModelId === intel12400Id || (preview ? preview.selection.cpu === 'candidate' : import.meta.env.VITE_REAL_PC_CPU_CANDIDATE === 'true'));
+  const useCpuCandidate = standardSet && (props.cpuModelId === ryzen7500fId || props.cpuModelId === ryzen8600gId || props.cpuModelId === ryzen9700xId || props.cpuModelId === intel12400Id || (preview ? preview.selection.cpu === 'candidate' : import.meta.env.VITE_REAL_PC_CPU_CANDIDATE === 'true'));
   const useMemoryCandidate = standardSet && (props.memoryModelId === corsairMemoryId || props.memoryModelId === kingstonDdr4MemoryId || (preview ? preview.selection.memory === 'candidate' : import.meta.env.VITE_REAL_PC_DIMM_CANDIDATE === 'true'));
   const storageInterface = props.storageInterface ?? (props.storageModelId === samsungStorageId ? 'SATA' : undefined);
   const useStorageCandidate = standardSet && (storageInterface === 'SATA' || props.storageModelId === wdSn580StorageId || props.storageModelId === kingstonNv3StorageId || (preview ? preview.selection.storage === 'candidate' : import.meta.env.VITE_REAL_PC_NVME_CANDIDATE === 'true'));

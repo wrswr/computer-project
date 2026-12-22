@@ -4,7 +4,7 @@
 
 - `build_scene.py`：可复现的 Blender 生成、保存、GLB 导出和渲染脚本。
 - `ryzen-9700x.blend`：可编辑分件源工程。
-- `ryzen-9700x.glb`：独立观察用 GLB，脚本按既有 PC WORLD AM5 CPU 局部坐标及 6.35 转换生成。本任务未接入游戏。
+- `ryzen-9700x.glb`：脚本按既有 PC WORLD AM5 CPU 局部坐标及 6.35 转换生成。后续已接入独立图鉴与整机挑战的同型号近似展示。
 - `top.png`、`angle.png`、`underside.png`：顶视、斜视和底面渲染。
 - `nickel-roughness.png`：原创程序生成的顶盖粗糙度纹理，已嵌入 Blender 工程及 GLB。
 - `build.log`：Blender 5.2.6 LTS 离线生成日志。
@@ -40,6 +40,6 @@ Blender：5.2.6 LTS，CPU 渲染固定 2 线程，800 × 650，Cycles 16 samples
 
 ## 图鉴参考接入（静态）
 
-独立副本登记于 `src/components/atlas-model-catalog.ts` 的 `reference-ryzen-7-9700x-photo-study`，并由 `src/components/AtlasModelViewer.tsx` 的 CPU「观察型号」列表提供。运行资源为 `public/models/ryzen-9700x-photo-study/cpu.glb`，不加入 playable hardware catalog，也不改变默认 CPU 资产、兼容、模拟或评分。入口列出 AMD 官方规格/AM5 指南，并说明准确型号 Commons 截帧带许可复核提示、未用于纹理。副本 SHA-256 与本目录 GLB 一致，见 `public/models/ryzen-9700x-photo-study/ATTRIBUTION.md`。
+独立副本登记于 `src/components/atlas-model-catalog.ts` 的 `reference-ryzen-7-9700x-photo-study`，并由 `src/components/AtlasModelViewer.tsx` 的 CPU「观察型号」列表提供。运行资源为 `public/models/ryzen-9700x-photo-study/cpu.glb`。整机挑战选中已有的 `cpu-r7-9700x` 时也会尝试使用该外观，失败时回退标准 CPU 示意。默认选件、兼容、模拟和评分保持原样。入口列出 AMD 官方规格/AM5 指南，并说明准确型号 Commons 截帧带许可复核提示、未用于纹理。副本 SHA-256 与本目录 GLB 一致，见 `public/models/ryzen-9700x-photo-study/ATTRIBUTION.md`。
 
 本接入只做静态源码与文件核对，未运行构建、测试、浏览器或资产 QA。

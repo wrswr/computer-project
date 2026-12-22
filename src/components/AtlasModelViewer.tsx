@@ -27,6 +27,14 @@ const referenceHyperxPhoto: ReferenceModel = {
   specSourceUrl: '',
   path: referenceAtlasModels['reference-hyperx-fury-ddr4-photo'].path,
 };
+const referenceRyzen9700xStudy: ReferenceModel = {
+  id: 'reference-ryzen-7-9700x-photo-study',
+  name: 'AMD Ryzen 7 9700X · 原创外观样件',
+  summary: 'AM5 · 9700X 型号外观教学近似 · 独立图鉴参考',
+  detail: '按 AM5 封装比例制作的原创程序化外壳样件，不是实物扫描或 AMD 官方 CAD。顶盖、边缘凹口、厚度、贴片、焊盘和刻字均为近似；底部焊盘不是针脚定义。样件不参与装机、兼容判定或评分。',
+  specSourceUrl: 'https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-7-9700x.html',
+  path: referenceAtlasModels['reference-ryzen-7-9700x-photo-study'].path,
+};
 const referenceCorsairPhoto: ReferenceModel = {
   id: 'reference-corsair-mp400-photo',
   name: 'Corsair MP400 · 实拍纹理样件',
@@ -228,6 +236,7 @@ export function AtlasModelViewer({ partId, name, initialModelId }: { partId: str
     ? storageAppearanceModels[selectedStorage.interface]
     : undefined;
   const selectedReference = partId === 'memory' && modelId === referenceHyperxPhoto.id ? referenceHyperxPhoto
+    : partId === 'cpu' && modelId === referenceRyzen9700xStudy.id ? referenceRyzen9700xStudy
     : partId === 'storage' && modelId === referenceCorsairPhoto.id ? referenceCorsairPhoto
     : partId === 'gpu' && modelId === referenceGigabyteRtx3090Photo.id ? referenceGigabyteRtx3090Photo
     : partId === 'gpu' && modelId === referenceRadeonRx6800XtPhoto.id ? referenceRadeonRx6800XtPhoto
@@ -291,6 +300,7 @@ export function AtlasModelViewer({ partId, name, initialModelId }: { partId: str
       }}>
         <option value="">通用结构示意</option>
         {catalog.map(part => <option key={part.id} value={part.id}>{part.name}{category && namedAtlasPath(category, part.id) ? ' · 专属模型' : part.category === 'storage' ? ` · ${part.interface} 外形参考` : ' · 通用示意'}</option>)}
+        {partId === 'cpu' && <option value={referenceRyzen9700xStudy.id}>{referenceRyzen9700xStudy.name} · 独立参考</option>}
         {partId === 'motherboard' && referenceBoards.map(board => <option key={board.id} value={board.id}>{board.name} · 独立参考</option>)}
         {partId === 'memory' && <option value={referenceHyperxPhoto.id}>{referenceHyperxPhoto.name} · 独立参考</option>}
         {partId === 'storage' && <option value={referenceCorsairPhoto.id}>{referenceCorsairPhoto.name} · 独立参考</option>}
@@ -311,7 +321,13 @@ export function AtlasModelViewer({ partId, name, initialModelId }: { partId: str
     {selected && <div className="atlas-model-viewer__spec">
       <strong>{selected.name}</strong><span>{selected.summary}</span><small>{selected.detail}</small>
       {partId === 'motherboard' && selectedReference && <small>从板面观察插槽，旋转查看背面与后置 I/O。模型保留导出的轴向和比例。</small>}
-      {selected.id === referenceNoctuaNhD14Photo.id ? <div>
+      {selected.id === referenceRyzen9700xStudy.id ? <div>
+        <small>模型由项目内 Blender 脚本原创程序生成，沿用 AM5 CPU 样件建模方式；顶盖粗糙度图也是原创生成。AMD 官方资料确认型号与 AM5 平台，但未公开封装外廓尺寸。模型以约 40 × 40 mm 的 AM5 二手规格参考定比例，并非官方尺寸认证。</small>
+        <a href={referenceRyzen9700xStudy.specSourceUrl} target="_blank" rel="noreferrer">AMD 9700X 官方规格 ↗</a>{' · '}
+        <a href="https://www.amd.com/content/dam/amd/en/documents/partner-hub/ryzen/amd-socket-am5-quick-reference-guide.pdf" target="_blank" rel="noreferrer">AMD Socket AM5 快速指南 ↗</a>{' · '}
+        <a href="https://commons.wikimedia.org/wiki/Category:AMD_Ryzen_7_9700X" target="_blank" rel="noreferrer">准确型号公开影像线索（未用于模型纹理） ↗</a>
+        <small>Commons 中的相关视频截帧页面标注 CC BY 3.0，但带有许可复核提示，因此没有下载或嵌入。模型为原创几何示意，不是照片级实物扫描。整机挑战可将其用于外观展示，兼容判定与评分由原规则处理。</small>
+      </div> : selected.id === referenceNoctuaNhD14Photo.id ? <div>
         <small>风扇面照片作者 Trisha（tc_manasan），Wikimedia Commons，CC BY 2.0。照片裁切、缩放并做圆形遮罩后投影在前风扇面，斜视可见平面纹理；其它结构为教学近似，尚未通过资产 QA。</small>
         <a href="https://commons.wikimedia.org/wiki/File:NoctuaNH-D14_02_(5974681839).jpg" target="_blank" rel="noreferrer">风扇面照片来源 ↗</a>{' · '}
         <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noreferrer">CC BY 2.0 ↗</a>{' · '}
