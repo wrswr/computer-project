@@ -31,8 +31,8 @@ export type HardwarePartBase<C extends HardwareCategory | DisplayCategory> = {
   specCheckedAt?: string;
 };
 
-export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29;
-export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 29;
+export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30;
+export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 30;
 
 export function isHardwareCatalogVersion(value: unknown): value is HardwareCatalogVersion {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= CURRENT_HARDWARE_CATALOG_VERSION;
@@ -882,6 +882,14 @@ export const hardwareCatalog = {
       specSourceUrl: 'https://www.corsair.com/us/en/p/psu/cp-9020199-na/rmx-series-rm750x-750-watt-80-plus-gold-fully-modular-atx-psu-cp-9020199-na',
       specCheckedAt: '2026-12-22',
     },
+    {
+      id: 'psu-seasonic-focus-plus-gold-750-ssr750fx', category: 'psu', name: 'Seasonic FOCUS Plus Gold 750 · SSR-750FX（旧版）',
+      summary: '750 W · 80 PLUS Gold · 全模组 · ATX',
+      detail: 'Seasonic FOCUS Plus Gold 750，型号 SSR-750FX（旧版 ATX 12V；部分后续渠道名称作 FOCUS GX-750，不应与现行 ATX 3.1 版混同）。Seasonic 系列规格列出 4 个 PCIe 6+2-pin 端头、分属 2 根线缆；目录的 8-pin 仅表示接口类别，规则不逐个核验端头和接线。全模组线材必须属于该电源匹配的 Seasonic 线材家族。此 SKU 不以 12V-2×6 或 12VHPWR 表示，也不套用新款 ATX 3.1 接口清单。80 PLUS Gold 是认证标识，不是游戏评分。',
+      wattageW: 750, connectors: ['8-pin'], cableFamily: 'seasonic-focus-plus-gold-750-ssr750fx', modular: true, formFactor: 'ATX',
+      specSourceUrl: 'https://seasonic.com/wp-content/uploads/2024/04/FOCUS-GX-FX.pdf',
+      specCheckedAt: '2026-12-22',
+    },
   ] satisfies PsuPart[],
   case: [
     {
@@ -1037,6 +1045,12 @@ export const powerCablingCatalog: PowerCablingPart[] = [
     summary: 'Type 4 模组线材 · PCIe 6+2-pin 专用线 × 2',
     detail: '按 Corsair 2021 系列指南记录：ATX 24-pin、CPU/EPS 4+4-pin、2 根 PCIe 6+2-pin 线缆。仅作为 CP-9020199 线材家族的教学目录项；模块化 PSU 端针脚不保证跨型号相同，不得拿其他电源的线替代。既有模拟不核验插头逐个连接状态。',
     compatiblePsuCableFamilies: ['corsair-rm750x-2021-cp9020199-na'], atx24PinConnected: true, cpuEpsConnector: 'EPS-8-pin', gpuConnectors: ['8-pin'], dedicatedGpuCables: 2, contactIntegrityPercent: 100,
+  },
+  {
+    id: 'power-cables-seasonic-focus-plus-gold-750-ssr750fx', category: 'powerCabling', name: 'Seasonic FOCUS Plus Gold 750 SSR-750FX 原配模组线束',
+    summary: '全模组 · PCIe 6+2-pin × 4 端头 · 2 根线缆',
+    detail: '限定 FOCUS Plus Gold 750 SSR-750FX 旧款的 PCIe 线束：Seasonic 系列规格表列出 4 个 PCIe 6+2-pin 端头、2 根线缆。只兼容与该电源匹配的线材家族，不代表每个端头已连接；现有规则只检查接口类别与线束目录项，不检查逐头接线。不可将新款 ATX 3.x 的 12V-2×6 线缆清单套用到本 SKU。',
+    compatiblePsuCableFamilies: ['seasonic-focus-plus-gold-750-ssr750fx'], atx24PinConnected: true, cpuEpsConnector: 'EPS-8-pin', gpuConnectors: ['8-pin'], dedicatedGpuCables: 2, contactIntegrityPercent: 100,
   },
   {
     id: 'power-cables-650-complete', category: 'powerCabling', name: '650 W 原配完整线束',
@@ -1371,6 +1385,7 @@ export function getBuildHardwarePart(
   catalogVersion: HardwareCatalogVersion = CURRENT_HARDWARE_CATALOG_VERSION,
 ): BuildHardwarePart | undefined {
   if (category === 'powerCabling' && catalogVersion < 22 && ['power-cables-corsair-cv650-cp9020236', 'power-cables-corsair-rm750x-2021-cp9020199'].includes(id)) return undefined;
+  if (category === 'powerCabling' && catalogVersion < 30 && id === 'power-cables-seasonic-focus-plus-gold-750-ssr750fx') return undefined;
   if (category === 'caseCooling') {
     return catalogVersion >= 4 ? caseCoolingCatalog.find((part) => part.id === id) : undefined;
   }
@@ -1411,6 +1426,7 @@ export function getHardwarePart<C extends HardwareCategory>(
   const part = hardwareCatalog[category].find((item) => item.id === id);
   if (!part) return undefined;
   if (category === 'psu' && catalogVersion < 22 && ['psu-corsair-cv650-cp9020236', 'psu-corsair-rm750x-2021-cp9020199'].includes(id)) return undefined;
+  if (category === 'psu' && catalogVersion < 30 && id === 'psu-seasonic-focus-plus-gold-750-ssr750fx') return undefined;
   if (category === 'memory' && catalogVersion < 24 && ['memory-kingston-kf432c16bb1-16', 'memory-kingston-kf556c40bbk2-64'].includes(id)) return undefined;
   if (category === 'storage' && catalogVersion < 25 && id === 'storage-seagate-barracuda-st2000dm008') return undefined;
   if (category === 'motherboard' && catalogVersion < 29 && ['board-asus-tuf-gaming-b650m-plus-wifi', 'board-msi-pro-b650m-a-wifi'].includes(id)) return undefined;
