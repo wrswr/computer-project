@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { getHardwarePart, hardwareCatalog, type BuildChallenge, type BuildSelection } from '../content/hardware';
+import { getBuildParts, getHardwarePart, type BuildChallenge, type BuildSelection } from '../content/hardware';
 import { evaluateBuild } from '../simulation/build-compatibility';
 import './BuildPowerCoolingPrediction.css';
 
@@ -49,7 +49,7 @@ export function BuildPowerCoolingPrediction({ challenge, selection }: { challeng
     <div className="build-power-cooling-prediction__parts">
       {parts.map(key => <label key={key}>{labels[key]}
         <select value={draft[key]} onChange={event => change(key, event.target.value)}>
-          {hardwareCatalog[key].map(part => <option key={part.id} value={part.id}>{part.name}</option>)}
+          {getBuildParts(key, challenge).map(part => <option key={part.id} value={part.id}>{part.name}</option>)}
         </select>
       </label>)}
     </div>
@@ -69,11 +69,11 @@ export function BuildPowerCoolingPrediction({ challenge, selection }: { challeng
           ? `CPU ${cpu.tdpW} W（含集显）+ 其他部件固定估算 100 W。集显无需独立显卡辅助供电。`
           : `CPU ${cpu.tdpW} W + GPU ${gpu.tdpW} W + 其他部件固定估算 100 W。显卡建议整机电源 ${gpu.requiredPsuW} W，${gpu.powerConnector === 'none' ? '由 PCIe 插槽供电，无需辅助供电线' : `接口需求 ${gpu.powerConnector}`}。`}</p>
         <p><strong>散热预测{(cooling === 'meets') === coolingMeets ? '正确' : '有误'}</strong> · {coolingMeets ? '达到' : '低于'}比例目标</p>
-        <p>散热器目录能力 {cooler.capacityW} W ÷ CPU 热设计功耗 {cpu.tdpW} W = {coolingRatio.toFixed(2)}×，目标 {challenge.minimumCoolingHeadroomRatio.toFixed(2)}×。扣具支持 {cooler.sockets.join(' / ')}，CPU 插槽 {cpu.socket}。</p>
+        <p>散热教学估值 {cooler.capacityW} W ÷ CPU 热设计功耗 {cpu.tdpW} W = {coolingRatio.toFixed(2)}×，目标 {challenge.minimumCoolingHeadroomRatio.toFixed(2)}×。此估值不代表厂商 TDP、实测温度或实际散热能力。扣具支持 {cooler.sockets.join(' / ')}，CPU 插槽 {cpu.socket}。</p>
         {relevant.length > 0 && <ul>{relevant.map(issue => <li key={issue.id}>{issue.title} · {issue.detail}</li>)}</ul>}
         <button type="button" onClick={clearPrediction}>重新预测</button>
       </div>}
     </> : <p>部分选件不在当前目录中，请重新选择后预测。</p>}
-    <small>瓦数与接口取自游戏目录。整机负载为简化教学估算，比例目标用于本局稳定性评价。散热能力与热设计功耗的比值无法代表实测温度；实际装机还需核对扣具、机箱空间、线材与电源品质。</small>
+    <small>电源额定瓦数与接口取自游戏目录。整机负载和散热教学估值均为简化模型输入，不是厂商给出的 CPU TDP 等级映射或实测数据；比例目标用于本局稳定性评价。实际装机还需核对扣具、机箱空间、内存净空、线材与电源品质。</small>
   </details>;
 }

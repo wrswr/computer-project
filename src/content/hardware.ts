@@ -31,8 +31,8 @@ export type HardwarePartBase<C extends HardwareCategory | DisplayCategory> = {
   specCheckedAt?: string;
 };
 
-export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22;
-export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 22;
+export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23;
+export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 23;
 
 export function isHardwareCatalogVersion(value: unknown): value is HardwareCatalogVersion {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= CURRENT_HARDWARE_CATALOG_VERSION;
@@ -796,6 +796,22 @@ export const hardwareCatalog = {
       summary: '支持 AM5 / LGA1700 · 180 W · 高 155 mm',
       detail: '散热余量更大，需要确认机箱限高。', sockets: ['AM5', 'LGA1700'], capacityW: 180, heightMm: 155,
     },
+    {
+      id: 'cooler-deepcool-ak400-r-ak400-bknnmn-g-1', category: 'cooler', name: 'DeepCool AK400 · R-AK400-BKNNMN-G-1',
+      summary: '单塔 · AM5 / LGA1700 · 产品高 155 mm · 游戏散热估值 190 W',
+      detail: '真实规格：四根热管、单个 120 mm 风扇，产品尺寸 127 × 97 × 155 mm；厂商列出 AM5 与 LGA1700，并说明使用随附金属安装支架完成多平台安装。190 W 是 PC WORLD 兼容教学模型值，不是厂商 TDP 或实测散热等级。装机还需核对机箱限高、内存与主板周边净空及对应扣具。',
+      sockets: ['AM5', 'LGA1700'], capacityW: 190, heightMm: 155,
+      specSourceUrl: 'https://deepcool.com/products/Cooling/cpuaircoolers/AK400-Performance-CPU-Cooler-1851-1700-AM5/2024/15222.shtml',
+      specCheckedAt: '2026-12-22',
+    },
+    {
+      id: 'cooler-deepcool-ak620-r-ak620-bknnmt-g', category: 'cooler', name: 'DeepCool AK620 · R-AK620-BKNNMT-G',
+      summary: '双塔双风扇 · AM5 / LGA1700 · 产品高 160 mm · 游戏散热估值 245 W',
+      detail: '真实规格：六根热管、两个 120 mm 风扇，产品尺寸 129 × 138 × 160 mm；厂商列出 AM5 与 LGA1700，并说明使用随附全金属安装支架。厂商给出的 RAM 高度空间为 43 mm，单风扇配置为 59 mm。245 W 是 PC WORLD 兼容教学模型值，不是厂商 TDP 或实测散热等级。双塔体积更大，需另核对机箱限高、内存高度、主板周边间距和随附扣具。',
+      sockets: ['AM5', 'LGA1700'], capacityW: 245, heightMm: 160,
+      specSourceUrl: 'https://global.deepcool.com/products/Cooling/cpuaircoolers/AK620-High-Performance-CPU-Cooler-1851-1700-AM5/2024/13067.shtml',
+      specCheckedAt: '2026-12-22',
+    },
   ] satisfies CoolerPart[],
   psu: [
     {
@@ -1245,6 +1261,7 @@ export function getBuildParts(
   if (category === 'gpu') return hardwareCatalog.gpu.filter((part) => getHardwarePart('gpu', part.id, catalogVersion) !== undefined && (part.id !== 'gpu-integrated' ||
     (challenge?.deviceFormFactor !== 'laptop' && challenge?.allowIntegratedGraphics === true)));
   if (category === 'psu') return hardwareCatalog.psu.filter((part) => getHardwarePart('psu', part.id, catalogVersion) !== undefined);
+  if (category === 'cooler') return hardwareCatalog.cooler.filter((part) => getHardwarePart('cooler', part.id, catalogVersion) !== undefined);
   return category === 'laptopPlatform' || category === 'laptopMemory' || category === 'battery' || category === 'adapter'
     ? laptopHardwareCatalog[category]
     : hardwareCatalog[category];
@@ -1304,6 +1321,7 @@ export function getHardwarePart<C extends HardwareCategory>(
   const part = hardwareCatalog[category].find((item) => item.id === id);
   if (!part) return undefined;
   if (category === 'psu' && catalogVersion < 22 && ['psu-corsair-cv650-cp9020236', 'psu-corsair-rm750x-2021-cp9020199'].includes(id)) return undefined;
+  if (category === 'cooler' && catalogVersion < 23 && ['cooler-deepcool-ak400-r-ak400-bknnmn-g-1', 'cooler-deepcool-ak620-r-ak620-bknnmt-g'].includes(id)) return undefined;
   // Keep V21 GPU IDs hidden for every historical catalog, including the V1 GPU legacy-rules return below.
   if (category === 'gpu' && catalogVersion < 21 && ['gpu-rtx-4070-super-fe', 'gpu-rx-7800-xt-reference'].includes(id)) return undefined;
   if (category === 'cpu' && catalogVersion < 20 && ['cpu-r7-7700', 'cpu-i7-13700k'].includes(id)) return undefined;
