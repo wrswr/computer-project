@@ -419,6 +419,7 @@ export function ContentStudio() {
   const [permissions, setPermissions] = useState<AdminPermissions>({ role: 'owner', canPublish: false, canReview: false, canRollout: false, canRollback: false });
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [remoteDraft, setRemoteDraft] = useState<RemoteStudioDraft | null>(null);
+  const [personalDraftPreview, setPersonalDraftPreview] = useState(false);
   const [portableDraft, setPortableDraft] = useState<StudioDraftPayload | null>(null);
   const [workspaceBackups, setWorkspaceBackups] = useState<WorkspaceBackup[]>([]);
   const [draftScope, setDraftScope] = useState('');
@@ -549,8 +550,8 @@ export function ContentStudio() {
     setDraftBusy(false);
   }
 
-  async function fetchCloudDraft(): Promise<RemoteStudioDraft | null> {
-    const response = await fetch('/api/admin/content/draft', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
+  async function fetchCloudDraft(personal = false): Promise<RemoteStudioDraft | null> {
+    const response = await fetch(personal ? '/api/admin/content/draft' : '/api/admin/content/shared-draft', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
     const data: unknown = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(apiError(data, `读取云端草稿失败（${response.status}）。`));
     if (!isRecord(data)) throw new Error('云端草稿响应无效。');
@@ -562,12 +563,13 @@ export function ContentStudio() {
     return data.draft as RemoteStudioDraft;
   }
 
-  async function inspectCloudDraft() {
+  async function inspectCloudDraft(personal = false) {
     setDraftBusy(true);
     try {
-      const draft = await fetchCloudDraft();
+      const draft = await fetchCloudDraft(personal);
+      setPersonalDraftPreview(personal);
       setRemoteDraft(draft);
-      setNotice(draft ? `云端草稿 v${draft.revision} 已读取，请选择恢复或保留本机内容。` : '此管理口令尚无云端草稿。');
+      setNotice(draft ? `${personal ? '旧个人' : '共享'}草稿 v${draft.revision} 已读取，请选择恢复或保留本机内容。` : personal ? '此管理口令尚无旧个人草稿。' : '尚无共享草稿。');
     } catch (error) { setNotice(error instanceof Error ? error.message : '读取云端草稿失败。'); }
     finally { setDraftBusy(false); }
   }
@@ -577,21 +579,23 @@ export function ContentStudio() {
     setDraftBusy(true);
     try {
       const payload = await encodeStudioDraft(workspace);
-      const response = await fetch('/api/admin/content/draft', {
+      const response = await fetch('/api/admin/content/shared-draft', {
         method: 'PUT', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ revision: expectedRevision, payload }),
       });
       const data: unknown = await response.json().catch(() => ({}));
       if (response.status === 409) {
+        await backupCurrentWorkspace();
+        setPersonalDraftPreview(false);
         setRemoteDraft(await fetchCloudDraft());
-        setNotice('云端草稿已被其他页面更新。本机内容仍保留，请选择恢复云端或用本机内容覆盖。');
+        setNotice('共享草稿已被其他管理员更新。本机工作区已备份，请选择恢复共享草稿或显式覆盖。');
         return;
       }
       if (!response.ok || !isRecord(data) || !isRecord(data.draft) || !Number.isSafeInteger(data.draft.revision))
         throw new Error(apiError(data, `保存云端草稿失败（${response.status}）。`));
       setDraftRevision(data.draft.revision as number);
       setRemoteDraft(null);
-      setNotice(`云端草稿 v${data.draft.revision} 已保存，可在使用同一管理口令的其他浏览器恢复。`);
+      setNotice(`共享草稿 v${data.draft.revision} 已保存，其他有发布权限的管理员可读取。`);
     } catch (error) { setNotice(error instanceof Error ? error.message : '保存云端草稿失败。'); }
     finally { setDraftBusy(false); }
   }
@@ -693,7 +697,7 @@ export function ContentStudio() {
           typeof remoteDraft.payload.worldDocuments[world.id] === 'string') ||
           !manifest.assets.every(asset => sourceFiles.has(asset.path))) throw new Error('云端草稿缺少任务或素材。');
       await backupCurrentWorkspace();
-      showWorkspace({ manifest, worldDocuments: remoteDraft.payload.worldDocuments, sourceFiles }, remoteDraft.revision);
+      showWorkspace({ manifest, worldDocuments: remoteDraft.payload.worldDocuments, sourceFiles }, personalDraftPreview ? 0 : remoteDraft.revision);
       setRemoteDraft(null);
       setNotice('云端草稿已恢复到本机工坊。');
     } catch (error) { setNotice(error instanceof Error ? error.message : '恢复云端草稿失败。'); }
@@ -1031,9 +1035,10 @@ export function ContentStudio() {
                 <input ref={bindDirectoryInput} type="file" multiple hidden onChange={(event) => void importDirectory(event)} /><button className="studio-import-button" onClick={() => directoryInput.current?.click()}><span>＋</span> 选择内容目录 <small>JSON · GLB · PNG · WAV</small></button>
               </section>
               {permissions.canPublish && <section className="studio-package panel-surface" aria-label="云端草稿">
-                <div className="studio-package-top"><div><h3>云端工作草稿</h3><p>使用同一管理口令跨浏览器保存和恢复。保存时检查版本，避免覆盖其他页面的修改。{draftRevision > 0 ? ` 当前版本 v${draftRevision}。` : ''}</p></div></div>
+                <div className="studio-package-top"><div><h3>共享工作草稿</h3><p>有发布权限的管理员可读取共享草稿。保存时检查版本，冲突时保留本机内容。草稿不会自动发布。{draftRevision > 0 ? ` 当前基准 v${draftRevision}。` : ''}</p></div></div>
                 <div className="studio-editor-actions">
-                  <button type="button" className="studio-secondary-button" disabled={draftBusy || busy} onClick={() => void inspectCloudDraft()}>查看云端草稿</button>
+                  <button type="button" className="studio-secondary-button" disabled={draftBusy || busy} onClick={() => void inspectCloudDraft()}>查看共享草稿</button>
+                  <button type="button" className="studio-secondary-button" disabled={draftBusy || busy} onClick={() => void inspectCloudDraft(true)}>读取旧个人草稿</button>
                   <button type="button" className="studio-primary-button" disabled={draftBusy || busy || !workspace} onClick={() => void saveCloudDraft()}>{draftBusy ? '处理中…' : '保存到云端'}</button>
                 </div>
                 <div className="studio-editor-actions">
@@ -1050,9 +1055,9 @@ export function ContentStudio() {
                     <button type="button" disabled={draftBusy} onClick={() => void restoreWorkspaceBackup(entry)}>恢复此备份</button>
                     <button type="button" disabled={draftBusy} onClick={() => void deleteWorkspaceBackup(entry.key)}>删除备份</button></div>)}
                 </details>}
-                {remoteDraft && <div className="studio-saved-conflict" role="status"><div><strong>云端草稿 v{remoteDraft.revision}</strong><p>更新于 {new Date(remoteDraft.updated_at).toLocaleString()}。恢复将替换当前工坊内容。</p></div><div>
+                {remoteDraft && <div className="studio-saved-conflict" role="status"><div><strong>{personalDraftPreview ? '旧个人' : '共享'}草稿 v{remoteDraft.revision}</strong><p>更新于 {new Date(remoteDraft.updated_at).toLocaleString()}。恢复前会备份当前工坊内容。</p></div><div>
                   <button type="button" disabled={draftBusy} onClick={restoreCloudDraft}>恢复云端草稿</button>
-                  {workspace && <button type="button" disabled={draftBusy} onClick={() => void saveCloudDraft(remoteDraft.revision)}>用本机草稿覆盖云端</button>}
+                  {workspace && !personalDraftPreview && <button type="button" disabled={draftBusy} onClick={() => void saveCloudDraft(remoteDraft.revision)}>用本机草稿覆盖共享草稿</button>}
                   <button type="button" disabled={draftBusy} onClick={() => setRemoteDraft(null)}>关闭</button>
                 </div></div>}
               </section>}

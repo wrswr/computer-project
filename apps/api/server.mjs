@@ -2344,6 +2344,29 @@ app.get('/api/admin/ops/audit', {
   };
 });
 
+app.get('/api/admin/content/shared-draft', {
+  onRequest: requireAdminPermission(ADMIN_PERMISSION.PUBLISH),
+}, async (_request, reply) => {
+  reply.header('Cache-Control', 'no-store');
+  const result = await pool.query('SELECT revision, payload, updated_at FROM shared_content_studio_draft WHERE singleton = true');
+  return { draft: result.rows[0] ?? null };
+});
+
+app.put('/api/admin/content/shared-draft', {
+  bodyLimit: 100_000_000,
+  onRequest: requireAdminPermission(ADMIN_PERMISSION.PUBLISH),
+  config: { rateLimit: { max: 60, timeWindow: '1 hour' } },
+}, async (request, reply) => {
+  const { revision, payload } = request.body ?? {};
+  if (!Number.isSafeInteger(revision) || revision < 0 || revision >= 2147483647 || !validStudioDraft(payload))
+    return reply.code(400).send({ error: 'invalid_studio_draft' });
+  const result = revision === 0
+    ? await pool.query('INSERT INTO shared_content_studio_draft (singleton, revision, payload) VALUES (true, 1, $1::jsonb) ON CONFLICT DO NOTHING RETURNING revision, updated_at', [JSON.stringify(payload)])
+    : await pool.query('UPDATE shared_content_studio_draft SET revision = revision + 1, payload = $1::jsonb, updated_at = now() WHERE singleton = true AND revision = $2 RETURNING revision, updated_at', [JSON.stringify(payload), revision]);
+  if (!result.rowCount) return reply.code(409).send({ error: 'studio_draft_conflict' });
+  return { draft: result.rows[0] };
+});
+
 app.get('/api/admin/content/draft', {
   onRequest: requireAdminPermission(ADMIN_PERMISSION.PUBLISH),
 }, async (request, reply) => {
