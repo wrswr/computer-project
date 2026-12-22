@@ -16,6 +16,7 @@ import { usePcbSurfaceTexture } from './pcb-surface-texture';
 import { RepairDroneModel } from './RepairDroneModel';
 import { DefenseNodeModel } from './DefenseNodeModel';
 import { DefensePackets } from './DefensePackets';
+import { OceanWaterSurface } from './OceanWaterSurface';
 import { CoreHardwareLandmark, CoreHardwareLandmarkBase } from './CoreHardwareLandmarks';
 import { StorageThermalPowerLandmark } from './StorageThermalPowerLandmarks';
 import { PlatformLandmarkDetails } from './PlatformLandmarkDetails';
@@ -232,6 +233,7 @@ function BoardFloor({ color = '#132b3b', center = [0, 0], mapDetails = true, ima
         <planeGeometry args={[80, 80]} />
         <meshStandardMaterial color={imageBackedOcean ? '#07171e' : color === '#132b3b' ? '#14556b' : color} roughness={imageBackedOcean ? 0.76 : 0.38} metalness={imageBackedOcean ? 0.04 : 0.12} transparent opacity={imageBackedOcean ? 0.22 : 0.9} />
       </mesh>
+      {imageBackedOcean && <OceanWaterSurface />}
       <mesh position={[center[0], -1.08, center[1]]} rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[8.2, 8]} />
         <meshStandardMaterial color={imageBackedOcean ? '#0a3035' : '#217d83'} roughness={0.48} metalness={0.12} transparent opacity={imageBackedOcean ? 0.2 : 0.52} />
