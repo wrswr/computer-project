@@ -71,8 +71,11 @@ const wdSn580Storage = '/models/wd-sn580-preview/storage.glb';
 const wdSn580StorageId = 'storage-wd-sn580-1tb';
 const kingstonNv3Storage = '/models/kingston-nv3-1tb-preview/storage.glb';
 const kingstonNv3StorageId = 'storage-kingston-nv3-1tb';
+const samsung990ProStorage = '/models/samsung-990-pro-reference/storage.glb';
+const samsung990ProStorageId = 'storage-samsung-990-pro-1tb';
 const sataScenes = new WeakMap<Group, Group>();
 const nv3Scenes = new WeakMap<Group, Group>();
+const samsung990ProScenes = new WeakMap<Group, Group>();
 function sataInScene(source: Group): Group {
   const cached = sataScenes.get(source);
   if (cached) return cached;
@@ -102,6 +105,25 @@ function nv3InScene(source: Group): Group {
   root.position.copy(transformedCenter).negate();
   root.add(source.clone(true));
   nv3Scenes.set(source, root);
+  return root;
+}
+function samsung990ProInScene(source: Group): Group {
+  const cached = samsung990ProScenes.get(source);
+  if (cached) return cached;
+  // Coordinate study: glTF +Y is the labeled face and +X is the connector.
+  // Match the V4.2 M.2 pose while sizing the long axis to the NV3 scene envelope.
+  // The source is notably thinner than NV3, so this remains a flat visual study.
+  source.updateMatrixWorld(true);
+  const center = new Box3().setFromObject(source).getCenter(new Vector3());
+  const sceneRotation = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2);
+  const sceneScale = 0.1173;
+  const transformedCenter = center.applyQuaternion(sceneRotation).multiplyScalar(sceneScale);
+  const root = new Group();
+  root.rotation.x = Math.PI / 2;
+  root.scale.setScalar(sceneScale);
+  root.position.copy(transformedCenter).negate();
+  root.add(source.clone(true));
+  samsung990ProScenes.set(source, root);
   return root;
 }
 const candidatePsu = '/models/real-pc-psu-rm850x-rear-v2/psu.glb';
@@ -178,6 +200,7 @@ function Current({ resource, retryArc, showStorageFallbackNotice = false, ...pro
   useReportPreview('current');
   useEffect(() => {
     if (props.storageModelId === kingstonNv3StorageId) props.onStorageModelStatus?.(kingstonNv3StorageId, 'fallback');
+    if (props.storageModelId === samsung990ProStorageId) props.onStorageModelStatus?.(samsung990ProStorageId, 'fallback');
   }, [props.storageModelId, props.onStorageModelStatus]);
   useEffect(() => {
     if (props.memoryModelId === kingstonDdr4MemoryId) props.onMemoryModelStatus?.(kingstonDdr4MemoryId, 'fallback');
@@ -186,6 +209,7 @@ function Current({ resource, retryArc, showStorageFallbackNotice = false, ...pro
     if (props.cpuModelId === intel12400Id) props.onCpuModelStatus?.(intel12400Id, 'fallback');
   }, [props.cpuModelId, props.onCpuModelStatus]);
   return <>{showStorageFallbackNotice && props.storageModelId === kingstonNv3StorageId && <RecoveryNotice retry={retryArc} message="Kingston NV3 型号外观加载失败，当前显示基础 M.2 形态示意。" />}
+    {showStorageFallbackNotice && props.storageModelId === samsung990ProStorageId && <RecoveryNotice retry={retryArc} message="Samsung 990 PRO 外观候选加载失败，当前显示基础 M.2 形态示意。" />}
     <CurrentModel {...props} storageInterface={storageInterface} storageModelId={undefined} storageAppearanceFallback={storageInterface === 'SATA'} loaded={loaded} cloneMaterial={resource.cloneMaterial} /></>;
 }
 
@@ -206,7 +230,7 @@ function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuC
     gpuCandidate: gpuCandidate ? (props.gpuModelId === 'gpu-arc-a380-cli' ? arcGpu : props.gpuModelId === ventusGpuId ? ventusGpu : props.gpuModelId === pulse6600GpuId ? pulse6600Gpu : candidateGpu) : undefined,
     cpuCandidate: cpuCandidate ? (props.cpuModelId === ryzen7500fId ? ryzen7500f : props.cpuModelId === ryzen8600gId ? ryzen8600g : props.cpuModelId === ryzen9700xId ? ryzen9700x : props.cpuModelId === intel12400Id ? intel12400 : candidateCpu) : undefined,
     memoryCandidate: memoryCandidate ? (props.memoryModelId === corsairMemoryId ? corsairMemory : props.memoryModelId === kingstonDdr4MemoryId ? kingstonDdr4Memory : candidateMemory) : undefined,
-    storageCandidate: storageCandidate ? (storageInterface === 'SATA' ? samsungStorage : props.storageModelId === kingstonNv3StorageId ? kingstonNv3Storage : props.storageModelId === wdSn580StorageId ? wdSn580Storage : candidateStorage) : undefined,
+    storageCandidate: storageCandidate ? (storageInterface === 'SATA' ? samsungStorage : props.storageModelId === samsung990ProStorageId ? samsung990ProStorage : props.storageModelId === kingstonNv3StorageId ? kingstonNv3Storage : props.storageModelId === wdSn580StorageId ? wdSn580Storage : candidateStorage) : undefined,
     psuCandidate: psuCandidate ? (psuPbr ? pbrPsu : candidatePsu) : undefined,
     coolerCandidate: coolerCandidate ? (props.coolerModelId === 'cooler-noctua-nh-d14' ? nhD14Cooler : coolerPbr ? pbrCooler : candidateCooler) : undefined,
     caseCandidate: caseCandidate ? (casePbr ? pbrCase : candidateCase) : undefined,
@@ -222,13 +246,18 @@ function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuC
   const fallbacks = resource.variantFallbacks();
   const useSata = storageCandidate && storageInterface === 'SATA' && !fallbacks.storage;
   const useKingstonNv3 = storageCandidate && props.storageModelId === kingstonNv3StorageId && !fallbacks.storage;
+  const useSamsung990Pro = storageCandidate && props.storageModelId === samsung990ProStorageId && !fallbacks.storage;
   const displayStorage = useSata ? { ...storage, scene: sataInScene(storage.scene) } as GLTF
-    : useKingstonNv3 ? { ...storage, scene: nv3InScene(storage.scene) } as GLTF : storage;
+    : useKingstonNv3 ? { ...storage, scene: nv3InScene(storage.scene) } as GLTF
+    : useSamsung990Pro ? { ...storage, scene: samsung990ProInScene(storage.scene) } as GLTF : storage;
   const loaded = [board, ...parts.map(id => id === 'gpu' ? displayGpu : id === 'cpu' ? cpu : id === 'memory' ? memory : id === 'storage' ? displayStorage : id === 'psu' ? psu : id === 'cooler' ? cooler : id === 'case' ? chassis : id === 'sidePanel' ? side : id === 'backPanel' ? back : cabling)];
   useReportPreview('variants', realPcPreviewParts.filter(part => fallbacks[part]).join('|'), true, props.gpuModelId === 'gpu-integrated' ? integratedGpuStandardParts : noPreviewStandardParts);
   useEffect(() => {
     if (props.storageModelId === kingstonNv3StorageId) props.onStorageModelStatus?.(kingstonNv3StorageId, useKingstonNv3 ? 'model' : 'fallback');
   }, [props.storageModelId, props.onStorageModelStatus, useKingstonNv3]);
+  useEffect(() => {
+    if (props.storageModelId === samsung990ProStorageId) props.onStorageModelStatus?.(samsung990ProStorageId, useSamsung990Pro ? 'model' : 'fallback');
+  }, [props.storageModelId, props.onStorageModelStatus, useSamsung990Pro]);
   const useKingstonDdr4 = memoryCandidate && props.memoryModelId === kingstonDdr4MemoryId && !fallbacks.memory;
   useEffect(() => {
     if (props.memoryModelId === kingstonDdr4MemoryId) props.onMemoryModelStatus?.(kingstonDdr4MemoryId, useKingstonDdr4 ? 'model' : 'fallback');
@@ -249,7 +278,8 @@ function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuC
     {fallbacks.memory && props.memoryModelId === kingstonDdr4MemoryId && <RecoveryNotice retry={retryArc} message="Kingston FURY Beast 单条模型加载失败，已使用标准内存示意。" />}
     {fallbacks.storage && storageInterface === 'SATA' && <RecoveryNotice retry={retryArc} message="SATA 外形参考加载失败，已切回基础模型并在机箱内显示 SATA 2.5 英寸形态示意。" />}
     {fallbacks.storage && props.storageModelId === kingstonNv3StorageId && <RecoveryNotice retry={retryArc} message="Kingston NV3 型号外观加载失败，已回退到基础 M.2 形态示意。" />}
-    {fallbacks.storage && storageInterface === 'M.2 NVMe' && props.storageModelId !== kingstonNv3StorageId && <RecoveryNotice retry={retryArc} message="M.2 NVMe 型号参考加载失败，已使用基础 M.2 形态示意。" />}
+    {fallbacks.storage && props.storageModelId === samsung990ProStorageId && <RecoveryNotice retry={retryArc} message="Samsung 990 PRO 型号外观候选加载失败，已回退到基础 M.2 形态示意。" />}
+    {fallbacks.storage && storageInterface === 'M.2 NVMe' && props.storageModelId !== kingstonNv3StorageId && props.storageModelId !== samsung990ProStorageId && <RecoveryNotice retry={retryArc} message="M.2 NVMe 型号参考加载失败，已使用基础 M.2 形态示意。" />}
     {fallbacks.psu && <RecoveryNotice retry={retryArc} message={props.psuModelId === rm850xPsuId ? 'RM850x 2021 后板结构参考加载失败，已回退标准电源示意。' : 'PSU 候选加载失败，已使用标准电源模型。'} />}
     {fallbacks.cooler && <RecoveryNotice retry={retryArc} message={props.coolerModelId === 'cooler-noctua-nh-d14' ? 'NH-D14 教学近似模型加载失败，已回退标准散热器示意。' : 'CPU 散热器细节候选加载失败，已使用标准散热器。'} />}
     {fallbacks.case && <RecoveryNotice retry={retryArc} message="机箱风扇细节候选加载失败，已使用标准机箱。" />}
@@ -264,6 +294,7 @@ function Legacy({ resource, ...props }: RealPcModelProps & { resource: ModelAtte
   useReportPreview('legacy');
   useEffect(() => {
     if (props.storageModelId === kingstonNv3StorageId) props.onStorageModelStatus?.(kingstonNv3StorageId, 'fallback');
+    if (props.storageModelId === samsung990ProStorageId) props.onStorageModelStatus?.(samsung990ProStorageId, 'fallback');
   }, [props.storageModelId, props.onStorageModelStatus]);
   useEffect(() => {
     if (props.cpuModelId === intel12400Id) props.onCpuModelStatus?.(intel12400Id, 'fallback');
@@ -282,6 +313,7 @@ function OwnedModel(props: RealPcModelProps) {
     if (previewKey) clearDisplay?.(previewKey);
     if (props.cpuModelId === intel12400Id) props.onCpuModelStatus?.(intel12400Id, 'loading');
     if (props.storageModelId === kingstonNv3StorageId) props.onStorageModelStatus?.(kingstonNv3StorageId, 'loading');
+    if (props.storageModelId === samsung990ProStorageId) props.onStorageModelStatus?.(samsung990ProStorageId, 'loading');
     if (props.memoryModelId === kingstonDdr4MemoryId) props.onMemoryModelStatus?.(kingstonDdr4MemoryId, 'loading');
     setAttempt(value => value + 1);
   }, [clearDisplay, previewKey, props.cpuModelId, props.onCpuModelStatus, props.storageModelId, props.onStorageModelStatus, props.memoryModelId, props.onMemoryModelStatus]);
@@ -296,6 +328,9 @@ function OwnedModel(props: RealPcModelProps) {
   const useMemoryCandidate = standardSet && (props.memoryModelId === corsairMemoryId || props.memoryModelId === kingstonDdr4MemoryId || (preview ? preview.selection.memory === 'candidate' : import.meta.env.VITE_REAL_PC_DIMM_CANDIDATE === 'true'));
   const storageInterface = props.storageInterface ?? (props.storageModelId === samsungStorageId ? 'SATA' : undefined);
   const useStorageCandidate = standardSet && (storageInterface === 'SATA' || props.storageModelId === wdSn580StorageId || props.storageModelId === kingstonNv3StorageId || (preview ? preview.selection.storage === 'candidate' : import.meta.env.VITE_REAL_PC_NVME_CANDIDATE === 'true'));
+  useEffect(() => {
+    if (props.storageModelId === samsung990ProStorageId && useStorageCandidate) props.onStorageModelStatus?.(samsung990ProStorageId, 'loading');
+  }, [props.storageModelId, props.onStorageModelStatus, useStorageCandidate]);
   const namedRm850x = props.psuModelId === rm850xPsuId;
   const usePsuCandidate = standardSet && (namedRm850x || (preview
     ? preview.selection.psu === 'candidate' || preview.selection.psu === 'pbr'
