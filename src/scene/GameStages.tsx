@@ -893,6 +893,7 @@ type DefenseSceneProps = {
   focusedSlot?: number | null;
   actionCue?: DefenseActionCue | null;
   engaged: boolean;
+  showThreatPreview: boolean;
   integrity: number;
   impact: boolean;
   showBoss?: boolean;
@@ -984,6 +985,58 @@ const defenseLaneRouteZ: Record<DefenseLane, number> = {
   cooling: 0.5,
   psu: 0.2,
 };
+
+const defenseSlotX = [-4.4, 0, 4.4] as const;
+const defenseThreatColors = {
+  covered: '#68dfbd',
+  watch: '#ffd36c',
+  danger: '#ff956f',
+  critical: '#ff687b',
+} as const;
+
+/** Static, pre-contact map cues. They visualize lane pressure and coverage only. */
+function DefenseThreatBeacons({ nodes, loads, residual, simple, enabled }: {
+  nodes: Array<{ lane: DefenseLane; level: number } | null>;
+  loads: Partial<Record<DefenseLane, number>>;
+  residual: Partial<Record<DefenseLane, number>>;
+  simple: boolean;
+  enabled: boolean;
+}) {
+  if (!enabled) return null;
+  return <group>
+    {defenseLanes.map((lane, laneIndex) => {
+      const load = Math.max(0, loads[lane] ?? 0);
+      const slot = nodes.findIndex(node => node?.lane === lane);
+      const node = slot >= 0 ? nodes[slot] : null;
+      const capacity = node ? (node.level === 2 ? 5 : 3) : 0;
+      const uncovered = Math.max(0, residual[lane] ?? 0, load - capacity);
+      if (load <= 0 && uncovered <= 0) return null;
+      const rank = uncovered >= 3 ? 'critical' : uncovered > 0 ? 'danger' : load >= 4 ? 'watch' : 'covered';
+      const color = defenseThreatColors[rank];
+      const heightByRank = { covered: 0.48, watch: 0.75, danger: 1.05, critical: 1.32 } as const;
+      const height = simple ? 0.28 : heightByRank[rank];
+      // Covered lanes sit just beyond their tower. Uncovered lanes are spread
+      // along the ingress edge so each active branch remains individually legible.
+      const x = slot >= 0 ? defenseSlotX[slot] : -6.15 + laneIndex * 0.42;
+      const z = slot >= 0 ? 2.55 : defenseLaneRouteZ[lane] - 0.45;
+      const ringOuter = simple ? 0.21 : rank === 'critical' ? 0.34 : rank === 'danger' ? 0.30 : rank === 'watch' ? 0.26 : 0.22;
+      return <group key={lane} position={[x, 0.12, z]}>
+        <mesh position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[ringOuter - 0.055, ringOuter, simple ? 8 : 12]} />
+          <meshBasicMaterial color={color} transparent opacity={simple ? 0.68 : 0.86} toneMapped={false} depthWrite={false} />
+        </mesh>
+        <mesh position={[0, height / 2, 0]}>
+          <cylinderGeometry args={[simple ? 0.045 : 0.055, simple ? 0.09 : 0.13, height, simple ? 5 : 7, 1, true]} />
+          <meshBasicMaterial color={color} transparent opacity={simple ? 0.28 : rank === 'covered' ? 0.22 : 0.34} toneMapped={false} depthWrite={false} side={THREE.DoubleSide} />
+        </mesh>
+        {!simple && <mesh position={[0, height, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[0.07, 0.12, 8]} />
+          <meshBasicMaterial color={color} toneMapped={false} depthWrite={false} />
+        </mesh>}
+      </group>;
+    })}
+  </group>;
+}
 
 function DefenseReviewRoute({ lane, nodes, residual, simple }: { lane: DefenseLane; nodes: Array<{ lane: DefenseLane } | null>; residual: Partial<Record<DefenseLane, number>>; simple: boolean }) {
   const slot = nodes.findIndex(node => node?.lane === lane);
@@ -1115,7 +1168,7 @@ function FitDefenseCamera() {
   return null;
 }
 
-export function DefenseMapScene({ nodes, loads, residual, selectedSlot, reviewLane, focusedSlot, actionCue, engaged, integrity, impact, showBoss = false, bossAttacking = false, proposedPlan, onSelectSlot, maintenanceMenu }: DefenseSceneProps) {
+export function DefenseMapScene({ nodes, loads, residual, selectedSlot, reviewLane, focusedSlot, actionCue, engaged, showThreatPreview, integrity, impact, showBoss = false, bossAttacking = false, proposedPlan, onSelectSlot, maintenanceMenu }: DefenseSceneProps) {
   const profile = useRenderProfile();
   const reduced = useDefenseReducedMotion();
   return (
@@ -1128,6 +1181,7 @@ export function DefenseMapScene({ nodes, loads, residual, selectedSlot, reviewLa
       <pointLight position={[-4, 4, 1]} intensity={1.35} color="#57e0c9" distance={15} />
       <BoardFloor color="#198695" imageBackedOcean />
       <DefenseDeck />
+      <DefenseThreatBeacons nodes={nodes} loads={loads} residual={residual} simple={profile.resolved === 'performance' || reduced} enabled={showThreatPreview && !engaged} />
       <DefenseVent position={[-5.65, 0, -3.65]} color="#7ee5d1" />
       <DefenseVent position={[-1.95, 0, -3.9]} color="#9ad8ff" />
       <DefenseVent position={[2.1, 0, -3.85]} color="#a89aff" />
