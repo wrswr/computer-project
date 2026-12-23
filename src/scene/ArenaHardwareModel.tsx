@@ -24,7 +24,8 @@ const adventureModels: Record<AdventureModelPart, LandmarkPlacement> = {
   // In the assembly export the fan face is -Y, the lids and NAND are +Z,
   // and the DIMM length follows Y with contacts at the lower end of Z.
   gpu: { path: 'msi-rtx4060-ventus-top-edge-v2-preview/gpu.glb', rotation: [-Math.PI, 0, 0], maxSpan: 0.78, baseY: 0.14, centerZ: 0 },
-  cpu: { path: 'ryzen-7500f-preview/cpu.glb', rotation: [-Math.PI / 2, 0, 0], maxSpan: 0.58, baseY: 0.14, centerZ: 0 },
+  // Representative CPU exterior only. The GLB uses the same local axes and 6.35 export scale as the V4.2 CPU package; it does not drive island gameplay or performance.
+  cpu: { path: 'ryzen-9700x-photo-study/cpu.glb', rotation: [-Math.PI / 2, 0, 0], maxSpan: 0.58, baseY: 0.14, centerZ: 0 },
   memory: { path: 'corsair-vengeance-ddr5-preview/memory.glb', rotation: [-Math.PI / 2, 0, -Math.PI / 2], maxSpan: 0.68, baseY: 0.14, centerZ: 0 },
   storage: { path: 'wd-sn580-preview/storage.glb', rotation: [-Math.PI / 2, 0, 0], maxSpan: 0.66, baseY: 0.16, centerZ: -0.115 },
   // The tower cooler grows along +Z and its fan faces +X. The PSU grille faces -Y.
