@@ -101,6 +101,13 @@ const referenceBoards: ReferenceModel[] = [{
   fineDetailPath: 'models/msi-pro-b650m-a-wifi-preview/motherboard-semantic-pbr.glb',
   groups: boardGroups,
 }, {
+  id: 'reference-asus-rog-strix-b550f',
+  name: 'ASUS ROG Strix B550-F Gaming · MUSHROOM_BUILDS 参考模型',
+  summary: 'AMD B550 · AM4 · ATX · CC BY 4.0 独立参考',
+  detail: '由 MUSHROOM_BUILDS 发布的 ASUS ROG Strix B550-F Gaming 参考模型。仅供手动独立观察，不映射到游戏装机选件，也不代表 AM5、兼容性或评分。源资产背面纹理存在混淆记录，背面细节需谨慎观察。',
+  specSourceUrl: 'https://sketchfab.com/3d-models/asus-strix-b-550-f-gaming-motherboard-realistic-3eba5f45bed74fbeb2647de38047000f',
+  path: referenceAtlasModels['reference-asus-rog-strix-b550f'].path,
+}, {
   id: 'reference-pc-world-am5-studio',
   name: 'PC WORLD AM5 Studio · 原创概念板',
   summary: '原创概念样件 · ATX 近似布局 · 可旋转观察',
@@ -367,6 +374,12 @@ export function AtlasModelViewer({ partId, name, initialModelId, initiallyOpen =
         <a href="https://commons.wikimedia.org/wiki/File:Asus-ROG-Strix-Z390-F-Gaming-Motherboard_20201120_DSC6025.jpg" target="_blank" rel="noreferrer">板面照片 ↗</a>{' · '}
         <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0 ↗</a>{' · '}
         <a href="https://dlcdnets.asus.com/pub/ASUS/mb/LGA1151/ROG_STRIX_Z390-F_GAMING/E14842_ROG_STRIX_Z390-F_GAMING_UM_V2_WEB.pdf" target="_blank" rel="noreferrer">ASUS 主板手册 ↗</a>
+      </div> : selected.id === 'reference-asus-rog-strix-b550f' ? <div>
+        <small>模型作者 MUSHROOM_BUILDS，采用 CC BY 4.0。依据上游仓库映射提供此参考模型，仓库二进制与作者原始下载的同一性未独立验证。它表现 ASUS ROG Strix B550-F Gaming（AM4），不是 AM5 板卡或游戏装机选件。资产记录提示背面纹理可能混淆，故背面细节不作准确依据。模型方向与正面轴向未独立核实，当前沿用通用图鉴默认机位。</small>
+        <a href={selected.specSourceUrl} target="_blank" rel="noreferrer">Sketchfab 原作与作者页面 ↗</a>{' · '}
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0 ↗</a>{' · '}
+        <a href={`${import.meta.env.BASE_URL}models/asus-rog-strix-b550f-reference/ATTRIBUTION.md`} target="_blank" rel="noreferrer">完整归属与来源映射 ↗</a>
+        <small>此项只用于观察，不用于装机、兼容判断或评分。</small>
       </div> : selected.id === referenceHyperxPhoto.id ? <div>
         <small>照片作者 PantheraLeo1359531，Wikimedia Commons，CC BY 4.0。已裁切、去除背景并缩放，映射至模型正反面。</small>
         <a href="https://commons.wikimedia.org/wiki/File:HyperX_Fury_DDR4-RAM_20210611_Vorderseite.png" target="_blank" rel="noreferrer">正面照片 ↗</a>{' · '}
