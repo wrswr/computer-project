@@ -14,6 +14,14 @@
 .adventure-transfer-practice button:disabled { cursor: default; opacity: .7; }
 .adventure-transfer-comparison dl > div { border-top: 1px solid #36564f; padding: 5px 0; }
 .adventure-transfer-comparison dd { margin: 2px 0; }
+.adventure-transfer-reminder { padding: 10px; border: 1px solid #517764; border-radius: 8px; background: linear-gradient(135deg, rgba(35, 72, 55, .5), rgba(16, 38, 38, .9)); }
+.adventure-transfer-reminder h3 { margin: 0 0 5px; color: #d7eedf; font-size: 14px; }
+.adventure-transfer-reminder p { margin: 5px 0; }
+.adventure-transfer-reminder-actions { display: flex; flex-wrap: wrap; gap: 7px; margin: 8px 0; }
+.adventure-transfer-reminder-actions button { min-height: 44px; padding: 7px 12px; }
+.adventure-transfer-reminder-cancel { border: 1px solid #728075; color: #c2d2ca; background: #1a2d2a; }
+.adventure-transfer-reminder small { display: block; color: #a7bcb1; font-size: 11px; line-height: 1.55; }
+.adventure-transfer-reminder-message { border-left: 3px solid #c6a66d; padding-left: 8px; }
 .adventure-transfer-misdirection { border-color: #8b7650; }
 .adventure-transfer-misdirection h3 { margin: 0 0 7px; font-size: 14px; }
 .adventure-transfer-misdirection ul { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }

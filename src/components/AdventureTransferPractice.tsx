@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { advanceSimulation, applySimulationCommand, type SimulationComponentId } from '../simulation/engine';
 import { createTransferMachine, getAdventureTransfer, readTransferEvidence } from '../game/adventure-transfer-practice';
+import { cancelTransferPracticeReminder, readTransferPracticeReminder, scheduleTransferPracticeReminder, type TransferPracticeReminder } from '../game/adventure-transfer-reminders';
 import type { AdventureWorld } from '../game/adventure-story';
 import './AdventureTransferPractice.css';
 
@@ -17,12 +18,21 @@ function TransferStation({ exercise, names }: {
   names: Record<SimulationComponentId, string>;
 }) {
   const [machine, setMachine] = useState(() => createTransferMachine(exercise));
+  const [reminder, setReminder] = useState<TransferPracticeReminder | null>(() => readTransferPracticeReminder(exercise.cause).reminder);
+  const [reminderStorageAvailable, setReminderStorageAvailable] = useState(() => readTransferPracticeReminder(exercise.cause).available);
+  const [clock, setClock] = useState(() => Date.now());
+  const [reminderMessage, setReminderMessage] = useState('');
   const [scanned, setScanned] = useState<SimulationComponentId[]>([]);
   const [choice, setChoice] = useState<SimulationComponentId | null>(null);
   const [stage, setStage] = useState<'scout' | 'diagnosed' | 'retested'>('scout');
   const [feedback, setFeedback] = useState('');
   const [showObservedComparison, setShowObservedComparison] = useState(false);
   const [comparison, setComparison] = useState<Array<{ component: SimulationComponentId; before: string; after: string }>>([]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   function scan(component: SimulationComponentId) {
     if (stage !== 'scout' || scanned.includes(component)) return;
@@ -64,6 +74,32 @@ function TransferStation({ exercise, names }: {
     setScanned([]); setChoice(null); setStage('scout'); setComparison([]); setFeedback(''); setShowObservedComparison(false);
   }
 
+  function scheduleReview() {
+    const result = scheduleTransferPracticeReminder(exercise.cause);
+    setReminder(result.reminder);
+    setReminderStorageAvailable(result.available);
+    setReminderMessage(result.available ? '已安排本机复习提醒。它只会在本游戏中显示，不会发送系统通知。' : '本机存储不可用，提醒仅保留在当前页面；离开或刷新后可能丢失。');
+  }
+
+  function cancelReview() {
+    const removed = cancelTransferPracticeReminder(exercise.cause);
+    setReminder(null);
+    setReminderStorageAvailable(removed);
+    setReminderMessage(removed ? '本机复习提醒已取消。' : '当前页面已取消提醒，但本机存储不可用，刷新后旧记录可能再次出现。');
+  }
+
+  function practiceNow() {
+    const reminderCleared = reminder ? cancelTransferPracticeReminder(exercise.cause) : true;
+    setReminder(null);
+    setReminderStorageAvailable(reminderCleared);
+    setMachine(createTransferMachine(exercise));
+    setScanned([]); setChoice(null); setStage('scout'); setComparison([]); setFeedback('已开始立即复练。'); setShowObservedComparison(false);
+    setReminderMessage(reminderCleared ? '已开始立即复练。' : '已开始立即复练；本机存储不可用，旧提醒记录可能在刷新后再次出现。');
+  }
+
+  const reminderIsDue = reminder !== null && reminder.dueAt <= clock;
+  const reminderDate = reminder ? new Date(reminder.dueAt).toLocaleString('zh-CN', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+
   return <details className="adventure-transfer-practice">
     <summary>选做 · 陌生配置出击演练</summary>
     <p>独立教学机使用固定配置与负载。演练不影响战役进度、评级或排行榜。</p>
@@ -93,6 +129,18 @@ function TransferStation({ exercise, names }: {
           <dt>{names[item.component]}</dt><dd>修复前 · {item.before}</dd><dd>复测后 · {item.after}</dd>
         </div>)}</dl>
         <button type="button" onClick={reset}>重新演练</button>
+      </section>}
+      {(stage === 'retested' || reminder !== null) && <section className="adventure-transfer-reminder" aria-label="本机复习提醒">
+        <h3>延迟复练 · 本机提醒</h3>
+        {reminder ? <p role="status">{reminderIsDue ? '复练已到期' : `计划复练时间 ${reminderDate}`} · {reminderStorageAvailable ? '仅本机保存' : '当前页面临时保留'}</p>
+          : <p>可安排 7 天后回来复练，也可以现在再做一遍。</p>}
+        <div className="adventure-transfer-reminder-actions">
+          {stage === 'retested' && !reminder && <button type="button" onClick={scheduleReview}>安排 7 天后复练</button>}
+          <button type="button" className={reminderIsDue ? 'secondary-button' : ''} onClick={practiceNow}>立即复练</button>
+          {reminder && <button type="button" className="adventure-transfer-reminder-cancel" onClick={cancelReview}>取消提醒</button>}
+        </div>
+        <small>提醒只在打开本游戏时显示，不会发送系统通知，也不代表已测得学习效果。到期后本练习可从对应战区重新打开。</small>
+        {reminderMessage && <p className="adventure-transfer-reminder-message" role="status">{reminderMessage}</p>}
       </section>}
       {stage === 'scout' && showObservedComparison && <section className="adventure-transfer-misdirection" aria-label="已扫描证据对照">
         <h3>本轮已扫描 · 对照后重试</h3>
