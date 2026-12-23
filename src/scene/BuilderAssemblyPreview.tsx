@@ -814,7 +814,7 @@ function BuilderAssemblyPreviewContent({ laptop, parts, missionTitle, missionBri
     : selectedStorage?.interface === 'M.2 NVMe'
       ? selectedStorageId === 'storage-samsung-990-pro-1tb'
         ? storageModelVisualStatus?.modelId === selectedStorageId && storageModelVisualStatus.status === 'model'
-          ? 'Samsung 990 PRO 专属外观候选 · 模型厚度明显偏薄，仅作平面外观参考'
+          ? 'Samsung 990 PRO 加厚结构候选 · 1.5 mm 板芯与缺口为通用近似，模型未验收'
           : storageModelVisualStatus?.modelId === selectedStorageId && storageModelVisualStatus.status === 'loading'
             ? 'Samsung 990 PRO 外观候选加载中'
             : 'Samsung 990 PRO 外观候选未显示，当前为标准 M.2 形态示意'

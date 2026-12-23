@@ -71,7 +71,7 @@ const wdSn580Storage = '/models/wd-sn580-preview/storage.glb';
 const wdSn580StorageId = 'storage-wd-sn580-1tb';
 const kingstonNv3Storage = '/models/kingston-nv3-1tb-preview/storage.glb';
 const kingstonNv3StorageId = 'storage-kingston-nv3-1tb';
-const samsung990ProStorage = '/models/samsung-990-pro-reference/storage.glb';
+const samsung990ProStorage = '/models/samsung-990-pro-thickness-candidate/storage.glb';
 const samsung990ProStorageId = 'storage-samsung-990-pro-1tb';
 const sataScenes = new WeakMap<Group, Group>();
 const nv3Scenes = new WeakMap<Group, Group>();
@@ -110,13 +110,14 @@ function nv3InScene(source: Group): Group {
 function samsung990ProInScene(source: Group): Group {
   const cached = samsung990ProScenes.get(source);
   if (cached) return cached;
-  // Coordinate study: glTF +Y is the labeled face and +X is the connector.
-  // Match the V4.2 M.2 pose while sizing the long axis to the NV3 scene envelope.
-  // The source is notably thinner than NV3, so this remains a flat visual study.
+  // The thickness-candidate export is centered, 80 x 22 x 2.3 mm in Blender
+  // coordinates. glTF +Y is the label face and +X is the connector. Apply the
+  // established M.2 pose and 6.35 scene scale, which maps its 80 mm length to
+  // the NV3 envelope. The PCB and notch remain explicitly approximate.
   source.updateMatrixWorld(true);
   const center = new Box3().setFromObject(source).getCenter(new Vector3());
   const sceneRotation = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2);
-  const sceneScale = 0.1173;
+  const sceneScale = 6.35;
   const transformedCenter = center.applyQuaternion(sceneRotation).multiplyScalar(sceneScale);
   const root = new Group();
   root.rotation.x = Math.PI / 2;
