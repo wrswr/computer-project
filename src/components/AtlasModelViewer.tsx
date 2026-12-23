@@ -390,6 +390,12 @@ export function AtlasModelViewer({ partId, name, initialModelId, initiallyOpen =
         <a href="https://commons.wikimedia.org/wiki/File:Corsair_MP400_20211221_01.png" target="_blank" rel="noreferrer">正面照片 ↗</a>{' · '}
         <a href="https://commons.wikimedia.org/wiki/File:Corsair_MP400_20211221_02.png" target="_blank" rel="noreferrer">背面照片 ↗</a>{' · '}
         <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0 ↗</a>
+      </div> : selected.id === 'storage-samsung-990-pro-1tb' ? <div>
+        <small>该目录 SKU 选择会加载对应的独立外观参考模型。上游仓库将此 GLB 映射至 Samsung 990 PRO 1TB 模型；作者 lime.ball.animations.official，CC BY 4.0。仓库副本与作者原始下载的二进制同一性未独立核验。它不是 Samsung 官方 CAD 或实物扫描，元件布局、尺寸和表面细节不能作为机械装配证据。目录中的 SKU 为无散热片版，图鉴模型仅用于外观观察，不参与装机兼容或评分。</small>
+        <a href="https://sketchfab.com/3d-models/m2-nvme-ssd-samsung-990-pro-1tb-3d-model-41b7bfda7eab40f8b13330913fd66fc2" target="_blank" rel="noreferrer">Sketchfab 原作与作者页面 ↗</a>{' · '}
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0 ↗</a>{' · '}
+        <a href={`${import.meta.env.BASE_URL}models/samsung-990-pro-reference/ATTRIBUTION.md`} target="_blank" rel="noreferrer">完整署名与上游映射 ↗</a>{' · '}
+        <a href="https://www.samsung.com/us/business/memory-storage/nvme-ssd/990-pro-pcie-4-0-nvme-ssd-1tb-sku-mz-v9p1t0b-am/" target="_blank" rel="noreferrer">Samsung SKU 规格 ↗</a>
       </div> : selected.id === referenceGenericLegacyPsu.id ? <div>
         <small>参考照片作者 mboverload，Wikimedia Commons，公有领域。照片仅作结构参考，未映射到模型表面；模型为原创几何示意，不是照片级扫描，也不代表可确认型号。</small>
         <a href="https://commons.wikimedia.org/wiki/File:PSU-gold-front.jpg" target="_blank" rel="noreferrer">交流输入/开关面照片 ↗</a>{' · '}

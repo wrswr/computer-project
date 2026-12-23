@@ -13,6 +13,7 @@ export const namedAtlasModels: Record<string, { category: AtlasModelCategory; pa
   'storage-wd-sn580-1tb': { category: 'storage', path: 'models/wd-sn580-preview/storage.glb' },
   'storage-samsung-870-evo-1tb': { category: 'storage', path: 'models/samsung-870-evo-preview/storage.glb' },
   'storage-kingston-nv3-1tb': { category: 'storage', path: 'models/kingston-nv3-1tb-preview/storage.glb' },
+  'storage-samsung-990-pro-1tb': { category: 'storage', path: 'models/samsung-990-pro-reference/storage.glb' },
 };
 
 // These models are for observation only and do not enter build compatibility rules.
