@@ -1149,7 +1149,7 @@ function GameApp() {
       ) : activeMode === 'clinic' ? (!clinicRuntime || !clinicCaseDetailReady) ? (
       clinicRuntimeError || clinicCaseLoadError
         ? <div className="learning-loading" role="alert"><span>电脑门诊载入失败：{clinicRuntimeError || clinicCaseLoadError}</span><button className="secondary-button" onClick={() => void retryClinicLoading()}>重试载入</button></div>
-        : <ModeLoadingSkeleton mode="clinic" canReload={saveStatus !== 'saving'} />
+        : <ModeLoadingSkeleton mode="clinic" canReload={saveStatus !== 'saving'} onReturn={() => chooseNavMode('adventure')} />
       ) : (
       <div
         className="workspace"
@@ -1849,9 +1849,9 @@ function GameApp() {
         </aside>
       </div>
       ) : activeMode === 'builder' ? !buildContentReady ? (
-        <ModeLoadingSkeleton mode="builder" canReload={saveStatus !== 'saving'} />
+        <ModeLoadingSkeleton mode="builder" canReload={saveStatus !== 'saving'} onReturn={() => chooseNavMode('adventure')} />
       ) : (
-        <Suspense fallback={<ModeLoadingSkeleton mode="builder" canReload={saveStatus !== 'saving'} />}>
+        <Suspense fallback={<ModeLoadingSkeleton mode="builder" canReload={saveStatus !== 'saving'} onReturn={() => chooseNavMode('adventure')} />}>
           <BuilderChallenge
             focusChallengeId={relatedModeFocus?.mode === 'builder' ? relatedModeFocus.worldId : undefined}
             challenges={buildChallengeCopies}
@@ -2052,7 +2052,7 @@ function GameApp() {
           <MultiplayerRoom onOpenAccount={openAccountPanel} />
         </Suspense>
       ) : (
-        <Suspense fallback={<ModeLoadingSkeleton mode="lab" canReload={saveStatus !== 'saving'} />}>
+        <Suspense fallback={<ModeLoadingSkeleton mode="lab" canReload={saveStatus !== 'saving'} onReturn={() => chooseNavMode('adventure')} />}>
           <FreeLab
             computer={simulationState}
             checkpoint={progress.freeLabCheckpoint}

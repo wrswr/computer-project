@@ -10,7 +10,7 @@ const modeCopy: Record<LoadingMode, { name: string; description: string }> = {
   lab: { name: '自由实验室', description: '正在等待实验工作台载入。' },
 };
 
-export function ModeLoadingSkeleton({ mode, canReload }: { mode: LoadingMode; canReload: boolean }) {
+export function ModeLoadingSkeleton({ mode, canReload, onReturn }: { mode: LoadingMode; canReload: boolean; onReturn: () => void }) {
   const [elapsed, setElapsed] = useState(false);
   const copy = modeCopy[mode];
 
@@ -44,7 +44,10 @@ export function ModeLoadingSkeleton({ mode, canReload }: { mode: LoadingMode; ca
     </div>
     <p className="mode-loading-note">载入完成后会自动进入；如果长时间没有响应，可以手动重载。</p>
     {elapsed && <div className="mode-loading-recovery" role="group" aria-label="载入恢复操作">
-      <span role="status" aria-live="polite">载入时间较长。可以继续等待，或手动重新载入此模式。</span>
+      <span role="status" aria-live="polite">载入时间较长。可以继续等待、重新载入此模式，或返回冒险世界。切换模式不会重载页面。</span>
+      <button type="button" className="secondary-button" onClick={onReturn}>
+        返回冒险世界
+      </button>
       <button type="button" className="secondary-button" onClick={reloadMode} disabled={!canReload}>
         {canReload ? '重新载入此模式' : '正在保存进度…'}
       </button>
