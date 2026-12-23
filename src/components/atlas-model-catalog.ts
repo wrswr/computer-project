@@ -4,6 +4,7 @@ export type AtlasModelCategory = 'cpu' | 'gpu' | 'memory' | 'storage';
 export const namedAtlasModels: Record<string, { category: AtlasModelCategory; path: string }> = {
   'cpu-r5-7500f': { category: 'cpu', path: 'models/ryzen-7500f-preview/cpu.glb' },
   'cpu-r5-8600g': { category: 'cpu', path: 'models/ryzen-8600g-preview/cpu.glb' },
+  'cpu-r5-5600g': { category: 'cpu', path: 'models/ryzen-5600g-am4-pga-study/cpu.glb' },
   'cpu-i5-12400': { category: 'cpu', path: 'models/intel-i5-12400-preview/cpu.glb' },
   'gpu-rtx-4060': { category: 'gpu', path: 'models/msi-rtx4060-ventus-top-edge-v2-preview/gpu.glb' },
   'gpu-sapphire-rx-6600-pulse': { category: 'gpu', path: 'models/sapphire-rx6600-pulse-preview/gpu.glb' },

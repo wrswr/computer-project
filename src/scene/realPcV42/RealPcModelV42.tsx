@@ -29,7 +29,7 @@ export type RealPcPartId =
 export interface RealPcModelProps {
   gpuModelId?: string;
   cpuModelId?: string;
-  cpuAppearance?: 'intel-lga1700-reference';
+  cpuAppearance?: 'intel-lga1700-reference' | 'ryzen-5600g-pga';
   onCpuModelStatus?: (modelId: string, status: 'loading' | 'model' | 'fallback') => void;
   /** Optional catalog identity for a model-specific memory kit. */
   memoryModelId?: string;
@@ -356,6 +356,14 @@ export function RealPcModelFromAssets({ progress, selected, onPick, storageInter
           referenceCpu.rotation.x = Math.PI / 2;
           referenceCpu.scale.setScalar(6.35);
           part.add(referenceCpu);
+        } else if (id === 'cpu' && cpuAppearance === 'ryzen-5600g-pga') {
+          // Blender exports +Z-up as glTF +Y-up. Rotate the IHS face onto the
+          // V4.2 XY board plane and use the same 6.35 metre-to-scene scale as
+          // the 9700X package. Source geometry is centered on its package.
+          const pgaCpu = asset.scene.clone(true);
+          pgaCpu.rotation.x = Math.PI / 2;
+          pgaCpu.scale.setScalar(6.35);
+          part.add(pgaCpu);
         } else if (id === 'cooler' && coolerModelId === 'cooler-noctua-nh-d14') {
           // Blender z-up exports to glTF Y-up. Rotating +90° around X maps
           // the cooler base back onto this scene's XY board plane. The build

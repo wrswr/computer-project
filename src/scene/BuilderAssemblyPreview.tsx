@@ -632,8 +632,10 @@ function AssemblyScene({ laptop, parts, passed, submitted, focusedPartId, onFocu
   const passedColor = submitted ? '#7affcb' : '#3acbb6';
   const boardId = parts.find(part => part.id === 'motherboard')?.selectedId;
   const board = boardId ? getBuildHardwarePart('motherboard', boardId) : undefined;
-  const cpuModelId = board && 'socket' in board && board.socket === 'AM5'
-    ? parts.find(part => part.id === 'cpu')?.selectedId : undefined;
+  const selectedCpuId = parts.find(part => part.id === 'cpu')?.selectedId;
+  const selectedCpu = selectedCpuId ? getBuildHardwarePart('cpu', selectedCpuId) : undefined;
+  const cpuModelId = board && selectedCpu && 'socket' in board && 'socket' in selectedCpu && board.socket === selectedCpu.socket
+    ? selectedCpu.id : undefined;
   const realProgress = useMemo(() => {
     const progress: Record<string, number> = { sidePanel: panelOpen ? 0 : 1, backPanel: rear ? 0 : 1 };
     for (const part of parts) {
@@ -794,7 +796,12 @@ function BuilderAssemblyPreviewContent({ laptop, parts, missionTitle, missionBri
   const selectedMemoryId = parts.find(part => part.id === 'memory')?.selectedId;
   const kingstonMemoryModelSelected = selectedMemoryId === 'memory-kingston-kf432c16bb1k2-32';
   const selectedCpuId = parts.find(part => part.id === 'cpu')?.selectedId;
+  const selectedBoardId = parts.find(part => part.id === 'motherboard')?.selectedId;
+  const selectedBoard = selectedBoardId ? getBuildHardwarePart('motherboard', selectedBoardId) : undefined;
+  const selectedCpu = selectedCpuId ? getBuildHardwarePart('cpu', selectedCpuId) : undefined;
+  const cpuFitsSelectedBoard = Boolean(selectedBoard && selectedCpu && 'socket' in selectedBoard && 'socket' in selectedCpu && selectedBoard.socket === selectedCpu.socket);
   const ryzen9700xReferenceSelected = selectedCpuId === 'cpu-r7-9700x';
+  const ryzen5600gSelected = selectedCpuId === 'cpu-r5-5600g' && cpuFitsSelectedBoard;
   const selectedPsuId = parts.find(part => part.id === 'psu')?.selectedId;
   const selectedGpuId = parts.find(part => part.id === 'gpu')?.selectedId;
   const integratedGraphicsSelected = selectedGpuId === 'gpu-integrated';
@@ -878,6 +885,7 @@ function BuilderAssemblyPreviewContent({ laptop, parts, missionTitle, missionBri
         {realView && focusedPart?.id === 'memory' && kingstonMemoryModelSelected && <div className="assembly-stage-storage-note" role="status">{memoryModelVisualStatus?.modelId === selectedMemoryId && memoryModelVisualStatus.status === 'model' ? 'Kingston FURY Beast DDR4 · 2×16 GB 套装，以两条单条模型展示' : memoryModelVisualStatus?.modelId === selectedMemoryId && memoryModelVisualStatus.status === 'fallback' ? 'Kingston FURY Beast DDR4 · 当前显示标准内存示意' : 'Kingston FURY Beast DDR4 · 型号外观加载中'}。模型用于外形教学，插槽贴合未验证，不参与兼容判定或评分。</div>}
         {realView && focusedPart?.id === 'cpu' && intelReferenceSelected && <div className="assembly-stage-storage-note" role="status">{cpuModelVisualStatus?.modelId === selectedCpuId && cpuModelVisualStatus.status === 'model' ? 'Intel Core i5-12400 外观参考已加载，停留在独立待装观察位' : cpuModelVisualStatus?.modelId === selectedCpuId && cpuModelVisualStatus.status === 'fallback' ? 'i5-12400 参考模型不可用，当前显示标准 CPU 模型' : 'i5-12400 参考外观加载中'}。该处理器为 LGA1700，当前装配场景为 AM5；它不会随装配动作进入插座，兼容冲突与评分仍由原规则处理。</div>}
         {realView && focusedPart?.id === 'cpu' && ryzen9700xReferenceSelected && <div className="assembly-stage-storage-note" role="status">Ryzen 7 9700X 原创外观近似参考按 AM5 CPU 局部坐标展示。顶盖纹理为程序生成，底面焊盘只是平面教学图案，不代表 1718 个触点的位置或电气定义；外观不参与兼容判断或评分，资源不可用时回退标准 CPU 示意。</div>}
+        {realView && focusedPart?.id === 'cpu' && ryzen5600gSelected && <div className="assembly-stage-storage-note" role="status">{cpuModelVisualStatus?.modelId === selectedCpuId && cpuModelVisualStatus.status === 'model' ? 'Ryzen 5 5600G AM4 外观样件已载入' : cpuModelVisualStatus?.modelId === selectedCpuId && cpuModelVisualStatus.status === 'fallback' ? 'Ryzen 5 5600G 样件不可用，当前显示标准 CPU 示意' : 'Ryzen 5 5600G 外观样件载入中'}。底部规则 PGA 针阵只是外观示意，不代表实际针位。只在已有平台兼容规则允许该 CPU 与当前主板组合时展示，外观模型不改变兼容判定或评分。</div>}
         {realView && focusedPart?.id === 'psu' && selectedPsuId === 'psu-corsair-rm850x-2021-cp9020200-na' && <div className="assembly-stage-storage-note" role="status">RM850x 2021 后板 V2 是外观结构参考，不是精确 SKU 模型。样件沿用 140 mm 项目包络，厂商机身长度为 160 mm；未验证净空，模型不参与兼容判定或评分。资源失败时回退标准电源示意。</div>}
         <aside className={`assembly-mission-overlay ${missionGap ? 'assembly-mission-overlay-issue' : ''}`} aria-label="本局任务目标">
           <span>MISSION / BUILD OBJECTIVE</span>

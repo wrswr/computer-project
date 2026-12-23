@@ -358,7 +358,12 @@ export function AtlasModelViewer({ partId, name, initialModelId, initiallyOpen =
     {selected && <div className="atlas-model-viewer__spec">
       <strong>{selected.name}</strong><span>{selected.summary}</span><small>{selected.detail}</small>
       {partId === 'motherboard' && selectedReference && <small>从板面观察插槽，旋转查看背面与后置 I/O。模型保留导出的轴向和比例。</small>}
-      {selected.id === referenceRyzen9700xStudy.id ? <div>
+      {selected.id === 'cpu-r5-5600g' ? <div>
+        <small>AMD Ryzen 5 5600G 型号专属原创教学外观样件。上盖、基板尺寸和厚度为规格参照下的近似。底部为规则 PGA 针阵示意，不对应真实 AM4 针位图、数量或防呆位置；不要据此进行真实安装或针脚维修。模型不参与兼容判定或评分。</small>
+        <a href="https://www.amd.com/en/products/apu/amd-ryzen-5-5600g" target="_blank" rel="noreferrer">AMD Ryzen 5 5600G 官方产品资料 ↗</a>{' · '}
+        <a href="https://www.amd.com/en/products/processors/chipsets/am4.html" target="_blank" rel="noreferrer">AMD AM4 平台资料 ↗</a>{' · '}
+        <a href={`${import.meta.env.BASE_URL}models/ryzen-5600g-am4-pga-study/ATTRIBUTION.md`} target="_blank" rel="noreferrer">模型来源与限制 ↗</a>
+      </div> : selected.id === referenceRyzen9700xStudy.id ? <div>
         <small>模型由项目内 Blender 脚本原创程序生成，沿用 AM5 CPU 样件建模方式；顶盖粗糙度图也是原创生成。AMD 官方资料确认型号与 AM5 平台，但未公开封装外廓尺寸。模型以约 40 × 40 mm 的 AM5 二手规格参考定比例，并非官方尺寸认证。</small>
         <a href={referenceRyzen9700xStudy.specSourceUrl} target="_blank" rel="noreferrer">AMD 9700X 官方规格 ↗</a>{' · '}
         <a href="https://www.amd.com/content/dam/amd/en/documents/partner-hub/ryzen/amd-socket-am5-quick-reference-guide.pdf" target="_blank" rel="noreferrer">AMD Socket AM5 快速指南 ↗</a>{' · '}

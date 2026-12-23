@@ -57,6 +57,8 @@ const ryzen8600gId = 'cpu-r5-8600g';
 // into this GLB, so it is mounted directly inside the existing CPU part group.
 const ryzen9700x = '/models/ryzen-9700x-photo-study/cpu.glb';
 const ryzen9700xId = 'cpu-r7-9700x';
+const ryzen5600g = '/models/ryzen-5600g-am4-pga-study/cpu.glb';
+const ryzen5600gId = 'cpu-r5-5600g';
 const intel12400 = '/models/intel-i5-12400-preview/cpu.glb';
 const intel12400Id = 'cpu-i5-12400';
 const candidateMemory = '/models/real-pc-dimm-pbr-candidate/memory.glb';
@@ -208,8 +210,10 @@ function Current({ resource, retryArc, showStorageFallbackNotice = false, ...pro
   }, [props.memoryModelId, props.onMemoryModelStatus]);
   useEffect(() => {
     if (props.cpuModelId === intel12400Id) props.onCpuModelStatus?.(intel12400Id, 'fallback');
+    if (props.cpuModelId === ryzen5600gId) props.onCpuModelStatus?.(ryzen5600gId, 'fallback');
   }, [props.cpuModelId, props.onCpuModelStatus]);
-  return <>{showStorageFallbackNotice && props.storageModelId === kingstonNv3StorageId && <RecoveryNotice retry={retryArc} message="Kingston NV3 型号外观加载失败，当前显示基础 M.2 形态示意。" />}
+  return <>{showStorageFallbackNotice && props.cpuModelId === ryzen5600gId && <RecoveryNotice retry={retryArc} message="Ryzen 5 5600G PGA 外观样件加载失败，当前显示标准 CPU 示意。可重试载入。" />}
+    {showStorageFallbackNotice && props.storageModelId === kingstonNv3StorageId && <RecoveryNotice retry={retryArc} message="Kingston NV3 型号外观加载失败，当前显示基础 M.2 形态示意。" />}
     {showStorageFallbackNotice && props.storageModelId === samsung990ProStorageId && <RecoveryNotice retry={retryArc} message="Samsung 990 PRO 外观候选加载失败，当前显示基础 M.2 形态示意。" />}
     <CurrentModel {...props} storageInterface={storageInterface} storageModelId={undefined} storageAppearanceFallback={storageInterface === 'SATA'} loaded={loaded} cloneMaterial={resource.cloneMaterial} /></>;
 }
@@ -229,7 +233,7 @@ function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuC
     powerCabling: `${base}/powerCabling.glb`,
     boardCandidate: pbrCandidate ? pbrBoard : vrmCandidate ? candidateBoard : undefined,
     gpuCandidate: gpuCandidate ? (props.gpuModelId === 'gpu-arc-a380-cli' ? arcGpu : props.gpuModelId === ventusGpuId ? ventusGpu : props.gpuModelId === pulse6600GpuId ? pulse6600Gpu : candidateGpu) : undefined,
-    cpuCandidate: cpuCandidate ? (props.cpuModelId === ryzen7500fId ? ryzen7500f : props.cpuModelId === ryzen8600gId ? ryzen8600g : props.cpuModelId === ryzen9700xId ? ryzen9700x : props.cpuModelId === intel12400Id ? intel12400 : candidateCpu) : undefined,
+    cpuCandidate: cpuCandidate ? (props.cpuModelId === ryzen7500fId ? ryzen7500f : props.cpuModelId === ryzen8600gId ? ryzen8600g : props.cpuModelId === ryzen9700xId ? ryzen9700x : props.cpuModelId === ryzen5600gId ? ryzen5600g : props.cpuModelId === intel12400Id ? intel12400 : candidateCpu) : undefined,
     memoryCandidate: memoryCandidate ? (props.memoryModelId === corsairMemoryId ? corsairMemory : props.memoryModelId === kingstonDdr4MemoryId ? kingstonDdr4Memory : candidateMemory) : undefined,
     storageCandidate: storageCandidate ? (storageInterface === 'SATA' ? samsungStorage : props.storageModelId === samsung990ProStorageId ? samsung990ProStorage : props.storageModelId === kingstonNv3StorageId ? kingstonNv3Storage : props.storageModelId === wdSn580StorageId ? wdSn580Storage : candidateStorage) : undefined,
     psuCandidate: psuCandidate ? (psuPbr ? pbrPsu : candidatePsu) : undefined,
@@ -264,9 +268,13 @@ function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuC
     if (props.memoryModelId === kingstonDdr4MemoryId) props.onMemoryModelStatus?.(kingstonDdr4MemoryId, useKingstonDdr4 ? 'model' : 'fallback');
   }, [props.memoryModelId, props.onMemoryModelStatus, useKingstonDdr4]);
   const useIntel12400 = cpuCandidate && props.cpuModelId === intel12400Id && !fallbacks.cpu;
+  const useRyzen5600g = cpuCandidate && props.cpuModelId === ryzen5600gId && !fallbacks.cpu;
   useEffect(() => {
     if (props.cpuModelId === intel12400Id) props.onCpuModelStatus?.(intel12400Id, useIntel12400 ? 'model' : 'fallback');
   }, [props.cpuModelId, props.onCpuModelStatus, useIntel12400]);
+  useEffect(() => {
+    if (props.cpuModelId === ryzen5600gId) props.onCpuModelStatus?.(ryzen5600gId, useRyzen5600g ? 'model' : 'fallback');
+  }, [props.cpuModelId, props.onCpuModelStatus, useRyzen5600g]);
   return <>{fallbacks.motherboard && <RecoveryNotice retry={retryArc} message={pbrCandidate ? '主板 PBR 候选加载失败，已使用标准主板。' : '主板 VRM 候选加载失败，已使用标准主板。'} />}
     {fallbacks.gpu && props.gpuModelId === 'gpu-arc-a380-cli' && <RecoveryNotice retry={retryArc} message="A380 候选加载失败，已使用标准显卡。" />}
     {fallbacks.gpu && props.gpuModelId === ventusGpuId && <RecoveryNotice retry={retryArc} message="VENTUS 4060 候选加载失败，已使用标准显卡。" />}
@@ -274,6 +282,7 @@ function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuC
     {fallbacks.cpu && props.cpuModelId === ryzen7500fId && <RecoveryNotice retry={retryArc} message="7500F 候选加载失败，已使用标准处理器。" />}
     {fallbacks.cpu && props.cpuModelId === ryzen8600gId && <RecoveryNotice retry={retryArc} message="8600G 候选加载失败，已使用标准处理器。" />}
     {fallbacks.cpu && props.cpuModelId === ryzen9700xId && <RecoveryNotice retry={retryArc} message="Ryzen 7 9700X 外观参考加载失败，已回退标准 CPU 示意。" />}
+    {fallbacks.cpu && props.cpuModelId === ryzen5600gId && <RecoveryNotice retry={retryArc} message="Ryzen 5 5600G PGA 外观样件加载失败，已回退标准 CPU 示意。" />}
     {fallbacks.cpu && props.cpuModelId === intel12400Id && <RecoveryNotice retry={retryArc} message="i5-12400 参考外观加载失败，已使用标准处理器模型。" />}
     {fallbacks.memory && props.memoryModelId === corsairMemoryId && <RecoveryNotice retry={retryArc} message="VENGEANCE 候选加载失败，已使用标准内存。" />}
     {fallbacks.memory && props.memoryModelId === kingstonDdr4MemoryId && <RecoveryNotice retry={retryArc} message="Kingston FURY Beast 单条模型加载失败，已使用标准内存示意。" />}
@@ -285,7 +294,7 @@ function CandidateCurrent({ resource, retryArc, vrmCandidate, pbrCandidate, gpuC
     {fallbacks.cooler && <RecoveryNotice retry={retryArc} message={props.coolerModelId === 'cooler-noctua-nh-d14' ? 'NH-D14 教学近似模型加载失败，已回退标准散热器示意。' : 'CPU 散热器细节候选加载失败，已使用标准散热器。'} />}
     {fallbacks.case && <RecoveryNotice retry={retryArc} message="机箱风扇细节候选加载失败，已使用标准机箱。" />}
     {fallbacks.sidePanel && <RecoveryNotice retry={retryArc} message="玻璃侧板固定件候选加载失败，已使用标准侧板。" />}
-    <CurrentModel {...props} coolerModelId={fallbacks.cooler ? undefined : props.coolerModelId} cpuAppearance={useIntel12400 ? 'intel-lga1700-reference' : undefined} memoryAppearance={useKingstonDdr4 ? 'kingston-ddr4-pair' : undefined} storageInterface={storageInterface} storageModelId={useSata ? samsungStorageId : undefined} storageAppearanceFallback={storageInterface === 'SATA' && !useSata} loaded={loaded} cloneMaterial={resource.cloneMaterial} /></>;
+    <CurrentModel {...props} coolerModelId={fallbacks.cooler ? undefined : props.coolerModelId} cpuAppearance={useIntel12400 ? 'intel-lga1700-reference' : useRyzen5600g ? 'ryzen-5600g-pga' : undefined} memoryAppearance={useKingstonDdr4 ? 'kingston-ddr4-pair' : undefined} storageInterface={storageInterface} storageModelId={useSata ? samsungStorageId : undefined} storageAppearanceFallback={storageInterface === 'SATA' && !useSata} loaded={loaded} cloneMaterial={resource.cloneMaterial} /></>;
 }
 
 function Legacy({ resource, ...props }: RealPcModelProps & { resource: ModelAttempt }) {
@@ -299,6 +308,7 @@ function Legacy({ resource, ...props }: RealPcModelProps & { resource: ModelAtte
   }, [props.storageModelId, props.onStorageModelStatus]);
   useEffect(() => {
     if (props.cpuModelId === intel12400Id) props.onCpuModelStatus?.(intel12400Id, 'fallback');
+    if (props.cpuModelId === ryzen5600gId) props.onCpuModelStatus?.(ryzen5600gId, 'fallback');
   }, [props.cpuModelId, props.onCpuModelStatus]);
   return <LegacyModel {...props} loaded={loaded} cloneMaterial={resource.cloneMaterial} />;
 }
@@ -309,10 +319,11 @@ function OwnedModel(props: RealPcModelProps) {
   const clearDisplay = preview?.clearDisplay;
   const previewKey = preview?.resourceKey;
   const [attempt, setAttempt] = useState(0);
-  const key = JSON.stringify([props.assetBase ?? defaultBase, props.boardRevision ?? 'blender', props.gpuModelId === 'gpu-arc-a380-cli' ? 'arc' : props.gpuModelId === ventusGpuId ? 'ventus' : props.gpuModelId === pulse6600GpuId ? 'pulse6600' : '', props.cpuModelId === ryzen7500fId ? '7500f' : props.cpuModelId === ryzen8600gId ? '8600g' : props.cpuModelId === ryzen9700xId ? '9700x' : props.cpuModelId === intel12400Id ? 'i5-12400' : '', props.memoryModelId === corsairMemoryId ? 'vengeance' : props.memoryModelId === kingstonDdr4MemoryId ? 'kingston-ddr4' : '', props.storageModelId ?? props.storageInterface ?? '', props.coolerModelId === 'cooler-noctua-nh-d14' ? 'nh-d14' : '', props.psuModelId === rm850xPsuId ? 'rm850x-2021' : '', preview?.resourceKey ?? 'environment', attempt]);
+  const key = JSON.stringify([props.assetBase ?? defaultBase, props.boardRevision ?? 'blender', props.gpuModelId === 'gpu-arc-a380-cli' ? 'arc' : props.gpuModelId === ventusGpuId ? 'ventus' : props.gpuModelId === pulse6600GpuId ? 'pulse6600' : '', props.cpuModelId === ryzen7500fId ? '7500f' : props.cpuModelId === ryzen8600gId ? '8600g' : props.cpuModelId === ryzen9700xId ? '9700x' : props.cpuModelId === ryzen5600gId ? '5600g' : props.cpuModelId === intel12400Id ? 'i5-12400' : '', props.memoryModelId === corsairMemoryId ? 'vengeance' : props.memoryModelId === kingstonDdr4MemoryId ? 'kingston-ddr4' : '', props.storageModelId ?? props.storageInterface ?? '', props.coolerModelId === 'cooler-noctua-nh-d14' ? 'nh-d14' : '', props.psuModelId === rm850xPsuId ? 'rm850x-2021' : '', preview?.resourceKey ?? 'environment', attempt]);
   const retry = useCallback(() => {
     if (previewKey) clearDisplay?.(previewKey);
     if (props.cpuModelId === intel12400Id) props.onCpuModelStatus?.(intel12400Id, 'loading');
+    if (props.cpuModelId === ryzen5600gId) props.onCpuModelStatus?.(ryzen5600gId, 'loading');
     if (props.storageModelId === kingstonNv3StorageId) props.onStorageModelStatus?.(kingstonNv3StorageId, 'loading');
     if (props.storageModelId === samsung990ProStorageId) props.onStorageModelStatus?.(samsung990ProStorageId, 'loading');
     if (props.memoryModelId === kingstonDdr4MemoryId) props.onMemoryModelStatus?.(kingstonDdr4MemoryId, 'loading');
@@ -325,7 +336,7 @@ function OwnedModel(props: RealPcModelProps) {
     ? preview.selection.motherboard === 'pbr'
     : import.meta.env.VITE_REAL_PC_PBR_CANDIDATE === 'true');
   const useGpuCandidate = standardSet && props.gpuModelId !== 'gpu-integrated' && props.gpuModelId !== 'gpu-asus-dual-rx-6600-xt' && props.gpuModelId !== 'gpu-rx-6800-xt-reference' && (props.gpuModelId === 'gpu-arc-a380-cli' || props.gpuModelId === ventusGpuId || props.gpuModelId === pulse6600GpuId || (preview ? preview.selection.gpu === 'candidate' : import.meta.env.VITE_REAL_PC_GPU_CANDIDATE === 'true'));
-  const useCpuCandidate = standardSet && (props.cpuModelId === ryzen7500fId || props.cpuModelId === ryzen8600gId || props.cpuModelId === ryzen9700xId || props.cpuModelId === intel12400Id || (preview ? preview.selection.cpu === 'candidate' : import.meta.env.VITE_REAL_PC_CPU_CANDIDATE === 'true'));
+  const useCpuCandidate = standardSet && (props.cpuModelId === ryzen7500fId || props.cpuModelId === ryzen8600gId || props.cpuModelId === ryzen9700xId || props.cpuModelId === ryzen5600gId || props.cpuModelId === intel12400Id || (preview ? preview.selection.cpu === 'candidate' : import.meta.env.VITE_REAL_PC_CPU_CANDIDATE === 'true'));
   const useMemoryCandidate = standardSet && (props.memoryModelId === corsairMemoryId || props.memoryModelId === kingstonDdr4MemoryId || (preview ? preview.selection.memory === 'candidate' : import.meta.env.VITE_REAL_PC_DIMM_CANDIDATE === 'true'));
   const storageInterface = props.storageInterface ?? (props.storageModelId === samsungStorageId ? 'SATA' : undefined);
   const useStorageCandidate = standardSet && (storageInterface === 'SATA' || props.storageModelId === wdSn580StorageId || props.storageModelId === kingstonNv3StorageId || (preview ? preview.selection.storage === 'candidate' : import.meta.env.VITE_REAL_PC_NVME_CANDIDATE === 'true'));
