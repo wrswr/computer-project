@@ -273,9 +273,10 @@ export function normalizePlayerProgress(value: unknown): PlayerProgress | null {
       const contentVersion = schemaVersion >= 17 && typeof result.contentVersion === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]{2,99}$/.test(result.contentVersion)
         ? result.contentVersion
         : 'builtin-build-v1';
-      const legacyVersion = typeof result.contentVersion === 'string'
-        ? Number(result.contentVersion.match(/(?:-hw(1[0-9]|[23456789])|builtin-build-v(1[0-9]|[23456789]))$/)?.slice(1).find(Boolean))
-        : NaN;
+      const legacyVersionMatch = typeof result.contentVersion === 'string'
+        ? result.contentVersion.match(/(?:-hw([1-9]\d*)|builtin-build-v([1-9]\d*))$/)
+        : null;
+      const legacyVersion = Number(legacyVersionMatch?.[1] ?? legacyVersionMatch?.[2]);
       const savedCatalogVersion = isHardwareCatalogVersion(result.hardwareCatalogVersion)
         ? result.hardwareCatalogVersion
         : isHardwareCatalogVersion(legacyVersion) ? legacyVersion : 1;

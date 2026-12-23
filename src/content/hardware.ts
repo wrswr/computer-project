@@ -31,8 +31,8 @@ export type HardwarePartBase<C extends HardwareCategory | DisplayCategory> = {
   specCheckedAt?: string;
 };
 
-export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38;
-export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 38;
+export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39;
+export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 39;
 
 export function isHardwareCatalogVersion(value: unknown): value is HardwareCatalogVersion {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= CURRENT_HARDWARE_CATALOG_VERSION;
@@ -858,6 +858,14 @@ export const hardwareCatalog = {
       specSourceUrl: 'https://www.kingston.com/datasheets/snv3s_en.pdf', specCheckedAt: '2026-12-20',
     },
     {
+      id: 'storage-samsung-990-pro-1tb', category: 'storage', name: 'Samsung 990 PRO MZ-V9P1T0B/AM',
+      summary: 'M.2 2280 NVMe · PCIe 4.0 x4 · 1 TB · 最高顺序读取 7,450 MB/s · 无散热片版',
+      detail: 'Samsung 990 PRO 1 TB，SKU MZ-V9P1T0B/AM。厂商数据表列 PCIe 4.0 x4、NVMe 2.0、M.2 2280、1 GB LPDDR4 DRAM，裸盘最大尺寸 80 × 22 × 2.3 mm；这是无散热片版本，带散热片版为单独产品。7,450 MB/s 顺序读取和 6,900 MB/s 顺序写入是 Samsung 指定测试配置下的最高值，不代表游戏加载、随机 I/O 或本机实际速度。目录的 readSpeedMb 沿用现有装机教学输入，不改变评分公式。',
+      interface: 'M.2 NVMe', capacityGb: 1000, readSpeedMb: 7450, readSpeedBasis: 'manufacturer-sequential', pcieGeneration: 4,
+      specSourceUrl: 'https://www.samsung.com/us/business/memory-storage/nvme-ssd/990-pro-pcie-4-0-nvme-ssd-1tb-sku-mz-v9p1t0b-am/',
+      specCheckedAt: '2026-12-23',
+    },
+    {
       id: 'storage-seagate-barracuda-st2000dm008', category: 'storage', name: 'Seagate BarraCuda ST2000DM008',
       summary: '3.5 英寸 SATA HDD · 2 TB · 7200 RPM · 厂商最高持续顺序读取 220 MB/s',
       detail: 'Seagate BarraCuda 3.5-inch 型号 ST2000DM008。厂商数据表列 SATA 6 Gb/s、7200 RPM、256 MB 缓存、最高持续顺序读取（外圈）220 MB/s。此读数是厂商特定测试口径，不代表持续写入、随机 I/O 或游戏加载时间；机械盘寻道与随机访问特征也不能从该峰值读数推出。3.5 英寸台式机盘需机箱安装位、SATA 数据线和电源 SATA 供电。',
@@ -1525,6 +1533,7 @@ export function getHardwarePart<C extends HardwareCategory>(
   const part = hardwareCatalog[category].find((item) => item.id === id);
   if (!part) return undefined;
   if (category === 'cpu' && catalogVersion < 38 && id === 'cpu-r7-7800x3d') return undefined;
+  if (category === 'storage' && catalogVersion < 39 && id === 'storage-samsung-990-pro-1tb') return undefined;
   if (category === 'gpu' && catalogVersion < 36 && id === 'gpu-asus-dual-rx-6600-xt') return undefined;
   if (category === 'gpu' && catalogVersion < 33 && id === 'gpu-rx-6800-xt-reference') return undefined;
   if (category === 'psu' && catalogVersion < 22 && ['psu-corsair-cv650-cp9020236', 'psu-corsair-rm750x-2021-cp9020199'].includes(id)) return undefined;
