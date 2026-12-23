@@ -1,0 +1,8 @@
+.adventure-due-reminders { display: grid; gap: 8px; margin: 10px 0; padding: 10px 12px; border: 1px solid rgba(132, 203, 166, .42); border-radius: 9px; color: #dcebe1; background: linear-gradient(120deg, rgba(25, 65, 51, .72), rgba(15, 31, 34, .9)); }
+.adventure-due-reminders > div { display: grid; gap: 3px; }
+.adventure-due-reminders strong { color: #b9e6c9; font-size: 12px; }
+.adventure-due-reminders span { color: #a7b9ad; font-size: 11px; line-height: 1.5; }
+.adventure-due-reminders ul { display: flex; flex-wrap: wrap; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.adventure-due-reminders button { min-height: 44px; padding: 7px 11px; border: 1px solid rgba(145, 210, 168, .38); border-radius: 6px; color: #e0f1e5; background: rgba(31, 66, 52, .8); font: inherit; cursor: pointer; }
+.adventure-due-reminders button:hover { border-color: #ace0bd; background: rgba(43, 89, 64, .92); }
+.adventure-due-reminders button:focus-visible { outline: 2px solid #d2f0d8; outline-offset: 2px; }

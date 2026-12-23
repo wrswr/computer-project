@@ -45,6 +45,18 @@ export function readTransferPracticeReminder(world: AdventureWorld): TransferRem
   return { reminder: dueAt === undefined ? null : { dueAt }, available: result.available };
 }
 
+export function readDueTransferPracticeReminders(now = Date.now()): { worlds: AdventureWorld[]; available: boolean } {
+  const result = readDocument();
+  if (!Number.isSafeInteger(now) || now < 0) return { worlds: [], available: result.available };
+  return {
+    worlds: validWorlds.filter(world => {
+      const dueAt = result.document.reminders[world];
+      return dueAt !== undefined && dueAt <= now;
+    }),
+    available: result.available,
+  };
+}
+
 export function scheduleTransferPracticeReminder(world: AdventureWorld, now = Date.now()): TransferReminderRead {
   const result = readDocument();
   if (!Number.isSafeInteger(now) || now < 0 || now > Number.MAX_SAFE_INTEGER - sevenDaysMs) {

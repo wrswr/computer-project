@@ -1,22 +1,25 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { advanceSimulation, applySimulationCommand, type SimulationComponentId } from '../simulation/engine';
 import { createTransferMachine, getAdventureTransfer, readTransferEvidence } from '../game/adventure-transfer-practice';
 import { cancelTransferPracticeReminder, readTransferPracticeReminder, scheduleTransferPracticeReminder, type TransferPracticeReminder } from '../game/adventure-transfer-reminders';
 import type { AdventureWorld } from '../game/adventure-story';
 import './AdventureTransferPractice.css';
 
-type Props = { world: AdventureWorld; names: Record<SimulationComponentId, string> };
+type Props = { world: AdventureWorld; names: Record<SimulationComponentId, string>; openOnArrival?: boolean; focusOnArrival?: boolean };
 
-export function AdventureTransferPractice({ world, names }: Props) {
+export function AdventureTransferPractice({ world, names, openOnArrival = false, focusOnArrival = false }: Props) {
   const exercise = getAdventureTransfer(world);
   if (!exercise) return null;
-  return <TransferStation key={world} exercise={exercise} names={names} />;
+  return <TransferStation key={world} exercise={exercise} names={names} openOnArrival={openOnArrival} focusOnArrival={focusOnArrival} />;
 }
 
-function TransferStation({ exercise, names }: {
+function TransferStation({ exercise, names, openOnArrival = false, focusOnArrival = false }: {
   exercise: NonNullable<ReturnType<typeof getAdventureTransfer>>;
   names: Record<SimulationComponentId, string>;
+  openOnArrival?: boolean;
+  focusOnArrival?: boolean;
 }) {
+  const detailsRef = useRef<HTMLDetailsElement>(null);
   const [machine, setMachine] = useState(() => createTransferMachine(exercise));
   const [reminder, setReminder] = useState<TransferPracticeReminder | null>(() => readTransferPracticeReminder(exercise.cause).reminder);
   const [reminderStorageAvailable, setReminderStorageAvailable] = useState(() => readTransferPracticeReminder(exercise.cause).available);
@@ -33,6 +36,10 @@ function TransferStation({ exercise, names }: {
     const timer = window.setInterval(() => setClock(Date.now()), 60_000);
     return () => window.clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (focusOnArrival) detailsRef.current?.querySelector('summary')?.focus();
+  }, [focusOnArrival]);
 
   function scan(component: SimulationComponentId) {
     if (stage !== 'scout' || scanned.includes(component)) return;
@@ -100,7 +107,7 @@ function TransferStation({ exercise, names }: {
   const reminderIsDue = reminder !== null && reminder.dueAt <= clock;
   const reminderDate = reminder ? new Date(reminder.dueAt).toLocaleString('zh-CN', { dateStyle: 'medium', timeStyle: 'short' }) : '';
 
-  return <details className="adventure-transfer-practice">
+  return <details ref={detailsRef} className="adventure-transfer-practice" open={openOnArrival}>
     <summary>选做 · 陌生配置出击演练</summary>
     <p>独立教学机使用固定配置与负载。演练不影响战役进度、评级或排行榜。</p>
     <div className="adventure-transfer-station">

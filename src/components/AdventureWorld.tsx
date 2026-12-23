@@ -35,6 +35,7 @@ import { AdventureChapterVictory } from './AdventureChapterVictory';
 import { AdventureCampaignMapStory } from './AdventureCampaignMapStory';
 import { AdventureNarrativeChoices } from './AdventureNarrativeChoices';
 import { AdventureTransferPractice } from './AdventureTransferPractice';
+import { AdventureDueTransferReminders } from './AdventureDueTransferReminders';
 import './AdventureCombatDesktop.css';
 import './AdventureSettlement.css';
 import './AdventurePcLayout.css';
@@ -334,6 +335,7 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
   const initialMissionIndex = missions.findIndex((item) => item.world === initialWorld);
   const startingWorld = missionIsUnlocked(initialMissionIndex, completedMissionIds, initialWorld) ? initialWorld : missions[0].world;
   const [selectedWorld, setSelectedWorld] = useState<Mission['world']>(startingWorld);
+  const [reminderPracticeWorld, setReminderPracticeWorld] = useState<Mission['world'] | null>(null);
   function recordMissionCompletion(missionId: string, score: number, replay: WorldMissionReplay) {
     setLocallyCompletedMissionIds((completed) => completed.includes(missionId) ? completed : [...completed, missionId]);
     onMissionComplete(missionId, score, replay);
@@ -858,6 +860,7 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
     pendingRankedReplay.current = null;
     setHasPendingRankedReplay(false);
     setSelectedWorld(world);
+    setReminderPracticeWorld(null);
     setDronePosition([0, 0]);
     setDroneFlightPath([]);
     setRepairPreviewApproach(null);
@@ -1339,6 +1342,15 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
             <span aria-hidden="true">◎</span> 总线透视 <b>{busXrayEnabled ? 'ON' : 'OFF'}</b>
           </button>
         </div>
+        {!encounterActive && !replayOpen && <AdventureDueTransferReminders
+          accessibleWorlds={unlockedWorlds.filter(world => completedMissionIds.includes(world))}
+          titles={Object.fromEntries(missions.filter(item => unlockedWorlds.includes(item.world)).map(item => [item.world, missionTitleFor(item)]))}
+          onVisit={world => {
+            pendingBriefingFocus.current = false;
+            selectWorld(world);
+            setReminderPracticeWorld(world);
+          }}
+        />}
         <div className={'adventure-map-art' + (encounterActive ? ' adventure-map-art-encounter' : '')}>
           {returnedRoute && <button ref={routeSkipButton} type="button" className="adventure-route-skip" onClick={finishRoute}>跳过航线点亮</button>}
           <AdventureMapScene landmarkCue={replayOpen ? null : landmarkCue} returnedRoute={returnedRoute} selected={selectedWorld} completed={completedMissionIds} unlockedWorlds={unlockedWorlds} nextUnlockWorld={nextUnlockWorld} failedWorld={missionFailed ? selectedWorld : null} repairApproach={replayOpen && savedReplay ? savedReplay.approach : repairPreviewApproach ?? repairApproach} onSelect={selectWorld} focus={encounterActive || replayOpen} dronePosition={replayOpen ? replayDronePosition : dronePosition} droneFlightPath={!replayOpen ? droneFlightPath : undefined} beaconPosition={replayOpen ? replayBeaconPosition : activeBeaconPosition} scanPulseId={scanPulseId} clearPulseId={clearPulseId} clearPulseWorld={clearPulseWorld} scannedBeaconPosition={!replayOpen && scanReceipts.length > 0 ? scanBeaconPosition(scanReceipts[scanReceipts.length - 1].component) : undefined} labels={mapLabels} onScanBeacon={encounterActive && !scansComplete && !replayOpen ? scanComponent : undefined} busXray={busXrayEnabled} traceComponents={scanRoute} traceRevealed={predictionCorrect || repairComplete} traceCompleted={repairComplete || completedMissionIds.includes(selectedWorld)} observedComponents={observedComponents} judgmentPulseId={replayOpen ? 0 : observationCount} judgmentAccepted={predictionCorrect || repairComplete} ghostDronePosition={ghostDronePosition} ghostDronePath={ghostDronePath} />
@@ -1498,8 +1510,6 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
                     key={selectedWorld} mission={mission} actions={replayActions.current} names={componentNames}
                     explanation={missionLearningNote(mission.world, Boolean(mission.cpuCache))} retest={reviewRetest}
                   />}
-                  {!rankedRunId && !rankedVerified && finalScore !== null && completedMissionIds.includes(selectedWorld) &&
-                    <AdventureTransferPractice key={selectedWorld} world={selectedWorld} names={componentNames} />}
                 </div>
                 <div className="adventure-clear-actions">
                   {isCampaignFinale ? (
@@ -1664,6 +1674,10 @@ export function AdventureWorld({ saveReady, firstRunEligible, checkpoint, onChec
           </div>}
         </div>
       </section>
+
+      {!encounterActive && !replayOpen && !rankedRunId && !rankedVerified && completedMissionIds.includes(selectedWorld) &&
+        (finalScore !== null || reminderPracticeWorld === selectedWorld) &&
+        <AdventureTransferPractice key={selectedWorld} world={selectedWorld} names={componentNames} openOnArrival={reminderPracticeWorld === selectedWorld} focusOnArrival={reminderPracticeWorld === selectedWorld} />}
 
       {!encounterActive && !repairComplete && !missionFailed && !replayOpen && <AdventureCampaignMapStory
         completed={completedMissionIds} unlocked={unlockedWorlds} selected={selectedWorld}
