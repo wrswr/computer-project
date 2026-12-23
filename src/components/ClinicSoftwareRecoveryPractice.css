@@ -4,6 +4,8 @@
 .clinic-software-practice [aria-current="step"] { color: #a8ebcf; font-weight: 700; }
 .clinic-software-options { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 .clinic-software-practice button { min-height: 44px; padding: 8px 12px; border: 1px solid #52766b; border-radius: 6px; color: #dbe9df; background: #213c38; cursor: pointer; }
+.clinic-software-recovery-gate { display: grid; justify-items: start; gap: 6px; }
+.clinic-software-recovery-gate p { margin: 0; color: #edc88d; }
 .clinic-software-practice p { line-height: 1.6; }
 .clinic-recovery-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; }
 .clinic-recovery-grid > section { padding: 12px; border: 1px solid #41675e; border-radius: 8px; background: #122925; min-width: 0; }

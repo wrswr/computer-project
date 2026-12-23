@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ClinicCaseRecord } from '../game/clinic-record';
 import type { SimulationMetrics } from '../simulation/engine';
 import { getRootCauses, type GameCase } from '../game/types';
@@ -63,23 +63,75 @@ async function matchesReviewedCase(gameCase: GameCase, record: ClinicCaseRecord)
 }
 
 export function ClinicSoftwareRecoveryPractice({ record }: { record: ClinicCaseRecord }) {
-  const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'hidden'>('idle');
+  const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'hidden' | 'retryable-error'>('idle');
+  const [statusMessage, setStatusMessage] = useState('');
+  const [verifiedRecordKey, setVerifiedRecordKey] = useState<string | null>(null);
+  const requestId = useRef(0);
   const version = record.contentVersion;
-  if (!version || !scenarios[record.caseId] || !reviewedSignatures[record.caseId] || status === 'hidden') return null;
+  const recordKey = JSON.stringify(record);
+  const activeRecordKey = useRef(recordKey);
+  activeRecordKey.current = recordKey;
+  useEffect(() => {
+    requestId.current += 1;
+    setStatus('idle');
+    setStatusMessage('');
+    setVerifiedRecordKey(null);
+    return () => { requestId.current += 1; };
+  }, [recordKey]);
+  if (!version || !scenarios[record.caseId] || !reviewedSignatures[record.caseId]) return null;
   async function open() {
     if (!version) return;
+    const currentRequest = ++requestId.current;
+    const requestedRecordKey = recordKey;
     setStatus('loading');
+    setStatusMessage('');
+    let loaded: Awaited<ReturnType<typeof import('../content/clinic-case-catalog').fetchClinicCaseAtVersion>>;
     try {
       const { fetchClinicCaseAtVersion } = await import('../content/clinic-case-catalog');
-      const loaded = await fetchClinicCaseAtVersion(record.caseId, version);
-      setStatus(loaded?.contentVersion === version && await matchesReviewedCase(loaded.gameCase, record) ? 'ready' : 'hidden');
+      loaded = await fetchClinicCaseAtVersion(record.caseId, version);
     } catch {
+      if (requestId.current === currentRequest && activeRecordKey.current === requestedRecordKey) {
+        setStatus('retryable-error');
+        setStatusMessage('病例版本暂时无法读取。检查连接后可重试，当前记录不会改变。');
+      }
+      return;
+    }
+    if (requestId.current !== currentRequest || activeRecordKey.current !== requestedRecordKey) return;
+    if (!loaded || loaded.contentVersion !== version) {
+      setVerifiedRecordKey(null);
       setStatus('hidden');
+      setStatusMessage('病例版本与本条记录不一致，演练保持关闭。');
+      return;
+    }
+    try {
+      const matches = await matchesReviewedCase(loaded.gameCase, record);
+      if (requestId.current !== currentRequest || activeRecordKey.current !== requestedRecordKey) return;
+      if (matches) {
+        setVerifiedRecordKey(requestedRecordKey);
+        setStatus('ready');
+      } else {
+        setVerifiedRecordKey(null);
+        setStatus('hidden');
+        setStatusMessage('病例签名或关键依据不匹配，演练保持关闭。');
+      }
+    } catch {
+      if (requestId.current === currentRequest && activeRecordKey.current === requestedRecordKey) {
+        setVerifiedRecordKey(null);
+        setStatus('retryable-error');
+        setStatusMessage('暂时无法完成病例签名核对。可重试，签名确认前演练不会开放。');
+      }
     }
   }
-  if (status !== 'ready') return <button type="button" className="secondary-button" disabled={status === 'loading'} onClick={() => void open()}>
-    {status === 'loading' ? '正在核对病例版本…' : '核对版本并打开软件恢复演练'}
-  </button>;
+  if (status !== 'ready' || verifiedRecordKey !== recordKey) return <div className="clinic-software-recovery-gate">
+    {status === 'hidden'
+      ? <p role="status">{statusMessage || '版本或病例签名未匹配，软件恢复演练不可用。'}</p>
+      : <>
+        {statusMessage && <p role="status">{statusMessage}</p>}
+        <button type="button" className="secondary-button" disabled={status === 'loading' || (status === 'ready' && verifiedRecordKey !== recordKey)} onClick={() => void open()}>
+          {status === 'loading' ? '正在核对病例版本…' : status === 'retryable-error' ? '重试版本核对' : status === 'ready' ? '正在切换病例核对…' : '核对版本并打开软件恢复演练'}
+        </button>
+      </>}
+  </div>;
   return <RecoveryWorkstation record={record} />;
 }
 
