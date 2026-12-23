@@ -5684,6 +5684,9 @@ a.builder-part-data-note { color: #88c9b7; text-decoration: underline; text-deco
 .related-mode-load-error p { margin: 0; font-size: 13px; line-height: 1.5; }
 .related-mode-load-error-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 640px) { .related-mode-load-error { align-items: stretch; flex-direction: column; } .related-mode-load-error-actions { width: 100%; } }
+.related-mode-load-pending { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px clamp(16px, 3vw, 38px) 0; padding: 12px 14px; border: 1px solid #426b70; border-radius: 9px; color: #c1e2e0; background: rgba(18, 39, 43, .96); }
+.related-mode-load-pending span { font-size: 13px; line-height: 1.5; }
+@media (max-width: 640px) { .related-mode-load-pending { align-items: stretch; flex-direction: column; } }
 .case-summary, .diagnosis-instruction, .builder-description,
 .tower-season-empty, .tower-empty, .tower-empty-log,
 .arena-standings-empty, .arena-standings-footnote, .arena-personal-note,

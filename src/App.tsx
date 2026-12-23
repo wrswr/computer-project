@@ -195,12 +195,19 @@ function GameApp() {
   const [autoPlayTowerReplay, setAutoPlayTowerReplay] = useState(false);
   const [relatedModeFocus, setRelatedModeFocus] = useState<AdventureFollowUp | null>(null);
   const [relatedModeLoadFailure, setRelatedModeLoadFailure] = useState<AdventureFollowUp | null>(null);
+  const [relatedModeLoading, setRelatedModeLoading] = useState<AdventureFollowUp | null>(null);
   const modeNavigationIntent = useRef(0);
+  const relatedModeRequestIntent = useRef<number | null>(null);
+  const relatedModeLoadingTimer = useRef<number | null>(null);
   const renderQuality = useRenderQualityPreference();
   const renderProfile = useRenderProfile();
 
   useEffect(() => {
     modeNavigationIntent.current += 1;
+    relatedModeRequestIntent.current = null;
+    if (relatedModeLoadingTimer.current !== null) window.clearTimeout(relatedModeLoadingTimer.current);
+    relatedModeLoadingTimer.current = null;
+    setRelatedModeLoading(null);
   }, [activeMode]);
 
   useEffect(() => {
@@ -549,6 +556,10 @@ function GameApp() {
 
   function chooseNavMode(mode: AppMode) {
     modeNavigationIntent.current += 1;
+    relatedModeRequestIntent.current = null;
+    if (relatedModeLoadingTimer.current !== null) window.clearTimeout(relatedModeLoadingTimer.current);
+    relatedModeLoadingTimer.current = null;
+    setRelatedModeLoading(null);
     setRelatedModeLoadFailure(null);
     if (mode === 'clinic') {
       void ensureClinicContent();
@@ -571,8 +582,24 @@ function GameApp() {
   }
 
   async function openRelatedMode(followUp: AdventureFollowUp) {
+    if (followUp.relation === 'diagnosis' && relatedModeRequestIntent.current !== null) return;
+    if (relatedModeRequestIntent.current !== null) {
+      relatedModeRequestIntent.current = null;
+      if (relatedModeLoadingTimer.current !== null) window.clearTimeout(relatedModeLoadingTimer.current);
+      relatedModeLoadingTimer.current = null;
+      setRelatedModeLoading(null);
+    }
     const intent = ++modeNavigationIntent.current;
     setRelatedModeLoadFailure(null);
+    if (followUp.relation === 'diagnosis') {
+      relatedModeRequestIntent.current = intent;
+      relatedModeLoadingTimer.current = window.setTimeout(() => {
+        if (relatedModeRequestIntent.current === intent && modeNavigationIntent.current === intent) {
+          setRelatedModeLoading(followUp);
+        }
+        relatedModeLoadingTimer.current = null;
+      }, 350);
+    }
     try {
       if (followUp.relation === 'diagnosis') {
         await ensureClinicContent();
@@ -601,7 +628,23 @@ function GameApp() {
       setShowMoreModes(false);
     } catch {
       if (intent === modeNavigationIntent.current) setRelatedModeLoadFailure(followUp);
+    } finally {
+      if (relatedModeRequestIntent.current === intent) {
+        relatedModeRequestIntent.current = null;
+        if (relatedModeLoadingTimer.current !== null) window.clearTimeout(relatedModeLoadingTimer.current);
+        relatedModeLoadingTimer.current = null;
+        setRelatedModeLoading(null);
+      }
     }
+  }
+
+  function cancelRelatedModeLoad() {
+    if (relatedModeRequestIntent.current === null) return;
+    modeNavigationIntent.current += 1;
+    relatedModeRequestIntent.current = null;
+    if (relatedModeLoadingTimer.current !== null) window.clearTimeout(relatedModeLoadingTimer.current);
+    relatedModeLoadingTimer.current = null;
+    setRelatedModeLoading(null);
   }
 
   function finishGuide() {
@@ -1143,6 +1186,12 @@ function GameApp() {
             <button type="button" className="mode-return-button" onClick={() => void openRelatedMode(relatedModeLoadFailure)}>重试打开门诊</button>
             <button type="button" className="mode-return-button" onClick={() => setRelatedModeLoadFailure(null)}>关闭提示</button>
           </div>
+        </div>
+      )}
+      {activeMode === 'adventure' && relatedModeLoading && (
+        <div className="related-mode-load-pending" role="status" aria-live="polite">
+          <span>正在读取关联门诊病例。载入期间尚未切换模式或修改病例进度。</span>
+          <button type="button" className="mode-return-button" onClick={cancelRelatedModeLoad}>取消并留在冒险世界</button>
         </div>
       )}
 
