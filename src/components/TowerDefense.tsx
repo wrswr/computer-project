@@ -24,6 +24,7 @@ import {
 } from '../simulation/tower-defense';
 import { DefenseMapScene } from '../scene/GameStages';
 import { DefenseChainReview, defaultDefenseReviewLane } from './DefenseChainReview';
+import { DefenseRematchComparison } from './DefenseRematchComparison';
 import { DefenseTacticalPlan, type DefensePlanAction } from './DefenseTacticalPlan';
 import type { DefenseActionCue } from '../scene/DefenseFeedback';
 import { playGameSfx } from '../audio/game-sfx';
@@ -733,6 +734,13 @@ export function TowerDefense({ bestScore, wins, bestReplay, checkpoint, autoPlay
                 {!replayPreview && rematchBaseline && <p className="tower-rematch-comparison">
                   {viewGame.won ? '复仇成功' : '复仇未完成'} · 上一局 {rematchBaseline.score} 分 → 本局 {viewGame.score} 分
                 </p>}
+                {!replayPreview && rematchBaseline && <DefenseRematchComparison
+                  previous={rematchBaseline.outcomes}
+                  current={viewGame.outcomes}
+                  defenseWaves={defenseWaves}
+                  previousWaves={defenseWavesFor(rematchBaseline)}
+                  rulesComparable={rematchBaseline.rulesVersion === viewGame.rulesVersion && rematchBaseline.release?.contentVersion === viewGame.release?.contentVersion}
+                />}
                 <div className="tower-replay-actions">
                   {!replayPreview && <button className="secondary-button" onClick={verifyReplay} disabled={engaged}>复算整场操作</button>}
                   {!replayPreview && <button className="secondary-button" onClick={replayFullBattle} disabled={engaged}>播放完整战报</button>}
