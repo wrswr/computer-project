@@ -677,7 +677,7 @@ export function BuilderChallenge({
                     adapterAssessment={gpuAdapterAssessment}
                   />
                   {selectedGpu.id === 'gpu-rx-6800-xt-reference' && <small>工作台照片参考使用 Vitaly Zdanevich 的实拍图，经裁切映射，许可为 <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>。<a href={`${import.meta.env.BASE_URL}models/radeon-rx6800xt-photo-study/ATTRIBUTION.md`} target="_blank" rel="noreferrer">查看照片来源与修改说明</a>。</small>}
-                  {selectedGpu.id === 'gpu-asus-dual-rx-6600-xt' && <small>主装配位使用 Chi Ho Chan 的照片投影与近似几何，许可为 <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noreferrer">CC BY 2.0</a>。背板为建模近似，装配净空尚未验证。<a href={`${import.meta.env.BASE_URL}models/asus-dual-rx6600xt-photo-study/ATTRIBUTION.md`} target="_blank" rel="noreferrer">查看照片来源与修改说明</a>。</small>}
+                  {selectedGpu.id === 'gpu-asus-dual-rx-6600-xt' && <small>主装配位当前使用通用显卡示意，不加载未通过资产验收的照片投影模型。可单独打开下方 ASUS Dual RX 6600 XT 照片参考，查看其来源与许可；参考样件不代表主装配外观或净空。</small>}
                   {!isLaptopChallenge && (selectedGpu.id === 'gpu-rx-6800-xt-reference' || selectedGpu.id === 'gpu-asus-dual-rx-6600-xt') && <BuilderGpuReference asus6600Xt={selectedGpu.id === 'gpu-asus-dual-rx-6600-xt'} />}
                 </section>}
                 {id === 'gpu' && draftSelection.gpu === 'gpu-arc-a380-cli' && !isLaptopChallenge && <Suspense fallback={<p role="status">正在准备候选入口…</p>}><ArcA380Candidate /></Suspense>}
