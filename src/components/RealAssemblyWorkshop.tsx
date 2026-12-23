@@ -492,6 +492,22 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
   }, []);
 
   useEffect(() => {
+    if (!coolerReferenceOpen) return;
+    const workshop = dialogRef.current;
+    const reference = workshop?.querySelector<HTMLElement>('[data-cooler-reference]');
+    if (!workshop || !reference) return;
+
+    const backgroundChildren = Array.from(workshop.children)
+      .filter((child): child is HTMLElement => child instanceof HTMLElement && child !== reference)
+      .map(element => ({ element, wasInert: element.inert }));
+    backgroundChildren.forEach(({ element }) => { element.inert = true; });
+
+    return () => {
+      backgroundChildren.forEach(({ element, wasInert }) => { element.inert = wasInert; });
+    };
+  }, [coolerReferenceOpen]);
+
+  useEffect(() => {
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
     const update = () => setReducedMotion(preference.matches);
     preference.addEventListener('change', update);
