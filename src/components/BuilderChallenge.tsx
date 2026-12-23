@@ -526,7 +526,7 @@ export function BuilderChallenge({
           <span>整机模拟读数</span>
           <div><span>已安装内存</span><strong>{getHardwarePart('memory', draftSelection.memory)?.capacityGb ?? 0} GB</strong></div>
           <div><span>系统可用内存</span><strong className={report.usableMemoryGb < challenge.minMemoryGb ? 'bad-text' : ''}>{report.usableMemoryGb} GB</strong></div>
-          <div><span>CPU 内存控制器</span><strong>{selectedCpu?.memoryChannels ?? 0} 通道 · 上限 {selectedCpu?.maxMemoryGb ?? 0} GB</strong></div>
+          <div><span>CPU 内存控制器</span><strong>{selectedCpu?.memoryChannels ?? 0} 通道 · 容量上限 {selectedCpu?.maxMemoryGb !== undefined ? `${selectedCpu.maxMemoryGb} GB` : '官方资料未列明'}</strong></div>
           {selectedCpu?.l3CacheMb !== undefined && <div>
             <span>CPU L3 缓存 · 官方规格</span>
             <strong>{selectedCpu.l3CacheMb} MB · {selectedCpu.l3CacheDesign === '3d-v-cache' ? '3D V-Cache' : '常规 L3'}</strong>

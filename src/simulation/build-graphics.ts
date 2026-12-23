@@ -32,6 +32,7 @@ const integratedTeachingTiers: Record<string, number> = {
   'cpu-r5-9600x': 1,
   'cpu-r7-9700x': 1,
   'cpu-i7-13700k': 2,
+  'cpu-r5-5600g': 2,
 };
 
 export function resolveBuildGraphics(
@@ -70,7 +71,7 @@ export function resolveBuildGraphics(
     return { ...result, reason: '需要兼容主板的内存才能使用集显。' };
   }
   result.activeMemoryChannels = Math.min(cpu.memoryChannels, board.memoryChannels, memory.sticks);
-  result.sharedSystemMemoryGb = Math.min(memory.capacityGb, cpu.maxMemoryGb, board.maxMemoryGb, os?.maxUsableMemoryGb ?? 0);
+  result.sharedSystemMemoryGb = Math.min(memory.capacityGb, cpu.maxMemoryGb ?? Number.POSITIVE_INFINITY, board.maxMemoryGb, os?.maxUsableMemoryGb ?? 0);
   if (!result.activeMemoryChannels || !result.sharedSystemMemoryGb) return { ...result, reason: '没有可用的系统内存。' };
   result.effectiveTier = Math.max(0, result.tier - (result.activeMemoryChannels < 2 ? 1 : 0));
   return { ...result, valid: true };

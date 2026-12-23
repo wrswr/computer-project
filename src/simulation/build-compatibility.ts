@@ -237,7 +237,7 @@ export function evaluateBuild(
   if (memory && motherboard && memory.sticks > motherboard.memorySlots) {
     issues.push({ id: 'memory-slots', kind: 'compatibility', category: 'memory', title: '内存条数量超过主板插槽数', detail: `主板有 ${motherboard.memorySlots} 个内存插槽，当前套装需要 ${memory.sticks} 个。` });
   }
-  if (memory && cpu && memory.capacityGb > cpu.maxMemoryGb) {
+  if (memory && cpu?.maxMemoryGb !== undefined && memory.capacityGb > cpu.maxMemoryGb) {
     issues.push({ id: 'cpu-memory-limit', kind: 'compatibility', category: 'cpu', title: '内存容量超过处理器控制器上限', detail: `${cpu.name} 的官方规格列出最多支持 ${cpu.maxMemoryGb} GB；当前内存套装为 ${memory.capacityGb} GB。` });
   }
   if (memory && motherboard && memory.capacityGb > motherboard.maxMemoryGb) {

@@ -31,8 +31,8 @@ export type HardwarePartBase<C extends HardwareCategory | DisplayCategory> = {
   specCheckedAt?: string;
 };
 
-export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39;
-export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 39;
+export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40;
+export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 40;
 
 export function isHardwareCatalogVersion(value: unknown): value is HardwareCatalogVersion {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= CURRENT_HARDWARE_CATALOG_VERSION;
@@ -45,7 +45,8 @@ export type CpuPart = HardwarePartBase<'cpu'> & {
   tdpW: number;
   memoryGenerations: Array<'DDR4' | 'DDR5'>;
   memoryChannels: number;
-  maxMemoryGb: number;
+  /** Manufacturer-listed CPU memory ceiling. Undefined means the source page did not specify it. */
+  maxMemoryGb?: number;
   /** Manufacturer-published total L3 capacity for optional educational comparison. */
   l3CacheMb?: number;
   /** Architecture label only; no cache-derived performance multiplier is applied. */
@@ -542,6 +543,19 @@ export const hardwareCatalog = {
       specSourceUrl: 'https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-7-7800X3D.html',
       specCheckedAt: '2026-12-23',
     },
+    {
+      id: 'cpu-r5-5600g', category: 'cpu', name: 'Ryzen 5 5600G',
+      summary: 'AM4 · Zen 3 · 6 核 12 线程 · 65 W · Radeon Graphics',
+      detail: '真实桌面处理器。AMD 官方规格列 Zen 3、AM4、6 核 12 线程、默认 TDP 65 W、PCIe 3.0、双通道 DDR4-3200 与 Radeon Graphics 7 个 graphics cores（目录以 7 CU 教学字段表示）。AMD 当前规格页未列最大内存容量，因此该 CPU 字段留空；在本目录唯一匹配的 B550-F 板组合中，由主板官方 128 GB 上限约束。游戏性能 tier 与集显 tier 为教学估值，不是跑分。',
+      socket: 'AM4', tier: 2, cores: 6, tdpW: 65, l3CacheMb: 16,
+      memoryGenerations: ['DDR4'], memoryChannels: 2,
+      integratedGraphics: {
+        name: 'AMD Radeon Graphics', unitCount: 7, unitType: 'CU',
+        sourceUrl: 'https://www.amd.com/en/support/downloads/drivers.html/processors/ryzen/ryzen-5000-series/amd-ryzen-5-5600g.html',
+      },
+      specSourceUrl: 'https://www.amd.com/en/support/downloads/drivers.html/processors/ryzen/ryzen-5000-series/amd-ryzen-5-5600g.html',
+      specCheckedAt: '2026-12-23',
+    },
   ] satisfies CpuPart[],
   motherboard: [
     {
@@ -561,6 +575,15 @@ export const hardwareCatalog = {
       memorySlotsPerChannel: 2, memorySlots: 4, maxMemoryGb: 256, m2Slots: 2, sataPorts: 4,
       cpuVideoOutputs: ['HDMI', 'DisplayPort'],
       specSourceUrl: 'https://www.msi.com/Motherboard/PRO-B650M-A-WIFI/Specification', specCheckedAt: '2026-12-22',
+    },
+    {
+      id: 'board-asus-rog-strix-b550-f-gaming', category: 'motherboard', name: 'ASUS ROG STRIX B550-F GAMING',
+      summary: 'AM4 · ATX · DDR4 · 4 DIMM / 双通道 · 128 GB · 2 M.2 / 6 SATA',
+      detail: '真实非 Wi-Fi 型号。ASUS 官方规格列 AM4、ATX、双通道 DDR4、4 个 DIMM、最高 128 GB、2 个 M.2、6 个 SATA、HDMI 2.1 与 DisplayPort 1.2。处理器 iGPU 存在且可用时，板载视频接口才可输出。与 Ryzen 5 5600G 组合时，CPU 官方 PCIe 3.0 能力会限制 CPU 侧显卡和 M.2_1 链路，尽管主板对部分 CPU 标称 PCIe 4.0。M.2_1 支持 PCIe 4.0 x4/SATA 模式，M.2_2 支持 PCIe 3.0 x4/SATA 模式；填入 M.2_2 会禁用 SATA6G_5/6。当前兼容模型只表达 PCIe 3.0 教学上限与 M.2/SATA 数量，不能精确表达两个 M.2 插槽各自协议及 SATA 5/6 共享，因此细节保留在说明中，不宣称已模拟该端口冲突。ASUS CPU 支持表列出 Ryzen 5 5600G 自 BIOS 1401 起验证；当前规则不检查 BIOS 版本，装机前仍需核对主板实际 BIOS。未设置 VRM 教学效率值。',
+      socket: 'AM4', formFactor: 'ATX', memoryGeneration: 'DDR4', memoryChannels: 2,
+      memorySlotsPerChannel: 2, memorySlots: 4, maxMemoryGb: 128, m2Slots: 2, sataPorts: 6,
+      cpuVideoOutputs: ['HDMI', 'DisplayPort'], m2PcieGeneration: 3,
+      specSourceUrl: 'https://rog.asus.com/motherboards/rog-strix/rog-strix-b550-f-gaming-model/spec/', specCheckedAt: '2026-12-23',
     },
     {
       id: 'board-training-b650-m2-gen3', category: 'motherboard', name: '训练板 B650 · M.2 PCIe 3.0 x4',
@@ -1532,6 +1555,9 @@ export function getHardwarePart<C extends HardwareCategory>(
 ): PartOf<C> | undefined {
   const part = hardwareCatalog[category].find((item) => item.id === id);
   if (!part) return undefined;
+  // V40 introduces the AM4/DDR4 retail pair. Keep both IDs out of all V39-and-earlier reads.
+  if (catalogVersion < 40 && category === 'cpu' && id === 'cpu-r5-5600g') return undefined;
+  if (catalogVersion < 40 && category === 'motherboard' && id === 'board-asus-rog-strix-b550-f-gaming') return undefined;
   if (category === 'cpu' && catalogVersion < 38 && id === 'cpu-r7-7800x3d') return undefined;
   if (category === 'storage' && catalogVersion < 39 && id === 'storage-samsung-990-pro-1tb') return undefined;
   if (category === 'gpu' && catalogVersion < 36 && id === 'gpu-asus-dual-rx-6600-xt') return undefined;
