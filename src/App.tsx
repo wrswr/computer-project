@@ -194,8 +194,14 @@ function GameApp() {
   const [replayMissionTarget, setReplayMissionTarget] = useState<string | null>(null);
   const [autoPlayTowerReplay, setAutoPlayTowerReplay] = useState(false);
   const [relatedModeFocus, setRelatedModeFocus] = useState<AdventureFollowUp | null>(null);
+  const [relatedModeLoadFailure, setRelatedModeLoadFailure] = useState<AdventureFollowUp | null>(null);
+  const modeNavigationIntent = useRef(0);
   const renderQuality = useRenderQualityPreference();
   const renderProfile = useRenderProfile();
+
+  useEffect(() => {
+    modeNavigationIntent.current += 1;
+  }, [activeMode]);
 
   useEffect(() => {
     if (!showSoundVolume) return undefined;
@@ -542,6 +548,8 @@ function GameApp() {
   }
 
   function chooseNavMode(mode: AppMode) {
+    modeNavigationIntent.current += 1;
+    setRelatedModeLoadFailure(null);
     if (mode === 'clinic') {
       void ensureClinicContent();
       void import('./components/ClinicCaseRecordView').catch(() => undefined);
@@ -563,23 +571,37 @@ function GameApp() {
   }
 
   async function openRelatedMode(followUp: AdventureFollowUp) {
-    if (followUp.relation === 'diagnosis') await ensureClinicContent();
-    setRelatedModeFocus(followUp);
-    if (followUp.relation === 'diagnosis') {
-      const targetEntry = clinicCaseIndexRef.current.find((item) => item.id.toLowerCase() === followUp.worldId);
-      if (targetEntry && isCaseUnlocked(targetEntry.id, progress.completedLessonIds, progress.completedCaseIds)) {
-        const targetCase = await loadClinicCase(targetEntry.id);
-        setClinicCaseData(targetCase.gameCase);
-        setClinicCaseContentVersion(targetCase.contentVersion);
-        setClinicCaseDataReady(true);
-        clinicCaseSelectionChanged.current = true;
-        setCurrentCaseId(targetCase.gameCase.id);
-        clearAttempt(targetCase.gameCase);
-        updateProgress((current) => ({ ...current, lastCaseId: targetCase.gameCase.id }));
+    const intent = ++modeNavigationIntent.current;
+    setRelatedModeLoadFailure(null);
+    try {
+      if (followUp.relation === 'diagnosis') {
+        await ensureClinicContent();
+        if (intent !== modeNavigationIntent.current) return;
+        const targetEntry = clinicCaseIndexRef.current.find((item) => item.id.toLowerCase() === followUp.worldId);
+        if (!targetEntry) {
+          setRelatedModeLoadFailure(followUp);
+          return;
+        }
+        if (isCaseUnlocked(targetEntry.id, progress.completedLessonIds, progress.completedCaseIds)) {
+          const targetCase = await loadClinicCase(targetEntry.id);
+          if (intent !== modeNavigationIntent.current) return;
+          setClinicCaseData(targetCase.gameCase);
+          setClinicCaseContentVersion(targetCase.contentVersion);
+          setClinicCaseDataReady(true);
+          setClinicCaseLoadError('');
+          clinicCaseSelectionChanged.current = true;
+          setCurrentCaseId(targetCase.gameCase.id);
+          clearAttempt(targetCase.gameCase);
+          updateProgress((current) => ({ ...current, lastCaseId: targetCase.gameCase.id }));
+        }
       }
+      if (intent !== modeNavigationIntent.current) return;
+      setRelatedModeFocus(followUp);
+      setActiveMode(followUp.mode);
+      setShowMoreModes(false);
+    } catch {
+      if (intent === modeNavigationIntent.current) setRelatedModeLoadFailure(followUp);
     }
-    setActiveMode(followUp.mode);
-    setShowMoreModes(false);
   }
 
   function finishGuide() {
@@ -1114,6 +1136,16 @@ function GameApp() {
         <div className="game-mode-progress">{progress.completedWorldMissionIds.length}/13 区域已突破 · {progress.towerDefenseWins} 次防线胜利 · {progress.bootEscapeCompletions} 次密室通关 · {progress.builderCompletedChallengeIds.includes('BUILD-CREATOR-002') ? '终局挑战已通过' : '终局挑战未完成'}</div>
       </nav>
 
+      {activeMode === 'adventure' && relatedModeLoadFailure && (
+        <div className="related-mode-load-error" role="alert" aria-live="assertive">
+          <p>关联门诊暂时无法打开。你仍在冒险世界，进度未更改；可以重试，或再次点击战区的门诊入口。</p>
+          <div className="related-mode-load-error-actions">
+            <button type="button" className="mode-return-button" onClick={() => void openRelatedMode(relatedModeLoadFailure)}>重试打开门诊</button>
+            <button type="button" className="mode-return-button" onClick={() => setRelatedModeLoadFailure(null)}>关闭提示</button>
+          </div>
+        </div>
+      )}
+
       {(['clinic', 'builder', 'lab', 'arena', 'tower-defense', 'boot-escape'] as AppMode[]).includes(activeMode) && (
         <div className="mode-return-row">
           <button type="button" className="mode-return-button" onClick={() => chooseNavMode('adventure')}>
@@ -1142,7 +1174,7 @@ function GameApp() {
               };
             })}
             onStartCase={startCampaignCase}
-            onOpenBuilder={() => setActiveMode('builder')}
+            onOpenBuilder={() => chooseNavMode('builder')}
           />
           </Suspense>
         ) : <div className="learning-loading">正在读取战役存档…</div>
@@ -1927,7 +1959,7 @@ function GameApp() {
             ].filter((id): id is string => Boolean(id))}
             onComputerChange={updateSimulationState}
             onRequireLogin={openAccountPanel}
-            onOpenBuilder={() => setActiveMode('builder')}
+            onOpenBuilder={() => chooseNavMode('builder')}
             onOpenRelatedMode={openRelatedMode}
             onMissionComplete={async (missionId, score, replay: WorldMissionReplay) => {
               const { createAdventureReplayEnvelope } = await import('./game/replay-envelope');

@@ -5680,6 +5680,10 @@ a.builder-part-data-note { color: #88c9b7; text-decoration: underline; text-deco
 .mode-return-button { min-height: 40px; padding: 0 14px; border: 1px solid rgba(127, 187, 183, .25); border-radius: 7px; color: #b7d5d0; background: rgba(18, 35, 40, .72); font: inherit; font-size: 12px; cursor: pointer; }
 .mode-return-button:hover { border-color: rgba(127, 224, 202, .55); color: #e2fff5; background: rgba(27, 61, 58, .76); }
 .mode-return-button:focus-visible { outline: 2px solid #71e8ce; outline-offset: 2px; }
+.related-mode-load-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px clamp(16px, 3vw, 38px) 0; padding: 12px 14px; border: 1px solid #8a6545; border-radius: 9px; color: #f2d8b5; background: rgba(48, 37, 27, .96); }
+.related-mode-load-error p { margin: 0; font-size: 13px; line-height: 1.5; }
+.related-mode-load-error-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 640px) { .related-mode-load-error { align-items: stretch; flex-direction: column; } .related-mode-load-error-actions { width: 100%; } }
 .case-summary, .diagnosis-instruction, .builder-description,
 .tower-season-empty, .tower-empty, .tower-empty-log,
 .arena-standings-empty, .arena-standings-footnote, .arena-personal-note,
