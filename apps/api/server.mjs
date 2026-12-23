@@ -165,6 +165,7 @@ const buildSubmissionSchema = z.object({
     videoCable: z.string().min(2).max(64).optional(),
     captureCard: z.string().min(2).max(64).optional(),
     secondaryStorage: z.string().min(2).max(64).optional(),
+    primarySataPort: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6)]).optional(),
     networkAdapter: z.string().min(2).max(64).optional(),
     networkAntenna: z.string().min(2).max(64).optional(),
     laptopPlatform: z.string().min(2).max(64).optional(),
@@ -1735,8 +1736,8 @@ app.post('/api/adventure-runs/:runId/complete', {
   }
 });
 
-const BUILTIN_BUILD_CONTENT_VERSION = 'builtin-build-v40';
-const BUILD_RULES_VERSION = 'pcw-build-v40';
+const BUILTIN_BUILD_CONTENT_VERSION = 'builtin-build-v41';
+const BUILD_RULES_VERSION = 'pcw-build-v41';
 
 async function rankedBuildChallenge(challengeId) {
   // This locally bundled practice is deliberately outside ranked content releases.
@@ -2814,7 +2815,8 @@ app.get('/api/matches/:matchId/replay', async (request, reply) => {
   if (match.mode === 'build') {
     const data = match.result_json;
     const challengeId = data?.challengeId;
-    const rulesCatalogVersion = match.rules_version === 'pcw-build-v40' ? 40
+    const rulesCatalogVersion = match.rules_version === 'pcw-build-v41' ? 41
+      : match.rules_version === 'pcw-build-v40' ? 40
       : match.rules_version === 'pcw-build-v39' ? 39
       : match.rules_version === 'pcw-build-v38' ? 38
       : match.rules_version === 'pcw-build-v37' ? 37

@@ -10,13 +10,13 @@ V40 将可选平台扩展到 AM4 与 DDR4。此次新增一颗 CPU 和一块非 
 ## 连接与边界
 
 - 5600G 规格为 PCIe 3.0。尽管主板对部分 Ryzen 处理器标出 PCIe 4.0，5600G 组合下 CPU 侧显卡与 M.2_1 链路受处理器 PCIe 3.0 能力限制。目录的 `m2PcieGeneration: 3` 是该 V40 组合的教学上限，并非对该主板搭配所有 CPU 的描述。
-- ASUS 列出 M.2_1 支持 PCIe 4.0 x4/SATA 模式，M.2_2 支持 PCIe 3.0 x4/SATA 模式。填入 M.2_2 后 SATA6G_5 和 SATA6G_6 会禁用。现有字段只表示 SATA 1–4 端口共享，无法准确编码 SATA 5/6，因此不设置 `m2Slot2DisablesSataPorts`，仅在型号说明中告知限制。不能据此把本板与原有虚构 SATA_2 共享训练题混为一谈。
+- ASUS 列出 M.2_1 支持 PCIe 4.0 x4/SATA 模式，M.2_2 支持 PCIe 3.0 x4/SATA 模式。填入 M.2_2 后 SATA6G_5 和 SATA6G_6 会禁用。V40 当时的拓扑字段只覆盖 SATA_1–4；V41 扩展到 SATA_1–6，并把该板的 `[5, 6]` 禁用关系用于显式端口练习。不要把本板与原有虚构 SATA_2 共享训练题混为一谈。
 - ASUS CPU 支持表列 Ryzen 5 5600G 自 BIOS 1401 起验证。规则不会检测主板当前 BIOS，也不会保证任意库存主板无需更新即可启动。装机前应核对实物 BIOS 版本与 ASUS 支持表。
-- 型号与 CPU/主板基本插槽、内存代际和上限可被现有兼容逻辑表达。QVL、内存训练、每个 M.2 的协议模式、SATA6G_5/6 禁用、GPU/SSD 分别的协商链路速度及 BIOS 版本没有完整模拟。
+- 型号与 CPU/主板基本插槽、内存代际和上限可被现有兼容逻辑表达。QVL、内存训练、每个 M.2 的独立协议模式、GPU/SSD 分别的协商链路速度及 BIOS 版本没有完整模拟。SATA6G_5/6 端口冲突自 V41 起在双盘拓扑挑战中可选择并复算。
 
 ## 版本兼容
 
-硬件目录当前版本升为 V40。两个新 ID 在 `getHardwarePart` 的历史读取中门控，并因此从历史 `getBuildParts` 选项中排除。API 当前规则标签为 `pcw-build-v40`、内置内容标签为 `builtin-build-v40`。V39 及更早回放仍通过记录的目录版本读取原目录；V40 不覆盖旧规则字段或历史结果。未改变默认配置和评分公式。
+V40 新型号受 V40 历史 ID 门控。V41 再为 B550-F 加入 SATA6G_5/6 拓扑字段，并为带端口选项的双盘挑战启用显式端口选择。V40 读取路径会去掉 B550-F 的新字段，V40 及更早挑战快照仍按旧的固定 `primarySataPort` 计算。规则标签为 `pcw-build-v41`、内置内容标签为 `builtin-build-v41`。未改变默认主机选件。详情见[V41 SATA 端口拓扑说明](hardware-catalog-v41-sata-port-topology.md)。
 
 ## 官方来源
 

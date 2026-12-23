@@ -847,6 +847,11 @@
 .builder-case-id .builder-content-version { color: #73918c; font-size: 7px; }
 .builder-brief h1 { margin: 11px 0 9px; color: #eff4f4; font-size: 23px; line-height: 1.4; letter-spacing: -.04em; }
 .builder-description { margin: 0; color: #8797a2; font-size: 9px; line-height: 1.8; }
+.builder-sata-port-choice { display: grid; gap: 7px; margin: 14px 0 0; padding: 11px; border: 1px solid rgba(113, 220, 192, .24); border-radius: 8px; color: #9caeb0; background: rgba(17, 25, 33, .68); }
+.builder-sata-port-choice legend { padding: 0 5px; color: #9bdcc9; font-size: 9px; font-weight: 650; }
+.builder-sata-port-choice label { font-size: 9px; }
+.builder-sata-port-choice select { min-height: 44px; padding: 8px 10px; border: 1px solid rgba(135, 203, 189, .3); border-radius: 6px; color: #d1e3dd; background: #101a1f; font: 11px "Cascadia Code", monospace; }
+.builder-sata-port-choice small { color: #81938f; font-size: 8px; line-height: 1.5; }
 .builder-quick-metrics { display: grid; gap: 7px; margin-top: 17px; padding: 11px; border: 1px solid rgba(113, 220, 192, .17); border-radius: 8px; background: linear-gradient(120deg, rgba(37, 80, 71, .22), rgba(17, 25, 33, .66)); }
 .builder-quick-metrics > span { color: #9bdcc9; font-size: 8px; font-weight: 650; }
 .builder-quick-metrics > div { display: flex; justify-content: space-between; gap: 8px; color: #81938f; font-size: 8px; }

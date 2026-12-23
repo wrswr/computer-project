@@ -39,7 +39,8 @@ export const buildChallengeSchema = z.object({
   minimumGpuPcieLanesWithCaptureCard: z.union([z.literal(8), z.literal(16)]).optional(),
   minimumCaptureCardThroughputMbps: z.number().int().min(1).max(100_000).optional(),
   minimumSecondaryStorageReadMb: z.number().int().min(1).max(100_000).optional(),
-  primarySataPort: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional(),
+  primarySataPort: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6)]).optional(),
+  primarySataPortOptions: z.array(z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6)])).min(2).max(6).optional(),
   minimumNetworkThroughputMbps: z.number().int().min(1).max(100_000).optional(),
   maximumNetworkLatencyMs: z.number().int().min(1).max(100_000).optional(),
   workloadWeights: z.object({
@@ -115,7 +116,13 @@ export const buildChallengeSchema = z.object({
   if (secondaryStorageRequired && (challenge.minimumSecondaryStorageReadMb === undefined || challenge.primarySataPort === undefined)) {
     context.addIssue({ code: 'custom', path: ['minimumSecondaryStorageReadMb'], message: 'secondary-storage topology challenges require a read target and primary SATA port' });
   }
-  if (!secondaryStorageRequired && (challenge.minimumSecondaryStorageReadMb !== undefined || challenge.primarySataPort !== undefined)) {
+  if (challenge.primarySataPortOptions !== undefined && (!secondaryStorageRequired || !challenge.primarySataPortOptions.includes(challenge.primarySataPort))) {
+    context.addIssue({ code: 'custom', path: ['primarySataPortOptions'], message: 'SATA port choices require the secondary-storage challenge and must include its default port' });
+  }
+  if (challenge.primarySataPortOptions !== undefined && new Set(challenge.primarySataPortOptions).size !== challenge.primarySataPortOptions.length) {
+    context.addIssue({ code: 'custom', path: ['primarySataPortOptions'], message: 'SATA port choices must be unique' });
+  }
+  if (!secondaryStorageRequired && (challenge.minimumSecondaryStorageReadMb !== undefined || challenge.primarySataPort !== undefined || challenge.primarySataPortOptions !== undefined)) {
     context.addIssue({ code: 'custom', path: ['requiredComponentCategories'], message: 'secondary-storage targets require the secondaryStorage selection' });
   }
   const hasNetworkTargets = challenge.minimumNetworkThroughputMbps !== undefined || challenge.maximumNetworkLatencyMs !== undefined;

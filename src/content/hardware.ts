@@ -31,8 +31,8 @@ export type HardwarePartBase<C extends HardwareCategory | DisplayCategory> = {
   specCheckedAt?: string;
 };
 
-export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40;
-export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 40;
+export type HardwareCatalogVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41;
+export const CURRENT_HARDWARE_CATALOG_VERSION: HardwareCatalogVersion = 41;
 
 export function isHardwareCatalogVersion(value: unknown): value is HardwareCatalogVersion {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= CURRENT_HARDWARE_CATALOG_VERSION;
@@ -70,7 +70,7 @@ export type MotherboardPart = HardwarePartBase<'motherboard'> & {
   secondaryPcieSlotLanes?: 1 | 4;
   gpuPcieLanesWithCaptureCard?: 8 | 16;
   /** Fictional training topology: installing an NVMe in M.2_2 disables these SATA ports. */
-  m2Slot2DisablesSataPorts?: Array<1 | 2 | 3 | 4>;
+  m2Slot2DisablesSataPorts?: Array<1 | 2 | 3 | 4 | 5 | 6>;
   /** Teaching board outputs wired to CPU graphics. Missing means unknown. */
   cpuVideoOutputs?: Array<'HDMI' | 'DisplayPort'>;
   m2PcieGeneration?: 3 | 4;
@@ -312,7 +312,10 @@ export type BuildHardwarePart = HardwarePart | CaseCoolingPart | PowerCablingPar
 
 type PartOf<C extends HardwareCategory> = Extract<HardwarePart, { category: C }>;
 
-export type BuildSelection = Record<HardwareCategory, string> & Partial<Record<LaptopCategory | DesktopOptionalCategory, string>>;
+export type BuildSelection = Record<HardwareCategory, string> & Partial<Record<LaptopCategory | DesktopOptionalCategory, string>> & {
+  /** Explicit system-drive SATA port, selected only by V41+ storage-topology challenges. */
+  primarySataPort?: 1 | 2 | 3 | 4 | 5 | 6;
+};
 
 export type BuildEvaluation = {
   performanceScore: number;
@@ -579,10 +582,10 @@ export const hardwareCatalog = {
     {
       id: 'board-asus-rog-strix-b550-f-gaming', category: 'motherboard', name: 'ASUS ROG STRIX B550-F GAMING',
       summary: 'AM4 · ATX · DDR4 · 4 DIMM / 双通道 · 128 GB · 2 M.2 / 6 SATA',
-      detail: '真实非 Wi-Fi 型号。ASUS 官方规格列 AM4、ATX、双通道 DDR4、4 个 DIMM、最高 128 GB、2 个 M.2、6 个 SATA、HDMI 2.1 与 DisplayPort 1.2。处理器 iGPU 存在且可用时，板载视频接口才可输出。与 Ryzen 5 5600G 组合时，CPU 官方 PCIe 3.0 能力会限制 CPU 侧显卡和 M.2_1 链路，尽管主板对部分 CPU 标称 PCIe 4.0。M.2_1 支持 PCIe 4.0 x4/SATA 模式，M.2_2 支持 PCIe 3.0 x4/SATA 模式；填入 M.2_2 会禁用 SATA6G_5/6。当前兼容模型只表达 PCIe 3.0 教学上限与 M.2/SATA 数量，不能精确表达两个 M.2 插槽各自协议及 SATA 5/6 共享，因此细节保留在说明中，不宣称已模拟该端口冲突。ASUS CPU 支持表列出 Ryzen 5 5600G 自 BIOS 1401 起验证；当前规则不检查 BIOS 版本，装机前仍需核对主板实际 BIOS。未设置 VRM 教学效率值。',
+      detail: '真实非 Wi-Fi 型号。ASUS 官方规格列 AM4、ATX、双通道 DDR4、4 个 DIMM、最高 128 GB、2 个 M.2、6 个 SATA、HDMI 2.1 与 DisplayPort 1.2。处理器 iGPU 存在且可用时，板载视频接口才可输出。与 Ryzen 5 5600G 组合时，CPU 官方 PCIe 3.0 能力会限制 CPU 侧显卡和 M.2_1 链路，尽管主板对部分 CPU 标称 PCIe 4.0。M.2_1 支持 PCIe 4.0 x4/SATA 模式，M.2_2 支持 PCIe 3.0 x4/SATA 模式；填入 M.2_2 会禁用 SATA6G_5/6。V41 起，明确选择 SATA_5 或 SATA_6 作为现有系统盘端口并安装 M.2_2 NVMe 时，确定性拓扑会提示冲突；V40 及更早版本仍保留原有固定端口语义。当前兼容模型只能用一个 PCIe 代际表示存储链路，无法分别表达两个 M.2 插槽各自模式。ASUS CPU 支持表列出 Ryzen 5 5600G 自 BIOS 1401 起验证；规则不检查 BIOS 版本，装机前仍需核对主板实际 BIOS。未设置 VRM 教学效率值。',
       socket: 'AM4', formFactor: 'ATX', memoryGeneration: 'DDR4', memoryChannels: 2,
       memorySlotsPerChannel: 2, memorySlots: 4, maxMemoryGb: 128, m2Slots: 2, sataPorts: 6,
-      cpuVideoOutputs: ['HDMI', 'DisplayPort'], m2PcieGeneration: 3,
+      cpuVideoOutputs: ['HDMI', 'DisplayPort'], m2PcieGeneration: 3, m2Slot2DisablesSataPorts: [5, 6],
       specSourceUrl: 'https://rog.asus.com/motherboards/rog-strix/rog-strix-b550-f-gaming-model/spec/', specCheckedAt: '2026-12-23',
     },
     {
@@ -1492,7 +1495,10 @@ export function getBuildParts(
 }
 
 export function selectBuildParts(challenge: BuildChallenge, selection: BuildSelection) {
-  return Object.fromEntries(getBuildCategories(challenge).map(({ id }) => [id, selection[id]]));
+  const selectedParts = Object.fromEntries(getBuildCategories(challenge).map(({ id }) => [id, selection[id]]));
+  return challenge.primarySataPortOptions && selection.primarySataPort !== undefined
+    ? { ...selectedParts, primarySataPort: selection.primarySataPort }
+    : selectedParts;
 }
 
 export function getBuildHardwarePart(category: 'battery', id: string, catalogVersion?: HardwareCatalogVersion): LaptopBatteryPart | undefined;
@@ -1558,6 +1564,11 @@ export function getHardwarePart<C extends HardwareCategory>(
   // V40 introduces the AM4/DDR4 retail pair. Keep both IDs out of all V39-and-earlier reads.
   if (catalogVersion < 40 && category === 'cpu' && id === 'cpu-r5-5600g') return undefined;
   if (catalogVersion < 40 && category === 'motherboard' && id === 'board-asus-rog-strix-b550-f-gaming') return undefined;
+  // V40 catalog snapshots did not model the B550-F's SATA6G_5/6 sharing.
+  if (category === 'motherboard' && id === 'board-asus-rog-strix-b550-f-gaming' && catalogVersion < 41) {
+    const { m2Slot2DisablesSataPorts: _v41Ports, ...v40Board } = part as MotherboardPart;
+    return v40Board as PartOf<C>;
+  }
   if (category === 'cpu' && catalogVersion < 38 && id === 'cpu-r7-7800x3d') return undefined;
   if (category === 'storage' && catalogVersion < 39 && id === 'storage-samsung-990-pro-1tb') return undefined;
   if (category === 'gpu' && catalogVersion < 36 && id === 'gpu-asus-dual-rx-6600-xt') return undefined;
@@ -1640,6 +1651,10 @@ export function normalizeBuildSelection(value: unknown): BuildSelection {
   if (typeof networkAdapter === 'string' && getBuildHardwarePart('networkAdapter', networkAdapter)) selection.networkAdapter = networkAdapter;
   const networkAntenna = (value as Record<string, unknown>).networkAntenna;
   if (typeof networkAntenna === 'string' && getBuildHardwarePart('networkAntenna', networkAntenna)) selection.networkAntenna = networkAntenna;
+  const primarySataPort = (value as Record<string, unknown>).primarySataPort;
+  if (primarySataPort === 1 || primarySataPort === 2 || primarySataPort === 3 || primarySataPort === 4 || primarySataPort === 5 || primarySataPort === 6) {
+    selection.primarySataPort = primarySataPort;
+  }
   return selection;
 }
 
@@ -1684,7 +1699,9 @@ export type BuildChallenge = {
   minimumGpuPcieLanesWithCaptureCard?: 8 | 16;
   minimumCaptureCardThroughputMbps?: number;
   minimumSecondaryStorageReadMb?: number;
-  primarySataPort?: 1 | 2 | 3 | 4;
+  primarySataPort?: 1 | 2 | 3 | 4 | 5 | 6;
+  /** V41+ lets a player state which physical SATA port holds the existing system drive. */
+  primarySataPortOptions?: Array<1 | 2 | 3 | 4 | 5 | 6>;
   minimumNetworkThroughputMbps?: number;
   maximumNetworkLatencyMs?: number;
 };
@@ -1919,7 +1936,7 @@ export const pcieExpansionChallenge: BuildChallenge = {
 export const storageTopologyChallenge: BuildChallenge = {
   id: 'BUILD-STORAGE-001',
   title: '双盘补给线：装 NVMe 别断 SATA 系统盘',
-  brief: '保留战区系统 SATA 盘的同时，为素材库增加一块高速 NVMe。检查主板的 M.2_2 与 SATA_2 拓扑：加装能插上，也要确认原盘仍在线。',
+  brief: '保留战区系统 SATA 盘的同时，为素材库增加一块高速 NVMe。先明确系统盘接在主板的哪个 SATA 端口，再核对 M.2_2 是否会禁用它；加装能插上，也要确认原盘仍在线。',
   scenario: '双盘扩容 · M.2 与 SATA 资源共享',
   minCpuTier: 3,
   minGpuTier: 3,
@@ -1936,6 +1953,7 @@ export const storageTopologyChallenge: BuildChallenge = {
   requiredComponentCategories: ['secondaryStorage'],
   minimumSecondaryStorageReadMb: 4000,
   primarySataPort: 2,
+  primarySataPortOptions: [1, 2, 3, 4, 5, 6],
 };
 
 export const networkUplinkChallenge: BuildChallenge = {

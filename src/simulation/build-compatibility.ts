@@ -267,10 +267,30 @@ export function evaluateBuild(
   if (secondaryStorage && challenge.minimumSecondaryStorageReadMb !== undefined && secondaryStorage.readSpeedMb < challenge.minimumSecondaryStorageReadMb) {
     issues.push({ id: 'secondary-storage-speed-target', kind: 'requirement', category: 'secondaryStorage', title: '扩展盘无法满足素材流送目标', detail: `第二块盘需要至少 ${challenge.minimumSecondaryStorageReadMb.toLocaleString('zh-CN')} MB/s，当前为 ${secondaryStorage.readSpeedMb.toLocaleString('zh-CN')} MB/s。此速度为固定教学值，不代表实机测试。` });
   }
+  const primarySataPortChoices = catalogVersion >= 41 ? challenge.primarySataPortOptions : undefined;
+  const submittedPrimarySataPort = selection.primarySataPort;
+  const submittedPrimarySataPortIsValid = primarySataPortChoices?.includes(submittedPrimarySataPort as 1 | 2 | 3 | 4 | 5 | 6) === true;
+  const primarySataPort = primarySataPortChoices
+    ? (submittedPrimarySataPortIsValid ? submittedPrimarySataPort : undefined)
+    : challenge.primarySataPort;
+  if (primarySataPortChoices && !submittedPrimarySataPortIsValid) {
+    issues.push({
+      id: 'storage-primary-sata-port-required', kind: 'requirement', category: 'storage',
+      title: '请先确认系统盘连接的 SATA 端口',
+      detail: '查看当前主板上的 SATA 接口标记或原装机记录，然后选择系统 SATA 盘实际连接的端口。未知时不要假设 M.2_2 不会占用该端口。',
+    });
+  }
   const sharedSataPortDisabled = Boolean(secondaryStorage?.interface === 'M.2 NVMe' && storage?.interface === 'SATA' &&
-    challenge.primarySataPort !== undefined && motherboard?.m2Slot2DisablesSataPorts?.includes(challenge.primarySataPort));
+    primarySataPort !== undefined && motherboard?.m2Slot2DisablesSataPorts?.includes(primarySataPort));
   if (sharedSataPortDisabled) {
-    issues.push({ id: 'storage-shared-sata-port', kind: 'compatibility', category: 'secondaryStorage', title: 'M.2_2 占用了系统盘所在的 SATA 端口', detail: `当前主板安装 M.2_2 NVMe 后会禁用 SATA_${challenge.primarySataPort}；原有 SATA 系统盘接在该端口，因此机器无法从系统盘启动。换用通道独立的主板，保留两块盘同时在线。该拓扑是虚构训练数据，不代表实际板型。` });
+    const legacySharedSataPortDetail = `当前主板安装 M.2_2 NVMe 后会禁用 SATA_${challenge.primarySataPort}；原有 SATA 系统盘接在该端口，因此机器无法从系统盘启动。换用通道独立的主板，保留两块盘同时在线。该拓扑是虚构训练数据，不代表实际板型。`;
+    const disabledPortDetail = motherboard?.id === 'board-asus-rog-strix-b550-f-gaming'
+      ? 'ASUS 规格注明填入 M.2_2 后 SATA6G_5/6 会禁用。'
+      : '当前主板的教学拓扑注明该端口会被禁用。';
+    const detail = catalogVersion < 41
+      ? legacySharedSataPortDetail
+      : `当前主板安装 M.2_2 NVMe 后会禁用 SATA_${primarySataPort}；${disabledPortDetail}原有 SATA 系统盘接在该端口，因此机器可能无法从系统盘启动。将系统盘移到未被禁用的端口或换用不冲突的存储布局。`;
+    issues.push({ id: 'storage-shared-sata-port', kind: 'compatibility', category: 'secondaryStorage', title: 'M.2_2 占用了系统盘所在的 SATA 端口', detail });
   }
   if (networkAdapter && networkAntenna && networkAdapter.antennaPorts === 0 && networkAntenna.connectedAntennas > 0) {
     issues.push({ id: 'network-antenna-interface', kind: 'compatibility', category: 'networkAntenna', title: '有线网卡没有无线天线接口', detail: `当前 ${networkAdapter.interface} 网卡没有 Wi-Fi 天线接口；请为有线方案选择“天线未连接”。` });
@@ -492,12 +512,15 @@ export function evaluateBuild(
       detail: `本局训练拓扑为扩展卡 x${captureCard.requiredPcieLanes}、GPU x${motherboard.gpuPcieLanesWithCaptureCard}；采集卡流送能力 ${captureCard.streamThroughputMbps} 教学 Mbps。PCIe 插槽长度、设备电气通道和主板通道分配是不同检查项；数值为虚构训练参数。`,
     });
   }
-  if (secondaryStorage && storage && motherboard && challenge.primarySataPort !== undefined &&
+  if (secondaryStorage && storage && motherboard && primarySataPort !== undefined &&
       secondaryStorage.interface === 'M.2 NVMe' && storage.interface === 'SATA' && !sharedSataPortDisabled) {
+    const detail = catalogVersion >= 41 && challenge.primarySataPortOptions
+      ? `扩展盘装在 M.2_2，系统盘使用 SATA_${primarySataPort}；当前主板数据未标记该端口冲突。不同主板可能关闭不同接口，安装设备后还要复核对应手册的共享端口说明。`
+      : `扩展盘装在 M.2_2，系统盘使用 SATA_${challenge.primarySataPort}；当前主板为两者提供独立教学通道。M.2 外形与 SATA 接口不同，安装设备后还要复核主板手册中的共享端口说明。`;
     insights.push({
       id: 'storage-lane-topology-verified',
       title: '两块硬盘同时在线 · SATA 系统盘未掉线',
-      detail: `扩展盘装在 M.2_2，系统盘使用 SATA_${challenge.primarySataPort}；当前主板为两者提供独立教学通道。M.2 外形与 SATA 接口不同，安装设备后还要复核主板手册中的共享端口说明。`,
+      detail,
     });
   }
   if (networkAdapter && networkThroughputMbps !== undefined && networkLatencyMs !== undefined &&

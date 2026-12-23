@@ -100,6 +100,7 @@ const linkedConflictParts: Record<string, BuildComponentCategory[]> = {
   'pcie-slot-conflict': ['motherboard', 'captureCard'],
   'pcie-gpu-lane-share': ['motherboard', 'gpu', 'captureCard'],
   'storage-shared-sata-port': ['motherboard', 'storage', 'secondaryStorage'],
+  'storage-primary-sata-port-required': ['motherboard', 'storage'],
   'network-antenna-interface': ['networkAdapter', 'networkAntenna'],
   'network-antenna-missing': ['networkAdapter', 'networkAntenna'],
   'network-throughput-target': ['networkAdapter', 'networkAntenna'],
@@ -209,6 +210,9 @@ export function BuilderChallenge({
   const isPcieExpansionChallenge = challenge.requiredComponentCategories?.includes('captureCard') === true;
   const isStorageTopologyChallenge = challenge.requiredComponentCategories?.includes('secondaryStorage') === true;
   const isNetworkUplinkChallenge = challenge.requiredComponentCategories?.includes('networkAdapter') === true;
+  const visiblePrimarySataPort = challenge.primarySataPortOptions
+    ? draftSelection.primarySataPort
+    : challenge.primarySataPort;
   const challengeCategories = getBuildCategories(challenge);
   useEffect(() => {
     if (!focusedPartId) return;
@@ -249,8 +253,9 @@ export function BuilderChallenge({
             const board = getHardwarePart('motherboard', draftSelection.motherboard);
             const primary = getHardwarePart('storage', draftSelection.storage);
             const expansion = getBuildHardwarePart('secondaryStorage', draftSelection.secondaryStorage ?? '');
-            const shared = challenge.primarySataPort !== undefined && expansion?.interface === 'M.2 NVMe' && primary?.interface === 'SATA' && board?.m2Slot2DisablesSataPorts?.includes(challenge.primarySataPort);
-            return `主盘 SATA_${challenge.primarySataPort} · 扩展盘 M.2_2 ${expansion && 'readSpeedMb' in expansion ? expansion.readSpeedMb.toLocaleString('zh-CN') : 0}/${challenge.minimumSecondaryStorageReadMb?.toLocaleString('zh-CN')} MB/s · ${shared ? '端口冲突' : '两盘链路可用'}`;
+            const shared = visiblePrimarySataPort !== undefined && expansion?.interface === 'M.2 NVMe' && primary?.interface === 'SATA' && board?.m2Slot2DisablesSataPorts?.includes(visiblePrimarySataPort);
+            const expansionLink = expansion?.interface === 'M.2 NVMe' ? 'M.2_2' : expansion?.interface === 'SATA' ? 'SATA 扩展盘' : '未选择扩展盘';
+            return `主盘 SATA_${visiblePrimarySataPort ?? '待确认'} · 扩展盘 ${expansionLink} ${expansion && 'readSpeedMb' in expansion ? expansion.readSpeedMb.toLocaleString('zh-CN') : 0}/${challenge.minimumSecondaryStorageReadMb?.toLocaleString('zh-CN')} MB/s · ${shared ? '端口冲突' : visiblePrimarySataPort === undefined ? '端口待确认' : '未触发禁用'}`;
           })()
         : isNetworkUplinkChallenge
           ? `标称 ${selectedNetworkAdapter && 'nominalLinkMbps' in selectedNetworkAdapter ? selectedNetworkAdapter.nominalLinkMbps.toLocaleString('zh-CN') : '—'} Mbps · 可用 ${report.networkThroughputMbps?.toLocaleString('zh-CN') ?? '—'} / ${challenge.minimumNetworkThroughputMbps?.toLocaleString('zh-CN')} Mbps · 延迟 ${report.networkLatencyMs ?? '—'} / ≤${challenge.maximumNetworkLatencyMs} ms · 丢包趋势 ${report.networkPacketLossPercent ?? '—'}%`
@@ -353,6 +358,17 @@ export function BuilderChallenge({
     if (draftSelection[category] !== id) playGameSfx('ui');
     setDraftSelection(nextSelection);
     setFocusedPartId(category);
+    onSelectionChange(nextSelection);
+    setSubmitted(false);
+    setSubmittedScoreDelta(null);
+    setRankedStatus('idle');
+    setRankedMessage('');
+  }
+
+  function choosePrimarySataPort(value: string) {
+    if (!(value === '1' || value === '2' || value === '3' || value === '4' || value === '5' || value === '6')) return;
+    const nextSelection: BuildSelection = { ...draftSelection, primarySataPort: Number(value) as 1 | 2 | 3 | 4 | 5 | 6 };
+    setDraftSelection(nextSelection);
     onSelectionChange(nextSelection);
     setSubmitted(false);
     setSubmittedScoreDelta(null);
@@ -512,6 +528,15 @@ export function BuilderChallenge({
         <div className="builder-case-id">任务编号 <span>{challenge.id}</span><span className="builder-content-version">规则版本 {contentVersion}</span></div>
         <h1>{challenge.title}</h1>
         <p className="builder-description">{challenge.brief}</p>
+        {challenge.primarySataPortOptions && <fieldset className="builder-sata-port-choice">
+          <legend>现有 SATA 系统盘端口</legend>
+          <label htmlFor="builder-primary-sata-port">先确认并选择实际连接端</label>
+          <select id="builder-primary-sata-port" value={draftSelection.primarySataPort ?? ''} onChange={(event) => choosePrimarySataPort(event.target.value)}>
+            <option value="">请先选择端口</option>
+            {challenge.primarySataPortOptions.map((port) => <option key={port} value={port}>SATA_{port}</option>)}
+          </select>
+          <small>实际装机时查看主板端口丝印或手册。选项只记录本局已确认的连接位置；未知时不要猜。</small>
+        </fieldset>}
         {!graduationUnlocked && !isLaptopChallenge && <div className="graduation-lock-note">突破冒险世界全部 13 个区域，并通过基础装机任务，解锁终局整机挑战。</div>}
 
         {isLaptopChallenge ? <div className="builder-quick-metrics">
@@ -808,6 +833,7 @@ export function BuilderChallenge({
             <summary>查看真实主板的端口共享示例</summary>
             <p>先核对主板型号、插槽模式和手册中的共享表。不同主板可能在不同条件下禁用 SATA 端口。本局使用虚构拓扑。</p>
             <ul>
+              <li><a href="https://rog.asus.com/motherboards/rog-strix/rog-strix-b550-f-gaming-model/spec/" target="_blank" rel="noreferrer">ASUS ROG STRIX B550-F GAMING 规格</a> · M.2_2 插槽填入设备时 SATA6G_5/6 会禁用。</li>
               <li><a href="https://dlcdnets.asus.com/pub/ASUS/mb/LGA1200/TUF_GAMING_H570-PRO/E17649_TUF_GAMING_H570-PRO_UM_web.pdf#page=10" target="_blank" rel="noreferrer">华硕 TUF GAMING H570-PRO 手册</a> · M.2_2 使用 SATA 模式时，SATA6G_2 不可用。</li>
               <li><a href="https://dlcdnets.asus.com/pub/ASUS/mb/LGA1200/PRIME_Z490-A/E17233_PRIME_Z490-A_UM_V2_WEB.pdf#page=11" target="_blank" rel="noreferrer">华硕 PRIME Z490-A 手册</a> · M.2_2 使用 PCIe x4 时，SATA6G_5/6 不可用。</li>
             </ul>
