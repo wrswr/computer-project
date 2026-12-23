@@ -87,6 +87,13 @@ const referenceBoards: ReferenceModel[] = [{
   fineDetailPath: 'models/msi-pro-b650m-a-wifi-preview/motherboard-semantic-pbr.glb',
   groups: boardGroups,
 }, {
+  id: 'reference-pc-world-am5-studio',
+  name: 'PC WORLD AM5 Studio · 原创概念板',
+  summary: '原创概念样件 · ATX 近似布局 · 可旋转观察',
+  detail: '原创程序化主板概念渲染模型。走线、接口、元件与 AM5 插槽用于结构视觉演示，不对应真实厂商 SKU 或精确电路图，不用于规格、兼容性、维修判断或评分。',
+  specSourceUrl: '',
+  path: referenceAtlasModels['reference-pc-world-am5-studio'].path,
+}, {
   id: 'reference-msi-pro-b660m-a-ddr4',
   name: 'MSI PRO B660M-A DDR4',
   summary: '独立参考型号 · micro-ATX · LGA1700',
