@@ -23,6 +23,7 @@ export const referenceAtlasModels = {
   'reference-corsair-mp400-photo': { category: 'storage', path: 'models/corsair-mp400-photo-study/storage.glb' },
   'reference-radeon-rx6800xt-photo': { category: 'gpu', path: 'models/radeon-rx6800xt-photo-study/gpu.glb' },
   'reference-asus-dual-rx6600xt-photo': { category: 'gpu', path: 'models/asus-dual-rx6600xt-photo-study/gpu.glb' },
+  'reference-surovic-geforce-rtx3080': { category: 'gpu', path: 'models/geforce-rtx3080-photo-study/gpu.glb' },
   'reference-msi-pro-b650m-a-wifi': { category: 'motherboard', path: 'models/msi-pro-b650m-a-wifi-preview/motherboard.glb' },
   'reference-pc-world-am5-studio': {
     category: 'motherboard',

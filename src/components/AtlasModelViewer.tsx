@@ -68,6 +68,14 @@ const referenceAsusDualRx6600XtPhoto: ReferenceModel = {
   specSourceUrl: 'https://www.asus.com/motherboards-components/graphics-cards/dual/dual-rx6600xt-o8g/techspec/',
   path: referenceAtlasModels['reference-asus-dual-rx6600xt-photo'].path,
 };
+const referenceSurovicGeforceRtx3080: ReferenceModel = {
+  id: 'reference-surovic-geforce-rtx3080',
+  name: 'GeForce RTX 3080 Graphics Card · 独立参考样件',
+  summary: '第三方 GLB · 未验收 · 不属于可玩硬件目录',
+  detail: '此为独立观察的 GeForce RTX 3080 参考模型，不映射到任何游戏目录选件，不用于主装配、兼容判断或评分。来源 GLB 与 Sketchfab 原作的对应关系仅依据上游仓库的 README 映射，未独立与作者托管的原始二进制比对。',
+  specSourceUrl: 'https://sketchfab.com/3d-models/geforce-rtx-3080-graphics-card-8b947ee1bf7a4e3d8ffa1c24893ac160',
+  path: referenceAtlasModels['reference-surovic-geforce-rtx3080'].path,
+};
 const referenceNoctuaNhD14Photo: ReferenceModel = {
   id: 'reference-noctua-nh-d14-photo',
   name: 'Noctua NH-D14 · 照片纹理教学样件',
@@ -254,6 +262,7 @@ export function AtlasModelViewer({ partId, name, initialModelId, initiallyOpen =
     : partId === 'gpu' && modelId === referenceGigabyteRtx3090Photo.id ? referenceGigabyteRtx3090Photo
     : partId === 'gpu' && modelId === referenceRadeonRx6800XtPhoto.id ? referenceRadeonRx6800XtPhoto
     : partId === 'gpu' && modelId === referenceAsusDualRx6600XtPhoto.id ? referenceAsusDualRx6600XtPhoto
+    : partId === 'gpu' && modelId === referenceSurovicGeforceRtx3080.id ? referenceSurovicGeforceRtx3080
     : partId === 'cooling' && modelId === referenceNoctuaNhD14Photo.id ? referenceNoctuaNhD14Photo
     : partId === 'motherboard' ? referenceBoards.find(board => board.id === modelId)
     : partId === 'battery' && modelId === referenceBattery.id ? referenceBattery
@@ -329,6 +338,7 @@ export function AtlasModelViewer({ partId, name, initialModelId, initiallyOpen =
         {partId === 'gpu' && <option value={referenceGigabyteRtx3090Photo.id}>{referenceGigabyteRtx3090Photo.name} · 独立参考</option>}
         {partId === 'gpu' && <option value={referenceRadeonRx6800XtPhoto.id}>{referenceRadeonRx6800XtPhoto.name} · 独立参考</option>}
         {partId === 'gpu' && <option value={referenceAsusDualRx6600XtPhoto.id}>{referenceAsusDualRx6600XtPhoto.name} · 独立参考</option>}
+        {partId === 'gpu' && <option value={referenceSurovicGeforceRtx3080.id}>{referenceSurovicGeforceRtx3080.name} · 独立参考</option>}
         {partId === 'power' && <option value={referencePowerConnectorStudy.id}>{referencePowerConnectorStudy.name} · 通用样件</option>}
         {partId === 'power' && <option value={referenceGenericLegacyPsu.id}>{referenceGenericLegacyPsu.name} · 独立参考</option>}
       </select>
@@ -386,6 +396,12 @@ export function AtlasModelViewer({ partId, name, initialModelId, initiallyOpen =
         <a href="https://commons.wikimedia.org/wiki/File:Gigabyte_GeForce_RTX_3090_Eagle_OC_24G,_24576_MiB_GDDR6X_Backplate_20201114_HDR.jpg" target="_blank" rel="noreferrer">背板照片 ↗</a>{' · '}
         <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0 ↗</a>{' · '}
         <a href={referenceGigabyteRtx3090Photo.specSourceUrl} target="_blank" rel="noreferrer">技嘉规格与尺寸 ↗</a>
+      </div> : selected.id === referenceSurovicGeforceRtx3080.id ? <div>
+        <small>模型作者 _surovic_，作品名 GeForce RTX 3080 Graphics Card，采用 CC BY 4.0。上游 CustomPc 仓库将其 public/models/gpu.glb 标记为该作品并提供署名；本项目文件是该仓库二进制的原样副本。与 Sketchfab 作者托管文件的逐字节同一性未独立验证。现有离线预览显示模型方向、光照和构图需要进一步整理，因此此项仅为未验收的独立参考样件。</small>
+        <a href={referenceSurovicGeforceRtx3080.specSourceUrl} target="_blank" rel="noreferrer">Sketchfab 原作页面 ↗</a>{' · '}
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0 ↗</a>{' · '}
+        <a href="https://github.com/Jacob-Baker-Git/CustomPc/blob/main/public/models/README.md" target="_blank" rel="noreferrer">上游仓库署名映射 ↗</a>{' · '}
+        <a href={`${import.meta.env.BASE_URL}models/geforce-rtx3080-photo-study/ATTRIBUTION.md`} target="_blank" rel="noreferrer">完整归属与改动说明 ↗</a>
       </div> : selected.specSourceUrl ? <a href={selected.specSourceUrl} target="_blank" rel="noreferrer">规格来源 · {selected.specCheckedAt ?? '日期未记录'} ↗</a>
         : <small>目录未提供厂商规格来源，参数按教学资料理解。</small>}
     </div>}
