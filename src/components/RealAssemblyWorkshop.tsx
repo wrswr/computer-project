@@ -443,6 +443,7 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
   const [modelReadyForProfile, setModelReadyForProfile] = useState<string | null>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
   const dialogRef = useRef<HTMLElement | null>(null);
+  const coolerReferenceWasOpen = useRef(false);
   const onCloseRef = useRef(onClose);
 
   useEffect(() => {
@@ -493,6 +494,7 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
 
   useEffect(() => {
     if (!coolerReferenceOpen) return;
+    coolerReferenceWasOpen.current = true;
     const workshop = dialogRef.current;
     const reference = workshop?.querySelector<HTMLElement>('[data-cooler-reference]');
     if (!workshop || !reference) return;
@@ -505,6 +507,12 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
     return () => {
       backgroundChildren.forEach(({ element, wasInert }) => { element.inert = wasInert; });
     };
+  }, [coolerReferenceOpen]);
+
+  useEffect(() => {
+    if (coolerReferenceOpen || !coolerReferenceWasOpen.current) return;
+    coolerReferenceWasOpen.current = false;
+    dialogRef.current?.querySelector<HTMLButtonElement>('.real-assembly-reference-toggle')?.focus({ preventScroll: true });
   }, [coolerReferenceOpen]);
 
   useEffect(() => {
@@ -739,7 +747,7 @@ function RealAssemblyWorkshopContent({ onClose, renderModel }: RealAssemblyWorks
         {coolerReferenceOpen && <section className="real-assembly-cooler-reference" id="real-assembly-cooler-reference" data-cooler-reference role="dialog" aria-modal="true" aria-label="独立散热器参考样件观察位">
           <div className="real-assembly-cooler-reference__heading">
             <div><strong>Noctua NH-D14 · 独立教学样件</strong><small>旋转近看双塔、风扇与热管。样件不代表本局已选 SKU，也不进入主装配位。</small></div>
-            <button type="button" autoFocus data-close-cooler-reference onClick={() => { setCoolerReferenceOpen(false); dialogRef.current?.querySelector<HTMLButtonElement>('.real-assembly-reference-toggle')?.focus(); }}>返回装拆工位</button>
+            <button type="button" autoFocus data-close-cooler-reference onClick={() => { setCoolerReferenceOpen(false); }}>返回装拆工位</button>
           </div>
           <p>外观和尺寸为近似几何，风扇正面局部为 CC BY 2.0 照片投影。此观察位不改当前拆装步骤、选件、评分或规则。</p>
           {isPerformance && <p role="status">当前性能档遵循图鉴的低资源策略，不创建额外 3D 画布。切换到均衡或精细档后可旋转观察；工坊主装配状态不会随画质切换复位。</p>}
