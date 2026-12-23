@@ -12,6 +12,7 @@ import './AtlasModelViewer.css';
 const Viewer = lazy(() => import('../scene/AtlasHardwareViewer'));
 const supported = new Set<string>(['cpu', 'gpu', 'memory', 'storage', 'motherboard', 'cooling', 'power', 'case', 'battery', 'rtc', 'network']);
 const kingstonMemoryId = 'memory-kingston-kf432c16bb1k2-32';
+const originalStudioBoardId = 'reference-pc-world-am5-studio';
 const kingstonFinePath = 'models/kingston-kf432c16bb1k2-preview/memory-pbr.glb';
 // Reference-only model, intentionally outside the playable hardware catalog.
 type ReferenceModel = {
@@ -90,9 +91,10 @@ const referenceBoards: ReferenceModel[] = [{
   id: 'reference-pc-world-am5-studio',
   name: 'PC WORLD AM5 Studio · 原创概念板',
   summary: '原创概念样件 · ATX 近似布局 · 可旋转观察',
-  detail: '原创程序化主板概念渲染模型。走线、接口、元件与 AM5 插槽用于结构视觉演示，不对应真实厂商 SKU 或精确电路图，不用于规格、兼容性、维修判断或评分。',
+  detail: '原创程序化主板概念渲染模型。走线、接口、元件与 AM5 插槽用于结构视觉演示，不对应真实厂商 SKU 或精确电路图，不用于规格、兼容性、维修判断或评分。可手动切换基础 GLB 与 PBR 候选。PBR 微表面、UV 接缝及实时性能尚未在引擎中验证。',
   specSourceUrl: '',
   path: referenceAtlasModels['reference-pc-world-am5-studio'].path,
+  fineDetailPath: referenceAtlasModels['reference-pc-world-am5-studio'].fineDetailPath,
 }, {
   id: 'reference-msi-pro-b660m-a-ddr4',
   name: 'MSI PRO B660M-A DDR4',
@@ -265,7 +267,9 @@ export function AtlasModelViewer({ partId, name, initialModelId, initiallyOpen =
   const groups = selectedReference?.groups ?? [];
   const comparison = boardDetail && partId === 'motherboard'
     ? referenceBoards.find(board => board.id !== modelId && board.detailPath) : undefined;
-  const finePath = modelId === kingstonMemoryId ? kingstonFinePath : boardDetail ? selectedReference?.fineDetailPath : undefined;
+  const finePath = modelId === kingstonMemoryId ? kingstonFinePath
+    : selectedReference?.id === originalStudioBoardId ? selectedReference.fineDetailPath
+    : boardDetail ? selectedReference?.fineDetailPath : undefined;
   const integratedCpu = integratedCpuExamples.find(cpu => cpu.id === integratedCpuId) ?? integratedCpuExamples[0];
   const integratedBoard = integratedCpu?.socket === 'LGA1700'
     ? referenceBoards.find(board => board.id === 'reference-msi-pro-b660m-a-ddr4')
@@ -585,12 +589,13 @@ export function AtlasModelViewer({ partId, name, initialModelId, initiallyOpen =
       <div className="atlas-model-viewer__controls" role="group" aria-label={name + '表面材质'}>
         <button type="button" aria-pressed={!fineMaterial} onClick={() => {
           if (fineMaterial) { setFineMaterial(false); setStatus('loading'); setCpuStage(null); }
-        }}>标准材质</button>
+        }}>{selectedReference?.id === originalStudioBoardId ? '基础 GLB' : '标准材质'}</button>
         <button type="button" aria-pressed={fineMaterial} onClick={() => {
           if (!fineMaterial) { setFineMaterial(true); setFineFailed(false); setStatus('loading'); setCpuStage(null); }
-        }}>精细材质</button>
+        }}>{selectedReference?.id === originalStudioBoardId ? 'PBR 候选' : '精细材质'}</button>
       </div>
-      {fineFailed && <small role="status">精细材质加载失败，已切换到标准材质。</small>}
+      {selectedReference?.id === originalStudioBoardId && <small>PBR 候选增加程序化微表面贴图；UV 接缝、材质观感与实时性能尚未在游戏引擎中验证。默认显示基础 GLB，PBR 仅在手动选择后加载。</small>}
+      {fineFailed && <small role="status">{selectedReference?.id === originalStudioBoardId ? 'PBR 候选加载失败，已回退基础 GLB。' : '精细材质加载失败，已切换到标准材质。'}</small>}
     </div>}
     <button type="button" aria-expanded={open} onClick={() => { const closing = open; setOpen(!open); setCommand(null); setCpuStage(null); if (closing) { setCoinCellStage('seated'); setCoinCellPowerOffAcknowledged(false); onExit?.(); } }}>{open ? onExit ? '返回装机舞台' : '关闭 3D 近看' : '打开 3D 近看'}</button>
     {open && <>
