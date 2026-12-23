@@ -530,12 +530,36 @@ export function BuilderChallenge({
         <p className="builder-description">{challenge.brief}</p>
         {challenge.primarySataPortOptions && <fieldset className="builder-sata-port-choice">
           <legend>现有 SATA 系统盘端口</legend>
-          <label htmlFor="builder-primary-sata-port">先确认并选择实际连接端</label>
-          <select id="builder-primary-sata-port" value={draftSelection.primarySataPort ?? ''} onChange={(event) => choosePrimarySataPort(event.target.value)}>
-            <option value="">请先选择端口</option>
-            {challenge.primarySataPortOptions.map((port) => <option key={port} value={port}>SATA_{port}</option>)}
-          </select>
-          <small>实际装机时查看主板端口丝印或手册。选项只记录本局已确认的连接位置；未知时不要猜。</small>
+          <p className="builder-sata-port-prompt">查看主板端口丝印、手册或设备记录，再点选系统盘实际连接端。</p>
+          <div className="builder-sata-board-map" aria-describedby="builder-sata-port-help">
+            <div className="builder-sata-board-outline">
+              <span className="builder-sata-board-label">SATA 端口示意 · 非实际主板布局</span>
+              <span className="builder-sata-board-chip" aria-hidden="true">M.2_2</span>
+              <div className="builder-sata-port-bank" role="group" aria-label="系统盘 SATA 端口选择">
+                {challenge.primarySataPortOptions.map((port) => {
+                  const selected = draftSelection.primarySataPort === port;
+                  return <button
+                    key={port}
+                    type="button"
+                    className={`builder-sata-port ${selected ? 'is-selected' : ''}`}
+                    aria-pressed={selected}
+                    aria-label={`选择 SATA ${port}${selected ? '，当前已选择' : ''}`}
+                    onClick={() => choosePrimarySataPort(String(port))}
+                  >
+                    <span className="builder-sata-port-jack" aria-hidden="true" />
+                    <span>SATA_{port}</span>
+                    <span className="builder-sata-port-cable-state">{selected ? '已记录' : '未选'}</span>
+                  </button>;
+                })}
+              </div>
+            </div>
+          </div>
+          <output className="builder-sata-port-status" aria-live="polite">
+            {visiblePrimarySataPort === undefined
+              ? '系统盘端口：未知 · 连接状态：尚未确认'
+              : `系统盘端口：SATA_${visiblePrimarySataPort} · 连接状态：已按玩家确认记录`}
+          </output>
+          <small id="builder-sata-port-help">这是键盘与读屏可用的教学示意，不表示精确接口位置或自动检测线缆。未知时先查证，不要猜测。</small>
         </fieldset>}
         {!graduationUnlocked && !isLaptopChallenge && <div className="graduation-lock-note">突破冒险世界全部 13 个区域，并通过基础装机任务，解锁终局整机挑战。</div>}
 

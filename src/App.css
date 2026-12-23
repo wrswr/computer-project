@@ -847,11 +847,26 @@
 .builder-case-id .builder-content-version { color: #73918c; font-size: 7px; }
 .builder-brief h1 { margin: 11px 0 9px; color: #eff4f4; font-size: 23px; line-height: 1.4; letter-spacing: -.04em; }
 .builder-description { margin: 0; color: #8797a2; font-size: 9px; line-height: 1.8; }
-.builder-sata-port-choice { display: grid; gap: 7px; margin: 14px 0 0; padding: 11px; border: 1px solid rgba(113, 220, 192, .24); border-radius: 8px; color: #9caeb0; background: rgba(17, 25, 33, .68); }
+.builder-sata-port-choice { display: grid; gap: 8px; margin: 14px 0 0; padding: 11px; border: 1px solid rgba(113, 220, 192, .24); border-radius: 8px; color: #9caeb0; background: rgba(17, 25, 33, .68); }
 .builder-sata-port-choice legend { padding: 0 5px; color: #9bdcc9; font-size: 9px; font-weight: 650; }
-.builder-sata-port-choice label { font-size: 9px; }
-.builder-sata-port-choice select { min-height: 44px; padding: 8px 10px; border: 1px solid rgba(135, 203, 189, .3); border-radius: 6px; color: #d1e3dd; background: #101a1f; font: 11px "Cascadia Code", monospace; }
+.builder-sata-port-prompt { margin: 0; color: #a8b9b5; font-size: 9px; line-height: 1.55; }
+.builder-sata-board-map { min-width: 0; }
+.builder-sata-board-outline { position: relative; display: grid; gap: 10px; min-width: 0; padding: 12px; overflow: hidden; border: 1px solid rgba(100, 164, 137, .4); border-radius: 7px; background: linear-gradient(135deg, rgba(24, 70, 59, .58), rgba(19, 36, 34, .78)); }
+.builder-sata-board-outline::before { position: absolute; inset: 0; content: ""; pointer-events: none; opacity: .2; background: repeating-linear-gradient(0deg, transparent 0 15px, rgba(116, 184, 155, .28) 15px 16px), repeating-linear-gradient(90deg, transparent 0 19px, rgba(116, 184, 155, .18) 19px 20px); }
+.builder-sata-board-label, .builder-sata-board-chip, .builder-sata-port-bank { position: relative; z-index: 1; }
+.builder-sata-board-label { color: #95b8aa; font-size: 8px; letter-spacing: .04em; }
+.builder-sata-board-chip { justify-self: start; padding: 4px 8px; border: 1px solid rgba(149, 201, 182, .27); border-radius: 3px; color: #91a9a0; background: rgba(12, 25, 24, .7); font: 8px "Cascadia Code", monospace; }
+.builder-sata-port-bank { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.builder-sata-port { display: grid; grid-template-columns: 12px minmax(0, 1fr); align-content: center; align-items: center; gap: 3px 6px; min-width: 0; min-height: 48px; padding: 6px; border: 1px solid rgba(141, 180, 169, .24); border-radius: 5px; color: #b5c6c2; background: rgba(9, 17, 19, .82); text-align: left; font: 8px "Cascadia Code", monospace; cursor: pointer; }
+.builder-sata-port:hover { border-color: rgba(122, 224, 190, .65); background: rgba(27, 54, 48, .94); }
+.builder-sata-port:focus-visible { outline: 2px solid #b3f1d8; outline-offset: 2px; }
+.builder-sata-port.is-selected { border-color: #74d9b5; color: #e0fff1; background: rgba(31, 94, 71, .84); box-shadow: inset 0 0 0 1px rgba(116, 217, 181, .18); }
+.builder-sata-port-jack { width: 10px; height: 8px; border: 1px solid currentColor; border-right-width: 4px; border-radius: 2px; opacity: .85; }
+.builder-sata-port-cable-state { grid-column: 2; color: #839a94; font: 7px system-ui, sans-serif; }
+.builder-sata-port.is-selected .builder-sata-port-cable-state { color: #c0f5de; }
+.builder-sata-port-status { color: #b5d9cd; font-size: 9px; line-height: 1.5; }
 .builder-sata-port-choice small { color: #81938f; font-size: 8px; line-height: 1.5; }
+@media (max-width: 360px) { .builder-sata-port-bank { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .builder-quick-metrics { display: grid; gap: 7px; margin-top: 17px; padding: 11px; border: 1px solid rgba(113, 220, 192, .17); border-radius: 8px; background: linear-gradient(120deg, rgba(37, 80, 71, .22), rgba(17, 25, 33, .66)); }
 .builder-quick-metrics > span { color: #9bdcc9; font-size: 8px; font-weight: 650; }
 .builder-quick-metrics > div { display: flex; justify-content: space-between; gap: 8px; color: #81938f; font-size: 8px; }
