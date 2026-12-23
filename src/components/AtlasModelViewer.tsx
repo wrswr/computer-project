@@ -18,6 +18,7 @@ const kingstonFinePath = 'models/kingston-kf432c16bb1k2-preview/memory-pbr.glb';
 type ReferenceModel = {
   id: string; name: string; summary: string; detail: string; specSourceUrl: string;
   specCheckedAt?: string; path: string; detailPath?: string; fineDetailPath?: string;
+  initialRotation?: [number, number, number];
   groups?: readonly BoardGroup[];
 };
 const referenceHyperxPhoto: ReferenceModel = {
@@ -75,6 +76,9 @@ const referenceSurovicGeforceRtx3080: ReferenceModel = {
   detail: '此为独立观察的 GeForce RTX 3080 参考模型，不映射到任何游戏目录选件，不用于主装配、兼容判断或评分。来源 GLB 与 Sketchfab 原作的对应关系仅依据上游仓库的 README 映射，未独立与作者托管的原始二进制比对。',
   specSourceUrl: 'https://sketchfab.com/3d-models/geforce-rtx-3080-graphics-card-8b947ee1bf7a4e3d8ffa1c24893ac160',
   path: referenceAtlasModels['reference-surovic-geforce-rtx3080'].path,
+  // The adjusted offline preview places its camera on imported-scene +X.
+  // Turn that face toward AtlasHardwareViewer's default camera azimuth.
+  initialRotation: [0, -Math.atan2(4.5, 3.5), 0],
 };
 const referenceNoctuaNhD14Photo: ReferenceModel = {
   id: 'reference-noctua-nh-d14-photo',
@@ -653,7 +657,7 @@ export function AtlasModelViewer({ partId, name, initialModelId, initiallyOpen =
       {originalPhotoOpen ? null : profile.resolved === 'performance' ? <p role="status">当前为性能档，请使用写真工作台或文字档案。切换画质后可查看模型。</p> : <>
         <div className="atlas-model-viewer__canvas"><Suspense fallback={<p role="status">正在加载模型…</p>}><Viewer
           part={partId === 'battery' || partId === 'rtc' ? 'battery' : (partId === 'power' ? 'psu' : partId) as SimulationComponentId} command={command}
-          modelPath={modelPath} status={status} onStatus={handleStatus} attempt={attempt}
+          modelPath={modelPath} initialRotation={selectedReference?.initialRotation} status={status} onStatus={handleStatus} attempt={attempt}
           integratedGraphicsReference={isIntegratedGraphicsReference}
           storageFallbackInterface={selectedStorage?.interface}
           coinCellStage={partId === 'rtc' && selectedReference?.id === referenceCoinCell.id ? coinCellStage : undefined}

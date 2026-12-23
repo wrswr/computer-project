@@ -206,8 +206,9 @@ function RetentionPose({ root, fit, stage }: { root: Group; fit: AtlasCpuFit; st
   return null;
 }
 
-export function AtlasNamedHardwareModel({ path, onStatus, boardSelection, onBoardPick, cpuFit, coinCellStage, gpuSelection, onGpuPartPick, powerConnectorSelection, onPowerConnectorPick }: {
+export function AtlasNamedHardwareModel({ path, initialRotation, onStatus, boardSelection, onBoardPick, cpuFit, coinCellStage, gpuSelection, onGpuPartPick, powerConnectorSelection, onPowerConnectorPick }: {
   path: string;
+  initialRotation?: [number, number, number];
   onStatus: (status: AtlasModelStatus) => void;
   boardSelection?: BoardGroupId | null;
   onBoardPick?: (id: BoardGroupId) => void;
@@ -291,7 +292,7 @@ export function AtlasNamedHardwareModel({ path, onStatus, boardSelection, onBoar
   if (!model) return null;
   // Preserve the exported glTF axes and proportions. The orbit target is
   // the same center used by the generic atlas scene.
-  return <group position={[0, 1.56, 0]} scale={model.scale} dispose={null}>
+  return <group position={[0, 1.56, 0]} scale={model.scale} rotation={initialRotation} dispose={null}>
     <group position={[-model.center.x, -model.center.y, -model.center.z]}>
       <primitive object={model.root} onPointerDown={onBoardPick || onGpuPartPick || onPowerConnectorPick ? pick : undefined} />
       {cpuFit && fitSocketExists && <CpuFitModel key={cpuFit.fit.cpuId + ':' + cpuFit.attempt} {...cpuFit} />}

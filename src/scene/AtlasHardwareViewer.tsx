@@ -75,10 +75,11 @@ function StorageInterfaceFallback({ formFactor }: { formFactor: 'SATA' | 'M.2 NV
   </group>;
 }
 
-export default function AtlasHardwareViewer({ part, command, modelPath, status, onStatus, attempt, boardSelection, onBoardPick, cpuFit, coinCellStage, gpuSelection, onGpuPartPick, powerConnectorSelection, onPowerConnectorPick, integratedGraphicsReference = false, storageFallbackInterface }: {
+export default function AtlasHardwareViewer({ part, command, modelPath, initialRotation, status, onStatus, attempt, boardSelection, onBoardPick, cpuFit, coinCellStage, gpuSelection, onGpuPartPick, powerConnectorSelection, onPowerConnectorPick, integratedGraphicsReference = false, storageFallbackInterface }: {
   part: SimulationComponentId | 'battery';
   command: ViewCommand | null;
   modelPath?: string;
+  initialRotation?: [number, number, number];
   status: AtlasModelStatus;
   onStatus: (status: AtlasModelStatus) => void;
   attempt: number;
@@ -98,7 +99,7 @@ export default function AtlasHardwareViewer({ part, command, modelPath, status, 
     <ambientLight intensity={1.8} /><directionalLight position={[4, 7, 5]} intensity={2.5} />
     <StudioEnvironment />
     {modelPath && status !== 'failed'
-      ? <AtlasNamedHardwareModel key={modelPath + ':' + attempt} path={modelPath} onStatus={onStatus} boardSelection={boardSelection} onBoardPick={onBoardPick} cpuFit={cpuFit} coinCellStage={coinCellStage} gpuSelection={gpuSelection} onGpuPartPick={onGpuPartPick} powerConnectorSelection={powerConnectorSelection} onPowerConnectorPick={onPowerConnectorPick} />
+      ? <AtlasNamedHardwareModel key={modelPath + ':' + attempt} path={modelPath} initialRotation={initialRotation} onStatus={onStatus} boardSelection={boardSelection} onBoardPick={onBoardPick} cpuFit={cpuFit} coinCellStage={coinCellStage} gpuSelection={gpuSelection} onGpuPartPick={onGpuPartPick} powerConnectorSelection={powerConnectorSelection} onPowerConnectorPick={onPowerConnectorPick} />
       : integratedGraphicsReference ? <IntegratedGraphicsFallback />
       : part === 'storage' && storageFallbackInterface ? <StorageInterfaceFallback formFactor={storageFallbackInterface} />
       : part === 'battery' ? <group position={[0, 1.56, 0]}>
