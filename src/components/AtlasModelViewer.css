@@ -9,6 +9,11 @@
 .atlas-model-viewer__select select { min-height: 44px; width: 100%; color: #e2f4f0; background: #24404a; border: 1px solid #517382; border-radius: 6px; padding: 6px; }
 .atlas-model-viewer__spec { padding: 9px; background: #1c343d; border-radius: 6px; }
 .atlas-model-viewer__spec a { color: #9de5ce; }
+.atlas-original-board-photo { border: 1px solid #5d7d80; background: linear-gradient(145deg, #1b353d, #14272e); }
+.atlas-original-board-photo__frame { display: grid; gap: 7px; margin: 0; padding: 8px; overflow: hidden; border: 1px solid #46666c; border-radius: 7px; background: #101b21; }
+.atlas-original-board-photo__frame img { width: 100%; max-height: min(62vh, 620px); object-fit: contain; transform-origin: center; transition: transform 120ms ease-out; }
+.atlas-original-board-photo__frame figcaption { color: #aac7c6; font-size: 11px; line-height: 1.45; }
+.atlas-original-board-photo__fallback { min-height: 92px; display: grid; place-items: center; padding: 14px; border: 1px dashed #56777c; border-radius: 7px; color: #b9cecc; text-align: center; }
 .atlas-rtc-demo { border: 1px solid #557d74; background: #183b3d; }
 .atlas-rtc-demo__labels { display: flex; flex-wrap: wrap; gap: 6px; }
 .atlas-rtc-demo__labels span { padding: 4px 7px; border: 1px solid #51777a; border-radius: 999px; background: #24484a; color: #d8f3ea; }

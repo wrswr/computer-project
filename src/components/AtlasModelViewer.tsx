@@ -193,6 +193,10 @@ export function AtlasModelViewer({ partId, name, initialModelId, initiallyOpen =
   const [integratedCpuId, setIntegratedCpuId] = useState(defaultIntegratedCpuId);
   const [integratedFocus, setIntegratedFocus] = useState<'cpu' | 'board'>('cpu');
   const [powerConnectorSelection, setPowerConnectorSelection] = useState<PowerConnectorSelection | null>(null);
+  const [originalPhotoOpen, setOriginalPhotoOpen] = useState(false);
+  const [originalPhotoView, setOriginalPhotoView] = useState<'overview' | 'socket'>('overview');
+  const [originalPhotoZoom, setOriginalPhotoZoom] = useState(1);
+  const [originalPhotoFailed, setOriginalPhotoFailed] = useState(false);
   const [cpuStatus, setCpuStatus] = useState<AtlasModelStatus>('loading');
   const [cpuAttempt, setCpuAttempt] = useState(0);
   const handleStatus = useCallback((next: AtlasModelStatus) => {
@@ -583,12 +587,42 @@ export function AtlasModelViewer({ partId, name, initialModelId, initiallyOpen =
     </div>}
     <button type="button" aria-expanded={open} onClick={() => { const closing = open; setOpen(!open); setCommand(null); setCpuStage(null); if (closing) { setCoinCellStage('seated'); setCoinCellPowerOffAcknowledged(false); onExit?.(); } }}>{open ? onExit ? '返回装机舞台' : '关闭 3D 近看' : '打开 3D 近看'}</button>
     {open && <>
+      {partId === 'motherboard' && <div className="atlas-model-viewer__spec atlas-original-board-photo">
+        <strong>PC WORLD 原创主板概念渲染</strong>
+        <small>静态产品摄影画面，不是可旋转模型；不对应真实厂商 SKU，不代表规格、兼容性或评分结果。</small>
+        <div className="atlas-model-viewer__controls" role="group" aria-label="主板原创摄影视图">
+          <button type="button" aria-pressed={originalPhotoOpen} onClick={() => { setOriginalPhotoOpen(value => !value); setOriginalPhotoFailed(false); setOriginalPhotoZoom(1); }}>{originalPhotoOpen ? '返回 3D 模型观察' : '打开原创摄影视图'}</button>
+        </div>
+        {originalPhotoOpen && <>
+          <div className="atlas-model-viewer__controls" role="group" aria-label="原创主板图片选择">
+            <button type="button" aria-pressed={originalPhotoView === 'overview'} onClick={() => { setOriginalPhotoView('overview'); setOriginalPhotoFailed(false); }}>整板总览</button>
+            <button type="button" aria-pressed={originalPhotoView === 'socket'} onClick={() => { setOriginalPhotoView('socket'); setOriginalPhotoFailed(false); }}>AM5 插槽近景</button>
+            <button type="button" onClick={() => setOriginalPhotoZoom(value => Math.min(2.5, Number((value + 0.25).toFixed(2))))} disabled={originalPhotoZoom >= 2.5}>放大</button>
+            <button type="button" onClick={() => setOriginalPhotoZoom(value => Math.max(1, Number((value - 0.25).toFixed(2))))} disabled={originalPhotoZoom <= 1}>缩小</button>
+            <button type="button" onClick={() => setOriginalPhotoZoom(1)} disabled={originalPhotoZoom === 1}>重置缩放</button>
+          </div>
+          {originalPhotoFailed
+            ? <div className="atlas-original-board-photo__fallback" role="status">原创渲染图片暂不可用。可继续使用上方“返回 3D 模型观察”查看原有交互模型。</div>
+            : <figure className="atlas-original-board-photo__frame">
+              <img
+                key={originalPhotoView}
+                src={`${import.meta.env.BASE_URL}hardware-studio/${originalPhotoView === 'overview' ? 'ATX.png' : 'Socket.png'}`}
+                alt={originalPhotoView === 'overview' ? 'PC WORLD 原创 AM5 主板整板概念渲染' : 'PC WORLD 原创 AM5 CPU 插槽与周边供电区域概念渲染'}
+                loading="lazy"
+                decoding="async"
+                style={{ transform: `scale(${originalPhotoZoom})` }}
+                onError={() => setOriginalPhotoFailed(true)}
+              />
+              <figcaption>{originalPhotoView === 'overview' ? '原创整板总览 · AM5 教学概念' : '原创插槽近景 · CPU 插座与周边结构'}</figcaption>
+            </figure>}
+        </>}
+      </div>}
       {!modelPath && profile.resolved !== 'performance' && <small>使用通用结构示意，外形不对应所选具体型号。存储通用模型以 M.2 为例。</small>}
       {modelPath && profile.resolved !== 'performance' && status === 'loading' && <small role="status">正在加载型号模型…</small>}
       {modelPath && profile.resolved !== 'performance' && status === 'failed' && <div role="status">
         {isIntegratedGraphicsReference ? '参考部件模型加载失败，已回退集显路径结构示意。' : selectedStorage ? `存储模型加载失败，已回退 ${selectedStorage.interface} 接口形态示意。` : '专属模型加载失败，已回退通用示意。'} <button type="button" onClick={() => { setStatus('loading'); setAttempt(value => value + 1); }}>重试型号模型</button>
       </div>}
-      {profile.resolved === 'performance' ? <p role="status">当前为性能档，请使用写真工作台或文字档案。切换画质后可查看模型。</p> : <>
+      {originalPhotoOpen ? null : profile.resolved === 'performance' ? <p role="status">当前为性能档，请使用写真工作台或文字档案。切换画质后可查看模型。</p> : <>
         <div className="atlas-model-viewer__canvas"><Suspense fallback={<p role="status">正在加载模型…</p>}><Viewer
           part={partId === 'battery' || partId === 'rtc' ? 'battery' : (partId === 'power' ? 'psu' : partId) as SimulationComponentId} command={command}
           modelPath={modelPath} status={status} onStatus={handleStatus} attempt={attempt}
