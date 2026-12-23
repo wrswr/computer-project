@@ -19,6 +19,8 @@ type Workspace = { manifest: Manifest; worldDocuments: Record<string, string>; s
 type RemoteStudioDraft = { revision: number; updated_at: string; payload: StudioDraftPayload };
 
 type SavedConflictDraft = { workspace: Workspace; conflictVersion: string; savedAt: string };
+type SavedPublishAttempt = { version: string; manifestHash: string };
+type UncertainPublish = SavedPublishAttempt & { absenceConfirmed: boolean };
 type Release = {
   content_version: string; manifest_hash: string; status: string; published_at: string | null; created_at: string;
   rollout_percent: number; submitted_by_role: string | null; reviewed_by_role: string | null; reviewed_at: string | null;
@@ -61,19 +63,53 @@ function openConflictDraftDb(): Promise<IDBDatabase> {
   });
 }
 
-async function writeConflictDraft(draft: SavedConflictDraft | null, key: string): Promise<void> {
+async function writeStudioDraftEntry(entry: SavedConflictDraft | SavedPublishAttempt | null, key: string): Promise<void> {
   if (!('indexedDB' in window)) throw new Error('此浏览器不支持本地草稿恢复。');
   const db = await openConflictDraftDb();
   try {
     await new Promise<void>((resolve, reject) => {
       const transaction = db.transaction(CONFLICT_DRAFT_STORE, 'readwrite');
       const store = transaction.objectStore(CONFLICT_DRAFT_STORE);
-      if (draft) store.put(draft, key);
+      if (entry) store.put(entry, key);
       else store.delete(key);
       transaction.oncomplete = () => resolve();
       transaction.onerror = () => reject(transaction.error ?? new Error('本地草稿保存失败。'));
       transaction.onabort = () => reject(transaction.error ?? new Error('本地草稿保存已取消。'));
     });
+  } finally { db.close(); }
+}
+
+function writeConflictDraft(draft: SavedConflictDraft | null, key: string) {
+  return writeStudioDraftEntry(draft, key);
+}
+
+function publishAttemptPrefix(scope: string) {
+  return 'pending-publish:' + scope + ':';
+}
+
+function publishAttemptId(attempt: SavedPublishAttempt) {
+  return attempt.version + ':' + attempt.manifestHash;
+}
+
+function writePublishAttempt(scope: string, attempt: SavedPublishAttempt, remove = false) {
+  return writeStudioDraftEntry(remove ? null : { version: attempt.version, manifestHash: attempt.manifestHash },
+    publishAttemptPrefix(scope) + publishAttemptId(attempt));
+}
+
+async function readPublishAttempts(scope: string): Promise<UncertainPublish[]> {
+  const db = await openConflictDraftDb();
+  try {
+    const prefix = publishAttemptPrefix(scope);
+    const values = await new Promise<unknown[]>((resolve, reject) => {
+      const range = IDBKeyRange.bound(prefix, prefix + '\uffff');
+      const request = db.transaction(CONFLICT_DRAFT_STORE, 'readonly').objectStore(CONFLICT_DRAFT_STORE).getAll(range);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error ?? new Error('发布查证记录读取失败。'));
+    });
+    return values.flatMap(value => isRecord(value) &&
+      typeof value.version === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]{2,99}$/.test(value.version) &&
+      typeof value.manifestHash === 'string' && /^[a-f0-9]{64}$/.test(value.manifestHash)
+      ? [{ version: value.version, manifestHash: value.manifestHash, absenceConfirmed: false }] : []);
   } finally { db.close(); }
 }
 
@@ -307,6 +343,13 @@ async function sha256(bytes: ArrayBuffer) {
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
+async function hashPublishManifest(manifest: Manifest) {
+  // The API hashes the schema-parsed manifest, including its property order.
+  const parsed = contentManifestSchema.safeParse(manifest);
+  if (!parsed.success) throw new Error('Invalid manifest');
+  return sha256(new TextEncoder().encode(JSON.stringify(parsed.data)).buffer);
+}
+
 async function validateWorkspace(workspace: Workspace): Promise<PublishPackage> {
   const checked = contentManifestSchema.safeParse(workspace.manifest);
   if (!checked.success) throw new Error(checked.error.issues.map((issue) => formatValidationIssue(issue.path, issue.message, '内容清单')).join('\n'));
@@ -434,7 +477,8 @@ export function ContentStudio() {
   const [selectedAssetId, setSelectedAssetId] = useState('');
   const [issues, setIssues] = useState<string[]>([]);
   const [validated, setValidated] = useState<PublishPackage | null>(null);
-  const [publishUncertainVersion, setPublishUncertainVersion] = useState<{ version: string; manifestHash: string; absenceConfirmed: boolean } | null>(null);
+  const [uncertainPublishes, setUncertainPublishes] = useState<UncertainPublish[]>([]);
+  const [publishStorageNotice, setPublishStorageNotice] = useState('');
   const [publishConfirmedRefreshVersion, setPublishConfirmedRefreshVersion] = useState<string | null>(null);
   const [publishStatusChecking, setPublishStatusChecking] = useState(false);
   const [notice, setNotice] = useState('');
@@ -480,6 +524,8 @@ export function ContentStudio() {
     clinicRootCauses.every((rootCause) => clinicPreviewSelections.includes(rootCause));
   const activeRelease = releases.find((release) => release.status === 'published');
   const usedVersions = useMemo(() => new Set(releases.map((release) => release.content_version)), [releases]);
+  const hasUncheckedPublish = uncertainPublishes.some(attempt => !attempt.absenceConfirmed);
+  const uncertainVersions = new Set(uncertainPublishes.map(attempt => attempt.version));
   const remoteDraftComparison = useMemo(() => workspace && remoteDraft
     ? compareStudioDrafts(workspace, remoteDraft.payload)
     : null, [workspace, remoteDraft]);
@@ -575,6 +621,7 @@ export function ContentStudio() {
   }
 
   async function connect() {
+    if (connecting) return;
     const candidate = token.trim();
     if (candidate.length < 32) { setNotice('请输入服务端配置的管理口令（至少 32 位）。'); return; }
     setConnecting(true);
@@ -593,10 +640,19 @@ export function ContentStudio() {
         }
       }
       const backups = access.canPublish ? await readWorkspaceBackups(scope).catch(() => []) : [];
+      let publishStorageUnavailable = false;
+      const savedPublishes = access.canPublish ? await readPublishAttempts(scope).catch(() => {
+        publishStorageUnavailable = true;
+        return [];
+      }) : [];
       setPermissions(access);
       setToken(candidate);
       setConnected(true);
       setDraftScope(scope);
+      setUncertainPublishes(savedPublishes);
+      setPublishStorageNotice(publishStorageUnavailable
+        ? '无法读取本机发布查证记录。如有结果未知的提交，请先核对发布历史。'
+        : '');
       setSharedDraftUpdateRevision(null);
       setSavedConflictDraft(savedDraft);
       setWorkspaceBackups(backups);
@@ -610,6 +666,7 @@ export function ContentStudio() {
   }
 
   async function disconnect() {
+    if (busy || draftBusy || publishStatusChecking) return;
     setDraftBusy(true);
     try { await backupCurrentWorkspace(); }
     catch {
@@ -618,6 +675,9 @@ export function ContentStudio() {
     setConnected(false);
     setToken('');
     setDraftScope('');
+    setUncertainPublishes([]);
+    setPublishStorageNotice('');
+    setPublishConfirmedRefreshVersion(null);
     setSharedDraftUpdateRevision(null);
     setDraftBroadcastSupported(null);
     setWorkspace(null);
@@ -1007,8 +1067,8 @@ export function ContentStudio() {
   }
 
   async function publish() {
-    if (busy || !workspace || !validated || !connected || !permissions.canPublish ||
-        (publishUncertainVersion && (!publishUncertainVersion.absenceConfirmed || validated.manifest.contentVersion === publishUncertainVersion.version))) return;
+    if (busy || draftBusy || publishStatusChecking || !workspace || !validated || !connected || !draftScope || !permissions.canPublish ||
+        hasUncheckedPublish || uncertainVersions.has(validated.manifest.contentVersion)) return;
     if (usedVersions.has(validated.manifest.contentVersion)) {
       setValidated(null);
       setNotice('内容版本不可覆写。请提高版本号后重新校验。');
@@ -1017,16 +1077,23 @@ export function ContentStudio() {
     const packageToPublish = validated;
     const publishingVersion = packageToPublish.manifest.contentVersion;
     setBusy(true);
-    let publishingManifestHash: string;
+    let attempt: SavedPublishAttempt;
     try {
-      // The API hashes the parsed manifest, including the schema's property order.
-      const normalizedManifest = contentManifestSchema.safeParse(packageToPublish.manifest);
-      if (!normalizedManifest.success) throw new Error('Invalid manifest');
-      publishingManifestHash = await sha256(new TextEncoder().encode(JSON.stringify(normalizedManifest.data)).buffer);
+      attempt = { version: publishingVersion, manifestHash: await hashPublishManifest(packageToPublish.manifest) };
     } catch {
       setNotice('无法生成请求前的清单指纹，发布请求尚未发送。请检查加密 API 后重试。');
       setBusy(false);
       return;
+    }
+    // Persist before sending so a reload during the request is recoverable too.
+    await writePublishAttempt(draftScope, attempt).catch(() => {
+      setPublishStorageNotice(`无法保存 ${publishingVersion} 的本机查证记录。若结果未知，请在当前页面查证。刷新后可能无法恢复该记录。`);
+    });
+    function markPublishUncertain() {
+      setUncertainPublishes(current => [
+        ...current.filter(item => publishAttemptId(item) !== publishAttemptId(attempt)),
+        { ...attempt, absenceConfirmed: false },
+      ]);
     }
     setNotice('正在创建不可变内容版本…');
     let response: Response;
@@ -1036,7 +1103,7 @@ export function ContentStudio() {
         body: JSON.stringify({ manifest: packageToPublish.manifest, worldDocuments: packageToPublish.worldDocuments, assets: packageToPublish.assets }),
       });
     } catch {
-      setPublishUncertainVersion({ version: publishingVersion, manifestHash: publishingManifestHash, absenceConfirmed: false });
+      markPublishUncertain();
       setNotice(`发布请求连接中断，版本 ${publishingVersion} 的结果未知。不要重复提交，先查证服务端发布记录。`);
       setBusy(false);
       return;
@@ -1044,11 +1111,12 @@ export function ContentStudio() {
     try {
       const payload: unknown = await response.json().catch(() => ({}));
       if (!response.ok) {
-        if (response.status >= 500) {
-          setPublishUncertainVersion({ version: publishingVersion, manifestHash: publishingManifestHash, absenceConfirmed: false });
+        if (response.status >= 500 || response.status === 408) {
+          markPublishUncertain();
           setNotice(`服务端返回 ${response.status}，版本 ${publishingVersion} 是否已创建无法确认。不要重复提交，先查证发布记录。`);
           return;
         }
+        await clearSavedPublishAttempt(attempt);
         if (response.status === 409 && isRecord(payload) && ['content_version_conflict', 'content_documents_conflict', 'content_assets_conflict'].includes(String(payload.error))) {
           const conflictVersion = publishingVersion;
           setValidated(null);
@@ -1064,7 +1132,7 @@ export function ContentStudio() {
         throw new Error(apiError(payload, `发布失败（${response.status}）。`));
       }
       setValidated(null);
-      if (publishUncertainVersion?.version === publishingVersion) setPublishUncertainVersion(null);
+      await clearSavedPublishAttempt(attempt);
       setPublishConfirmedRefreshVersion(publishingVersion);
       setNotice(`服务端已确认版本 ${publishingVersion} 创建成功；正在刷新发布记录。`);
       await writeConflictDraft(null, conflictDraftKey(draftScope)).catch(() => undefined);
@@ -1080,24 +1148,34 @@ export function ContentStudio() {
     finally { setBusy(false); }
   }
 
-  async function checkUncertainPublish() {
-    if (!publishUncertainVersion || !token || publishStatusChecking) return;
-    const uncertain = publishUncertainVersion;
-    const checkedValidatedManifest = validated ? JSON.stringify(validated.manifest) : null;
+  async function clearSavedPublishAttempt(attempt: SavedPublishAttempt) {
+    await writePublishAttempt(draftScope, attempt, true).catch(() => {
+      setPublishStorageNotice(`无法清除 ${attempt.version} 的本机查证记录。重新连接后，该记录可能再次出现。`);
+    });
+  }
+
+  async function checkUncertainPublish(uncertain: UncertainPublish) {
+    if (!connected || !draftScope || !token || busy || draftBusy || publishStatusChecking) return;
+    const attemptId = publishAttemptId(uncertain);
     setPublishStatusChecking(true);
     try {
       const { releases: history } = await loadReleases(token);
       const matchingRelease = history.find(release => release.content_version === uncertain.version);
       if (matchingRelease && matchingRelease.manifest_hash === uncertain.manifestHash) {
-        setPublishUncertainVersion(null);
-        setValidated(current => current?.manifest.contentVersion === uncertain.version &&
-          checkedValidatedManifest !== null && JSON.stringify(current.manifest) === checkedValidatedManifest &&
-          uncertain.manifestHash === matchingRelease.manifest_hash ? null : current);
+        await clearSavedPublishAttempt(uncertain);
+        setUncertainPublishes(current => current.filter(attempt => publishAttemptId(attempt) !== attemptId));
+        if (validated?.manifest.contentVersion === uncertain.version &&
+            await hashPublishManifest(validated.manifest).catch(() => null) === uncertain.manifestHash) {
+          setValidated(current => current === validated ? null : current);
+        }
         setNotice(`已在服务端发布记录中查到与请求前保存的清单哈希一致的版本 ${uncertain.version}。该版本已创建，请勿重复提交。`);
       } else if (matchingRelease) {
+        setUncertainPublishes(current => current.map(attempt =>
+          publishAttemptId(attempt) === attemptId ? { ...attempt, absenceConfirmed: false } : attempt));
         setNotice(`服务端存在同名版本 ${uncertain.version}，但其清单哈希与请求前保存的发布包不一致。结果仍未知，请勿覆盖或重复提交，需由发布管理员查证。`);
       } else {
-        setPublishUncertainVersion(current => current?.version === uncertain.version ? { ...current, absenceConfirmed: true } : current);
+        setUncertainPublishes(current => current.map(attempt =>
+          publishAttemptId(attempt) === attemptId ? { ...attempt, absenceConfirmed: true } : attempt));
         setNotice(`已成功重读发布记录，但暂未查到 ${uncertain.version}。该版本仍不允许重发；可显式另存为新版本并继续。`);
       }
     } catch {
@@ -1108,16 +1186,16 @@ export function ContentStudio() {
   }
 
   function continueWithNewPublishVersion() {
-    if (!publishUncertainVersion?.absenceConfirmed || !workspace) return;
-    const nextVersion = nextContentVersion(workspace.manifest.contentVersion, new Set([...usedVersions, publishUncertainVersion.version]));
+    if (!uncertainPublishes.length || hasUncheckedPublish || !workspace) return;
+    const nextVersion = nextContentVersion(workspace.manifest.contentVersion, new Set([...usedVersions, ...uncertainVersions]));
     setWorkspace(current => current ? { ...current, manifest: { ...current.manifest, contentVersion: nextVersion } } : current);
     setValidated(null);
     setIssues([]);
-    setNotice(`已另存当前工作区为 ${nextVersion}。请重新校验后提交；未知的 ${publishUncertainVersion.version} 不会自动重发。`);
+    setNotice(`已另存当前工作区为 ${nextVersion}。请重新校验后提交。`);
   }
 
   async function refreshConfirmedPublish() {
-    if (!publishConfirmedRefreshVersion || !token || publishStatusChecking) return;
+    if (!publishConfirmedRefreshVersion || !token || busy || draftBusy || publishStatusChecking) return;
     setPublishStatusChecking(true);
     try {
       const { releases: history } = await loadReleases(token);
@@ -1218,7 +1296,7 @@ export function ContentStudio() {
       <header className="studio-topbar">
         <a className="studio-brand" href="/" aria-label="返回 PC WORLD"><span className="studio-brand-mark"><i /><i /><i /></span><span><strong>PC WORLD</strong><small>CONTENT STUDIO</small></span></a>
         <div className="studio-topbar-center"><span className="studio-live-dot" /> CONTENT OPS <span>/</span> LIVE RELEASES</div>
-        <div className="studio-topbar-actions"><a className="studio-text-link" href="/">返回游戏</a>{connected && <button className="studio-quiet-button" disabled={draftBusy} onClick={disconnect}>断开连接</button>}</div>
+        <div className="studio-topbar-actions"><a className="studio-text-link" href="/">返回游戏</a>{connected && <button className="studio-quiet-button" disabled={draftBusy || busy || publishStatusChecking} onClick={disconnect}>断开连接</button>}</div>
       </header>
       <div className="studio-shell">
         <section className="studio-hero"><div><div className="studio-kicker"><span>运营控制台</span><b>·</b> STORY & MISSION PIPELINE</div><h1>让每一片战区<br /><em>都能安全更新。</em></h1><p>编辑任务、复核规则、预览战区，再把经过校验的内容版本发布给玩家。</p></div>
@@ -1232,6 +1310,20 @@ export function ContentStudio() {
           <div className="studio-grid">
             <section className="studio-main-column">
               <div className="studio-section-heading"><div><span className="studio-section-index">01 / BUILD</span><h2>内容版本工坊</h2></div><span className="studio-connected"><i /> {roleLabels[permissions.role]} · {permissions.canPublish ? '可提交' : '只读'}{permissions.canReview ? ' · 可审核' : ''}{permissions.canRollout ? ' · 可灰度' : ''}{permissions.canRollback ? ' · 可回滚' : ''}</span></div>
+              {publishStorageNotice && <p className="studio-publish-recovery" role="status">{publishStorageNotice}</p>}
+              {uncertainPublishes.length > 0 && <section className="studio-publish-recovery" aria-label="待查证的发布请求">
+                <div>
+                  {uncertainPublishes.map(attempt => <div key={publishAttemptId(attempt)}>
+                    <strong>版本 {attempt.version} 发布结果未知</strong>
+                    <p>{attempt.absenceConfirmed ? '最近的发布记录中尚未找到该版本。' : '请重读服务端记录查证本次提交。'}</p>
+                    <button type="button" onClick={() => void checkUncertainPublish(attempt)} disabled={busy || draftBusy || publishStatusChecking}>
+                      {publishStatusChecking ? '正在查证…' : `查证 ${attempt.version}`}
+                    </button>
+                  </div>)}
+                </div>
+                {workspace && permissions.canPublish && !hasUncheckedPublish &&
+                  <button type="button" onClick={continueWithNewPublishVersion} disabled={busy || draftBusy || publishStatusChecking}>另存为新版本继续</button>}
+              </section>}
               <section className="studio-package panel-surface"><div className="studio-package-top"><div><h3>导入一个完整内容目录</h3><p>选择包含 manifest.json、worlds/ 和素材的目录；区域规则与素材会一并校验、随版本入库。</p></div><span className="studio-package-icon">▧</span></div>
                 <input ref={bindDirectoryInput} type="file" multiple hidden onChange={(event) => void importDirectory(event)} />
                 <input ref={filesInput} type="file" multiple accept=".json,.glb,.png,.jpg,.jpeg,.webp,.wav,.ogg,.mp3" hidden onChange={(event) => void importDirectory(event)} />
@@ -1544,8 +1636,10 @@ export function ContentStudio() {
                       </>}
                     </div>}
                   </div>
-                  <div className="studio-editor-actions"><button className="studio-secondary-button" onClick={() => void validate()} disabled={busy || Boolean(publishUncertainVersion && !publishUncertainVersion.absenceConfirmed)}>{busy ? '处理中…' : '校验并生成预览'} <span>↗</span></button><button className="studio-primary-button" onClick={() => void publish()} disabled={busy || !validated || !permissions.canPublish || Boolean(publishUncertainVersion && (!publishUncertainVersion.absenceConfirmed || validated.manifest.contentVersion === publishUncertainVersion.version)) || usedVersions.has(validated?.manifest.contentVersion ?? '')}>{busy ? '处理中…' : '提交审核'} <span>↑</span></button></div>
-                {publishUncertainVersion && <section className="studio-publish-recovery" role="alert" aria-live="assertive"><div><strong>版本 {publishUncertainVersion.version} 发布结果未知</strong><p>{publishUncertainVersion.absenceConfirmed ? '已重读服务端历史且当前未发现该版本。原版本不会自动重发，可将当前工作区显式另存为新版本后重新校验。' : '请求中断或服务端异常不能证明发布失败。该版本已暂停再次提交，请先查证服务端记录。'}</p></div><div className="studio-publish-recovery-actions"><button type="button" onClick={() => void checkUncertainPublish()} disabled={publishStatusChecking}>{publishStatusChecking ? '正在查证…' : '重读发布记录'}</button>{publishUncertainVersion.absenceConfirmed && <button type="button" onClick={continueWithNewPublishVersion} disabled={busy}>另存为新版本继续</button>}</div></section>}
+                  <div className="studio-editor-actions">
+                    <button className="studio-secondary-button" onClick={() => void validate()} disabled={busy || hasUncheckedPublish}>{busy ? '处理中…' : '校验并生成预览'} <span>↗</span></button>
+                    <button className="studio-primary-button" onClick={() => void publish()} disabled={busy || draftBusy || publishStatusChecking || !validated || !permissions.canPublish || hasUncheckedPublish || uncertainVersions.has(validated.manifest.contentVersion) || usedVersions.has(validated.manifest.contentVersion)}>{busy ? '处理中…' : '提交审核'} <span>↑</span></button>
+                  </div>
                 {publishConfirmedRefreshVersion && <section className="studio-publish-recovery studio-publish-confirmed" role="status" aria-live="polite"><div><strong>版本 {publishConfirmedRefreshVersion} 已由服务端确认创建</strong><p>发布列表刷新失败；发布包已从可提交状态清除，可单独重读记录。</p></div><button type="button" onClick={() => void refreshConfirmedPublish()} disabled={publishStatusChecking}>{publishStatusChecking ? '正在刷新…' : '重读发布记录'}</button></section>}
                 {publishConflictVersion && <section className="studio-conflict-recovery" role="alert" aria-live="assertive"><div><strong>版本冲突，当前草稿已保留</strong><p>另一位编辑者已先占用 {publishConflictVersion}。发布记录已刷新，你的关卡、规则和素材仍留在当前工作区。</p><small>{conflictDraftPersistenceError || '已保存在本机浏览器；重新连接内容后台后可恢复。请另存为新版本并重新校验，再提交审核。'}</small></div><button type="button" onClick={() => void forkConflictedDraft()} disabled={busy}>另存为新版本 <span>↗</span></button></section>}
                   {validated && <div className="studio-validation-ok"><i>✓</i><span><strong>发布包已通过校验</strong><small>{validated.manifest.worlds.length} 个区域 · {validated.manifest.assets.length} 个素材 · 哈希已复核</small></span>{validated.notes.map((note) => <small className="studio-validation-note" key={note}>{note}</small>)}</div>}
