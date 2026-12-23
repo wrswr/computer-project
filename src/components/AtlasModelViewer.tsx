@@ -228,6 +228,8 @@ export function AtlasModelViewer({ partId, name, initialModelId, initiallyOpen =
   const [originalPhotoFailed, setOriginalPhotoFailed] = useState(false);
   const [cpuStatus, setCpuStatus] = useState<AtlasModelStatus>('loading');
   const [cpuAttempt, setCpuAttempt] = useState(0);
+  const [am4SocketView, setAm4SocketView] = useState(false);
+  const [am4SocketFailed, setAm4SocketFailed] = useState(false);
   const handleStatus = useCallback((next: AtlasModelStatus) => {
     if (fineMaterial && next === 'failed') {
       setFineMaterial(false);
@@ -251,6 +253,15 @@ export function AtlasModelViewer({ partId, name, initialModelId, initiallyOpen =
     if (next === 'failed') setCpuStage(null);
   }, []);
   const profile = useRenderProfile();
+  useEffect(() => {
+    if (am4SocketView && status === 'failed') {
+      setAm4SocketView(false);
+      setAm4SocketFailed(true);
+      setStatus('loading');
+      setAttempt(value => value + 1);
+      setCommand(null);
+    }
+  }, [am4SocketView, status]);
   useEffect(() => {
     setCpuStage(null);
     if (profile.resolved === 'performance') {
@@ -299,7 +310,8 @@ export function AtlasModelViewer({ partId, name, initialModelId, initiallyOpen =
     ? (integratedCpu && namedAtlasPath('cpu', integratedCpu.id))
     : integratedBoard?.path;
   const isIntegratedGraphicsReference = partId === 'gpu' && modelId === 'gpu-integrated';
-  const standardPath = isIntegratedGraphicsReference ? integratedPath
+  const standardPath = modelId === 'cpu-r5-5600g' && am4SocketView ? referenceAtlasModels['reference-am4-pga-socket-study'].path
+    : isIntegratedGraphicsReference ? integratedPath
     : selectedReference?.detailPath && boardDetail
     ? selectedReference.detailPath
     : selectedReference?.path ?? selectedStorageModelPath ?? storageAppearanceReference?.path;
@@ -329,6 +341,7 @@ export function AtlasModelViewer({ partId, name, initialModelId, initiallyOpen =
         setBoardDetail(false); setBoardSelection(null); setDetailFailed(false);
         setFineMaterial(event.target.value === kingstonMemoryId); setFineFailed(false);
         setCpuStage(null);
+        setAm4SocketView(false); setAm4SocketFailed(false);
         setCoinCellStage('seated'); setCoinCellPowerOffAcknowledged(false);
         setGpuSelection(null);
         setIntegratedFocus('cpu');
@@ -363,6 +376,23 @@ export function AtlasModelViewer({ partId, name, initialModelId, initiallyOpen =
         <a href="https://www.amd.com/en/products/apu/amd-ryzen-5-5600g" target="_blank" rel="noreferrer">AMD Ryzen 5 5600G 官方产品资料 ↗</a>{' · '}
         <a href="https://www.amd.com/en/products/processors/chipsets/am4.html" target="_blank" rel="noreferrer">AMD AM4 平台资料 ↗</a>{' · '}
         <a href={`${import.meta.env.BASE_URL}models/ryzen-5600g-am4-pga-study/ATTRIBUTION.md`} target="_blank" rel="noreferrer">模型来源与限制 ↗</a>
+        <div className="atlas-model-viewer__controls" role="group" aria-label="AM4 插座观察步骤">
+          <button type="button" aria-pressed={am4SocketView} onClick={() => {
+            if (!am4SocketView) {
+              setAm4SocketView(true); setAm4SocketFailed(false); setOpen(true);
+              setStatus('loading'); setAttempt(value => value + 1); setCommand(null);
+            }
+          }}>1 · 查看 AM4 插座</button>
+          <button type="button" aria-pressed={!am4SocketView} onClick={() => {
+            if (am4SocketView) {
+              setAm4SocketView(false); setOpen(true);
+              setStatus('loading'); setAttempt(value => value + 1); setCommand(null);
+            }
+          }}>2 · 对照处理器封装</button>
+        </div>
+        <small>{am4SocketView ? '观察已开启的锁杆与插座孔示意。随后切换处理器，比较针脚位于哪一侧。' : '观察处理器底部针脚示意，再查看插座对照。真实装配须先确认定位标记，避免施力。'}</small>
+        {am4SocketFailed && <small role="status">插座样件加载失败，已返回处理器视图。可重新选择查看插座。</small>}
+        <a href={`${import.meta.env.BASE_URL}models/am4-pga-socket-study/ATTRIBUTION.md`} target="_blank" rel="noreferrer">插座样件来源与限制 ↗</a>
       </div> : selected.id === referenceRyzen9700xStudy.id ? <div>
         <small>模型由项目内 Blender 脚本原创程序生成，沿用 AM5 CPU 样件建模方式；顶盖粗糙度图也是原创生成。AMD 官方资料确认型号与 AM5 平台，但未公开封装外廓尺寸。模型以约 40 × 40 mm 的 AM5 二手规格参考定比例，并非官方尺寸认证。</small>
         <a href={referenceRyzen9700xStudy.specSourceUrl} target="_blank" rel="noreferrer">AMD 9700X 官方规格 ↗</a>{' · '}

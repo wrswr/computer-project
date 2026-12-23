@@ -19,6 +19,7 @@ export const namedAtlasModels: Record<string, { category: AtlasModelCategory; pa
 
 // These models are for observation only and do not enter build compatibility rules.
 export const referenceAtlasModels = {
+  'reference-am4-pga-socket-study': { category: 'motherboard', path: 'models/am4-pga-socket-study/socket.glb' },
   'reference-ryzen-7-9700x-photo-study': { category: 'cpu', path: 'models/ryzen-9700x-photo-study/cpu.glb' },
   'reference-noctua-nh-d14-photo': { category: 'cooling', path: 'models/noctua-nh-d14-photo-study/cooler.glb' },
   'reference-hyperx-fury-ddr4-photo': { category: 'memory', path: 'models/hyperx-fury-ddr4-photo-study/memory.glb' },
