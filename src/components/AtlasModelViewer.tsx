@@ -94,7 +94,7 @@ const studioBoards: ReferenceModel[] = [{
   summary: '沿 CPU 左侧找一列 R22 电感和圆柱形电容。电感平滑电流，电容帮助稳定电压。',
   detail: '右侧四条长槽安装内存。CPU 下方横放的是 M.2 固态硬盘。'
 }, {
-  id: 'studio-v3-wired', name: '开侧板整机 · 供电走线', path: 'models/atx-studio-v3/wired-v4.glb', specSourceUrl: '',
+  id: 'studio-v3-wired', name: '开侧板整机 · 供电与散热', path: 'models/atx-studio-v3/wired-v5.glb', specSourceUrl: '',
   summary: '从右侧 24 针主供电线开始，沿主板上缘找到 CPU 供电，再看显卡上方的独立供电。',
   detail: 'CPU 和显卡的 8 针插头用途不同，不能混用。这里只展示机箱正面可见的线段。'
 }];
@@ -751,6 +751,8 @@ export function AtlasModelViewer({ partId, name, initialModelId, initiallyOpen =
           {studio?.id === 'studio-v3-wired' && status === 'ready' && <>
             <button type="button" onClick={() => send('epsPlug')}>CPU 供电</button>
             <button type="button" onClick={() => send('gpuPlug')}>显卡供电</button>
+            <button type="button" onClick={() => send('rotor')}>CPU 风扇</button>
+            <button type="button" onClick={() => send('radiator')}>显卡散热</button>
           </>}
           <button type="button" onClick={() => send('left')}>向左旋转</button>
           <button type="button" onClick={() => send('right')}>向右旋转</button>
@@ -760,7 +762,9 @@ export function AtlasModelViewer({ partId, name, initialModelId, initiallyOpen =
           {command?.action === 'wires' ? '主板主供电 · 沿右侧两排线束找 24 针插头。内存旁边的长插座为主板提供多路电源。'
             : command?.action === 'epsPlug' ? 'CPU 供电 · 看主板左上角的 EPS 插头，旁边是处理器供电电路。注意它与显卡电源插头的区别。'
             : command?.action === 'gpuPlug' ? '显卡辅助供电 · 沿显卡上缘找到卡扣。此样机展示 8 针接口，其他型号可能采用不同接口。'
-            : '点上方三个供电按钮，沿着线束找到它们各自连接的部件。'}
+            : command?.action === 'rotor' ? 'CPU 塔式散热器 · 风扇推动空气穿过金属鳍片。试着旋转到侧面，看看风要经过多少层间隙。'
+            : command?.action === 'radiator' ? '显卡散热 · 铜管把热量传到成排的鳍片。积灰堵住缝隙时，即使风扇在转，散热效果也会下降。'
+            : '选一个特写，沿着线束找供电接口，或观察风扇和鳍片。'}
         </small>}
         <small>拖动模型旋转，滚轮缩放。{studio && '按住右键拖动可平移。'}也可用 Tab 聚焦上方视角按钮并按 Enter 操作。模型无法加载时可继续使用写真与文字档案。</small>
       </>}

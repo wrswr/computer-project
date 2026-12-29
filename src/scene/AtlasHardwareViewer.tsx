@@ -10,7 +10,7 @@ import { useRenderProfile } from './render-quality';
 import type { SimulationComponentId } from '../simulation/engine';
 import type { BoardGroupId } from './atlas-board-groups';
 
-export type ViewCommand = { id: number; action: 'left' | 'right' | 'reset' | 'vrm' | 'wires' | 'gpuPlug' | 'epsPlug' };
+export type ViewCommand = { id: number; action: 'left' | 'right' | 'reset' | 'vrm' | 'wires' | 'gpuPlug' | 'epsPlug' | 'rotor' | 'radiator' };
 
 function ViewerControls({ command, studio }: { command: ViewCommand | null; studio: boolean }) {
   const { camera, gl, invalidate } = useThree();
@@ -34,7 +34,13 @@ function ViewerControls({ command, studio }: { command: ViewCommand | null; stud
     const orbit = controls.current;
     if (!orbit || !command) return;
     if (command.action === 'reset') orbit.reset();
-    else if (command.action === 'gpuPlug' || command.action === 'epsPlug') {
+    else if (command.action === 'rotor' || command.action === 'radiator') {
+      const rotor = command.action === 'rotor';
+      if (rotor) orbit.target.set(-0.21, 1.96, 0.2);
+      else orbit.target.set(-0.46, 1.38, 0.31);
+      camera.position.copy(orbit.target).add(rotor ? new THREE.Vector3(0.96, 0.26, 0.83) : new THREE.Vector3(0.21, 0.14, 0.82));
+      orbit.update();
+    } else if (command.action === 'gpuPlug' || command.action === 'epsPlug') {
       const gpu = command.action === 'gpuPlug';
       if (gpu) orbit.target.set(-0.175, 1.43, 0.31);
       else orbit.target.set(-0.73, 2.43, -0.23);
