@@ -35,3 +35,13 @@
   .dx-grid { grid-template-columns:1fr; gap:8px; }
   .dx-lab nav button { flex-basis:30%; }
 }
+.dx-disk button { margin:0 8px 6px 0; }
+.dx-disk input { width:min(420px,80%); vertical-align:middle; accent-color:#76f5d1; }
+.dx-blocks,.dx-track,.dx-volumes { display:flex; margin:14px 0; gap:2px; }
+.dx-blocks i { flex:1; background:#29475b; height:28px; }
+.dx-blocks .lit,.dx-track i { background:#61dfc4; }
+.dx-track { background:#213744; height:14px; gap:0; }
+.dx-track i + i { background:#ffb575; }
+.dx-volumes span { flex:1; background:#215168; padding:12px; border-top:3px solid #72d5fa; }
+.dx-volumes span:first-child { border-color:#ff9a76; }
+.dx-disk h3 { border-top:1px solid #2c4e62; padding-top:16px; }

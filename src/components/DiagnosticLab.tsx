@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { incidents, type Incident } from '../content/diagnostic-lab'
+import DiskBench from './DiskBench'
 import './DiagnosticLab.css'
 
 const recordKey = 'pc-world.diagnostics.v1'
@@ -34,6 +35,7 @@ function deal(item: Incident, scores: Record<string, number>, last?: string) {
 }
 
 export default function DiagnosticLab() {
+  const [bench, setBench] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
   const [scores, setScores] = useState(records)
   const [round, setRound] = useState(() => deal(incidents[0], scores))
@@ -100,16 +102,18 @@ export default function DiagnosticLab() {
     <button className="dx-open" type="button" onClick={() => dialog.current?.showModal()}>
       盲诊挑战 · 同症异因 <span>{count} / {total} ›</span>
     </button>
-    {createPortal(<dialog ref={dialog} className="dx-lab" aria-labelledby="dx-title">
+    {createPortal(<dialog ref={dialog} className="dx-lab" aria-label="电脑门诊盲诊现场">
       <header><strong>PC WORLD　/　盲诊现场</strong><span>已破案 {count} / {total}</span>
         <button type="button" onClick={() => dialog.current?.close()}>返回门诊 ×</button>
       </header>
       <nav aria-label="切换报障场景">
-        {incidents.map(scene => <button key={scene.id} aria-pressed={scene === item}
-          onClick={() => { if (scene !== item) start(scene) }}>
+        {incidents.map(scene => <button key={scene.id} aria-pressed={!bench && scene === item}
+          onClick={() => { setBench(false); if (scene !== item) start(scene) }}>
           {scene.title} <small>{scene.faults.filter(f => scores[f.id]).length}/3</small>
         </button>)}
+        <button aria-pressed={bench} onClick={() => setBench(!bench)}>{bench ? '返回盲诊' : '磁盘实验台'}</button>
       </nav>
+      {bench ? <DiskBench /> : <>
       <h2 id="dx-title">{item.call}</h2>
       <div className="dx-grid">
         <section>
@@ -157,6 +161,7 @@ export default function DiagnosticLab() {
         </section>
       </div>
       <footer>模拟训练 · 不操作真实设备 · 换场重开本局 · 仅本机记录最佳分 · 检查不扣分，误判 −15，最低 10 分</footer>
+      </>}
     </dialog>, document.body)}
   </>
 }
