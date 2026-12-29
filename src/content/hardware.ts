@@ -184,6 +184,8 @@ export type CaptureCardPart = {
 };
 export type SecondaryStoragePart = Omit<StoragePart, 'category'> & { category: 'secondaryStorage' };
 export type NetworkAdapterPart = {
+  specSourceUrl?: string;
+  specCheckedAt?: string;
   id: string;
   category: 'networkAdapter';
   name: string;

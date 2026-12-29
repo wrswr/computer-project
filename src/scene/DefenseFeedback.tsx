@@ -23,7 +23,7 @@ export function useDefenseReducedMotion() {
 }
 
 export function DefenseFeedback({ nodes, loads, residual, engaged, cue, reduced }: {
-  nodes: Array<DefenseNode | null>; loads: Partial<Record<DefenseLane, number>>;
+  nodes: Array<Pick<DefenseNode, 'lane'> | null>; loads: Partial<Record<DefenseLane, number>>;
   residual: Partial<Record<DefenseLane, number>>; engaged: boolean; cue?: DefenseActionCue | null; reduced: boolean;
 }) {
   const invalidate = useThree((state) => state.invalidate);

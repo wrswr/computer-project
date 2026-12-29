@@ -344,7 +344,7 @@ export function RealPcModelFromAssets({ progress, selected, onPick, storageInter
           // Slot-level fit remains an approximate teaching placement.
           for (const x of [-0.0603, 0.0603]) {
             const module = asset.scene.clone(true);
-            module.rotation.setFromAxisAngle(new Vector3(1, 1, 1).normalize(), 2 * Math.PI / 3);
+            module.quaternion.setFromAxisAngle(new Vector3(1, 1, 1).normalize(), 2 * Math.PI / 3);
             module.scale.setScalar(6.35);
             module.position.x = x;
             part.add(module);

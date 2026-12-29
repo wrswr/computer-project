@@ -210,7 +210,7 @@ function validatePrecisionArenaCheckpoint(value: unknown): { checkpoint: Precisi
   // supported engine and accept only an exact fingerprint match after replay.
   let restoredRun: { challenge: PrecisionChallenge; computer: ComputerState; actions: PrecisionRunAction[]; scenario: PrecisionScenario } | null = null;
   for (const rulesVersion of [SIMULATION_RULES_VERSION, LEGACY_SIMULATION_RULES_VERSION] as const) {
-    const scenario = entry.scenarioSnapshot === undefined
+    const scenario: PrecisionScenario | null | undefined = entry.scenarioSnapshot === undefined
       ? getPrecisionScenario(entry.scenarioId)
       : parsePrecisionScenarioDocument({ schemaVersion: 1, worldId: 'arena-' + entry.scenarioId, scenario: entry.scenarioSnapshot }, 'arena-' + entry.scenarioId, rulesVersion);
     if (!scenario || scenario.id !== entry.scenarioId) continue;

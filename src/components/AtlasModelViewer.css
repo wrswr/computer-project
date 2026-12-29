@@ -28,3 +28,16 @@
 .atlas-integrated-route.is-unavailable { border-color: #806b45; background: #2c2b24; }
 .atlas-integrated-route.is-unavailable span { border-color: #806b45; background: #353126; color: #f0e1bd; }
 .atlas-storage-appearance-reference { border: 1px solid #557d74; background: #183b3d; }
+
+.atlas-model-viewer[data-studio-v3] .atlas-model-viewer__canvas {
+  height: clamp(310px, 49vh, 620px);
+  background: radial-gradient(ellipse at 46% 44%, #283539, #0e171c 80%);
+}
+.atlas-model-viewer[data-studio-v3] button[aria-pressed="true"] {
+  background: #17413f;
+  border-color: #65e4ce;
+  color: #befff1;
+}
+.studio-v3-fallback { margin: 0; color: #abc6cc; }
+.studio-v3-fallback img { display: block; width: 100%; max-height: 52vh; object-fit: contain; }
+.studio-v3-fallback figcaption { margin-top: 6px; }

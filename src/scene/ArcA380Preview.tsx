@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useThree } from '@react-three/fiber';
 import { Box3, Group, Vector3, type Mesh, type Texture } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -30,9 +30,10 @@ function Orbit() {
     controls.enableDamping = false;
     controls.minDistance = 1.5;
     controls.maxDistance = 7;
-    controls.addEventListener('change', invalidate);
+    const redraw = () => invalidate();
+    controls.addEventListener('change', redraw);
     controls.update();
-    return () => { controls.removeEventListener('change', invalidate); controls.dispose(); };
+    return () => { controls.removeEventListener('change', redraw); controls.dispose(); };
   }, [camera, gl, invalidate]);
   return null;
 }

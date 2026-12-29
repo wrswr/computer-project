@@ -89,7 +89,16 @@ const referenceNoctuaNhD14Photo: ReferenceModel = {
   specSourceUrl: 'https://www.noctua.at/en/products/nh-d14/specifications',
   path: referenceAtlasModels['reference-noctua-nh-d14-photo'].path,
 };
-const referenceBoards: ReferenceModel[] = [{
+const studioBoards: ReferenceModel[] = [{
+  id: 'studio-v3-board', name: '主板 · 供电与插槽', path: 'models/atx-studio-v3/board.glb', specSourceUrl: '',
+  summary: '沿 CPU 左侧找一列 R22 电感和圆柱形电容。电感平滑电流，电容帮助稳定电压。',
+  detail: '右侧四条长槽安装内存。CPU 下方横放的是 M.2 固态硬盘。'
+}, {
+  id: 'studio-v3-wired', name: '开侧板整机 · 供电走线', path: 'models/atx-studio-v3/wired.glb', specSourceUrl: '',
+  summary: '从右侧 24 针主供电线开始，沿主板上缘找到 CPU 供电，再看显卡上方的独立供电。',
+  detail: 'CPU 和显卡的 8 针插头用途不同，不能混用。这里只展示机箱正面可见的线段。'
+}];
+const referenceBoards: ReferenceModel[] = [...studioBoards, {
   id: 'reference-msi-pro-b650m-a-wifi',
   name: 'MSI PRO B650M-A WIFI',
   summary: '独立参考型号 · micro-ATX · AM5',
@@ -296,6 +305,7 @@ export function AtlasModelViewer({ partId, name, initialModelId, initiallyOpen =
           : partId === 'power' && modelId === referencePowerConnectorStudy.id ? referencePowerConnectorStudy
             : partId === 'power' && modelId === referenceGenericLegacyPsu.id ? referenceGenericLegacyPsu : undefined;
   const selected = selectedReference ?? catalog.find(part => part.id === modelId);
+  const studio = studioBoards.find(board => board === selectedReference);
   const groups = selectedReference?.groups ?? [];
   const comparison = boardDetail && partId === 'motherboard'
     ? referenceBoards.find(board => board.id !== modelId && board.detailPath) : undefined;
@@ -329,7 +339,7 @@ export function AtlasModelViewer({ partId, name, initialModelId, initiallyOpen =
     setBoardSelection(group);
   }
   function send(action: ViewCommand['action']) { setCommand(previous => ({ id: (previous?.id ?? 0) + 1, action })); }
-  return <section className="atlas-model-viewer">
+  return <section className="atlas-model-viewer" data-studio-v3={studio ? "true" : undefined}>
     <strong>{name} · 3D 近看</strong>
     <p>旋转观察部件外形与接口。专属模型依据型号外观制作，内部结构与尺寸细节为教学近似。</p>
     {partId === 'network' && <div className="atlas-model-viewer__spec">
@@ -338,7 +348,7 @@ export function AtlasModelViewer({ partId, name, initialModelId, initiallyOpen =
     </div>}
     {(catalog.length > 0 || partId === 'motherboard' || partId === 'battery' || partId === 'rtc' || partId === 'power') && <label className="atlas-model-viewer__select">观察型号
       <select value={modelId} onChange={event => {
-        setModelId(event.target.value); setStatus('loading'); setCommand(null); setAttempt(0);
+        setOriginalPhotoOpen(false); setModelId(event.target.value); setStatus('loading'); setCommand(null); setAttempt(0);
         setBoardDetail(false); setBoardSelection(null); setDetailFailed(false);
         setFineMaterial(event.target.value === kingstonMemoryId); setFineFailed(false);
         setCpuStage(null);
@@ -369,10 +379,17 @@ export function AtlasModelViewer({ partId, name, initialModelId, initiallyOpen =
         {partId === 'power' && <option value={referenceGenericLegacyPsu.id}>{referenceGenericLegacyPsu.name} · 独立参考</option>}
       </select>
     </label>}
+    {studio && <div className="atlas-model-viewer__controls" role="group" aria-label="观察主板与接线">
+      {studioBoards.map(board => <button key={board.id} type="button" aria-pressed={studio === board} onClick={() => {
+        setOpen(true);
+        if (studio === board) return;
+        setModelId(board.id); setStatus('loading'); setAttempt(0); setCommand(null);
+      }}>{board.name}</button>)}
+    </div>}
     {selected && <div className="atlas-model-viewer__spec">
       <strong>{selected.name}</strong><span>{selected.summary}</span><small>{selected.detail}</small>
-      {partId === 'motherboard' && selectedReference && <small>从板面观察插槽，旋转查看背面与后置 I/O。模型保留导出的轴向和比例。</small>}
-      {selected.id === 'cpu-r5-5600g' ? <div>
+      {partId === 'motherboard' && selectedReference && !studio && <small>从板面观察插槽，旋转查看背面与后置 I/O。模型保留导出的轴向和比例。</small>}
+      {studio ? <small>独立教学样机，保留本局选件和装配进度。丝印、走线与接口为示意。</small> : selected.id === 'cpu-r5-5600g' ? <div>
         <small>AMD Ryzen 5 5600G 型号专属原创教学外观样件。上盖、基板尺寸和厚度为规格参照下的近似。底部为规则 PGA 针阵示意，不对应真实 AM4 针位图、数量或防呆位置；不要据此进行真实安装或针脚维修。模型不参与兼容判定或评分。</small>
         <a href="https://www.amd.com/en/products/apu/amd-ryzen-5-5600g" target="_blank" rel="noreferrer">AMD Ryzen 5 5600G 官方产品资料 ↗</a>{' · '}
         <a href="https://www.amd.com/en/products/processors/chipsets/am4.html" target="_blank" rel="noreferrer">AMD AM4 平台资料 ↗</a>{' · '}
@@ -676,7 +693,7 @@ export function AtlasModelViewer({ partId, name, initialModelId, initiallyOpen =
     </div>}
     <button type="button" aria-expanded={open} onClick={() => { const closing = open; setOpen(!open); setCommand(null); setCpuStage(null); if (closing) { setCoinCellStage('seated'); setCoinCellPowerOffAcknowledged(false); onExit?.(); } }}>{open ? onExit ? '返回装机舞台' : '关闭 3D 近看' : '打开 3D 近看'}</button>
     {open && <>
-      {partId === 'motherboard' && <div className="atlas-model-viewer__spec atlas-original-board-photo">
+      {partId === 'motherboard' && !studio && <div className="atlas-model-viewer__spec atlas-original-board-photo">
         <strong>PC WORLD 原创主板概念渲染</strong>
         <small>静态产品摄影画面，不是可旋转模型；不对应真实厂商 SKU，不代表规格、兼容性或评分结果。</small>
         <div className="atlas-model-viewer__controls" role="group" aria-label="主板原创摄影视图">
@@ -709,11 +726,14 @@ export function AtlasModelViewer({ partId, name, initialModelId, initiallyOpen =
       {!modelPath && profile.resolved !== 'performance' && <small>使用通用结构示意，外形不对应所选具体型号。存储通用模型以 M.2 为例。</small>}
       {modelPath && profile.resolved !== 'performance' && status === 'loading' && <small role="status">正在加载型号模型…</small>}
       {modelPath && profile.resolved !== 'performance' && status === 'failed' && <div role="status">
-        {isIntegratedGraphicsReference ? '参考部件模型加载失败，已回退集显路径结构示意。' : selectedStorage ? `存储模型加载失败，已回退 ${selectedStorage.interface} 接口形态示意。` : '专属模型加载失败，已回退通用示意。'} <button type="button" onClick={() => { setStatus('loading'); setAttempt(value => value + 1); }}>重试型号模型</button>
+        {studio ? '3D 模型加载失败，已切换静态预览。' : isIntegratedGraphicsReference ? '参考部件模型加载失败，已回退集显路径结构示意。' : selectedStorage ? `存储模型加载失败，已回退 ${selectedStorage.interface} 接口形态示意。` : '专属模型加载失败，已回退通用示意。'} <button type="button" onClick={() => { setStatus('loading'); setAttempt(value => value + 1); }}>重试型号模型</button>
       </div>}
-      {originalPhotoOpen ? null : profile.resolved === 'performance' ? <p role="status">当前为性能档，请使用写真工作台或文字档案。切换画质后可查看模型。</p> : <>
+      {studio && (profile.resolved === 'performance' || status === 'failed') ? <figure className="studio-v3-fallback">
+        <img src={import.meta.env.BASE_URL + studio.path.replace('.glb', '.png')} alt={studio.name} />
+        <figcaption>Blender 静态预览 · {profile.resolved === 'performance' ? '切换至均衡或精细画质可旋转观察。' : '模型暂不可用，可重试加载。'}</figcaption>
+      </figure> : originalPhotoOpen ? null : profile.resolved === 'performance' ? <p role="status">当前为性能档，请使用写真工作台或文字档案。切换画质后可查看模型。</p> : <>
         <div className="atlas-model-viewer__canvas"><Suspense fallback={<p role="status">正在加载模型…</p>}><Viewer
-          part={partId === 'battery' || partId === 'rtc' ? 'battery' : (partId === 'power' ? 'psu' : partId) as SimulationComponentId} command={command}
+          key={studio?.id ?? 'standard'} part={partId === 'battery' || partId === 'rtc' ? 'battery' : (partId === 'power' ? 'psu' : partId) as SimulationComponentId} command={command}
           modelPath={modelPath} initialQuaternion={selectedReference?.initialQuaternion} status={status} onStatus={handleStatus} attempt={attempt}
           integratedGraphicsReference={isIntegratedGraphicsReference}
           storageFallbackInterface={selectedStorage?.interface}
@@ -727,6 +747,7 @@ export function AtlasModelViewer({ partId, name, initialModelId, initiallyOpen =
           cpuFit={cpuFit && cpuStage && status === 'ready' ? { fit: cpuFit, stage: cpuStage, attempt: cpuAttempt, onStatus: handleCpuStatus, onResetAtPark: () => setCpuStage('parked') } : undefined}
         /></Suspense></div>
         <div className="atlas-model-viewer__controls" aria-label="模型视角控制">
+          {studio && status === 'ready' && <button type="button" onClick={() => send(studio.id === 'studio-v3-board' ? 'vrm' : 'wires')}>{studio.id === 'studio-v3-board' ? '放大 CPU 供电区' : '放大主板接线'}</button>}
           <button type="button" onClick={() => send('left')}>向左旋转</button>
           <button type="button" onClick={() => send('right')}>向右旋转</button>
           <button type="button" onClick={() => send('reset')}>复位视角</button>

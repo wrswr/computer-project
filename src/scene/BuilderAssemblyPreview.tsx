@@ -504,7 +504,8 @@ function HarnessLight({ root, warning }: { root: React.RefObject<Group | null>; 
 type ModelVisualStatus = 'loading' | 'model' | 'fallback';
 function RealPcPreviewModel({ progress, selected, issue, rear, cableIssue, onPick, onStorageModelStatus, onMemoryModelStatus, onCpuModelStatus, gpuModelId, cpuModelId, memoryModelId, storageModelId, coolerModelId, psuModelId }: { gpuModelId?: string; cpuModelId?: string; memoryModelId?: string; storageModelId?: string; coolerModelId?: string; psuModelId?: string; onStorageModelStatus?: (modelId: string, status: ModelVisualStatus) => void; onMemoryModelStatus?: (modelId: string, status: ModelVisualStatus) => void; onCpuModelStatus?: (modelId: string, status: ModelVisualStatus) => void; rear: boolean; cableIssue: boolean; progress: Record<string, number>; selected: BuildComponentCategory | null; issue: boolean; onPick: (id: string) => void }) {
   const root = useRef<Group>(null);
-  const storageInterface = storageModelId ? getBuildHardwarePart('storage', storageModelId)?.interface : undefined;
+  const storagePart = storageModelId ? getBuildHardwarePart('storage', storageModelId) : undefined;
+  const storageInterface = storagePart?.category === 'storage' ? storagePart.interface : undefined;
   return <group ref={root} position={[0, 1.52, 0]}>
     <RealPcModel progress={progress} selected={selected} onPick={onPick} onStorageModelStatus={onStorageModelStatus} onMemoryModelStatus={onMemoryModelStatus} onCpuModelStatus={onCpuModelStatus} gpuModelId={gpuModelId} cpuModelId={cpuModelId} memoryModelId={memoryModelId} storageModelId={storageModelId} storageInterface={storageInterface} coolerModelId={coolerModelId} psuModelId={psuModelId} hidePhysicalGpu={gpuModelId === 'gpu-integrated'} />
     {progress.cpu >= 1 && <RealPcLocator category="cpu" label="CPU" anchor={[-0.62, 0.54, 0.1]} badgeOffset={[0.4, 0.28, 0]} selected={selected === 'cpu'} issue={issue && selected === 'cpu'} onPick={onPick} />}
@@ -516,7 +517,7 @@ function RealPcPreviewModel({ progress, selected, issue, rear, cableIssue, onPic
   </group>;
 }
 
-function StorageModelLocator({ formFactor, installed, selected, issue, onPick }: {
+function StorageModelLocator({ installed, selected, issue, onPick }: {
   formFactor: 'SATA';
   installed: boolean; selected: boolean; issue: boolean; onPick: (id: string) => void;
 }) {
@@ -750,6 +751,8 @@ function BuilderAssemblyPreviewContent({ laptop, parts, missionTitle, missionBri
   const [realAssemblyOpen, setRealAssemblyOpen] = useState(false);
   const [notebookWorkshopOpen, setNotebookWorkshopOpen] = useState(false);
   const [msiBoardInspecting, setMsiBoardInspecting] = useState(false);
+  const [studioOpen, setStudioOpen] = useState(false);
+  const studioTrigger = useRef<HTMLButtonElement>(null);
   const [rearRequested, setRearRequested] = useState(false);
   const [closeupPart, setCloseupPart] = useState<RealPartCloseup | null>(null);
   const rear = rearRequested && parts.some(part => part.id === 'powerCabling');
@@ -763,8 +766,9 @@ function BuilderAssemblyPreviewContent({ laptop, parts, missionTitle, missionBri
   const selectedBoardId = parts.find((part) => part.id === 'motherboard')?.selectedId;
   const canInspectMsiBoard = realView && focusedPartId === 'motherboard' && selectedBoardId === 'board-msi-pro-b650m-a-wifi';
   useEffect(() => {
+    if (!realView) setStudioOpen(false);
     if (msiBoardInspecting && !canInspectMsiBoard) setMsiBoardInspecting(false);
-  }, [msiBoardInspecting, canInspectMsiBoard]);
+  }, [msiBoardInspecting, canInspectMsiBoard, realView]);
   const panelOpen = panelOverride && panelOverride.part === focusedPartId ? panelOverride.open
     : Boolean(focusedPartId && realPreviewParts.has(focusedPartId) && focusedPartId !== 'case' && focusedPartId !== 'psu');
   function togglePanel() {
@@ -792,11 +796,11 @@ function BuilderAssemblyPreviewContent({ laptop, parts, missionTitle, missionBri
   });
   const focusedPart = parts.find((part) => part.id === focusedPartId);
   const selectedStorageId = parts.find(part => part.id === 'storage')?.selectedId;
-  const selectedStorage = selectedStorageId ? getBuildHardwarePart('storage', selectedStorageId) : undefined;
+  const storageCandidate = selectedStorageId ? getBuildHardwarePart('storage', selectedStorageId) : undefined;
+  const selectedStorage = storageCandidate?.category === 'storage' ? storageCandidate : undefined;
   const selectedMemoryId = parts.find(part => part.id === 'memory')?.selectedId;
   const kingstonMemoryModelSelected = selectedMemoryId === 'memory-kingston-kf432c16bb1k2-32';
   const selectedCpuId = parts.find(part => part.id === 'cpu')?.selectedId;
-  const selectedBoardId = parts.find(part => part.id === 'motherboard')?.selectedId;
   const selectedBoard = selectedBoardId ? getBuildHardwarePart('motherboard', selectedBoardId) : undefined;
   const selectedCpu = selectedCpuId ? getBuildHardwarePart('cpu', selectedCpuId) : undefined;
   const cpuFitsSelectedBoard = Boolean(selectedBoard && selectedCpu && 'socket' in selectedBoard && 'socket' in selectedCpu && selectedBoard.socket === selectedCpu.socket);
@@ -848,7 +852,8 @@ function BuilderAssemblyPreviewContent({ laptop, parts, missionTitle, missionBri
         </div>
         {supportsRealView && focusedInRealView && !inspectingStorage && <button type="button" className="assembly-view-toggle" aria-pressed={realView} onClick={() => { if (realView) setCloseupPart(null); setPreferRealView(!realView); }}>{realView ? '切换示意视图' : '切换真机视图'}</button>}
         {supportsRealView && realView && !inspectingStorage && <button type="button" className="assembly-view-toggle" aria-pressed={productShowcaseActive} onClick={() => productShowcaseActive ? resetPreview() : applyProductShowcase({ preserveParts: preserveShowcaseParts, standardParts: standardShowcaseParts, pbrParts: profile.resolved === 'cinematic' ? ['motherboard'] : [] })}>{productShowcaseActive ? '恢复默认外观' : '产品展示'}</button>}
-        {canInspectMsiBoard && !msiBoardInspecting && <button type="button" className="assembly-view-toggle" onClick={() => setMsiBoardInspecting(true)}>进入 MSI 主板近看</button>}
+        {realView && !msiBoardInspecting && <button type="button" ref={studioTrigger} className="assembly-view-toggle" aria-pressed={studioOpen} onClick={() => setStudioOpen(open => !open)}>{studioOpen ? '返回装机' : '主板与接线近看'}</button>}
+        {canInspectMsiBoard && !studioOpen && !msiBoardInspecting && <button type="button" className="assembly-view-toggle" onClick={() => setMsiBoardInspecting(true)}>进入 MSI 主板近看</button>}
         {realView && parts.some(part => part.id === 'powerCabling') && <button type="button" className="assembly-view-toggle assembly-rear-toggle" aria-pressed={rear} onClick={() => { setCloseupPart(null); setRearRequested(!rear); }}>{rear ? '返回正面' : '查看背线'}</button>}
         {realView && !rear && <button type="button" className="assembly-view-toggle assembly-panel-toggle" aria-pressed={panelOpen} onClick={() => { setCloseupPart(null); togglePanel(); }}>{panelOpen ? '合上侧板' : '打开侧板'}</button>}
         {supportsRealView && (['gpu', 'memory'] as const).filter((id) => parts.some((part) => part.id === id && part.name)).map((id) => {
@@ -869,7 +874,11 @@ function BuilderAssemblyPreviewContent({ laptop, parts, missionTitle, missionBri
         {laptop && !notebookWorkshopOpen && <button className="assembly-workshop-launch" type="button" onClick={() => setNotebookWorkshopOpen(true)}>笔记本维修工作台 <span>↗</span></button>}
       </div>
       {hasStorageInspection && <button className="secondary-button assembly-inspection-toggle" type="button" aria-pressed={inspectingStorage} onClick={() => { setCloseupPart(null); setStorageInspectionOpen((open) => !open); }}>{inspectingStorage ? '返回整机装配' : '检查 M.2 散热'}</button>}
-      {msiBoardInspecting && canInspectMsiBoard ? <div className="assembly-stage-world assembly-stage-world-msi-reference">
+      {studioOpen && realView ? <div className="assembly-stage-world assembly-stage-world-msi-reference">
+        <Suspense fallback={<p role="status">正在打开主板与接线近看…</p>}>
+          <AtlasModelViewer partId="motherboard" name="PC WORLD 实物结构示意" initialModelId="studio-v3-board" initiallyOpen onExit={() => { setStudioOpen(false); studioTrigger.current?.focus(); }} />
+        </Suspense>
+      </div> : msiBoardInspecting && canInspectMsiBoard ? <div className="assembly-stage-world assembly-stage-world-msi-reference">
         <Suspense fallback={<p role="status">正在载入 MSI 主板近看…</p>}>
           <AtlasModelViewer key={selectedBoardId} partId="motherboard" name="MSI PRO B650M-A WIFI 独立参考" initialModelId="reference-msi-pro-b650m-a-wifi" initiallyOpen onExit={() => setMsiBoardInspecting(false)} />
         </Suspense>

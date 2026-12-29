@@ -3,7 +3,7 @@ import { GameCanvas } from './GameCanvas';
 import { useRenderProfile } from './render-quality';
 import { StudioEnvironment } from './StudioEnvironment';
 
-export function CloseupCanvas({ children, ...props }: Omit<CanvasProps, 'dpr' | 'gl'>) {
+export function CloseupCanvas({ children, ...props }: Omit<CanvasProps, 'dpr' | 'gl' | 'ref'>) {
   const profile = useRenderProfile();
   // Antialiasing is fixed at WebGL context creation. Remount only the canvas.
   return <GameCanvas

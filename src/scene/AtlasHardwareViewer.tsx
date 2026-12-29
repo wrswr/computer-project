@@ -10,17 +10,17 @@ import { useRenderProfile } from './render-quality';
 import type { SimulationComponentId } from '../simulation/engine';
 import type { BoardGroupId } from './atlas-board-groups';
 
-export type ViewCommand = { id: number; action: 'left' | 'right' | 'reset' };
+export type ViewCommand = { id: number; action: 'left' | 'right' | 'reset' | 'vrm' | 'wires' };
 
-function ViewerControls({ command }: { command: ViewCommand | null }) {
+function ViewerControls({ command, studio }: { command: ViewCommand | null; studio: boolean }) {
   const { camera, gl, invalidate } = useThree();
   const controls = useRef<OrbitControls | null>(null);
   useEffect(() => {
     const orbit = new OrbitControls(camera, gl.domElement);
     orbit.target.set(0, 1.56, 0);
     orbit.enableDamping = false;
-    orbit.enablePan = false;
-    orbit.minDistance = 3;
+    orbit.enablePan = studio;
+    orbit.minDistance = studio ? 1.25 : 3;
     orbit.maxDistance = 9;
     orbit.update();
     orbit.saveState();
@@ -29,12 +29,17 @@ function ViewerControls({ command }: { command: ViewCommand | null }) {
     controls.current = orbit;
     invalidate();
     return () => { controls.current = null; orbit.removeEventListener('change', requestFrame); orbit.dispose(); };
-  }, [camera, gl, invalidate]);
+  }, [camera, gl, invalidate, studio]);
   useEffect(() => {
     const orbit = controls.current;
     if (!orbit || !command) return;
     if (command.action === 'reset') orbit.reset();
-    else {
+    else if (command.action === 'vrm' || command.action === 'wires') {
+      if (command.action === 'vrm') orbit.target.set(-0.43, 2.16, 0.03);
+      else orbit.target.set(0.31, 1.91, -0.12);
+      camera.position.copy(orbit.target).add(new THREE.Vector3(0.33, 0.34, 1.65));
+      orbit.update();
+    } else {
       const offset = camera.position.clone().sub(orbit.target);
       offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), command.action === 'left' ? Math.PI / 8 : -Math.PI / 8);
       camera.position.copy(orbit.target).add(offset);
@@ -95,9 +100,10 @@ export default function AtlasHardwareViewer({ part, command, modelPath, initialQ
   storageFallbackInterface?: 'SATA' | 'M.2 NVMe';
 }) {
   const profile = useRenderProfile();
-  return <GameCanvas key={profile.resolved} frameloop="demand" camera={{ position: [3.5, 3.6, 4.5], fov: 40 }} dpr={[1, profile.pixelRatioCap]} gl={{ antialias: profile.antialias, powerPreference: 'low-power' }}>
+  const studio = modelPath?.startsWith('models/atx-studio-v3/') === true;
+  return <GameCanvas key={profile.resolved} frameloop="demand" camera={{ position: studio ? [1.65, 2.85, 4.75] : [3.5, 3.6, 4.5], fov: 40 }} dpr={[1, profile.pixelRatioCap]} gl={{ antialias: profile.antialias, powerPreference: 'low-power' }}>
     <ambientLight intensity={1.8} /><directionalLight position={[4, 7, 5]} intensity={2.5} />
-    <StudioEnvironment />
+    <StudioEnvironment variant={studio ? 'workshop-product' : 'room'} />
     {modelPath && status !== 'failed'
       ? <AtlasNamedHardwareModel key={modelPath + ':' + attempt} path={modelPath} initialQuaternion={initialQuaternion} onStatus={onStatus} boardSelection={boardSelection} onBoardPick={onBoardPick} cpuFit={cpuFit} coinCellStage={coinCellStage} gpuSelection={gpuSelection} onGpuPartPick={onGpuPartPick} powerConnectorSelection={powerConnectorSelection} onPowerConnectorPick={onPowerConnectorPick} />
       : integratedGraphicsReference ? <IntegratedGraphicsFallback />
@@ -106,6 +112,6 @@ export default function AtlasHardwareViewer({ part, command, modelPath, initialQ
         <mesh><boxGeometry args={[2.5, 0.13, 1.1]} /><meshStandardMaterial color="#39474e" roughness={0.65} /></mesh>
         <mesh position={[1.28, 0, 0]}><boxGeometry args={[0.17, 0.08, 0.25]} /><meshStandardMaterial color="#b0a38a" /></mesh>
       </group> : <group scale={3}><ArenaHardwareModel type={part} enabled fallback={<mesh position={[0, 0.52, 0]}><boxGeometry args={[0.8, 0.2, 0.6]} /><meshStandardMaterial color="#63b9bb" wireframe /></mesh>} /></group>}
-    <ViewerControls command={command} />
+    <ViewerControls command={command} studio={studio} />
   </GameCanvas>;
 }

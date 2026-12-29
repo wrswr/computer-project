@@ -713,7 +713,7 @@ export function BuilderChallenge({
                         ? '该目录型号未标独立显卡辅助供电接口。'
                         : '当前目录未记录此型号所需插头数量，请以具体厂商型号的手册为准。'}</span></div>
                   <div><span>目录接口类别</span><span>{selectedGpu.powerConnector === 'none' ? '无需独显辅助接口' : selectedGpu.powerConnector}</span></div>
-                  <div><span>供电线束来源</span><span>{powerCablingRequired && selectedPowerCabling
+                  <div><span>供电线束来源</span><span>{powerCablingRequired && selectedPowerCabling?.category === 'powerCabling'
                     ? `${selectedPowerCabling.gpuConnectors.length > 0 ? [...new Set(selectedPowerCabling.gpuConnectors)].join('、') : '未列出 GPU 接口类别'} · 专用 GPU 线束数 ${selectedPowerCabling.dedicatedGpuCables}`
                     : powerCablingRequired ? '尚未选择线束样件' : '本挑战不单独选择线束，转接路径只能依据精确 PSU SKU 的已核实原配线材资料'} </span></div>
                   <small>目录接口类别不能证明端头数或实际连接。V34 对双 8-pin 转接只接受独立线缆、端头数量有厂商证据且线材家族匹配的路径；未选择线束时查 PSU 原配线材资料，缺少证据则不放行。</small>

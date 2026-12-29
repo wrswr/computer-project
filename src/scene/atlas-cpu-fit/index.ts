@@ -15,6 +15,7 @@ const fits = [
     boardPath: 'models/msi-pro-b660m-a-ddr4-preview/motherboard-retention.glb',
     referenceBoardPath: 'models/msi-pro-b660m-a-ddr4-preview/motherboard-semantic.glb',
     socketGroup: 'cpu-socket-lga1700',
+    cpuId: 'cpu-i5-12400',
     cpuName: 'Intel Core i5-12400',
     mode: 'hover-only',
   },

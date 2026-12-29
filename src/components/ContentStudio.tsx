@@ -547,11 +547,11 @@ export function ContentStudio() {
       try {
         const cloudFiles = decodeStudioDraft(remote.payload);
         const cloudManifest = remote.payload.manifest as Partial<Manifest> | null;
-        for (const [label, assets, sources] of [
+        for (const [label, sourceAssets, sources] of [
           ['本机', assets, files],
           ['云端', Array.isArray(cloudManifest?.assets) ? cloudManifest.assets : [], cloudFiles],
         ] as const) {
-          for (const asset of assets) {
+          for (const asset of sourceAssets) {
             if (cancelled) return;
             const file = sources.get(asset.path);
             if (file && await sha256(await file.arrayBuffer()) !== asset.sha256.toLowerCase()) {
