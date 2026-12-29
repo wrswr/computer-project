@@ -1,28 +1,44 @@
 import { useState } from 'react'
 import { isolation, measure, missions, reproduce, suspects } from '../content/bench-models'
+import { performanceBenches } from '../content/performance-benches'
+import { repairs } from '../content/repair-benches'
+import RepairBench from './RepairBench'
 import DiskBench from './DiskBench'
 import './Workshop.css'
 
-const names = [...missions, ...isolation].map(x => x.name).concat('磁盘实验台')
+const groups = [
+  { title: '硬件维修', entries: repairs.slice(0, 2).map(repair => ({ repair, name: repair.name })) },
+  { title: '功耗与显存', entries: performanceBenches.map(tuning => ({ tuning, name: tuning.name })) },
+  { title: '系统与外设', entries: repairs.slice(2).map(repair => ({ repair, name: repair.name })) },
+  { title: '性能调校', entries: missions.map(tuning => ({ tuning, name: tuning.name })) },
+  { title: '软件隔离', entries: isolation.map(lab => ({ lab, name: lab.name })) },
+  { title: '磁盘实验台', entries: [{ disk: true, name: '磁盘实验台' }] },
+]
+const names = groups.flatMap(group => group.entries.map(entry => entry.name))
+const scored = names.slice(0, -1)
 
 const winsKey = 'pc-world.workshop.v1'
 
 function readWins(): string[] {
   try {
     const saved = JSON.parse(localStorage.getItem(winsKey) || '[]')
-    return names.slice(0, -1).flatMap(name => [name + '/0', name + '/1'])
+    return scored.flatMap(name => [name + '/0', name + '/1'])
       .filter(id => Array.isArray(saved) && saved.includes(id))
   } catch { return [] }
 }
 
 export default function Workshop() {
+  const [group, setGroup] = useState(0)
   const [index, setIndex] = useState(0)
   const [hard, setHard] = useState(false)
   const [round, setRound] = useState(0)
   const [wins, setWins] = useState(readWins)
   const [temporary, setTemporary] = useState(false)
-  const id = names[index] + '/' + Number(hard)
-  const disk = index === names.length - 1
+  const entries = groups[group].entries
+  const entry = entries[index]
+  const id = entry.name + '/' + Number(hard)
+  const props = { hard, complete }
+  const session = id + '/' + round
   function complete() {
     const next = [...new Set([...readWins(), ...wins, id])]
     setWins(next)
@@ -30,20 +46,24 @@ export default function Workshop() {
     catch { setTemporary(true) }
   }
   return <div className="rig">
-    <nav aria-label="选择实验台">{names.map((name, i) =>
-      <button key={name} aria-pressed={i === index} onClick={() => {setIndex(i); setHard(false)}}>{name}
-        {i < names.length - 1 && <small> {wins.filter(n => n.startsWith(name + '/')).length}/2</small>}
-      </button>)}</nav>
-    {disk ? <DiskBench /> : <>
+    <nav className="rig-groups" aria-label="实验分区">{groups.map(({ title }, i) =>
+      <button key={title} aria-pressed={group === i} onClick={() => {
+        if (group !== i) { setGroup(i); setIndex(0); setHard(false) }
+      }}>{title}</button>)}</nav>
+    {'disk' in entry ? <DiskBench /> : <>
+      <nav className="rig-benches" aria-label="选择实验台">{entries.map(({ name }, i) =>
+        <button key={name} aria-pressed={i === index} onClick={() => {
+          if (index !== i) { setIndex(i); setHard(false) }
+        }}>{name} <small>{wins.filter(n => n.startsWith(name + '/')).length}/2</small></button>)}</nav>
       <div className="rig-bar">
-        <strong>已点亮 {wins.length} / 12</strong>
-        <button aria-pressed={!hard} onClick={() => setHard(false)}>基础委托</button>
-        <button aria-pressed={hard} onClick={() => setHard(true)}>条件突变</button>
+        <strong>已点亮 {wins.length} / {scored.length * 2}</strong>
+        <button aria-pressed={!hard} onClick={() => setHard(false)}>{wins.includes(entry.name + '/0') && '✓ '}基础委托</button>
+        <button aria-pressed={hard} onClick={() => setHard(true)}>{wins.includes(entry.name + '/1') && '✓ '}条件突变</button>
         <button onClick={() => setRound(round + 1)}>↻ 重开</button>
       </div>
-      {index < missions.length
-        ? <Tuning key={id + '/' + round} mission={missions[index]} hard={hard} complete={complete} />
-        : <Isolation key={id + '/' + round} lab={isolation[index - missions.length]} hard={hard} complete={complete} />}
+      {'repair' in entry ? <RepairBench key={session} bench={entry.repair} {...props} />
+        : 'tuning' in entry ? <Tuning key={session} mission={entry.tuning} {...props} />
+        : <Isolation key={session} lab={entry.lab} {...props} />}
       <footer>虚拟实验 · 教学数值不代表实际跑分 · 切换关卡会重置当前操作 · {temporary ? '本机无法保存，本次记录临时有效' : '点亮记录保存在本机'}</footer>
     </>}
   </div>

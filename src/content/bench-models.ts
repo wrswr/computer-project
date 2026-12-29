@@ -2,7 +2,7 @@
 type Control = [label: string, ...choices: string[]]
 type Gauge = [label: string, value: number, scale: number, unit: string, ok: boolean]
 type Reading = { meters: Gauge[], reason: string }
-type Mission = {
+export type Mission = {
   name: string
   brief: [string, string]
   controls: Control[]
