@@ -478,6 +478,7 @@ export function ContentStudio() {
   const [issues, setIssues] = useState<string[]>([]);
   const [validated, setValidated] = useState<PublishPackage | null>(null);
   const [uncertainPublishes, setUncertainPublishes] = useState<UncertainPublish[]>([]);
+  const [existingLookupVersions, setExistingLookupVersions] = useState<string[]>([]);
   const [publishStorageNotice, setPublishStorageNotice] = useState('');
   const [publishConfirmedRefreshVersion, setPublishConfirmedRefreshVersion] = useState<string | null>(null);
   const [publishStatusChecking, setPublishStatusChecking] = useState(false);
@@ -523,7 +524,8 @@ export function ContentStudio() {
   const clinicPreviewIsCorrect = clinicPreviewSelections.length === clinicRootCauses.length &&
     clinicRootCauses.every((rootCause) => clinicPreviewSelections.includes(rootCause));
   const activeRelease = releases.find((release) => release.status === 'published');
-  const usedVersions = useMemo(() => new Set(releases.map((release) => release.content_version)), [releases]);
+  const usedVersions = useMemo(() => new Set([...releases.map(release => release.content_version), ...existingLookupVersions]),
+    [releases, existingLookupVersions]);
   const hasUncheckedPublish = uncertainPublishes.some(attempt => !attempt.absenceConfirmed);
   const uncertainVersions = new Set(uncertainPublishes.map(attempt => attempt.version));
   const remoteDraftComparison = useMemo(() => workspace && remoteDraft
@@ -676,6 +678,7 @@ export function ContentStudio() {
     setToken('');
     setDraftScope('');
     setUncertainPublishes([]);
+    setExistingLookupVersions([]);
     setPublishStorageNotice('');
     setPublishConfirmedRefreshVersion(null);
     setSharedDraftUpdateRevision(null);
@@ -1159,9 +1162,26 @@ export function ContentStudio() {
     const attemptId = publishAttemptId(uncertain);
     setPublishStatusChecking(true);
     try {
-      const { releases: history } = await loadReleases(token);
-      const matchingRelease = history.find(release => release.content_version === uncertain.version);
-      if (matchingRelease && matchingRelease.manifest_hash === uncertain.manifestHash) {
+      const query = new URLSearchParams({ contentVersion: uncertain.version });
+      const response = await fetch(`/api/admin/content/releases/lookup?${query}`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+        cache: 'no-store',
+      });
+      const payload: unknown = await response.json().catch(() => null);
+      if (!response.ok || !isRecord(payload)) throw new Error('版本查证请求失败。');
+      const release = payload.release;
+      if (release === null) {
+        setUncertainPublishes(current => current.map(attempt =>
+          publishAttemptId(attempt) === attemptId ? { ...attempt, absenceConfirmed: true } : attempt));
+        setNotice(`服务端当前没有版本 ${uncertain.version} 的记录。原请求仍待确认，可另存为新版本后继续。`);
+        return;
+      }
+      if (!isRecord(release) || release.contentVersion !== uncertain.version ||
+          typeof release.manifestHash !== 'string' || !/^[a-f0-9]{64}$/.test(release.manifestHash)) {
+        throw new Error('版本查证响应格式无效。');
+      }
+      setExistingLookupVersions(current => current.includes(uncertain.version) ? current : [...current, uncertain.version]);
+      if (release.manifestHash === uncertain.manifestHash) {
         await clearSavedPublishAttempt(uncertain);
         setUncertainPublishes(current => current.filter(attempt => publishAttemptId(attempt) !== attemptId));
         if (validated?.manifest.contentVersion === uncertain.version &&
@@ -1169,17 +1189,13 @@ export function ContentStudio() {
           setValidated(current => current === validated ? null : current);
         }
         setNotice(`已在服务端发布记录中查到与请求前保存的清单哈希一致的版本 ${uncertain.version}。该版本已创建，请勿重复提交。`);
-      } else if (matchingRelease) {
+      } else {
         setUncertainPublishes(current => current.map(attempt =>
           publishAttemptId(attempt) === attemptId ? { ...attempt, absenceConfirmed: false } : attempt));
         setNotice(`服务端存在同名版本 ${uncertain.version}，但其清单哈希与请求前保存的发布包不一致。结果仍未知，请勿覆盖或重复提交，需由发布管理员查证。`);
-      } else {
-        setUncertainPublishes(current => current.map(attempt =>
-          publishAttemptId(attempt) === attemptId ? { ...attempt, absenceConfirmed: true } : attempt));
-        setNotice(`已成功重读发布记录，但暂未查到 ${uncertain.version}。该版本仍不允许重发；可显式另存为新版本并继续。`);
       }
     } catch {
-      setNotice(`无法读取发布记录，${uncertain.version} 的发布结果仍未知。请恢复连接后重试查证。`);
+      setNotice(`暂时无法查证 ${uncertain.version} 的发布结果，请稍后重试。`);
     } finally {
       setPublishStatusChecking(false);
     }
@@ -1315,7 +1331,7 @@ export function ContentStudio() {
                 <div>
                   {uncertainPublishes.map(attempt => <div key={publishAttemptId(attempt)}>
                     <strong>版本 {attempt.version} 发布结果未知</strong>
-                    <p>{attempt.absenceConfirmed ? '最近的发布记录中尚未找到该版本。' : '请重读服务端记录查证本次提交。'}</p>
+                    <p>{attempt.absenceConfirmed ? '服务端当前没有该版本的记录。' : '按版本号查询服务端记录。'}</p>
                     <button type="button" onClick={() => void checkUncertainPublish(attempt)} disabled={busy || draftBusy || publishStatusChecking}>
                       {publishStatusChecking ? '正在查证…' : `查证 ${attempt.version}`}
                     </button>

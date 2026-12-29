@@ -299,7 +299,8 @@ export function AtlasModelViewer({ partId, name, initialModelId, initiallyOpen =
   const groups = selectedReference?.groups ?? [];
   const comparison = boardDetail && partId === 'motherboard'
     ? referenceBoards.find(board => board.id !== modelId && board.detailPath) : undefined;
-  const finePath = modelId === kingstonMemoryId ? kingstonFinePath
+  const fanStudy = selectedReference?.id === referenceRadeonRx6800XtPhoto.id;
+  const finePath = fanStudy ? 'models/radeon-rx6800xt-photo-study/fans.glb' : modelId === kingstonMemoryId ? kingstonFinePath
     : selectedReference?.id === originalStudioBoardId ? selectedReference.fineDetailPath
     : boardDetail ? selectedReference?.fineDetailPath : undefined;
   const integratedCpu = integratedCpuExamples.find(cpu => cpu.id === integratedCpuId) ?? integratedCpuExamples[0];
@@ -664,13 +665,14 @@ export function AtlasModelViewer({ partId, name, initialModelId, initiallyOpen =
       <div className="atlas-model-viewer__controls" role="group" aria-label={name + '表面材质'}>
         <button type="button" aria-pressed={!fineMaterial} onClick={() => {
           if (fineMaterial) { setFineMaterial(false); setStatus('loading'); setCpuStage(null); }
-        }}>{selectedReference?.id === originalStudioBoardId ? '基础 GLB' : '标准材质'}</button>
+        }}>{selectedReference?.id === originalStudioBoardId ? '基础 GLB' : fanStudy ? '原版照片' : '标准材质'}</button>
         <button type="button" aria-pressed={fineMaterial} onClick={() => {
           if (!fineMaterial) { setFineMaterial(true); setFineFailed(false); setStatus('loading'); setCpuStage(null); }
-        }}>{selectedReference?.id === originalStudioBoardId ? 'PBR 候选' : '精细材质'}</button>
+        }}>{selectedReference?.id === originalStudioBoardId ? 'PBR 候选' : fanStudy ? '立体三风扇' : '精细材质'}</button>
       </div>
       {selectedReference?.id === originalStudioBoardId && <small>PBR 候选增加程序化微表面贴图；UV 接缝、材质观感与实时性能尚未在游戏引擎中验证。默认显示基础 GLB，PBR 仅在手动选择后加载。</small>}
-      {fineFailed && <small role="status">{selectedReference?.id === originalStudioBoardId ? 'PBR 候选加载失败，已回退基础 GLB。' : '精细材质加载失败，已切换到标准材质。'}</small>}
+      {fanStudy && <small>切到立体三风扇，转到斜侧面观察叶片后方的散热鳍片。风扇推动空气穿过鳍片，带走热量。叶片和间隙为结构示意。</small>}
+      {fineFailed && <small role="status">{fanStudy ? '立体风扇加载失败，已返回原版照片模型。' : selectedReference?.id === originalStudioBoardId ? 'PBR 候选加载失败，已回退基础 GLB。' : '精细材质加载失败，已切换到标准材质。'}</small>}
     </div>}
     <button type="button" aria-expanded={open} onClick={() => { const closing = open; setOpen(!open); setCommand(null); setCpuStage(null); if (closing) { setCoinCellStage('seated'); setCoinCellPowerOffAcknowledged(false); onExit?.(); } }}>{open ? onExit ? '返回装机舞台' : '关闭 3D 近看' : '打开 3D 近看'}</button>
     {open && <>

@@ -2415,6 +2415,23 @@ app.get('/api/admin/content/releases', {
   };
 });
 
+app.get('/api/admin/content/releases/lookup', {
+  config: { rateLimit: { max: 120, timeWindow: '1 hour' } },
+}, async (request, reply) => {
+  reply.header('Cache-Control', 'private, no-store');
+  const authError = await adminAuthorizationError(request, ADMIN_PERMISSION.READ);
+  if (authError) return reply.code(authError.status).send({ error: authError.error });
+  const input = z.object({
+    contentVersion: z.string().min(3).max(100).regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/),
+  }).strict().safeParse(request.query);
+  if (!input.success) return sendValidationError(reply, input);
+  const result = await pool.query(
+    'SELECT content_version AS "contentVersion", manifest_hash AS "manifestHash" FROM content_releases WHERE content_version = $1',
+    [input.data.contentVersion],
+  );
+  return { release: result.rows[0] ?? null };
+});
+
 app.post('/api/admin/content/review', {
   config: { rateLimit: { max: 60, timeWindow: '1 hour' } },
 }, async (request, reply) => {

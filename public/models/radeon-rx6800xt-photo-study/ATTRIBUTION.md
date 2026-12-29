@@ -19,3 +19,7 @@ The photo-mapped GLB is distributed under CC BY-SA 4.0. Preserve this attributio
 - SHA-256: `E9FF04EF197C29E577FCFFC66B38E033429C5B28F103204BADFDBAC45A6FAACF`
 - Approximate proxy bounds: 267 × 120 × 50 mm. This is a modeling-scale assumption, not a verified manufacturer dimension.
 - Not yet checked by the Blender asset QA workflow, re-imported in GLB QA, or verified in-game. Do not use it for compatibility, repair, electrical, performance, or scoring decisions.
+
+## Optional 3D fan variant
+
+`fans.glb` uses the same photos and CC BY-SA 4.0 license. The three fan openings were cut from the front photo mesh and fitted with modeled blades, hubs, recessed rims and fins. The hub markings retain the original photo texture. Source and rendering notes are in `docs/art/rx6800xt-fan-geometry-study/`. The same scale and usage limits apply.
