@@ -3,10 +3,15 @@ import { isolation, measure, missions, reproduce, suspects } from '../content/be
 import { performanceBenches } from '../content/performance-benches'
 import { repairs } from '../content/repair-benches'
 import RepairBench from './RepairBench'
+import { desktopBenches, networkBenches, signalBenches } from '../content/field-benches'
+import SignalScope from './SignalScope'
 import DiskBench from './DiskBench'
 import './Workshop.css'
 
 const groups = [
+  { title: '网络现场', entries: networkBenches.map(repair => ({ repair, name: repair.name })) },
+  { title: '日常检修', entries: desktopBenches.map(repair => ({ repair, name: repair.name })) },
+  { title: '信号实验', entries: signalBenches.map(tuning => ({ tuning, name: tuning.name })) },
   { title: '硬件维修', entries: repairs.slice(0, 2).map(repair => ({ repair, name: repair.name })) },
   { title: '功耗与显存', entries: performanceBenches.map(tuning => ({ tuning, name: tuning.name })) },
   { title: '系统与外设', entries: repairs.slice(2).map(repair => ({ repair, name: repair.name })) },
@@ -96,6 +101,8 @@ function Tuning({ mission, hard, complete }: Props & { mission: typeof missions[
         </fieldset>)}
       </div>
       <div>
+        {mission.scope && <SignalScope mission={mission} values={current.meters.map(m => m[1])} position={config[0]}
+          pick={n => {setConfig([n, ...config.slice(1)]); setResult('')}} />}
         <h3>实时读数　/　白线为对照</h3>
         {current.meters.map(([name, value, scale, unit, ok], i) =>
           <div className="rig-meter" key={name} data-ok={ok}>

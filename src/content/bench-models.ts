@@ -3,6 +3,7 @@ type Control = [label: string, ...choices: string[]]
 type Gauge = [label: string, value: number, scale: number, unit: string, ok: boolean]
 type Reading = { meters: Gauge[], reason: string }
 export type Mission = {
+  scope?: 'audio' | 'radio'
   name: string
   brief: [string, string]
   controls: Control[]

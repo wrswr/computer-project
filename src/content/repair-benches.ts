@@ -1,5 +1,5 @@
 type Reading = [pass: boolean, log: string]
-type RepairBench = {
+export type RepairBench = {
   name: string
   brief: [string, string]
   controls: [string, ...string[]][]
