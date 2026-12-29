@@ -46,3 +46,9 @@
 .rig-scope output { color:var(--mint); }
 .rig .rig-groups button { font-size:14px; padding-inline:10px; }
 .rig .rig-groups button[aria-pressed=true] { box-shadow:inset 0 -3px #67efd2; }
+.rig .rig-shelves { margin:8px 0; }
+.rig .rig-shelves button { text-align:center; font-weight:650; }
+.rig .rig-film { display:grid; grid-template-columns:36px repeat(7,minmax(0,1fr)); align-items:center; gap:3px; margin:10px 0; font-size:13px; }
+.rig .rig-film button { position:relative; padding:25px 0 2px; font-variant-numeric:tabular-nums; text-align:center; }
+.rig-film i { position:absolute; width:5px; top:6px; height:15px; margin-left:-2px; background:var(--mint); border-radius:3px; }
+.rig-film:first-of-type i { background:var(--amber); }

@@ -6,9 +6,21 @@ import RepairBench from './RepairBench'
 import { desktopBenches, networkBenches, signalBenches } from '../content/field-benches'
 import SignalScope from './SignalScope'
 import DiskBench from './DiskBench'
+import FrameStrip from './FrameStrip'
+import { recoveryBenches, backupBenches } from '../content/recovery-benches'
+import { osBenches, compatibilityBenches } from '../content/system-benches'
+import { routingBenches, wifiBenches } from '../content/connectivity-benches'
+import { displayBenches, pagingBenches } from '../content/display-benches'
+
 import './Workshop.css'
 
 const groups = [
+  { title: '存储技术', entries: recoveryBenches.map(repair => ({ repair, name: repair.name })) },
+  { title: '操作系统', entries: [...osBenches.map(repair => ({ repair, name: repair.name })), ...pagingBenches.map(tuning => ({ tuning, name: tuning.name }))] },
+  { title: '显示技术', entries: displayBenches.map(tuning => ({ tuning, name: tuning.name })) },
+  { title: '网络技术', entries: [...routingBenches.map(repair => ({ repair, name: repair.name })), ...wifiBenches.map(tuning => ({ tuning, name: tuning.name }))] },
+  { title: '软件与音频', entries: compatibilityBenches.map(repair => ({ repair, name: repair.name })) },
+  { title: '数据安全', entries: backupBenches.map(repair => ({ repair, name: repair.name })) },
   { title: '网络现场', entries: networkBenches.map(repair => ({ repair, name: repair.name })) },
   { title: '日常检修', entries: desktopBenches.map(repair => ({ repair, name: repair.name })) },
   { title: '信号实验', entries: signalBenches.map(tuning => ({ tuning, name: tuning.name })) },
@@ -19,8 +31,12 @@ const groups = [
   { title: '软件隔离', entries: isolation.map(lab => ({ lab, name: lab.name })) },
   { title: '磁盘实验台', entries: [{ disk: true, name: '磁盘实验台' }] },
 ]
-const names = groups.flatMap(group => group.entries.map(entry => entry.name))
-const scored = names.slice(0, -1)
+const shelves = [
+  { label: '存储与系统', titles: ['存储技术','操作系统','软件与音频','数据安全','磁盘实验台'] },
+  { label: '画面与性能', titles: ['显示技术','信号实验','性能调校','功耗与显存'] },
+  { label: '网络与维修', titles: ['网络技术','网络现场','日常检修','硬件维修','系统与外设','软件隔离'] },
+]
+const scored = groups.flatMap(group => group.entries.filter(entry => !('disk' in entry)).map(entry => entry.name))
 
 const winsKey = 'pc-world.workshop.v1'
 
@@ -39,6 +55,10 @@ export default function Workshop() {
   const [round, setRound] = useState(0)
   const [wins, setWins] = useState(readWins)
   const [temporary, setTemporary] = useState(false)
+  const shelf = shelves.find(section => section.titles.includes(groups[group].title))!
+  function switchGroup(next: number) {
+    if (next >= 0 && group !== next) { setGroup(next); setIndex(0); setHard(false) }
+  }
   const entries = groups[group].entries
   const entry = entries[index]
   const id = entry.name + '/' + Number(hard)
@@ -51,10 +71,14 @@ export default function Workshop() {
     catch { setTemporary(true) }
   }
   return <div className="rig">
-    <nav className="rig-groups" aria-label="实验分区">{groups.map(({ title }, i) =>
-      <button key={title} aria-pressed={group === i} onClick={() => {
-        if (group !== i) { setGroup(i); setIndex(0); setHard(false) }
-      }}>{title}</button>)}</nav>
+    <nav className="rig-shelves" aria-label="实验目录">{shelves.map(section =>
+      <button key={section.label} aria-pressed={section === shelf}
+        onClick={() => { if (section !== shelf) switchGroup(groups.findIndex(g => g.title === section.titles[0])) }}>
+        {section.label}
+      </button>)}</nav>
+    <nav className="rig-groups" aria-label="实验分区">{shelf.titles.map(title =>
+      <button key={title} aria-pressed={groups[group].title === title}
+        onClick={() => switchGroup(groups.findIndex(g => g.title === title))}>{title}</button>)}</nav>
     {'disk' in entry ? <DiskBench /> : <>
       <nav className="rig-benches" aria-label="选择实验台">{entries.map(({ name }, i) =>
         <button key={name} aria-pressed={i === index} onClick={() => {
@@ -101,6 +125,7 @@ function Tuning({ mission, hard, complete }: Props & { mission: typeof missions[
         </fieldset>)}
       </div>
       <div>
+        {current.frames && before.frames && <FrameStrip frames={current.frames} baseline={before.frames} />}
         {mission.scope && <SignalScope mission={mission} values={current.meters.map(m => m[1])} position={config[0]}
           pick={n => {setConfig([n, ...config.slice(1)]); setResult('')}} />}
         <h3>实时读数　/　白线为对照</h3>
