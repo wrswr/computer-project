@@ -89,12 +89,19 @@ const referenceNoctuaNhD14Photo: ReferenceModel = {
   specSourceUrl: 'https://www.noctua.at/en/products/nh-d14/specifications',
   path: referenceAtlasModels['reference-noctua-nh-d14-photo'].path,
 };
+const galleryBoardId = 'studio-msi-b650m-front';
 const studioBoards: ReferenceModel[] = [{
-  id: 'studio-v3-board', name: '主板 · 供电与插槽', path: 'models/atx-studio-v3/board.glb', specSourceUrl: '',
+  id: galleryBoardId, name: 'MSI PRO B650M-A WIFI · 正面', path: 'models/msi-pro-b650m-a-wifi-preview/gallery-front.glb',
+  specSourceUrl: 'https://www.msi.com/Motherboard/PRO-B650M-A-WIFI/Gallery',
+  initialQuaternion: [Math.SQRT1_2, 0, 0, Math.SQRT1_2],
+  summary: '参考微星官方正面与斜视图建模 · AM5 插座保留保护盖。',
+  detail: '找出左上角的 8 针与 4 针供电插座、右侧四条内存槽、下缘与侧面的 SATA 接口。'
+}, {
+  id: 'studio-v3-board', name: '通用示意 · 主板', path: 'models/atx-studio-v3/board.glb', specSourceUrl: '',
   summary: '沿 CPU 左侧找一列 R22 电感和圆柱形电容。电感平滑电流，电容帮助稳定电压。',
   detail: '右侧四条长槽安装内存。CPU 下方横放的是 M.2 固态硬盘。'
 }, {
-  id: 'studio-v3-wired', name: '开侧板整机 · 供电与散热', path: 'models/atx-studio-v3/wired-v5.glb', specSourceUrl: '',
+  id: 'studio-v3-wired', name: '通用示意 · 开侧板整机', path: 'models/atx-studio-v3/wired-v5.glb', specSourceUrl: '',
   summary: '从右侧 24 针主供电线开始，沿主板上缘找到 CPU 供电，再看显卡上方的独立供电。',
   detail: 'CPU 和显卡的 8 针插头用途不同，不能混用。这里只展示机箱正面可见的线段。'
 }];
@@ -389,7 +396,10 @@ export function AtlasModelViewer({ partId, name, initialModelId, initiallyOpen =
     {selected && <div className="atlas-model-viewer__spec">
       <strong>{selected.name}</strong><span>{selected.summary}</span><small>{selected.detail}</small>
       {partId === 'motherboard' && selectedReference && !studio && <small>从板面观察插槽，旋转查看背面与后置 I/O。模型保留导出的轴向和比例。</small>}
-      {studio ? <small>独立教学样机，保留本局选件和装配进度。丝印、走线与接口为示意。</small> : selected.id === 'cpu-r5-5600g' ? <div>
+      {studio?.id === galleryBoardId ? <small>
+        独立参考板，不代表本局选件。背面与遮挡处未复原。高度、细小元件和针脚为近似，接线请查手册。{' '}
+        <a href={studio.specSourceUrl} target="_blank" rel="noreferrer">对照微星官方图集 ↗</a>
+      </small> : studio ? <small>独立教学样机，保留本局选件和装配进度。丝印、走线与接口为示意。</small> : selected.id === 'cpu-r5-5600g' ? <div>
         <small>AMD Ryzen 5 5600G 型号专属原创教学外观样件。上盖、基板尺寸和厚度为规格参照下的近似。底部为规则 PGA 针阵示意，不对应真实 AM4 针位图、数量或防呆位置；不要据此进行真实安装或针脚维修。模型不参与兼容判定或评分。</small>
         <a href="https://www.amd.com/en/products/apu/amd-ryzen-5-5600g" target="_blank" rel="noreferrer">AMD Ryzen 5 5600G 官方产品资料 ↗</a>{' · '}
         <a href="https://www.amd.com/en/products/processors/chipsets/am4.html" target="_blank" rel="noreferrer">AMD AM4 平台资料 ↗</a>{' · '}
@@ -747,7 +757,12 @@ export function AtlasModelViewer({ partId, name, initialModelId, initiallyOpen =
           cpuFit={cpuFit && cpuStage && status === 'ready' ? { fit: cpuFit, stage: cpuStage, attempt: cpuAttempt, onStatus: handleCpuStatus, onResetAtPark: () => setCpuStage('parked') } : undefined}
         /></Suspense></div>
         <div className="atlas-model-viewer__controls" aria-label="模型视角控制">
-          {studio && status === 'ready' && <button type="button" onClick={() => send(studio.id === 'studio-v3-board' ? 'vrm' : 'wires')}>{studio.id === 'studio-v3-board' ? '放大 CPU 供电区' : '主板 24 针'}</button>}
+          {studio?.id === galleryBoardId && status === 'ready' && <>
+            <button type="button" onClick={() => send('boardFront')}>正面全貌</button>
+            <button type="button" onClick={() => send('boardPower')}>CPU 供电与电容</button>
+            <button type="button" onClick={() => send('boardStorage')}>芯片组与 SATA</button>
+          </>}
+          {studio && studio.id !== galleryBoardId && status === 'ready' && <button type="button" onClick={() => send(studio.id === 'studio-v3-board' ? 'vrm' : 'wires')}>{studio.id === 'studio-v3-board' ? '放大 CPU 供电区' : '主板 24 针'}</button>}
           {studio?.id === 'studio-v3-wired' && status === 'ready' && <>
             <button type="button" onClick={() => send('epsPlug')}>CPU 供电</button>
             <button type="button" onClick={() => send('gpuPlug')}>显卡供电</button>

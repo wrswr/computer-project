@@ -876,7 +876,7 @@ function BuilderAssemblyPreviewContent({ laptop, parts, missionTitle, missionBri
       {hasStorageInspection && <button className="secondary-button assembly-inspection-toggle" type="button" aria-pressed={inspectingStorage} onClick={() => { setCloseupPart(null); setStorageInspectionOpen((open) => !open); }}>{inspectingStorage ? '返回整机装配' : '检查 M.2 散热'}</button>}
       {studioOpen && realView ? <div className="assembly-stage-world assembly-stage-world-msi-reference">
         <Suspense fallback={<p role="status">正在打开主板与接线近看…</p>}>
-          <AtlasModelViewer partId="motherboard" name="PC WORLD 实物结构示意" initialModelId="studio-v3-board" initiallyOpen onExit={() => { setStudioOpen(false); studioTrigger.current?.focus(); }} />
+          <AtlasModelViewer partId="motherboard" name="PC WORLD 实物结构示意" initialModelId="studio-msi-b650m-front" initiallyOpen onExit={() => { setStudioOpen(false); studioTrigger.current?.focus(); }} />
         </Suspense>
       </div> : msiBoardInspecting && canInspectMsiBoard ? <div className="assembly-stage-world assembly-stage-world-msi-reference">
         <Suspense fallback={<p role="status">正在载入 MSI 主板近看…</p>}>

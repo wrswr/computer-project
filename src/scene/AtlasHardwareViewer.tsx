@@ -10,7 +10,7 @@ import { useRenderProfile } from './render-quality';
 import type { SimulationComponentId } from '../simulation/engine';
 import type { BoardGroupId } from './atlas-board-groups';
 
-export type ViewCommand = { id: number; action: 'left' | 'right' | 'reset' | 'vrm' | 'wires' | 'gpuPlug' | 'epsPlug' | 'rotor' | 'radiator' };
+export type ViewCommand = { id: number; action: 'left' | 'right' | 'reset' | 'vrm' | 'wires' | 'gpuPlug' | 'epsPlug' | 'rotor' | 'radiator' | 'boardFront' | 'boardPower' | 'boardStorage' };
 
 function ViewerControls({ command, studio }: { command: ViewCommand | null; studio: boolean }) {
   const { camera, gl, invalidate } = useThree();
@@ -34,7 +34,17 @@ function ViewerControls({ command, studio }: { command: ViewCommand | null; stud
     const orbit = controls.current;
     if (!orbit || !command) return;
     if (command.action === 'reset') orbit.reset();
-    else if (command.action === 'rotor' || command.action === 'radiator') {
+    else if (command.action === 'boardFront' || command.action === 'boardPower' || command.action === 'boardStorage') {
+      const front = command.action === 'boardFront';
+      const power = command.action === 'boardPower';
+      if (front) orbit.target.set(0, 1.56, 0);
+      else if (power) orbit.target.set(-0.48, 2.42, 0.02);
+      else orbit.target.set(0.89, 0.72, 0);
+      const aspect = gl.domElement.clientWidth / Math.max(1, gl.domElement.clientHeight);
+      camera.position.copy(orbit.target).add(new THREE.Vector3(front ? 0 : 0.16, front ? 0 : -0.1,
+        (front ? 4.05 : power ? 2.07 : 1.57) / Math.min(1, Math.max(0.46, aspect))));
+      orbit.update();
+    } else if (command.action === 'rotor' || command.action === 'radiator') {
       const rotor = command.action === 'rotor';
       if (rotor) orbit.target.set(-0.21, 1.96, 0.2);
       else orbit.target.set(-0.46, 1.38, 0.31);
@@ -58,7 +68,7 @@ function ViewerControls({ command, studio }: { command: ViewCommand | null; stud
       orbit.update();
     }
     invalidate();
-  }, [command, camera, invalidate]);
+  }, [command, camera, gl, invalidate]);
   return null;
 }
 
@@ -112,7 +122,7 @@ export default function AtlasHardwareViewer({ part, command, modelPath, initialQ
   storageFallbackInterface?: 'SATA' | 'M.2 NVMe';
 }) {
   const profile = useRenderProfile();
-  const studio = modelPath?.startsWith('models/atx-studio-v3/') === true;
+  const studio = modelPath?.startsWith('models/atx-studio-v3/') === true || modelPath === 'models/msi-pro-b650m-a-wifi-preview/gallery-front.glb';
   return <GameCanvas key={profile.resolved} frameloop="demand" camera={{ position: studio ? [1.65, 2.85, 4.75] : [3.5, 3.6, 4.5], fov: 40 }} dpr={[1, profile.pixelRatioCap]} gl={{ antialias: profile.antialias, powerPreference: 'low-power' }}>
     <ambientLight intensity={1.8} /><directionalLight position={[4, 7, 5]} intensity={2.5} />
     <StudioEnvironment variant={studio ? 'workshop-product' : 'room'} />
