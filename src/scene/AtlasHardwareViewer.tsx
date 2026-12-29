@@ -10,7 +10,7 @@ import { useRenderProfile } from './render-quality';
 import type { SimulationComponentId } from '../simulation/engine';
 import type { BoardGroupId } from './atlas-board-groups';
 
-export type ViewCommand = { id: number; action: 'left' | 'right' | 'reset' | 'vrm' | 'wires' };
+export type ViewCommand = { id: number; action: 'left' | 'right' | 'reset' | 'vrm' | 'wires' | 'gpuPlug' | 'epsPlug' };
 
 function ViewerControls({ command, studio }: { command: ViewCommand | null; studio: boolean }) {
   const { camera, gl, invalidate } = useThree();
@@ -20,7 +20,7 @@ function ViewerControls({ command, studio }: { command: ViewCommand | null; stud
     orbit.target.set(0, 1.56, 0);
     orbit.enableDamping = false;
     orbit.enablePan = studio;
-    orbit.minDistance = studio ? 1.25 : 3;
+    orbit.minDistance = studio ? 0.52 : 3;
     orbit.maxDistance = 9;
     orbit.update();
     orbit.saveState();
@@ -34,10 +34,16 @@ function ViewerControls({ command, studio }: { command: ViewCommand | null; stud
     const orbit = controls.current;
     if (!orbit || !command) return;
     if (command.action === 'reset') orbit.reset();
-    else if (command.action === 'vrm' || command.action === 'wires') {
+    else if (command.action === 'gpuPlug' || command.action === 'epsPlug') {
+      const gpu = command.action === 'gpuPlug';
+      if (gpu) orbit.target.set(-0.175, 1.43, 0.31);
+      else orbit.target.set(-0.73, 2.43, -0.23);
+      camera.position.copy(orbit.target).add(gpu ? new THREE.Vector3(0.38, 0.36, 0.69) : new THREE.Vector3(0.12, 0.06, 0.78));
+      orbit.update();
+    } else if (command.action === 'vrm' || command.action === 'wires') {
       if (command.action === 'vrm') orbit.target.set(-0.43, 2.16, 0.03);
       else orbit.target.set(0.31, 1.91, -0.12);
-      camera.position.copy(orbit.target).add(new THREE.Vector3(0.33, 0.34, 1.65));
+      camera.position.copy(orbit.target).add(new THREE.Vector3(0.33, 0.34, command.action === 'wires' ? 0.89 : 1.65));
       orbit.update();
     } else {
       const offset = camera.position.clone().sub(orbit.target);
