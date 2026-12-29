@@ -1,0 +1,37 @@
+.case-panel .dx-open, .dx-lab button {
+  background:#0c222c; color:#e0f1fa; border:1px solid #365161; border-radius:6px;
+  padding:10px 14px; cursor:pointer; min-height:44px; line-height:1.5; text-align:left;
+}
+.case-panel .dx-open { display:flex; justify-content:space-between; width:100%; margin:10px 0; color:#71f3cf; }
+.dx-lab {
+  background:radial-gradient(ellipse at top right,#15445780,transparent 65%),#08141e;
+  color:#e4f4fa; width:min(1000px,96vw); max-height:92dvh; padding:clamp(14px,2vw,32px);
+  border:1px solid #418681; border-radius:14px; font-size:15px; overscroll-behavior:contain;
+}
+.dx-lab::backdrop { background:#020b13dc; }
+.dx-lab header,.dx-lab nav { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.dx-lab header span { margin-left:auto; }
+.dx-lab nav { margin:18px 0; }
+.dx-lab nav button { flex:1 0 auto; text-align:center; padding-inline:8px; }
+.dx-lab h2 { font-size:clamp(18px,2vw,24px); line-height:1.5; margin:18px 0; }
+.dx-grid { display:grid; grid-template-columns:1.32fr 1fr; gap:24px; }
+.dx-lab section { min-width:0; }
+.dx-lab h3,.dx-lab strong,.dx-lab .dx-result { color:#76f5d1; font-size:15px; }
+.dx-lab h3 { margin:12px 0; }
+.dx-lab section button { width:100%; display:block; margin:8px 0; }
+.dx-lab p,.dx-lab footer,.dx-lab small { color:#abc4d1; line-height:1.65; }
+.dx-lab footer { font-size:13px; margin-top:14px; }
+.dx-lab .dx-signal { border-left:3px solid #548195; }
+.dx-lab .dx-signal b { display:inline-block; min-width:78px; color:#85d8ff; font-size:13px; }
+.dx-lab .dx-signal span { display:block; margin-top:5px; color:#f4dcac; }
+.dx-lab button:disabled { cursor:default; }
+.dx-lab button:disabled:not(.dx-signal) { opacity:.58; }
+.dx-lab button[aria-pressed=true],.dx-lab button:enabled:hover,.case-panel .dx-open:hover {
+  background:#133937; border-color:#67efd2; color:#9bffe7;
+}
+.dx-lab button:focus-visible { outline:2px solid #ffd89b; outline-offset:2px; }
+.dx-lab .dx-alert { color:#ffb38e; }
+@media(max-width:740px) {
+  .dx-grid { grid-template-columns:1fr; gap:8px; }
+  .dx-lab nav button { flex-basis:30%; }
+}

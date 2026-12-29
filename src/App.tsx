@@ -77,6 +77,7 @@ const ClinicRepairCloseup = lazy(() => import('./components/ClinicRepairCloseup'
 const ClinicScanCloseup = lazy(() => import('./components/ClinicScanCloseup').then((module) => ({ default: module.ClinicScanCloseup })));
 const ClinicNotebookPractice = lazy(() => import('./components/ClinicNotebookPractice').then((module) => ({ default: module.ClinicNotebookPractice })));
 const ClinicMiniPcBlindDuel = lazy(() => import('./components/ClinicMiniPcBlindDuel').then((module) => ({ default: module.ClinicMiniPcBlindDuel })));
+const DiagnosticLab = lazy(() => import('./components/DiagnosticLab'));
 const ClinicFirstLookPractice = lazy(() => import('./components/ClinicFirstLookPractice').then((module) => ({ default: module.ClinicFirstLookPractice })));
 
 const phaseLabels: Record<Phase, string> = {
@@ -1246,6 +1247,7 @@ function GameApp() {
           <div className={'clinic-domain-badge clinic-domain-' + getRepairDomain(gameCase)}>{repairDomainLabel(getRepairDomain(gameCase))}</div>
           <h1>{gameCase.headline[0]}<br />{gameCase.headline[1]}</h1>
           <p className="case-summary">{gameCase.description}</p>
+          <Suspense fallback={null}><DiagnosticLab /></Suspense>
 
           <div className="case-picker">
             <div className="case-picker-heading">
