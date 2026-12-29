@@ -1,0 +1,25 @@
+.rig { --mint:#78eed2; --amber:#ffc184; }
+.rig .rig-bar { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+.rig .rig-bar strong { margin-right:auto; }
+.rig .rig-bar button:last-child { border-color:#63d4c5; }
+.rig .rig-columns { display:grid; grid-template-columns:1fr 1fr; gap:clamp(12px,3vw,36px); }
+.rig fieldset { border:0; padding:0; margin:0 0 12px; }
+.rig legend { padding:0; color:#9ec7d9; margin-bottom:6px; }
+.rig fieldset button { margin:0 5px 5px 0; }
+.rig button:disabled { opacity:.55; cursor:default; }
+.rig .rig-meter { --light:var(--mint); margin:15px 0; }
+.rig .rig-meter[data-ok=false] { --light:var(--amber); }
+.rig-meter span { float:right; font-variant-numeric:tabular-nums; }
+.rig-meter b { color:var(--light); }
+.rig-rail { margin-top:6px; position:relative; background:#243f51; height:10px; }
+.rig-rail i { height:100%; display:block; background:var(--light); }
+.rig-rail em { position:absolute; top:-3px; height:16px; width:2px; background:white; box-shadow:0 0 3px black; }
+.rig .rig-apps>div { display:flex; align-items:center; gap:16px; margin-top:5px; }
+.rig-apps button { flex:1; }
+.rig-apps label { display:flex; align-items:center; min-height:44px; cursor:pointer; }
+.rig-apps input { width:18px; height:18px; accent-color:var(--mint); }
+.rig-log { max-height:245px; overflow:auto; padding:5px; }
+.rig-log button { width:100%; margin-bottom:5px; }
+.rig p[role=status] { color:var(--amber); }
+@media(max-width:760px){.rig .rig-columns{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:no-preference){.rig-rail i {transition:width .22s ease-out}}
